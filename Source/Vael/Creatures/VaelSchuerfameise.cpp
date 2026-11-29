@@ -581,6 +581,23 @@ void AVaelSchuerfameise::DropOrePieces(FName InOre, const FVector& Where, int32 
 	}
 }
 
+FVaelLootEntry AVaelSchuerfameise::OreLoot(FName InOre, float Chance, int32 MinCount, int32 MaxCount)
+{
+	FVaelLootEntry Entry;
+	Entry.Material = TSoftObjectPtr<UVaelMaterial>(FSoftObjectPath(VaelOre::GetMaterialPath(InOre)));
+	Entry.Chance = Chance;
+	Entry.MinCount = MinCount;
+	Entry.MaxCount = MaxCount;
+	return Entry;
+}
+
+TArray<FVaelLootEntry> AVaelSchuerfameise::GetLoot() const
+{
+	TArray<FVaelLootEntry> Loot = Super::GetLoot();
+	Loot.Add(bAncestor ? OreLoot(Ore, 1.0f, 1, 2) : OreLoot(Ore, 0.45f, 1, 1));
+	return Loot;
+}
+
 void AVaelSchuerfameise::Anger()
 {
 	AngerTime = GetData<UVaelSchuerfameiseData>()->AngerSeconds;

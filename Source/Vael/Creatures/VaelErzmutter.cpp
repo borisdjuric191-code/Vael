@@ -18,6 +18,8 @@
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Magic/VaelDebrisBurst.h"
+#include "Nature/VaelHarvestable.h"
+#include "Nature/VaelHarvestableData.h"
 #include "Magic/VaelGameplayTags.h"
 #include "Magic/VaelSpellEffects.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -954,6 +956,18 @@ void AVaelErzmutter::CastShards(const AActor* Target)
 	Flare = FMath::Max(Flare, 0.5f);
 }
 
+TArray<FVaelLootEntry> AVaelErzmutter::GetLoot() const
+{
+	// Kernerz from her body, and now and then an ore of every working group of her colony
+	TArray<FVaelLootEntry> Loot = AVaelCreature::GetLoot();
+	Loot.Add(OreLoot(MutterOre, 1.0f, 3, 5));
+	for (const TCHAR* Each : {TEXT("Rosteisen"), TEXT("Schwefelkies"), TEXT("Gruenspan"), TEXT("Blutzinnober"), TEXT("Salzspat")})
+	{
+		Loot.Add(OreLoot(Each, 0.5f, 1, 2));
+	}
+	return Loot;
+}
+
 void AVaelErzmutter::Die()
 {
 	Super::Die();
@@ -1126,6 +1140,26 @@ void FVaelAmeisenKolonie::SpawnInCaves(UWorld* World, TFunctionRef<bool(const AT
 				if (AVaelSchuerfameise* Ant = Cast<AVaelSchuerfameise>(Spawn(GetMutableDefault<UVaelSchuerfameiseData>(), At, 1200.0f)))
 				{
 					Ant->SetupAnt(TEXT("Kernerz"), Worker == 0, false);
+				}
+			}
+			// Kernerz veins round the walls of her chamber, the only ones in the Ameisenbau (the ore she is made of)
+			if (UVaelHarvestableData* Vein = LoadObject<UVaelHarvestableData>(nullptr, TEXT("/Game/Vael/Nature/DA_Harvest_Kernerz.DA_Harvest_Kernerz")))
+			{
+				for (int32 VeinIndex = 0; VeinIndex < 3; ++VeinIndex)
+				{
+					FVector Ground;
+					const float Angle = UE_TWO_PI * (VeinIndex + FMath::FRand() * 0.5f) / 3.0f;
+					if (!AVaelCreature::FindGround(World, At + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * FMath::FRandRange(1500.0f, 2100.0f) + FVector(0.0f, 0.0f, 250.0f), Ground)
+						|| FMath::Abs(Ground.Z - At.Z) > 300.0f)
+					{
+						continue;
+					}
+					const FTransform Where(FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f), Ground);
+					if (AVaelHarvestable* Ore = World->SpawnActorDeferred<AVaelHarvestable>(AVaelHarvestable::StaticClass(), Where))
+					{
+						Ore->SetData(Vein);
+						Ore->FinishSpawning(Where);
+					}
 				}
 			}
 			continue;

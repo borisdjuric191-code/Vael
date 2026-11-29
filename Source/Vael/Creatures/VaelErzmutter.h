@@ -205,6 +205,7 @@ protected:
 	virtual void TickBehavior(float DeltaSeconds) override;
 	virtual void Die() override;
 	virtual bool WantsDeathMotion() const override { return false; }
+	virtual TArray<FVaelLootEntry> GetLoot() const override;
 
 private:
 

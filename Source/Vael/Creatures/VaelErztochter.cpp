@@ -531,6 +531,17 @@ void AVaelErztochter::TickBehavior(float DeltaSeconds)
 	}
 }
 
+TArray<FVaelLootEntry> AVaelErztochter::GetLoot() const
+{
+	// Both ores of her pair: the lead ore always, the companion often
+	TArray<FVaelLootEntry> Loot = AVaelCreature::GetLoot();
+	FName Lead, Companion;
+	GetPairOres(Pair, Lead, Companion);
+	Loot.Add(OreLoot(Lead, 1.0f, 1, 3));
+	Loot.Add(OreLoot(Companion, 0.7f, 1, 2));
+	return Loot;
+}
+
 TArray<UStaticMesh*> AVaelErztochter::GetOreMeshes(FName InOre, bool bLongOnly) const
 {
 	TArray<const FVaelAmeisenKristall*> Pieces;

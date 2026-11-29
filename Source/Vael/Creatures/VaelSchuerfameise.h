@@ -175,6 +175,12 @@ protected:
 	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
 	virtual float GetStatusTextHeight() const override { return 90.0f * GetActorScale3D().Z; }
 
+	/** The colony gives its ore (night goal 29.11.): a worker now and then a piece, an Ahnenpanzer always */
+	virtual TArray<FVaelLootEntry> GetLoot() const override;
+
+	/** A loot entry for an ore of the Eisenschlund */
+	static FVaelLootEntry OreLoot(FName InOre, float Chance, int32 MinCount, int32 MaxCount);
+
 	/** Ore of the colony, like "Salzspat" */
 	UPROPERTY(EditAnywhere, Category="Ameise")
 	FName Ore = TEXT("Rosteisen");

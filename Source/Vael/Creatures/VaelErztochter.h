@@ -204,6 +204,7 @@ protected:
 	virtual float GetStatusTextHeight() const override { return 190.0f * GetActorScale3D().Z; }
 	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
 	virtual void TickBehavior(float DeltaSeconds) override;
+	virtual TArray<FVaelLootEntry> GetLoot() const override;
 
 	/** Crystal pieces of an ore (only the most elongated ones if asked) */
 	TArray<UStaticMesh*> GetOreMeshes(FName InOre, bool bLongOnly) const;

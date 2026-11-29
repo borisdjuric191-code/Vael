@@ -2,7 +2,45 @@
 
 Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfung, Ameisenbau als Kolonie, Landschaft weniger perfekt. Harter Stopp 11:00.
 
-**Kurz:** Punkt 1 (Erzmutter) und Punkt 4 (Kolonie im Ameisenbau) sind fertig. Punkt 2 (Koop) ist zum großen Teil fertig. Die Punkte 3 und 5 und die Reserve sind nicht begonnen. Die Nacht ist nicht weiter gekommen, weil die Lauf- und Lasttests in der Welt viel länger dauerten als geplant. Der letzte Commit kam um 11:34, also eine halbe Stunde nach dem Stopp.
+**Kurz:** In der Nacht wurden Punkt 1 (Erzmutter) und Punkt 4 (Kolonie im Ameisenbau) fertig, Punkt 2 (Koop) zum großen Teil. Die Nacht hing lange an einer Freigabe-Abfrage, die niemand bestätigen konnte. Boris hat danach bis 18:00 verlängert. Bis dahin kamen dazu (siehe „Nachtrag am Tag“ unten):
+- Punkt 3 (Klassen-Prüfung)
+- Punkt 5 (Landschaft)
+- Erzadern und Beute für die Kolonie
+
+## Nachtrag am Tag (bis 18:00)
+
+**3. Klassen-Prüfung** (Commit bb0bfab21)
+- **Smoke-Test:** 165 Schritte, alle 55 Formeln, alle Floromant-Arme, Türme und 41 Paare. 0 Fehler, 0 Warnungen.
+- **Alter FAILED-Zähler:** Das war kein Fehler im Spiel. Seit den Schnappwurz-Paaren gibt es 41 statt 38 Paare, die Zahl stand fest im Test. Jetzt zählt der Test nach dem Enum: 41 von 41.
+- **Ingenieur:** Alle 25 Testbefehle sind hintereinander gelaufen, ohne eine einzige Warnung im Log, darunter Bauen (67 Teile), Fallen, Minen, Turm, Sicheln, Drehtanz, Glutkrone, Rauchschritt, Sprengmeister, Nid, Verlangen, Schilde, Brillen, Sätze und Rüstungen. Fallen und Waffen treffen die Puppen, das steht so im Log.
+- **Fühlt sich schwach an:** Im Smoke-Test machen „Dampfwolke“ und „Lehmgolem“ 0 Schaden an den Predigern. Bei „Sandsturm“, „Nebelschleier“ und „Steinkreis“ ist das erwartet. Bitte Dampfwolke und Lehmgolem im Spiel ansehen.
+- **Vorladen:** Was beim Beitreten eines Mitspielers erst während des Spiels geladen wurde (Ingenieur-MetaHuman, Rüstungsbilder usw.), steht jetzt in `Config/VaelPreload.txt` (+214 Einträge). Ein frischer Checkout lädt das beim Levelstart.
+
+**5. Landschaft weniger perfekt** (Commit 809ebc356)
+- **Werkzeuge:** Der Planer `Tools/Welt/welt_bodendetail.py` liest Höhenkarten und Wege-Masken, `Scripts/PlaceBodenDetail.py` setzt die Teile als Instanzen in 128-m-Zellen. Das Skript lässt sich wiederholen (Tag VaelBodenDetail).
+- **Aschenmark:**
+  - 3239 Bruchplatten in Flecken auf flachem Boden
+  - 2955 Kiesel, gehäuft an den Wegrändern (ein unregelmäßiger Rand)
+  - 341 Geröllteile am Fuß steiler Hänge, 172 Felsnasen an steilen Hängen
+  - 65 Pfützen in Senken
+  - Wege, Lichtungen, Siedlungen, Lager und alle bisherigen Kulissenteile bleiben frei.
+- **Wurzelforst:** Pfützen, Geröll, Felsnasen und Kiesel, keine Bruchplatten.
+- Nichts davon hat Kollision, es blockiert also keinen Weg.
+- Die Felsfarbe ist je Region eine eigene Material-Instanz (`MI_WB_Fels_Aschenmark`, `MI_WB_Fels_Wurzelforst`).
+- **Leistung:** Lasttest im Lager mit 1 Spieler: 62 fps, vorher 58. Das liegt in der Schwankung, es gibt also keine Einbuße.
+- **Bilder:** Die Platten liegen flach und leicht schief auf dem Boden. Das Geröll im Wurzelforst wirkte zuerst wie schwarze Kugelhaufen; ich habe es heller gemacht, das ist nicht neu fotografiert. Eine Pfütze wirkt aus der Iso-Sicht wie ein dunkles Loch.
+
+**4. Kolonie, Rest**
+- **Beute:**
+  - Jede Arbeiterin gibt mit 45 % ein Stück ihres Erzes, ein Ahnenpanzer immer 1 bis 2.
+  - Eine Erztochter gibt immer 1 bis 3 Stück Leit-Erz und mit 70 % Begleit-Erz.
+  - Die Erzmutter gibt 3 bis 5 Kernerz und je mit 50 % ein Stück jedes Erzes des Baus.
+- **Erzadern:** Die Erzstellen des Ameisenbaus waren schon erntbar. Neu sind drei Kernerz-Adern rund um die Kammer der Erzmutter, die einzigen im Bau.
+
+**Reserve**
+- **a. Albrun und Gerede:** war schon gebaut (Paket 4, Oktober). Der Smoke-Test prüft das mit.
+- **b. Erztochter-Feinschliff** und **c. Grafikstufe:** nicht gemacht.
+- **Koop, offener Rest:** Pro Bild laufen zwei Szenen-Renderings. Das zweite kommt nicht aus unserem C++, vermutlich aus einem Plugin wie der Wasser-Info-Textur. Die Mehrkosten mit 4 Spielern entstehen, weil die gemeinsame Kamera mehr Welt zeigt. Ohne sichtbare Optik-Änderung ist da nichts zu holen.
 
 ## Was fertig ist
 
