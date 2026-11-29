@@ -115,6 +115,7 @@
 #include "Items/VaelChest.h"
 #include "Engineer/VaelDoubleSickle.h"
 #include "Engineer/VaelEngineerStage2Actors.h"
+#include "Engineer/VaelThiefNest.h"
 #include "Creatures/VaelEmberCrawler.h"
 #include "World/VaelNidVeins.h"
 
@@ -4023,6 +4024,97 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		UE_LOG(LogVael, Display, TEXT("[SatzTest] Aschenjaeger %s: hood locked before its idea %d, three pieces not worn %d (speed %.2f), whole set worn %d (speed %.2f)"),
 			bLocked && bPartsOff && FMath::IsNearlyEqual(SpeedPart, 1.0f) && Worn() == 4 && FMath::IsNearlyEqual(SpeedWhole, 1.1f) ? TEXT("PASS") : TEXT("FAIL"),
 			bLocked, bPartsOff, SpeedPart, Worn(), SpeedWhole);
+		return;
+	}
+	if (What == TEXT("langfinger"))
+	{
+		// 29.11.: the Langfinger-Kluft. The Diebesnest gives the four plans; three pieces change nothing, the whole set gives two
+		// pockets, ten shots a stack and a device more; Diebesglück about a quarter; Griff in die Tasche takes the next pocket;
+		// the Probierbeutel names the part a near miss lacks
+		Player->SetHero(EVaelHeroClass::Engineer, false);
+		Engineer->ResetToStart();
+		FillMaterials();
+		Engineer->LearnAllFormulas();
+		const FVaelGear* Chest = VaelEngineerGear::Find(TEXT("Langfinger_1"));
+		const bool bLockedFirst = Chest != nullptr && !Engineer->KnowsRecipe(*Chest);
+		AVaelThiefNest* Nest = GetWorld()->SpawnActor<AVaelThiefNest>(Player->GetActorLocation() + Player->GetActorForwardVector() * 150.0f, FRotator::ZeroRotator);
+		const bool bCanSearch = Nest != nullptr && Nest->CanInteract(Player);
+		if (Nest != nullptr)
+		{
+			Nest->Interact(Player);
+		}
+		bool bPlans = true;
+		for (int32 Place = 0; Place < 4; ++Place)
+		{
+			bPlans &= Engineer->HasPlan(FName(*FString::Printf(TEXT("Langfinger_%d"), Place)));
+		}
+		const bool bNestDone = Nest != nullptr && !Nest->CanInteract(Player);
+		if (Nest != nullptr)
+		{
+			Nest->Destroy();
+		}
+		// two kinds of shots in two pockets, the first one carried
+		TArray<FName> Kinds;
+		for (const FVaelGear& Gear : VaelEngineerGear::GetAll())
+		{
+			if (Gear.Kind == EVaelGearKind::Ammo && Kinds.Num() < 2 && Gear.Id != VaelEngineerGear::Standard)
+			{
+				FillMaterials();
+				if (Engineer->Build(Gear.Id, true) && Engineer->PutInPocket(Gear.Id))
+				{
+					Kinds.Add(Gear.Id);
+				}
+			}
+		}
+		const FVaelGear* Shot = Kinds.Num() > 0 ? VaelEngineerGear::Find(Kinds[0]) : nullptr;
+		const int32 PocketsBefore = Engineer->GetPocketCount();
+		const int32 StackBefore = Shot != nullptr ? Engineer->GetCarryLimit(*Shot) : 0;
+		for (int32 Place = 0; Place < 3; ++Place)
+		{
+			FillMaterials();
+			Engineer->Build(FName(*FString::Printf(TEXT("Langfinger_%d"), Place)), true);
+		}
+		const bool bPartNothing = !Engineer->HasLangfinger() && Engineer->GetPocketCount() == PocketsBefore;
+		FillMaterials();
+		Engineer->Build(TEXT("Langfinger_3"), true);
+		Engineer->Wear(TEXT("Langfinger_3"));
+		const bool bWhole = Engineer->HasLangfinger();
+		const int32 PocketsAfter = Engineer->GetPocketCount();
+		const int32 StackAfter = Shot != nullptr ? Engineer->GetCarryLimit(*Shot) : 0;
+		const bool bRoom = PocketsAfter == PocketsBefore + 2 && StackAfter == StackBefore + 10;
+		// Diebesglück over 2000 tries of a common material
+		int32 Lucky = 0;
+		const UVaelMaterial* Fur = VaelEngineerGear::LoadMaterial(TEXT("Schleierpelz"));
+		for (int32 Try = 0; Try < 2000; ++Try)
+		{
+			Lucky += Engineer->RollThiefLuck(Fur);
+		}
+		const float LuckShare = Lucky / 2000.0f;
+		const bool bLuck = Fur != nullptr && LuckShare > 0.2f && LuckShare < 0.3f;
+		// Griff in die Tasche: the first kind runs out, the second is taken
+		bool bReach = false;
+		if (Kinds.Num() == 2 && Engineer->GetCarried(Kinds[1]) > 0)
+		{
+			bReach = Engineer->ReachIntoPocket(Kinds[0]) && Engineer->GetAmmo() == Kinds[1];
+		}
+		// Probierbeutel: a formula with one part left out
+		FText Hint;
+		bool bHint = false;
+		for (const FVaelGear& Gear : VaelEngineerGear::GetAll())
+		{
+			if (Gear.IsFormula() && Gear.Boosters.Num() >= 1)
+			{
+				TArray<FName> Parts = { Gear.Hull };
+				Parts.Append(Gear.Boosters);
+				FName Found;
+				const EVaelMixResult Result = Engineer->Mix(Parts, Hint, Found);
+				bHint = Result == EVaelMixResult::Learned || Result == EVaelMixResult::Built || Hint.ToString().StartsWith(TEXT("Probierbeutel"));
+				break;
+			}
+		}
+		UE_LOG(LogVael, Display, TEXT("[LangfingerTest] %s: locked before %d, nest searchable %d, plans %d, nest done %d, three pieces nothing %d, whole %d, pockets %d -> %d, stack %d -> %d, luck %.3f, reach %d (kinds %d), hint %d \"%s\""),
+			bCanSearch && bPlans && bNestDone && bPartNothing && bWhole && bRoom && bLuck && bReach && bHint ? TEXT("PASS") : TEXT("FAIL"),
+			bLockedFirst, bCanSearch, bPlans, bNestDone, bPartNothing, bWhole, PocketsBefore, PocketsAfter, StackBefore, StackAfter, LuckShare, bReach, Kinds.Num(), bHint, *Hint.ToString());
 		return;
 	}
 	// Fallen-Paket (25.11.): "fallen" builds Grabmine, Rauchtopf, Lockpfeife and Wurfhaken, lays a Grabmine, whistles three

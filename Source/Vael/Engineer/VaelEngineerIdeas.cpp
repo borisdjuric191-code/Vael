@@ -96,6 +96,24 @@ const TArray<FVaelEngineerIdea>& VaelEngineerIdeas::GetAll()
 		LOCTEXT("KrallenschrittTitle", "Krallen an den Stiefeln"),
 		LOCTEXT("KrallenschrittThought", "Sie landet lautlos und greift sofort. Ihre Krallen an weichen, gewickelten Stiefeln: kein Laut auf der Asche, und der Fuß greift, wo ich lande."),
 		LOCTEXT("KrallenschrittHint", "Erforsche die Kreischende, die aus dem Rauch herabstößt.")));
+	// The Langfinger-Kluft (Boris 29.11.): the first armour, each step of knowing the Schleieraffe gives a piece of it; the
+	// Diebesnest in the first village gives all four plans at once
+	All.Add(MakeIdea(TEXT("Spuerkapuze"), TEXT("Schleieraffe"), S::Sighted, { TEXT("Langfinger_0") },
+		LOCTEXT("SpuerkapuzeTitle", "Augen, die finden"),
+		LOCTEXT("SpuerkapuzeThought", "Zwei Glimmaugen im Dunkel, und sie sahen genau, was ich trug. Hinter Rußglas gefasst, auf der Stirn getragen: was glimmt, finde ich zuerst."),
+		LOCTEXT("SpuerkapuzeHint", "Im Dunkel der Ruinen glimmen zwei Augen und folgen dir.")));
+	All.Add(MakeIdea(TEXT("Greifwicklungen"), TEXT("Schleieraffe"), S::Observed, { TEXT("Langfinger_2") },
+		LOCTEXT("GreifwicklungenTitle", "Finger, die nicht loslassen"),
+		LOCTEXT("GreifwicklungenThought", "Seine langen Finger halten fest, was sie einmal packen. Als Schnallen und Haken an den Armen hängt alles griffbereit."),
+		LOCTEXT("GreifwicklungenHint", "Sieh dem Dieb zu, wie er greift, was dir gehört.")));
+	All.Add(MakeIdea(TEXT("Taschenwams"), TEXT("Schleieraffe"), S::Researched, { TEXT("Langfinger_1") },
+		LOCTEXT("TaschenwamsTitle", "Ein Pelz voller Beute"),
+		LOCTEXT("TaschenwamsThought", "Sein Pelz ist innen glatt und hält, was er stiehlt, ohne dass es klappert. Als Futter in viele Beutel genäht: kein Rucksack mehr, alles am Leib."),
+		LOCTEXT("TaschenwamsHint", "Erforsche das verhüllte Tier, das aus dem Dunkel stiehlt.")));
+	All.Add(MakeIdea(TEXT("Schlaufenhose"), TEXT("Schleieraffe"), S::Defeated, { TEXT("Langfinger_3") },
+		LOCTEXT("SchlaufenhoseTitle", "Was er bei sich trug"),
+		LOCTEXT("SchlaufenhoseThought", "Als ich ihn stellte, trug er an den Schenkeln Schlaufen voller Kram. Mit Klammerfingern genäht hält mein Bein eine Vorrichtung mehr."),
+		LOCTEXT("SchlaufenhoseHint", "Stelle den Dieb, bevor er mit deiner Beute verschwindet.")));
 	// Stage II (26.11.): the Glutkrone from the Glutkoenigin, the Aschenjaeger II from the Harpyien-Aelteste, piece by piece
 	All.Add(MakeIdea(TEXT("Brutkrone"), TEXT("Glutkoenigin"), S::Observed, { TEXT("Schwarzglut2_0") },
 		LOCTEXT("BrutkroneTitle", "Eine Krone, die Wärme sieht"),

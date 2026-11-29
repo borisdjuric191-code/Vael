@@ -15,6 +15,10 @@ SOURCES = [
     ("C:/Projekte/Vael/Scripts/Data/HUD/Gemalt", "T_HUD_Gemalt_Inventar_Ingenieur", "/Game/Vael/UI/HUD/Gemalt"),
 ]
 
+# 29.11.: VAEL_BILD_NUR_ORDNER=<folder> imports only the pictures of that folder (a new set), the others stay untouched
+if os.environ.get("VAEL_BILD_NUR_ORDNER"):
+    SOURCES = [(os.environ["VAEL_BILD_NUR_ORDNER"], "T_Ruestung_", "/Game/Vael/UI/HUD/Ruestung")]
+
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 assets = unreal.EditorAssetLibrary
 

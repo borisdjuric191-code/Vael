@@ -1307,6 +1307,40 @@ bool UVaelEngineerComponent::HasLangfinger() const
 	return Player != nullptr && Player->IsEngineer() && CountSet(TEXT("Langfinger")) >= 4;
 }
 
+bool UVaelEngineerComponent::ReachIntoPocket(FName Empty)
+{
+	// Griff in die Tasche (Langfinger-Kluft, 29.11.): a kind runs out and none is left behind it, so he takes the next pocket
+	// that still holds something, without a pause
+	if (!HasLangfinger() || Pockets.Num() == 0)
+	{
+		return false;
+	}
+	const int32 Start = FMath::Max(Pockets.IndexOfByKey(Empty), -1);
+	for (int32 Step = 1; Step <= Pockets.Num(); ++Step)
+	{
+		const FName Next = Pockets[(Start + Step + Pockets.Num()) % Pockets.Num()];
+		if (Next != Empty && GetCarried(Next) > 0)
+		{
+			Ammo = Next;
+			++PocketReaches;
+			if (AVaelCharacter* Player = GetPlayer())
+			{
+				UVaelCombatTextSubsystem::PostReaction(Player, FText::Format(LOCTEXT("ReachPocket", "Griff in die Tasche: {0}"), GetAmmoName()));
+			}
+			return true;
+		}
+	}
+	return false;
+}
+
+void UVaelEngineerComponent::AddPlan(FName Id)
+{
+	if (VaelEngineerGear::Find(Id) != nullptr)
+	{
+		Plans.Add(Id);
+	}
+}
+
 int32 UVaelEngineerComponent::RollThiefLuck(const UVaelMaterial* Material) const
 {
 	if (Material == nullptr || !HasLangfinger())
@@ -1769,6 +1803,10 @@ bool UVaelEngineerComponent::ThrowDoubleSickle(const FVector& AimLocation, bool 
 			{
 				BeginGrab(Coat);
 			}
+			else
+			{
+				ReachIntoPocket(Coat);
+			}
 		}
 	}
 	bSickleCatchBonus = false;
@@ -1949,6 +1987,10 @@ bool UVaelEngineerComponent::Fire(const FVector& AimLocation, float DrawScale, b
 			if (GetStock(Empty) > 0)
 			{
 				BeginGrab(Empty);
+			}
+			else
+			{
+				ReachIntoPocket(Empty);
 			}
 		}
 	}

@@ -202,6 +202,11 @@ public:
 	int32 RollThiefLuck(const class UVaelMaterial* Material) const;
 	/** How far he takes up drops, as a factor of the item settings (1.8 with the Langfinger-Kluft) */
 	float GetPickupRadiusScale() const { return HasLangfinger() ? 1.8f : 1.0f; }
+	/** Griff in die Tasche: the shot kind Empty ran out; with the whole set he takes the next pocket that holds some. True if he did */
+	bool ReachIntoPocket(FName Empty);
+	int32 GetPocketReaches() const { return PocketReaches; }
+	/** A blueprint found (the Diebesnest gives the four of the Langfinger-Kluft) */
+	void AddPlan(FName Id);
 	/** Diebesglück bonuses he had (for tests) */
 	int32 GetThiefLuckHits() const { return ThiefLuckHits; }
 	void CountThiefLuck() { ++ThiefLuckHits; }
@@ -497,6 +502,8 @@ private:
 	int32 BandCuts = 0;
 	/** Diebesglück bonuses so far (Langfinger-Kluft, for tests) */
 	int32 ThiefLuckHits = 0;
+	/** Griff in die Tasche so far (for tests) */
+	int32 PocketReaches = 0;
 	float NextBandCut = 0.0f;
 	void TickSickleBand();
 	/** The button went down just as the sickle came home: caught, the next throw is faster */

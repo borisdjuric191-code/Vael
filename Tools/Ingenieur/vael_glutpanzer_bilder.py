@@ -219,7 +219,8 @@ def blueprint(folder):
     objs = []
     places = {}
     for name, files in PIECES:
-        if name == "Schild":
+        # a set may have no piece there (the Langfinger-Kluft has no Kopf, 29.11.)
+        if name == "Schild" or not os.path.exists(RIG.format(files[0])):
             continue
         made = load_piece(files + (["UnterarmL"] if name == "Arme" and os.path.exists(RIG.format("UnterarmL")) else []))
         objs += made
