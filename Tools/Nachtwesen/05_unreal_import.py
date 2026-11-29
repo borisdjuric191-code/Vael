@@ -28,7 +28,16 @@ REGION = {"Schleimgaenger": "Eisenschlund", "Schleimkratzer": "Eisenschlund", "H
 
 def region(name):
     # The Kobold rigs of 2026-11-23 (K_<Body>_<n>) are all from the Eisenschlund
+    if name.startswith("O_"):
+        return "Orden"
     return "Eisenschlund" if name.startswith("K_") else REGION.get(name, "Wurzelforst")
+
+
+def quelle(name, *teile):
+    """Orden der Narbe (O_<Figur>) lives in Vael_Quellen/Orden/<Figur>"""
+    if name.startswith("O_"):
+        return os.path.join(QUELLEN, "Orden", name[2:], *teile)
+    return os.path.join(QUELLEN, name, *teile)
 
 
 AUSRUESTUNG = "/Game/Vael/Kreaturen/Eisenschlund/M_Kobold_Ausruestung"
@@ -188,7 +197,7 @@ def material(name, ziel):
 def main():
     for name in sys.argv[1:]:
         ziel = "/Game/Vael/Kreaturen/%s/%s" % (region(name), name)
-        export = os.path.join(QUELLEN, name, "export")
+        export = quelle(name, "export")
         if eal.does_asset_exist("%s/SK_%s" % (ziel, name)):
             log("%s ist schon da - nichts importiert (fuer neue Animationen zuerst die Assets im Editor loeschen)" % name)
             continue

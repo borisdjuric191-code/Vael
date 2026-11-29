@@ -24,6 +24,14 @@ WESEN = {
     "Sklaventreiber": dict(dreiecke=32000, drehung_z=90.0, hoehe=1.75),
     "Sprengmeister": dict(dreiecke=32000, drehung_z=90.0, hoehe=1.6),
     "Laternentraeger": dict(dreiecke=30000, drehung_z=90.0, hoehe=1.12),
+    # Orden der Narbe (Tripo 2026-11-29, H3.5): taller with every rank, the high ranks overlong and stooped
+    "O_Pilger": dict(dreiecke=32000, drehung_z=90.0, hoehe=1.78),
+    "O_Wachsmund": dict(dreiecke=32000, drehung_z=90.0, hoehe=1.95),
+    "O_Prediger": dict(dreiecke=32000, drehung_z=90.0, hoehe=1.98),
+    "O_Rauchtraeger": dict(dreiecke=32000, drehung_z=90.0, hoehe=1.95),
+    "O_Narbenschwester": dict(dreiecke=34000, drehung_z=90.0, hoehe=2.02),
+    "O_Siegelwaechter": dict(dreiecke=34000, drehung_z=90.0, hoehe=2.12),
+    "O_Beichtvater": dict(dreiecke=34000, drehung_z=90.0, hoehe=2.25),
 }
 
 

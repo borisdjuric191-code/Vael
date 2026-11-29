@@ -59,6 +59,49 @@ GELENKE = {
                # Where the game hangs the light: the middle of the lantern itself, an unweighted bone below the pole
                "laterne_licht": dict(eltern="laterne", mitte_von=lambda P: (P[:, 0] > 0.15) & (np.abs(P[:, 1]) > 0.15)
                                      & (P[:, 2] > 0.6) & (P[:, 2] < 0.76))}),
+    # Orden der Narbe, read 2026-11-30 off vorschau/01_vorne.png and 01_seite.png (A-pose, the robes hide the legs:
+    # knees and ankles are where the hem and the feet put them)
+    "O_Pilger": dict(
+        becken=(0.01, 0.0, 0.93), hals=(0.025, 0.0, 1.44), kopf=(0.05, 0.0, 1.5), scheitel=(0.05, 0.0, 1.76),
+        schulter=(0.0, 0.122, 1.3), ellbogen=(0.02, 0.233, 1.086), handgelenk=(0.05, 0.311, 0.878), finger=(0.07, 0.355, 0.718),
+        huefte=(0.01, 0.09, 0.91), knie=(0.02, 0.1, 0.48), knoechel=(0.02, 0.11, 0.07), zehen=(0.16, 0.12, 0.015),
+        rumpfbreite=0.15),
+    "O_Wachsmund": dict(
+        becken=(0.0, 0.0, 1.0), hals=(0.054, 0.0, 1.578), kopf=(0.05, 0.0, 1.672), scheitel=(0.05, 0.0, 1.94),
+        schulter=(-0.013, 0.236, 1.471), ellbogen=(-0.013, 0.343, 1.163), handgelenk=(0.054, 0.416, 0.948), finger=(0.08, 0.442, 0.747),
+        huefte=(0.0, 0.11, 0.985), knie=(0.0, 0.19, 0.506), knoechel=(-0.013, 0.27, 0.12), zehen=(0.19, 0.27, 0.02),
+        rumpfbreite=0.2),
+    "O_Prediger": dict(
+        becken=(0.0, 0.0, 1.03), hals=(0.014, 0.0, 1.63), kopf=(0.04, 0.0, 1.752), scheitel=(0.04, 0.0, 1.976),
+        schulter=(-0.04, 0.185, 1.521), ellbogen=(-0.014, 0.3, 1.208), handgelenk=(0.054, 0.376, 0.963), finger=(0.11, 0.403, 0.745),
+        huefte=(0.0, 0.09, 1.0), knie=(0.02, 0.11, 0.55), knoechel=(0.0, 0.12, 0.08), zehen=(0.12, 0.12, 0.015),
+        rumpfbreite=0.16),
+    # Stooped, the head pushed forward; the left arm swings forward, the right hangs back
+    "O_Rauchtraeger": dict(
+        becken=(0.05, 0.0, 1.0), hals=(0.08, 0.0, 1.618), kopf=(0.241, 0.0, 1.793), scheitel=(0.21, 0.0, 1.94),
+        schulter=(0.03, 0.188, 1.498), ellbogen=(0.134, 0.295, 1.216), handgelenk=(0.188, 0.362, 0.948), finger=(0.24, 0.375, 0.76),
+        schulter_r=(-0.013, -0.188, 1.498), ellbogen_r=(-0.08, -0.295, 1.216), handgelenk_r=(-0.067, -0.37, 0.92),
+        finger_r=(-0.04, -0.362, 0.707),
+        huefte=(0.05, 0.09, 0.98), knie=(0.05, 0.1, 0.52), knoechel=(0.03, 0.11, 0.08), zehen=(0.15, 0.12, 0.015),
+        rumpfbreite=0.16),
+    "O_Narbenschwester": dict(
+        becken=(0.02, 0.0, 1.05), hals=(0.056, 0.0, 1.649), kopf=(0.139, 0.0, 1.774), scheitel=(0.11, 0.0, 1.996),
+        schulter=(0.028, 0.194, 1.538), ellbogen=(0.097, 0.292, 1.204), handgelenk=(0.18, 0.403, 0.968), finger=(0.22, 0.458, 0.788),
+        huefte=(0.02, 0.09, 1.02), knie=(0.03, 0.1, 0.55), knoechel=(0.02, 0.11, 0.08), zehen=(0.15, 0.12, 0.015),
+        rumpfbreite=0.17),
+    "O_Siegelwaechter": dict(
+        becken=(0.03, 0.0, 1.08), hals=(0.131, 0.0, 1.745), kopf=(0.204, 0.0, 1.876), scheitel=(0.175, 0.0, 2.095),
+        schulter=(0.029, 0.219, 1.556), ellbogen=(0.058, 0.35, 1.22), handgelenk=(0.131, 0.408, 0.943), finger=(0.19, 0.394, 0.637),
+        huefte=(0.03, 0.1, 1.05), knie=(0.03, 0.11, 0.58), knoechel=(0.0, 0.12, 0.08), zehen=(0.15, 0.12, 0.015),
+        rumpfbreite=0.2),
+    # The neck reaches far forward out of the high collar, the head hangs in front of the body
+    "O_Beichtvater": dict(
+        becken=(0.0, 0.0, 1.17), hals=(0.046, -0.03, 1.929), kopf=(0.38, -0.12, 2.0), scheitel=(0.43, -0.15, 2.13),
+        schulter=(0.03, 0.17, 1.635), ellbogen=(0.093, 0.247, 1.125), handgelenk=(0.217, 0.217, 0.816), finger=(0.278, 0.2, 0.584),
+        schulter_r=(0.03, -0.217, 1.62), ellbogen_r=(0.093, -0.418, 1.125), handgelenk_r=(0.217, -0.48, 0.816),
+        finger_r=(0.278, -0.495, 0.584),
+        huefte=(0.0, 0.1, 1.14), knie=(0.02, 0.11, 0.62), knoechel=(0.0, 0.12, 0.08), zehen=(0.15, 0.12, 0.015),
+        rumpfbreite=0.1, armnaehe=0.12, schwebt=True),
 }
 
 
@@ -79,14 +122,25 @@ def plan_bauen(g, P):
     breit = g["rumpfbreite"]
     for seite, s in (("l", 1.0), ("r", -1.0)):
         sp = s < 0
-        schulter, ellbogen, handgelenk, finger = (V(g[k], sp) for k in ("schulter", "ellbogen", "handgelenk", "finger"))
+        # A right arm of its own (asymmetric poses, Orden 2026-11-30): "<joint>_r" in real coordinates, not mirrored
+        schulter, ellbogen, handgelenk, finger = (V(g[k + "_r"]) if sp and k + "_r" in g else V(g[k], sp)
+                                                  for k in ("schulter", "ellbogen", "handgelenk", "finger"))
         huefte, knie, knoechel, zehen = (V(g[k], sp) for k in ("huefte", "knie", "knoechel", "zehen"))
         ballen = knoechel.lerp(zehen, 0.6)
         ballen.z = zehen.z + 0.01
         hier = (lambda P, s=s: P[:, 1] * s > 0.0)
         arm = (lambda P, s=s, b=breit: P[:, 1] * s > b)
+        if "armnaehe" in g:
+            # Wide mantles (Orden 2026-11-30): only points close to the arm itself go with it, the mantle stays on the body
+            r = g["armnaehe"]
+            kette = (schulter, ellbogen, handgelenk, finger)
+            arm = (lambda P, s=s, b=breit, r=r, kette=kette: (P[:, 1] * s > b) & (np.minimum.reduce(
+                [bau.abstand_strecke(P, kette[i], kette[i + 1]) for i in range(3)]) < r))
         bein = (lambda P, s=s, z=huefte.z + 0.04: (P[:, 1] * s > -0.01) & (P[:, 2] < z))
         fuss = (lambda P, s=s, z=knoechel.z + 0.05: (P[:, 1] * s > 0.0) & (P[:, 2] < z))
+        if g.get("schwebt"):
+            # The highest ranks glide (Orden 2026-11-30): the floor-long mantle hangs from the pelvis, the legs move nothing
+            bein = fuss = (lambda P: np.zeros(len(P), dtype=bool))
         plan["clavicle_" + seite] = K(Vector((hals.x - 0.02, 0.03 * s, schulter.z + 0.02)), schulter, "spine_03",
                                      maske=hier, radius=1.3)
         plan["upperarm_" + seite] = K(schulter, ellbogen, "clavicle_" + seite, maske=arm)
@@ -138,14 +192,14 @@ def main():
         GELENKE[name] = kobold_variante.gelenke(name, GELENKE)
     obj, _ = gemein.oeffnen(name, "01_vorbereitet.blend")
     plan = plan_bauen(GELENKE[name], gemein.punkte(obj))
-    if name.startswith("K_"):
+    if name.startswith(("K_", "O_")):
         import json
         hand_teilen(plan)
         for kn, k, e, eltern in json.loads(obj.get("extra_knochen", "[]")):
             plan[kn] = K(k, e, eltern, maske=lambda P: np.zeros(len(P), dtype=bool))
     arm = bau.skelett_bauen(name, plan)
     namen, w = bau.gewichte_rechnen(obj, plan, schaerfe=0.25, glatt=4)
-    if name.startswith("K_"):
+    if name.startswith(("K_", "O_")):
         gemein.log(name, "Ausruestung gebunden: %d Punkte" % ausruestung_binden(obj, plan, namen, w))
     bau.gewichte_schreiben(obj, arm, namen, w)
     bau.knochen_json(name, plan)

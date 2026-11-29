@@ -64,10 +64,13 @@ def ziele_setzen(arm, name):
                                         kn.y * 1.4, 0.08))
     sg.NAME = name
     # K_ rigs: hands turn with the forearm; the ones with something in the right hand close the fingers round it
-    sg.HAND_FOLGT = name.startswith("K_")
+    sg.HAND_FOLGT = name.startswith(("K_", "O_"))
     sg.GRIFF.clear()
-    if name.startswith(("K_Hortwaechter", "K_Sklaventreiber")):
+    if name.startswith(("K_Hortwaechter", "K_Sklaventreiber", "O_Wachsmund", "O_Siegelwaechter", "O_Narbenschwester",
+                        "O_Beichtvater", "O_Rauchtraeger")):
         sg.GRIFF["r"] = dict(seite=55.0)
+    if name.startswith("O_Siegelwaechter"):
+        sg.GRIFF["l"] = dict(seite=55.0)
 
 
 def main():

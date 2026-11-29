@@ -18,8 +18,52 @@ FPS = 30
 
 
 def ordner(name, *teile):
+    # Orden der Narbe (2026-11-30): O_<Figur> lives in Vael_Quellen/Orden/<Figur>
+    if name.startswith("O_"):
+        return os.path.join(QUELLEN, "Orden", name[2:], *teile)
     pfad = os.path.join(QUELLEN, name, *teile)
     return pfad
+
+
+def glb_texturen(name):
+    """Tripo GLB (2026-11-30): its packed PBR images go to 02_tripo/<Name>.fbm as basecolor/normal/roughness/metallic,
+    the way the FBX exports bring them, so export and Unreal import stay the same"""
+    ziel = ordner(name, "02_tripo", name + ".fbm")
+    os.makedirs(ziel, exist_ok=True)
+    for mat in bpy.data.materials:
+        if not mat.use_nodes:
+            continue
+        for node in mat.node_tree.nodes:
+            if node.type != "BSDF_PRINCIPLED":
+                continue
+            def bild(sock):
+                for link in mat.node_tree.links:
+                    if link.to_socket == sock:
+                        n = link.from_node
+                        while n.type != "TEX_IMAGE" and n.inputs and n.inputs[0].links:
+                            n = n.inputs[0].links[0].from_node
+                        return n.image if n.type == "TEX_IMAGE" else None
+                return None
+            for art, sock in (("basecolor", "Base Color"), ("normal", "Normal")):
+                img = bild(node.inputs[sock])
+                if img:
+                    img.filepath_raw = os.path.join(ziel, "%s_%s.png" % (name, art))
+                    img.file_format = "PNG"
+                    img.save()
+            img = bild(node.inputs["Roughness"]) or bild(node.inputs["Metallic"])
+            if img:
+                w, h = img.size
+                px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, img.channels)
+                for art, kanal in (("roughness", 1), ("metallic", 2)):
+                    neu = bpy.data.images.new("%s_%s" % (name, art), w, h)
+                    out = np.ones((h, w, 4), dtype=np.float32)
+                    for c in range(3):
+                        out[:, :, c] = px[:, :, kanal]
+                    neu.pixels = out.ravel()
+                    neu.filepath_raw = os.path.join(ziel, "%s_%s.png" % (name, art))
+                    neu.file_format = "PNG"
+                    neu.save()
+            return
 
 
 def log(name, *a):
@@ -45,8 +89,12 @@ def laden(name, dreiecke, drehung_z=0.0, hoehe=None, laenge=None):
     """Imports the Tripo FBX, joins it, reduces it to the triangle budget, turns it to +X, scales it (height or
     length in metres) and puts the origin on the ground under its middle"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    fbx = glob.glob(ordner(name, "02_tripo", "*.fbx"))[0]
-    bpy.ops.import_scene.fbx(filepath=fbx)
+    fbx = glob.glob(ordner(name, "02_tripo", "*.fbx"))
+    if fbx:
+        bpy.ops.import_scene.fbx(filepath=fbx[0])
+    else:
+        bpy.ops.import_scene.gltf(filepath=glob.glob(ordner(name, "02_tripo", "*.glb"))[0])
+        glb_texturen(name)
     meshes = [o for o in bpy.data.objects if o.type == "MESH"]
     for o in bpy.data.objects:
         o.select_set(o in meshes)
