@@ -64,6 +64,7 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
     - beides zusammen: 54 fps
     - vier Magier, vier Floromanten, vier Ingenieure: 52–54 fps; ein einzelner Ingenieur-Lauf mit 47 fps ließ sich nicht wiederholen (Ladehänger am Anfang)
   - Ergebnis: Die Kosten pro Figur hängen weder an Grafik-Detailstufen noch an Haaren noch an der Klasse. Es ist die allgemeine Arbeit je Figur auf der CPU (Bewegung, Animation, Übergabe an den Renderer, HUD). Einen Schalter, der ohne sichtbare Folgen etwas bringt, gibt es nicht; deshalb habe ich keinen eingebaut. Der nächste Schritt wäre ein gezielter Trace pro Komponente der Figur.
+  - Ein Trace-Vergleich zeigt: Mit 4 Spielern hilft der Spiel-Thread bei Render-Aufgaben mit (Lumen, Raytracing-Geometrie der animierten MetaHumans). Letzter Versuch: die Helden-MetaHumans aus dem Hardware-Raytracing nehmen. Ergebnis 52–53 fps ohne, 51–52 fps mit, also kein Gewinn. Auch dieser Versuch ist wieder entfernt.
   - Dank Regions-Cache und Vorladeliste läuft der Koop mit 4 Spielern jetzt mit 55 fps statt 43–46 fps.
 
 ## Was fertig ist
