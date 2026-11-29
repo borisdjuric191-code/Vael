@@ -265,9 +265,9 @@ private:
 	enum class EAction : uint8 { None, Resonance, Shards, JumpWindup, JumpAir };
 	EAction Action = EAction::None;
 	float ActionTime = 0.0f;
-	float ResonanceTimer = 4.0f;
+	float ResonanceTimer = 12.0f;   // first call only after a while: the players thin out the escort first (night goal 29.11.)
 	float ShardTimer = 2.0f;
-	float JumpTimer = 5.0f;
+	float JumpTimer = 8.0f;
 	float BiteTimer = 0.0f;
 	float CastDamage = 0.0f;
 	int32 ShardCasts = 0;
