@@ -513,6 +513,49 @@ Boris' Idee, nur festgehalten: Ein zweiter, leichter Satz als Gegenstück zur sc
 - **Ausbau (26.11.):** Eine gewählte Ladung wird auf die Klingen gestrichen statt verschossen (eine pro Wurf, jeder Schnitt trägt ihre Wirkung). Blanke Klingen nehmen im Flug auf: Feuer am Boden → brennend (Glutladung), Rauch von Rauchladung oder Rauchschritt → Rauchspur (Rauchladung), Säurefass-Pfütze → ätzend (Säureladung). Streift sie eine eigene Mine oder ein Säurefass, geht es los, mit der Wirkung der Klingen.
 - **Nur ganz (26.11., Boris):** Ein Satz wird Teil für Teil entdeckt und gebaut, aber nur ganz angezogen (halb sieht es nicht gut aus); jeder Bonus gilt nur mit dem vollen Satz (für alle Sätze, Texte jetzt „Ganzer Satz: …“). Die Aschenjäger-Teile kommen als Einfälle von den drei Wesen: Kapuze = Schleieraffe erforscht, Wams = Sichelpuppe beobachtet, Armwicklungen = Aschharpyie bezwungen, Beinwicklungen = Aschharpyie erforscht.- Tests: `VaelIngenieur sichel`, `sichelumwelt`, `rauchschritt`, `satz` (alles PASS). Noch offen: Stufe II Wirbeltanz (braucht das Tripo-Modell A5).
 
+## 6e. Langfinger-Kluft: die erste Rüstung (besprochen 29.11., NICHT gebaut)
+
+**Rolle (Boris, 29.11.):** die allgemeine Rüstung, die der Ingenieur als erste freischaltet. Keine Spezialisierung wie Aschenjäger oder Schwarzglut. **Breit statt stark:** wenig Schutz, kein Kampfbonus, dafür die beste Rüstung zum **Sammeln, Erkunden und Ausprobieren**. Material und Nutzen stehen im Vordergrund. Sie wird später nicht ersetzt, sondern bleibt die Rüstung, die man zum Sammeln und Experimentieren wieder anzieht.
+
+**Hauptwesen: Schleieraffe** (der Dieb, der Materialien stiehlt). Seine Teile bestimmen alles, was mit Tragen und Finden zu tun hat:
+- **Schleierpelz** = Taschenfutter und Polster
+- **Klammerfinger** = Schnallen, Haken, Griffe (sicheres Greifen)
+- **Glimmauge** = Linsen der Spürbrille
+- Dazu **Schlackeneisen** für leichte kleine Eisenstücke (Schulterkappen, ein Brustschild), kein Glutpanzer. Optional **Lederriemen** aus vorhandenem Tierleder.
+
+**Erster Fang: das Diebesnest (Boris: übernommen).** Weil der Affe in gesundem Land schläft und scheu ist, liegt im ersten Dorf ein Diebesnest mit gestohlenem Kram: sicher Schleierpelz und Klammerfinger, dazu ein Haufen zufälliger Materialien. Danach kommen die Materialien normal vom Affen.
+
+**Kein Rucksack (Boris):** Der Rucksack ist Teil der Rüstung, auf den ganzen Körper verteilt. Überall Taschen, wo es Sinn ergibt: Brustbeutel, Hüfttaschen, Oberschenkeltaschen, Röhrenköcher, Ladungsschlaufen am Gurt, ein kleiner Tornister im Kreuz. Man soll von außen sehen: der hier sammelt und forscht.
+
+**Aussehen:** Lederriemen, viele Bandagen, Teile aus Schleierpelz (Kragen, Schal, Kapuzenrand), kleine Schlackeneisen-Schulterkappen und ein kleines Eisenstück auf der Brust. Klammerfinger als Schnallen und Haken, an denen Werkzeug hängt. Kapuze nach hinten, Gesicht frei, Spürbrille auf der Stirn. Erdig: Braun, Rußgrau, ein wenig Messing; die Glimmaugen glimmen schwach bernsteinfarben.
+
+### Die vier Teile (je ein Einfall vom Schleieraffen)
+
+| Teil | Material (Vorschlag) | Optik | Was es bringt |
+|---|---|---|---|
+| **Spürkapuze** (Kopf) | 2 Glimmauge, 1 Rußglas, 1 Schleierpelz | Kapuze zurückgeschlagen, Spürbrille mit Klapplupen auf der Stirn | Spürsicht: Materialien in der Nähe glimmen (auch durch Wände), Beute wird aus größerem Umkreis eingesammelt |
+| **Taschenwams** (Brust) | 2 Schleierpelz, 1 Schlackeneisen, Riemen | viele Brustbeutel, kleines Eisenschild, Tornister im Kreuz, Pelzkragen | mehr Munitionstaschen in der Werkrolle, mehr Rucksackfelder |
+| **Greifwicklungen** (Arme) | 2 Klammerfinger, 1 Schleierpelz, 1 Schlackeneisen | Bandagen, Klammerfinger-Schnallen, kleine Eisen-Schulterkappen, Unterarmbeutel | Laden, Wechseln und Legen von Vorrichtungen schneller; 1 Schnellplatz mehr |
+| **Schlaufenhose** (Beine) | 1 Schleierpelz, 1 Klammerfinger, Riemen | Oberschenkeltaschen, Ladungsschlaufen, Röhrenköcher am Bein | 1 Vorrichtung mehr dabei, größere Munitionsstapel |
+
+*Taschengröße (Boris): alles, was bei Munition und Vorrichtungen Sinn ergibt: Munitionstaschen, Stapelgrößen, mitgeführte Vorrichtungen, Schnellplätze. Der Materialbeutel hat ohnehin kein Limit.* Die Teilwirkungen gelten wie bei allen Sätzen nur, wenn der Satz ganz getragen wird.
+
+### Ganzer Satz
+
+- **Diebesglück (verstärkt, Boris):** spürbare Chance auf Zusatzmaterial bei allem: Erze, Pflanzen, Kreaturen und abgeschlagene Teile. Vorschlag: 25 % auf +1, bei seltenem Material 10 %. Im Koop zählt es nur für die eigene Beute.
+- **Probierbeutel (Boris: behalten):** Ein misslungener Versuch verbraucht nur die Hälfte der Materialien und verrät, welches Teil gefehlt hat oder falsch war.
+- **Griff in die Tasche:** Ist die gewählte Munition leer, wird die nächste passende gezogen.
+- **Zuwerfen (Koop):** Ladungen und Tränke kann er einem Mitspieler zuwerfen.
+- **Schutz:** bewusst niedrig (etwa die Hälfte von Schwarzglut I), kein Schadensbonus.
+
+### Gesicht frei und MetaHuman (Vorschlag)
+
+Bisher ersetzen die Sätze den ganzen MetaHuman. Ein Helm blendet heute Gesicht und Haare aus (UpdateArmorMeshes). Für die offene Kluft:
+1. **Kopfteil ohne Gesicht:** Die Kapuze wird als Ring um Kopf und Nacken geschnitten (wie die Brille am Kopfknochen). Das MetaHuman-Gesicht bleibt sichtbar, nur die Haare unter der Kapuze werden versteckt. Dazu ein Schalter pro Satz, zum Beispiel `bOpenFace`.
+2. **Hals:** Pelzkragen und Schal decken den Übergang zwischen MetaHuman-Kopf und Tripo-Körper ab. Das ist die heikle Stelle.
+3. **Körper:** wie bisher ausblenden, was die Rüstung deckt; Hände bleiben vom MetaHuman, falls die Wicklungen die Finger frei lassen (bessere Finger als Tripo).
+4. **Zeichnung ohne Kopf modellieren:** In Tripo den Kopf in der Zeichnung lassen (für das Gefühl), beim Zerschneiden in Blender aber nur Kapuze und Brille behalten und den Tripo-Kopf wegwerfen.
+
 ## 7. Was in der Aschenmark fehlt (und wie ich es löse)
 
 - **Metall:** Die Aschenmark hat kein echtes Erz. Lösung: Schlackeneisen (veredelte Schlacke) und Harpyientand als Messing. Echte Metalle kommen erst im Eisenschlund (Rosteisen, Kupferkristall, Silberlocke) als nächste Stufe.

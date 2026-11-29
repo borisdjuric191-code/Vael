@@ -23,6 +23,7 @@ Arbeitsliste für alle Modelle des Ingenieurs, die noch gebaut werden müssen. S
 | A7 | **Glutkronen-Rüstung** (Schwarzglut Stufe II) | Brutkrone, Herz der Glut, Königinnenauge | Tripo + Blender | – | ✅ 26.11. |
 | A8 | **Rammschild** | 3 Rollpanzer, Rollsehne, Schlackeneisen | Blender (Roller-Teile) | – | ✅ 25.11. |
 | A9 | Werkzeuge: **Fernglas**, Wärmeglas, Aderglas, Königinnenlinse | siehe Ingenieur-Dokument, Abschnitt 5 | Blender, dann prüfen | – | Fernglas ✅ 25.11., Rest ⬜ |
+| A11 | **Langfinger-Kluft** (erste Rüstung, Taschen statt Rucksack, Gesicht frei) | Schleieraffe (Schleierpelz, Klammerfinger, Glimmauge) + Schlackeneisen | Tripo + Blender | – | 🟨 29.11. besprochen, Ingenieur-Dokument 6e |
 | A10 | **Prediger-Satz** (Schatten, Todsünde Gier) | Prediger der Narbe (Ordenstuch, Siegel, Siegelwachs) + ? | Tripo | Orden-Optik ausarbeiten | 🟨 |
 
 ---
