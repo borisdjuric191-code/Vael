@@ -255,14 +255,27 @@ enum class EVaelMixResult : uint8
 };
 
 /** The set bonus of a creature set, in the creature's way of fighting */
+/** A set of armour (Boris 29.11.: "das Herzstück jedes Sets ist die Spezialisierung"). Worn whole it gives a plain bonus and,
+ *  above all, its specialization: what it does that no other set does. Stage II brings a second specialization, which either
+ *  replaces the first (Schwarzglut: the Glutkrone tank instead of Panzerkugel and shield) or builds on it */
 struct FVaelGearSet
 {
 	FName Id;
 	FText Name;
+	/** The plain bonus of the whole set ("Ganzer Satz: ...") */
 	FText TwoPieces;
-	FText FourPieces;
-	/** With its shield worn too (only sets that have one) */
-	FText WithShield;
+	/** The specialization of stage I: its name and what it does */
+	FText SpecName;
+	FText SpecText;
+	/** The specialization of stage II (empty while the set has none) */
+	FText Spec2Name;
+	FText Spec2Text;
+	/** Whether stage II gives up the specialization of stage I */
+	bool bSpec2Replaces = false;
+
+	/** The specialization at this stage of the set */
+	const FText& GetSpecName(int32 Stage) const { return Stage >= 2 && !Spec2Name.IsEmpty() ? Spec2Name : SpecName; }
+	const FText& GetSpecText(int32 Stage) const { return Stage >= 2 && !Spec2Text.IsEmpty() ? Spec2Text : SpecText; }
 };
 
 namespace VaelEngineerGear

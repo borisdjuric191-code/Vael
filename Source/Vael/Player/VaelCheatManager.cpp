@@ -3999,8 +3999,10 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		const bool bShieldStays = Engineer->HasShield();
 		Engineer->Wear(TEXT("Schwarzglut_1"));
 		const int32 Again = Worn();
-		UE_LOG(LogVael, Display, TEXT("[SatzTest] %s: fourth piece puts on %d, shield %d, one off takes %d left, shield stays %d, wear one puts on %d"),
-			bOk && AllOn == 4 && bShield && AfterOff == 0 && bShieldStays && Again == 4 ? TEXT("PASS") : TEXT("FAIL"), AllOn, bShield, AfterOff, bShieldStays, Again);
+		// 29.11.: the shield is part of the specialization, which counts only with the whole set: one piece off, the shield rests
+		const bool bShieldBack = Engineer->HasShield();
+		UE_LOG(LogVael, Display, TEXT("[SatzTest] %s: fourth piece puts on %d, shield %d, one off takes %d left, shield rests %d, wear one puts on %d, shield back %d"),
+			bOk && AllOn == 4 && bShield && AfterOff == 0 && !bShieldStays && Again == 4 && bShieldBack ? TEXT("PASS") : TEXT("FAIL"), AllOn, bShield, AfterOff, !bShieldStays, Again, bShieldBack);
 
 		// 26.11.: the Aschenjaeger too, its pieces found one by one at its creatures, its bonus only with the whole set
 		Engineer->ResetToStart();
@@ -4097,6 +4099,13 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		{
 			bReach = Engineer->ReachIntoPocket(Kinds[0]) && Engineer->GetAmmo() == Kinds[1];
 		}
+		// Versorgungsschuss: the delivery itself (the flight to a teammate needs a second player; here he is his own mate)
+		bool bSupply = false;
+		if (Kinds.Num() > 0)
+		{
+			const int32 Before = Engineer->GetCarried(Kinds[0]);
+			bSupply = Engineer->DeliverSupply(Player, Kinds[0], 10.0f) && Engineer->GetCarried(Kinds[0]) == Before + 1;
+		}
 		// Probierbeutel: a formula with one part left out
 		FText Hint;
 		bool bHint = false;
@@ -4112,9 +4121,9 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 				break;
 			}
 		}
-		UE_LOG(LogVael, Display, TEXT("[LangfingerTest] %s: locked before %d, nest searchable %d, plans %d, nest done %d, three pieces nothing %d, whole %d, pockets %d -> %d, stack %d -> %d, luck %.3f, reach %d (kinds %d), hint %d \"%s\""),
-			bCanSearch && bPlans && bNestDone && bPartNothing && bWhole && bRoom && bLuck && bReach && bHint ? TEXT("PASS") : TEXT("FAIL"),
-			bLockedFirst, bCanSearch, bPlans, bNestDone, bPartNothing, bWhole, PocketsBefore, PocketsAfter, StackBefore, StackAfter, LuckShare, bReach, Kinds.Num(), bHint, *Hint.ToString());
+		UE_LOG(LogVael, Display, TEXT("[LangfingerTest] %s: locked before %d, nest searchable %d, plans %d, nest done %d, three pieces nothing %d, whole %d, pockets %d -> %d, stack %d -> %d, luck %.3f, reach %d (kinds %d), supply %d, hint %d \"%s\""),
+			bCanSearch && bPlans && bNestDone && bPartNothing && bWhole && bRoom && bLuck && bReach && bSupply && bHint ? TEXT("PASS") : TEXT("FAIL"),
+			bLockedFirst, bCanSearch, bPlans, bNestDone, bPartNothing, bWhole, PocketsBefore, PocketsAfter, StackBefore, StackAfter, LuckShare, bReach, Kinds.Num(), bSupply, bHint, *Hint.ToString());
 		return;
 	}
 	// Fallen-Paket (25.11.): "fallen" builds Grabmine, Rauchtopf, Lockpfeife and Wurfhaken, lays a Grabmine, whistles three

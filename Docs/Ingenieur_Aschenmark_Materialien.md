@@ -562,7 +562,20 @@ Bisher ersetzen die Sätze den ganzen MetaHuman. Ein Helm blendet heute Gesicht 
 - **Wirkungen (nur ganzer Satz):** +2 Munitionstaschen, +10 je Stapel, +1 Vorrichtung, Beute aus 1,8-fachem Umkreis, Diebesglück 25 % (selten 10 %) auf jedes aufgehobene Material, Probierbeutel: Ein misslungener Versuch kostete schon vorher nichts; jetzt nennt der Hinweis das fehlende oder überzählige Teil der nächsten Formel.
 - **Rezepte:** Spürkapuze 2 Glimmauge, 1 Rußglas, 1 Schleierpelz; Taschenwams 3 Schleierpelz, 1 Schlackeneisen, 1 Kriechersehne; Greifwicklungen 2 Klammerfinger, 1 Schleierpelz, 1 Schlackeneisen; Schlaufenhose 2 Schleierpelz, 1 Klammerfinger, 1 Kriechersehne. Kein Einfall nötig (erste Rüstung). Schutz 9 insgesamt.
 - **Eingebunden wie die anderen (29.11., später):** Einfälle vom Schleieraffen: gesichtet → Spürkapuze, beobachtet → Greifwicklungen, erforscht → Taschenwams, bezwungen → Schlaufenhose. **Diebesnest** (C++ `AVaelThiefNest`): einmal je Spielstand das Diebesgut (7 Schleierpelz, 3 Klammerfinger, 2 Glimmauge, Rußglas, Schlackeneisen, Kriechersehne, Harpyientand, Messingblech), jeder Ingenieur findet dort die vier Baupläne. **Griff in die Tasche:** Ist eine Ladung leer und keine im Rucksack, nimmt er ohne Pause die nächste Tasche. Bilder im Werkzeugkasten (Teile, Bauplan; die Kapuze als Kopf des Tripo-Modells). Test `VaelIngenieur langfinger` (PASS).
-- **Noch offen:** Diebesnest in die Karten setzen (`Scripts/PlaceDiebesnest.py`, wartet auf Boris' OK, weil es L_Aschenmark und L_Vael ändert), Zuwerfen im Koop (braucht eine Taste), zwei kleine Haken an den Handgelenken bleiben am Rumpf, Brillenband steht hinten etwas ab.
+- **29.11. abends:** Diebesnest steht in L_Aschenmark und L_Vael (Lager der Überlebenden, südöstlich vor der Palisade, `Scripts/PlaceDiebesnest.py`). Statt Zuwerfen der **Versorgungsschuss** (Boris): Eine Ladung, auf einen Mitspieler gezielt, kommt bei ihm an: ein Ingenieur bekommt sie in den Beutel, alle anderen nehmen Heilladungen; Ladungen, die er nicht brauchen kann, fliegen weiter.
+- **Noch offen:** zwei kleine Haken an den Handgelenken bleiben am Rumpf, Brillenband steht hinten etwas ab.
+
+## 6f. Spezialisierung: das Herzstück jedes Satzes (Boris, 29.11.)
+
+Jeder Satz gibt ganz getragen einen schlichten Bonus und vor allem seine **Spezialisierung**: das, was kein anderer Satz kann. Stufe II bringt eine eigene Spezialisierung, die die erste ersetzt oder auf ihr aufbaut. Werkbank und Werkzeugkasten zeigen sie als eigene Zeile „Spezialisierung: …“.
+
+| Satz | Stufe I | Stufe II |
+|---|---|---|
+| Schwarzglut | **Panzerkugel und Klappschild** (Rolle, Schild, Block) | **Glutkrone: Brutpanzer**, ersetzt Kugel und Schild: Tank mit 20 % weniger Schaden, 1,5-fachem Leben der Teile, Feuer nur halb und ganz als Hitze in die Brutkammern, Glut-Eier als Minen, Brutbüchse |
+| Aschenjäger | **Rauchschritt** (Flucht im Rauch) | **Sicheltanz** (Drehtanz, Klingenteufel, Wirbelsturm, Aschenteufel); der Rauchschritt bleibt |
+| Langfinger | **Glücksgriff** (Diebesglück, Probierbeutel, Griff in die Tasche, Versorgungsschuss) | noch keine |
+
+Der Satztest prüft jetzt: Schild nur mit dem ganzen Satz (er gehört zur Spezialisierung).
 
 ## 7. Was in der Aschenmark fehlt (und wie ich es löse)
 

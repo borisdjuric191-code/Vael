@@ -387,11 +387,11 @@ void AVaelHUD::DrawToolboxArmor(const AVaelPlayerController* PlayerController, T
 			Count >= 4 ? LOCTEXT("SetWornWhole", "angelegt") : LOCTEXT("SetOnlyWhole", "nur ganz zu tragen")), TextAt.X, Y, 13.0f * T, PaperInk, 0.0f, TextWidth);
 		Y += 17.0f * T;
 		Y = DrawWrappedLabel(Set->TwoPieces, TextAt.X, Y, 11.5f * T, Count >= 4 ? PaperActive : PaperFaded, TextWidth);
-		Y = DrawWrappedLabel(Set->FourPieces, TextAt.X, Y, 11.5f * T, Count >= 4 ? PaperActive : PaperFaded, TextWidth);
-		if (!Set->WithShield.IsEmpty())
-		{
-			DrawWrappedLabel(Set->WithShield, TextAt.X, Y, 11.5f * T, Count >= 4 && Engineer->HasShield() ? PaperActive : PaperFaded, TextWidth);
-		}
+		// the heart of the set (Boris 29.11.): its specialization at the stage of this piece
+		const bool bActive = Count >= 4 && Engineer->GetSetStage(Piece->Set) == FMath::Max(Piece->SetStage, 1);
+		Y = DrawWrappedLabel(FText::Format(LOCTEXT("SpecLineBox", "Spezialisierung: {0}"), Set->GetSpecName(Piece->SetStage)), TextAt.X, Y + 2.0f * T, 12.5f * T,
+			bActive ? PaperActive : PaperInk, TextWidth);
+		DrawWrappedLabel(Set->GetSpecText(Piece->SetStage), TextAt.X, Y, 11.5f * T, bActive ? PaperActive : PaperFaded, TextWidth);
 	}
 }
 

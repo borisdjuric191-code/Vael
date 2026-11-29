@@ -1333,6 +1333,49 @@ bool UVaelEngineerComponent::ReachIntoPocket(FName Empty)
 	return false;
 }
 
+bool UVaelEngineerComponent::DeliverSupply(AVaelCharacter* Mate, FName ShotAmmo, float Damage)
+{
+	const FVaelGear* Gear = VaelEngineerGear::Find(ShotAmmo);
+	if (Mate == nullptr || Gear == nullptr || !HasLangfinger())
+	{
+		return false;
+	}
+	FText Arrived;
+	if (Mate->IsEngineer() && Mate->GetEngineer() != nullptr)
+	{
+		Mate->GetEngineer()->ReceiveSupply(ShotAmmo);
+		Arrived = FText::Format(LOCTEXT("SupplyCaught", "{0} gefangen"), Gear->Name);
+	}
+	else if (Gear->Effect == EVaelAmmoEffect::Heal || Gear->Effect == EVaelAmmoEffect::HealTime)
+	{
+		// a healing charge bursts on him: it heals the players around, hurts nobody
+		ApplyBurst(Mate->GetActorLocation(), ShotAmmo, Damage);
+		Arrived = FText::Format(LOCTEXT("SupplyHealed", "{0} angekommen"), Gear->Name);
+	}
+	else
+	{
+		return false;
+	}
+	++SuppliesGiven;
+	UVaelCombatTextSubsystem::PostPickup(Mate, Arrived, GetAmmoColor());
+	UE_LOG(LogVael, Log, TEXT("Engineer: Versorgungsschuss %s to %s"), *ShotAmmo.ToString(), *Mate->GetName());
+	return true;
+}
+
+void UVaelEngineerComponent::ReceiveSupply(FName ShotAmmo)
+{
+	if (VaelEngineerGear::Find(ShotAmmo) == nullptr)
+	{
+		return;
+	}
+	// it goes into his pouch, past the limit by one at most; the rest of the day it is his like any other
+	Carried.FindOrAdd(ShotAmmo) += 1;
+	if (Ammo == VaelEngineerGear::Standard)
+	{
+		Ammo = ShotAmmo;
+	}
+}
+
 void UVaelEngineerComponent::AddPlan(FName Id)
 {
 	if (VaelEngineerGear::Find(Id) != nullptr)
@@ -3249,10 +3292,18 @@ float UVaelEngineerComponent::ScaleIncoming(float Damage, AActor* From, bool bFi
 	{
 		Scale *= 0.85f;
 	}
-	// the Glutkrone: fire taken fills the brood chambers by half, and standing in fire on the ground is a bath (26.11.)
-	if (bFire && GetSetStage(TEXT("Schwarzglut")) >= 2)
+	// the Glutkrone (specialization of stage II, Boris 29.11.: a tank instead of ball and shield): 20 % less of everything, and
+	// its plates store heat: fire hurts only half and the whole of it fills the brood chambers; standing in fire on the ground is
+	// a bath (26.11.)
+	const bool bGlutkrone = GetSetStage(TEXT("Schwarzglut")) >= 2;
+	if (bGlutkrone)
 	{
-		AddBroodHeat(Damage * 0.5f);
+		Scale *= 0.8f;
+	}
+	if (bFire && bGlutkrone)
+	{
+		AddBroodHeat(Damage);
+		Scale *= 0.5f;
 		if (AVaelGroundArea::IsFireNear(GetWorld(), GetOwner()->GetActorLocation(), 20.0f))
 		{
 			Scale = 0.0f;
@@ -3316,7 +3367,8 @@ void UVaelEngineerComponent::OnDamageDealt(float Damage)
 void UVaelEngineerComponent::OnDodged()
 {
 	DodgeAt = Now();
-	if (CountSet(TEXT("Rollpanzer")) >= 4 || CountSet(TEXT("Schwarzglut")) >= 4)
+	// the curl is the Schwarzglut's specialization of stage I; the Glutkrone (stage II) gives it up for the tank (Boris 29.11.)
+	if (CountSet(TEXT("Rollpanzer")) >= 4 || GetSetStage(TEXT("Schwarzglut")) == 1)
 	{
 		CurledUntil = Now() + 1.0f;
 	}
@@ -3395,7 +3447,8 @@ namespace
 bool UVaelEngineerComponent::UsesArmorRoll() const
 {
 	const AVaelCharacter* Player = GetPlayer();
-	return Player != nullptr && Player->IsEngineer() && CountSet(TEXT("Schwarzglut")) >= 4;
+	// stage I only: the Glutkrone gives ball and shield up for the tank (Boris 29.11.)
+	return Player != nullptr && Player->IsEngineer() && GetSetStage(TEXT("Schwarzglut")) == 1;
 }
 
 void UVaelEngineerComponent::RestoreTickRate()
@@ -3658,6 +3711,11 @@ void UVaelEngineerComponent::ApplyHealthBonus()
 			{
 				Bonus += Gear->Health;
 			}
+		}
+		// the Glutkrone is a tank (Boris 29.11.): its whole set half again as much life as its pieces give
+		if (GetSetStage(TEXT("Schwarzglut")) >= 2)
+		{
+			Bonus *= 1.5f;
 		}
 	}
 	const float NewMax = AbilitySystem->GetNumericAttributeBase(UVaelAttributeSet::GetMaxHealthAttribute()) - AppliedHealth + Bonus;

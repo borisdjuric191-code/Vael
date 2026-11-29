@@ -237,14 +237,13 @@ void AVaelHUD::DrawCrafting(const AVaelPlayerController* PlayerController)
 			Y += 20.0f * S;
 			DrawLabel(Set->TwoPieces, DetailLeft + 10.0f * S, Y, 13.0f * S, Count >= 4 ? CraftGood : CraftDim, 0.0f, DetailWidth - 10.0f * S);
 			Y += 18.0f * S;
-			DrawLabel(Set->FourPieces, DetailLeft + 10.0f * S, Y, 13.0f * S, Count >= 4 ? CraftGood : CraftDim, 0.0f, DetailWidth - 10.0f * S);
+			// the heart of the set (Boris 29.11.): its specialization at the stage of this piece
+			const bool bOwnStage = Engineer->GetSetStage(Gear.Set) == FMath::Max(Gear.SetStage, 1);
+			DrawLabel(FText::Format(LOCTEXT("SpecLine", "Spezialisierung: {0}"), Set->GetSpecName(Gear.SetStage)), DetailLeft + 10.0f * S, Y, 14.0f * S,
+				Count >= 4 && bOwnStage ? CraftGood : CraftCopper, 0.0f, DetailWidth - 10.0f * S);
+			Y += 18.0f * S;
+			DrawLabel(Set->GetSpecText(Gear.SetStage), DetailLeft + 10.0f * S, Y, 13.0f * S, Count >= 4 && bOwnStage ? CraftGood : CraftDim, 0.0f, DetailWidth - 10.0f * S);
 			Y += 26.0f * S;
-			if (!Set->WithShield.IsEmpty())
-			{
-				const bool bShield = Engineer->HasShield() && Count >= 4;
-				DrawLabel(Set->WithShield, DetailLeft + 10.0f * S, Y - 8.0f * S, 13.0f * S, bShield ? CraftGood : CraftDim, 0.0f, DetailWidth - 10.0f * S);
-				Y += 22.0f * S;
-			}
 		}
 		break;
 	}

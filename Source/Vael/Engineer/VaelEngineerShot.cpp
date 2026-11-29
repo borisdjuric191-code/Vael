@@ -26,6 +26,8 @@ namespace
 {
 	constexpr float ShotHitRadius = 55.0f;
 	constexpr float ShotDeviceRadius = 70.0f;
+	/** Versorgungsschuss: how near the aim point a teammate must stand for a charge to be meant for him, cm */
+	constexpr float SupplyAimRadius = 160.0f;
 }
 
 AVaelEngineerShot::AVaelEngineerShot()
@@ -397,6 +399,30 @@ void AVaelEngineerShot::Tick(float DeltaSeconds)
 	const FVector From = LastLocation;
 	LastLocation = Location;
 	const AActor* Shooter = Eng->GetOwner();
+	// Versorgungsschuss (Langfinger-Kluft, Boris 29.11.: "wie Munition zu einem Mitspieler schießen"): a charge aimed at a
+	// teammate arrives with him instead of hitting; the engineer component decides what he can take
+	if (Ammo != VaelEngineerGear::Standard && Eng->HasLangfinger())
+	{
+		for (TActorIterator<AVaelCharacter> It(GetWorld()); It; ++It)
+		{
+			AVaelCharacter* Mate = *It;
+			if (Mate == Shooter || Mate->IsDowned() || FVector::Dist2D(End, Mate->GetActorLocation()) > SupplyAimRadius)
+			{
+				continue;
+			}
+			const FVector Closest = FMath::ClosestPointOnSegment(Mate->GetActorLocation(), From, Location);
+			if (FVector::Dist2D(Closest, Mate->GetActorLocation()) > ShotHitRadius + Mate->GetSimpleCollisionRadius()
+				|| FMath::Abs(Closest.Z - Mate->GetActorLocation().Z) > 160.0f)
+			{
+				continue;
+			}
+			if (Eng->DeliverSupply(Mate, Ammo, Damage))
+			{
+				Destroy();
+				return;
+			}
+		}
+	}
 	for (TActorIterator<AVaelCharacterBase> It(GetWorld()); It; ++It)
 	{
 		AVaelCharacterBase* Enemy = *It;

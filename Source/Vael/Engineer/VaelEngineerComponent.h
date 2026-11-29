@@ -205,6 +205,12 @@ public:
 	/** Griff in die Tasche: the shot kind Empty ran out; with the whole set he takes the next pocket that holds some. True if he did */
 	bool ReachIntoPocket(FName Empty);
 	int32 GetPocketReaches() const { return PocketReaches; }
+	/** Versorgungsschuss (Langfinger-Kluft): a charge shot at a teammate arrives with him. Another engineer gets it in his pouch,
+	 *  anyone else takes a healing charge on the spot; a charge he cannot use flies on. True if it was taken */
+	bool DeliverSupply(AVaelCharacter* Mate, FName ShotAmmo, float Damage);
+	/** Takes a charge a teammate shot him (into the pouch, past the carry limit by one) */
+	void ReceiveSupply(FName ShotAmmo);
+	int32 GetSuppliesGiven() const { return SuppliesGiven; }
 	/** A blueprint found (the Diebesnest gives the four of the Langfinger-Kluft) */
 	void AddPlan(FName Id);
 	/** Diebesglück bonuses he had (for tests) */
@@ -504,6 +510,8 @@ private:
 	int32 ThiefLuckHits = 0;
 	/** Griff in die Tasche so far (for tests) */
 	int32 PocketReaches = 0;
+	/** Versorgungsschüsse that arrived (for tests) */
+	int32 SuppliesGiven = 0;
 	float NextBandCut = 0.0f;
 	void TickSickleBand();
 	/** The button went down just as the sickle came home: caught, the next throw is faster */
