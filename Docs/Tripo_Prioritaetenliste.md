@@ -27,6 +27,18 @@ Entschieden am 25.11. (Lore-Bibel, Reiter „Leute“). Gebaut ist nur der Predi
 
 Gerüst: wenn möglich das Menschen-Rig der Magier-Modelle (wie bei den Kobolden je Rolle ein Modell).
 
+**Ordenswaffen und Geräte (29.11., alle in Tripo, H3.0):** Gemeinsamer Stil: geschwärztes Eisen, Klammernähte, Nid-Adern, Schlitzauge als Kristallfassung; jedes Stück hat ein eigenes Merkmal.
+
+| Stück | Figur | Merkmal | Task | Blender/Unreal offen |
+|---|---|---|---|---|
+| Siegelstab | Wachsmund | Käfigkopf, Nid hält Wachs flüssig | e4bf352e | Leuchten |
+| Weihrauchfass | Rauchträger | Nid-Räuchersteine | 8a1d81d5 | Kette beweglich, violetter Rauch |
+| Turmschild | Siegelwächter | zugenähtes Eisenauge | 9eb3a9be | Lider öffnen, Drachenauge dahinter |
+| Ritualsichel | Narbenschwester | Nid-Schneide, Blutrinne | 4e247a81 | Leuchten |
+| Brandeisen | Narbenschwester | Schlitzaugen-Stempel | bae257e4 | Kopf 90° abwinkeln |
+| Predigtbuch | Prediger | schwebend, zugenäht | baf6dd49 | Deckel aufklappen, Seiten flattern |
+| Siegelkreis-Stab | Beichtvater | Nidkristall in Drachenklauen | bd5e8a7a | Schaft verlängern, Nid-Blitze zum Ring |
+
 ### 1b. Eisenschlund: entschiedene Wesen ohne Modell
 Gebaut sind Kobolde (6 Typen), Tropfseuche, Schleimgänger, Schürfameise und Ahnenpanzer, Erztochter, Erzmutter.
 
