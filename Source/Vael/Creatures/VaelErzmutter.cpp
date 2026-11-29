@@ -35,25 +35,25 @@ namespace
 #include "Creatures/VaelErzmutterFassungen.inl"
 	};
 
-	struct FAugeRow { FVector Location; FVector Normal; float Radius; };
-	const FAugeRow AugeRows[] = {
+	struct FMutterAugeRow { FVector Location; FVector Normal; float Radius; };
+	const FMutterAugeRow MutterAugeRows[] = {
 #include "Creatures/VaelErzmutterAugen.inl"
 	};
 
-	const FVector HerzRows[] = {
+	const FVector MutterHerzRows[] = {
 #include "Creatures/VaelErzmutterHerz.inl"
 	};
 
-	struct FBogenRow { const TCHAR* Ore; const TCHAR* Mesh; float Width; float Length; };
-	const FBogenRow BogenRows[] = {
+	struct FMutterBogenRow { const TCHAR* Ore; const TCHAR* Mesh; float Width; float Length; };
+	const FMutterBogenRow MutterBogenRows[] = {
 #include "Creatures/VaelErztochterBogen.inl"
 	};
 
-	const FName Kernerz(TEXT("Kernerz"));
-	constexpr int32 NumBands = 7;
+	const FName MutterOre(TEXT("Kernerz"));
+	constexpr int32 MutterBands = 7;
 
 	/** Blender model space (metres, faces -Y) to the component space of the imported mesh (cm): Y flips on FBX import */
-	FVector ToMesh(const FVector& V, float Scale)
+	FVector MutterToMesh(const FVector& V, float Scale)
 	{
 		return FVector(V.X, -V.Y, V.Z) * Scale;
 	}
@@ -86,20 +86,20 @@ UVaelErzmutterData::UVaelErzmutterData()
 	BreakLootChance = 0.4f;
 	BodyColor = FLinearColor(0.88f, 0.80f, 0.64f);
 
-	for (const FAugeRow& Row : AugeRows)
+	for (const FMutterAugeRow& Row : MutterAugeRows)
 	{
 		EyeLocations.Add(Row.Location);
 		EyeNormals.Add(Row.Normal);
 		EyeRadii.Add(Row.Radius);
 	}
-	HeartLocation = HerzRows[0];
-	for (int32 Index = 1; Index < UE_ARRAY_COUNT(HerzRows); ++Index)
+	HeartLocation = MutterHerzRows[0];
+	for (int32 Index = 1; Index < UE_ARRAY_COUNT(MutterHerzRows); ++Index)
 	{
-		HeartWindows.Add(HerzRows[Index]);
+		HeartWindows.Add(MutterHerzRows[Index]);
 	}
-	for (const FBogenRow& Row : BogenRows)
+	for (const FMutterBogenRow& Row : MutterBogenRows)
 	{
-		if (FName(Row.Ore) == Kernerz)
+		if (FName(Row.Ore) == MutterOre)
 		{
 			FVaelAmeisenKristall& Kristall = BentKristalle.AddDefaulted_GetRef();
 			Kristall.Ore = Row.Ore;
@@ -112,7 +112,7 @@ UVaelErzmutterData::UVaelErzmutterData()
 
 AVaelErzmutter::AVaelErzmutter()
 {
-	Ore = Kernerz;
+	Ore = MutterOre;
 }
 
 TSubclassOf<UVaelCreatureData> AVaelErzmutter::GetDefaultDataClass() const
@@ -131,7 +131,7 @@ TArray<UStaticMesh*> AVaelErzmutter::KernerzMeshes() const
 	TArray<UStaticMesh*> Meshes;
 	for (const FVaelAmeisenKristall& Kristall : GetData<UVaelErzmutterData>()->Kristalle)
 	{
-		if (Kristall.Ore == Kernerz)
+		if (Kristall.Ore == MutterOre)
 		{
 			if (UStaticMesh* PieceMesh = Kristall.Mesh.LoadSynchronous())
 			{
@@ -155,11 +155,11 @@ void AVaelErzmutter::BuildCrystals()
 	{
 		return;
 	}
-	Ore = Kernerz;
+	Ore = MutterOre;
 	TArray<const FVaelAmeisenKristall*> Straight, Bent;
 	for (const FVaelAmeisenKristall& Kristall : Data->Kristalle)
 	{
-		if (Kristall.Ore == Kernerz)
+		if (Kristall.Ore == MutterOre)
 		{
 			Straight.Add(&Kristall);
 		}
@@ -176,7 +176,7 @@ void AVaelErzmutter::BuildCrystals()
 
 	// Every crystal as placed in Blender (Tools/Ameisen/erzmutter_kristalle.py): along the flow of the body, bent pieces
 	// lay their tip against her, the ridge of the abdomen stands in great columns
-	const FVector Heart = ToMesh(Data->HeartLocation, 100.0f);
+	const FVector Heart = MutterToMesh(Data->HeartLocation, 100.0f);
 	FRandomStream Random(CrystalSeed);
 	float MaxDistance = 1.0f;
 	for (const FMutterRow& Row : MutterRows)
@@ -189,9 +189,9 @@ void AVaelErzmutter::BuildCrystals()
 		{
 			continue;
 		}
-		const FVector Foot = ToMesh(Row.Location, 100.0f);
-		const FVector Z = ToMesh(Row.Axis, 1.0f).GetSafeNormal();
-		FVector X = ToMesh(Row.Side, 1.0f);
+		const FVector Foot = MutterToMesh(Row.Location, 100.0f);
+		const FVector Z = MutterToMesh(Row.Axis, 1.0f).GetSafeNormal();
+		FVector X = MutterToMesh(Row.Side, 1.0f);
 		X = (X - Z * FVector::DotProduct(X, Z)).GetSafeNormal();
 		if (X.IsNearlyZero())
 		{
@@ -211,14 +211,14 @@ void AVaelErzmutter::BuildCrystals()
 
 	// Bands of distance from the heart, each with its own copy of the Kernerz material
 	UMaterialInterface* Base = Crystals.IsEmpty() || Crystals[0] == nullptr ? nullptr : Crystals[0]->GetMaterial(0);
-	for (int32 Band = 0; Band < NumBands && Base != nullptr; ++Band)
+	for (int32 Band = 0; Band < MutterBands && Base != nullptr; ++Band)
 	{
 		BandMaterials.Add(UMaterialInstanceDynamic::Create(Base, this));
-		BandDistance.Add(MaxDistance * (Band + 0.5f) / NumBands);
+		BandDistance.Add(MaxDistance * (Band + 0.5f) / MutterBands);
 	}
 	for (const TPair<UStaticMeshComponent*, float>& Entry : CrystalsByHeart)
 	{
-		const int32 Band = FMath::Clamp(FMath::FloorToInt(Entry.Value / MaxDistance * NumBands), 0, NumBands - 1);
+		const int32 Band = FMath::Clamp(FMath::FloorToInt(Entry.Value / MaxDistance * MutterBands), 0, MutterBands - 1);
 		if (BandMaterials.IsValidIndex(Band))
 		{
 			Entry.Key->SetMaterial(0, BandMaterials[Band]);
@@ -255,8 +255,8 @@ void AVaelErzmutter::BuildEyes()
 	{
 		FEye& Eye = Eyes.AddDefaulted_GetRef();
 		Eye.Radius = FMath::Max(3.0f, Data->EyeRadii[Index] * 100.0f);
-		Eye.Normal = ToMesh(Data->EyeNormals[Index], 1.0f).GetSafeNormal();
-		Eye.Centre = ToMesh(Data->EyeLocations[Index], 100.0f) - Eye.Normal * Eye.Radius * 0.35f;
+		Eye.Normal = MutterToMesh(Data->EyeNormals[Index], 1.0f).GetSafeNormal();
+		Eye.Centre = MutterToMesh(Data->EyeLocations[Index], 100.0f) - Eye.Normal * Eye.Radius * 0.35f;
 		Eye.Bone = BoneTransform;
 		Eye.Ball = VaelEffects::AddLookShape(this, CoreMaterial, Data->EyeColor, Data->EyeGlow, 0.6f);
 		Eye.Core = VaelEffects::AddLookShape(this, GlowMaterial, Data->EyeColor, Data->EyeGlow * 2.0f);
@@ -296,14 +296,14 @@ void AVaelErzmutter::BuildHeart()
 	const UVaelErzmutterData* Data = GetData<UVaelErzmutterData>();
 	const FName Bone(TEXT("abdomen"));
 	const FTransform BoneTransform = QueenMesh->GetBoneTransformByName(Bone, EBoneSpaces::ComponentSpace);
-	const FVector Heart = ToMesh(Data->HeartLocation, 100.0f);
+	const FVector Heart = MutterToMesh(Data->HeartLocation, 100.0f);
 	UMaterialInterface* CoreMaterial = nullptr;
 	UMaterialInterface* GlowMaterial = nullptr;
 	VaelEffects::LoadLookMaterials(CoreMaterial, GlowMaterial);
 	for (const FVector& WindowBlender : Data->HeartWindows)
 	{
 		// The heart shines through the turquoise window of each side: a glow just under the shell and a light outside
-		const FVector Window = ToMesh(WindowBlender, 100.0f);
+		const FVector Window = MutterToMesh(WindowBlender, 100.0f);
 		const FVector Out = (Window - Heart).GetSafeNormal2D();
 		UStaticMeshComponent* Glow = VaelEffects::AddLookShape(this, GlowMaterial, Data->HeartColor, 2.0f);
 		Glow->AttachToComponent(QueenMesh, FAttachmentTransformRules::KeepRelativeTransform, Bone);
@@ -871,7 +871,7 @@ void AVaelErzmutter::CastCall()
 		}
 		else if (AVaelSchuerfameise* Ant = Cast<AVaelSchuerfameise>(AVaelCreature::SpawnCreature(GetWorld(), GetMutableDefault<UVaelSchuerfameiseData>(), Ground, GetActorRotation())))
 		{
-			Ant->SetupAnt(Kernerz, false, false);
+			Ant->SetupAnt(MutterOre, false, false);
 			Ant->Anger();
 		}
 		FVaelDebris Rocks;
@@ -1030,7 +1030,7 @@ void AVaelErzmutter::TickDeath(float DeltaSeconds)
 		}
 		if (NextBurst % 60 == 0 && !Meshes.IsEmpty())
 		{
-			DropOrePieces(Kernerz, Bounds.Origin, 2, Meshes[FMath::RandRange(0, Meshes.Num() - 1)], 22.0f);
+			DropOrePieces(MutterOre, Bounds.Origin, 2, Meshes[FMath::RandRange(0, Meshes.Num() - 1)], 22.0f);
 		}
 	}
 }

@@ -134,6 +134,12 @@ public:
 	UFUNCTION(Exec)
 	void VaelLastTest(float Seconds = 30.0f, int32 Pack = 12);
 
+	/** Co-op load test (night goal 29.11.): up to four local players (mage, Floromant, engineer, mage), the others walk
+	 *  about the first like players would; halfway one leaves in the fight and joins again. Then VaelLastTest runs; the log
+	 *  says how often a player was outside the picture, how far apart they were and whether join and leave went well */
+	UFUNCTION(Exec)
+	void VaelKoopTest(int32 Players = 4, float Seconds = 30.0f, int32 Pack = 12);
+
 	/** Death test: spawns creatures 6 m ahead and kills them a certain way after a second: normal, feuer, eis, wucht, blitz, erde,
 	 *  nid, flieger (harpies shot from the air). Example: VaelTodTest wucht Kriecher 3 */
 	/** Aim test: keeps Count creatures (fliers by default) alive 7 m around the player and casts a single shot (Funke, Wassergeschoss,

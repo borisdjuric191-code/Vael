@@ -3,6 +3,7 @@
 #include "World/VaelPassage.h"
 #include "Components/SphereComponent.h"
 #include "Engine/World.h"
+#include "EngineUtils.h"
 #include "Player/VaelCharacter.h"
 #include "UI/VaelNoticeSubsystem.h"
 #include "World/VaelTravel.h"
@@ -44,9 +45,24 @@ void AVaelPassage::OnEnter(UPrimitiveComponent* OverlappedComponent, AActor* Oth
 	{
 		return;
 	}
-	LastPassage.Add(Player, Now);
-
-	VaelTravel::Land(Player, Destination);
+	// Co-op (one shared camera): the whole group goes through together, in a small ring round the far mouth, like at a
+	// cave entrance; downed players are carried along
+	TArray<AVaelCharacter*> Group;
+	for (TActorIterator<AVaelCharacter> It(GetWorld()); It; ++It)
+	{
+		if (It->IsPlayerControlled())
+		{
+			Group.Add(*It);
+		}
+	}
+	Group.Remove(Player);
+	Group.Insert(Player, 0);
+	for (int32 Index = 0; Index < Group.Num(); ++Index)
+	{
+		LastPassage.Add(Group[Index], Now);
+		const float Angle = UE_TWO_PI * Index / FMath::Max(1, Group.Num());
+		VaelTravel::Land(Group[Index], Index == 0 ? Destination : Destination + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * 180.0f);
+	}
 	if (!Message.IsEmpty() && Player->IsLocallyControlled())
 	{
 		UVaelNoticeSubsystem::Post(this, Message, FText::GetEmpty(), FLinearColor(FColor(232, 214, 186)), 3.0f);

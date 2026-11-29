@@ -1265,6 +1265,135 @@ void UVaelCheatManager::VaelFrameTest(int32 ExtraMetaHumans)
 	}), 0.02f, true);
 }
 
+void UVaelCheatManager::VaelKoopTest(int32 Players, float Seconds, int32 Pack)
+{
+	UWorld* World = GetWorld();
+	UGameInstance* GameInstance = World != nullptr ? World->GetGameInstance() : nullptr;
+	APlayerController* First = GetOuterAPlayerController();
+	if (GameInstance == nullptr || First == nullptr || First->GetPawn() == nullptr)
+	{
+		return;
+	}
+	static const TCHAR* Classes[] = { TEXT("f"), TEXT("i"), TEXT("m") };
+	for (int32 Index = GameInstance->GetNumLocalPlayers(); Index < FMath::Clamp(Players, 1, AVaelGameMode::MaxLocalPlayers); ++Index)
+	{
+		VaelMitspieler(Classes[(Index - 1) % UE_ARRAY_COUNT(Classes)], Index % 2 == 0 ? TEXT("w") : TEXT("m"));
+	}
+	UE_LOG(LogVael, Display, TEXT("Koop test: %d local players"), GameInstance->GetNumLocalPlayers());
+
+	struct FKoop
+	{
+		float Age = 0.0f;
+		int32 Samples = 0;
+		int32 Outside = 0;
+		float MaxSpread = 0.0f;
+		double Spread = 0.0;
+		bool bLeft = false;
+		bool bJoined = false;
+		bool bGathered = false;
+		FString LeftClass;
+		TMap<int32, FVector> Goals;
+	};
+	TSharedRef<FKoop> Koop = MakeShared<FKoop>();
+	TWeakObjectPtr<UWorld> WeakWorld(World);
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Koop, WeakWorld, Seconds](float) -> bool
+	{
+		UWorld* World = WeakWorld.Get();
+		UGameInstance* GameInstance = World != nullptr ? World->GetGameInstance() : nullptr;
+		if (GameInstance == nullptr)
+		{
+			return false;
+		}
+		const float Delta = FApp::GetDeltaTime();
+		Koop->Age += Delta;
+		const APlayerController* Lead = World->GetFirstPlayerController();
+		const APawn* LeadPawn = Lead != nullptr ? Lead->GetPawn() : nullptr;
+		if (LeadPawn == nullptr)
+		{
+			return false;
+		}
+		TArray<APawn*> Pawns;
+		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+		{
+			if (APawn* Pawn = It->Get() != nullptr ? It->Get()->GetPawn() : nullptr)
+			{
+				Pawns.Add(Pawn);
+			}
+		}
+		// After a teleport of the first player (the cheat moves only it) the others come along
+		if (!Koop->bGathered && Koop->Age > 7.0f)
+		{
+			Koop->bGathered = true;
+			for (int32 Index = 1; Index < Pawns.Num(); ++Index)
+			{
+				const float Angle = UE_TWO_PI * Index / Pawns.Num();
+				VaelTravel::Land(Pawns[Index], FVector2D(LeadPawn->GetActorLocation()) + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * 180.0f,
+					LeadPawn->GetActorLocation().Z + 220.0f, LeadPawn->GetActorLocation().Z - 150.0f);
+			}
+		}
+		// The others roam round the first like players do: to a spot near it, a pause, the next spot; now and then far out
+		for (int32 Index = 1; Index < Pawns.Num(); ++Index)
+		{
+			APawn* Pawn = Pawns[Index];
+			const int32 Key = Pawn->GetUniqueID();
+			FVector* Goal = Koop->Goals.Find(Key);
+			if (Goal == nullptr || FVector::Dist2D(*Goal, Pawn->GetActorLocation()) < 120.0f || FMath::FRand() < 0.004f)
+			{
+				const float Reach = FMath::FRand() < 0.2f ? 1700.0f : 700.0f;
+				Goal = &Koop->Goals.Add(Key, LeadPawn->GetActorLocation() + FVector(FMath::RandPointInCircle(Reach), 0.0f));
+			}
+			Pawn->AddMovementInput((*Goal - Pawn->GetActorLocation()).GetSafeNormal2D());
+		}
+		// Who is in the picture of the shared camera (projected through the first player's view)
+		if (Koop->Age > 12.0f && Lead->PlayerCameraManager != nullptr)
+		{
+			int32 SizeX = 0, SizeY = 0;
+			Lead->GetViewportSize(SizeX, SizeY);
+			FVector Centre = FVector::ZeroVector;
+			for (const APawn* Pawn : Pawns)
+			{
+				Centre += Pawn->GetActorLocation() / Pawns.Num();
+				FVector2D Screen;
+				const bool bOnScreen = Lead->ProjectWorldLocationToScreen(Pawn->GetActorLocation(), Screen, false);
+				Koop->Outside += (!bOnScreen || Screen.X < 0.0f || Screen.Y < 0.0f || Screen.X > SizeX || Screen.Y > SizeY) ? 1 : 0;
+			}
+			float Spread = 0.0f;
+			for (const APawn* Pawn : Pawns)
+			{
+				Spread = FMath::Max(Spread, static_cast<float>(FVector::Dist2D(Pawn->GetActorLocation(), Centre)));
+			}
+			Koop->MaxSpread = FMath::Max(Koop->MaxSpread, Spread);
+			Koop->Spread += Spread;
+			++Koop->Samples;
+		}
+		// Halfway the last player leaves in the fight, a few seconds later someone joins again
+		if (!Koop->bLeft && Koop->Age > 5.0f + Seconds * 0.45f && GameInstance->GetNumLocalPlayers() > 1)
+		{
+			Koop->bLeft = true;
+			ULocalPlayer* Leaving = GameInstance->GetLocalPlayers().Last();
+			UE_LOG(LogVael, Display, TEXT("Koop test: player %d leaves at %.1f s"), GameInstance->GetNumLocalPlayers(), Koop->Age);
+			GameInstance->RemoveLocalPlayer(Leaving);
+			return true;
+		}
+		if (Koop->bLeft && !Koop->bJoined && Koop->Age > 5.0f + Seconds * 0.6f)
+		{
+			Koop->bJoined = true;
+			FString Error;
+			const bool bOk = GameInstance->CreateLocalPlayer(GameInstance->GetNumLocalPlayers(), Error, true) != nullptr;
+			UE_LOG(LogVael, Display, TEXT("Koop test: join again at %.1f s: %s"), Koop->Age, bOk ? TEXT("ok") : *Error);
+		}
+		if (Koop->Age >= Seconds + 5.0f)
+		{
+			UE_LOG(LogVael, Display, TEXT("Koop test: %d players at the end, outside the picture %d of %d looks, spread mean %.1f m, max %.1f m"),
+				Pawns.Num(), Koop->Outside, Koop->Samples * FMath::Max(1, Pawns.Num()), Koop->Samples > 0 ? Koop->Spread / Koop->Samples / 100.0 : 0.0,
+				Koop->MaxSpread / 100.0f);
+			return false;
+		}
+		return true;
+	}));
+	VaelLastTest(Seconds, Pack);
+}
+
 void UVaelCheatManager::VaelLastTest(float Seconds, int32 Pack)
 {
 	APlayerController* PlayerController = GetOuterAPlayerController();

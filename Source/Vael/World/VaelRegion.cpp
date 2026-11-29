@@ -198,7 +198,7 @@ void AVaelRegion::TickWind(float DeltaSeconds)
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It && !bLocalWind; ++It)
 	{
 		const APawn* Pawn = It->Get() != nullptr ? It->Get()->GetPawn() : nullptr;
-		bLocalWind = Pawn != nullptr && Governs(Pawn->GetActorLocation()) && !AVaelLocalWeather::GetWindAt(GetWorld(), Pawn->GetActorLocation()).IsNearlyZero();
+		bLocalWind = Pawn != nullptr && GetRegionOfPawn(GetWorld(), Pawn) == this && !AVaelLocalWeather::GetWindAt(GetWorld(), Pawn->GetActorLocation()).IsNearlyZero();
 	}
 	const bool bBlowing = (WindStrength > 1.0f && HasPlayerInside()) || bLocalWind;
 	if (bBlowing && WindLook == nullptr)
@@ -224,6 +224,33 @@ void AVaelRegion::TickWind(float DeltaSeconds)
 		RainLook->Destroy();
 		RainLook = nullptr;
 	}
+}
+
+AVaelRegion* AVaelRegion::GetRegionOfPawn(UWorld* World, const APawn* Pawn)
+{
+	struct FCache
+	{
+		uint64 Frame = MAX_uint64;
+		TWeakObjectPtr<UWorld> World;
+		TArray<TPair<TWeakObjectPtr<const APawn>, TWeakObjectPtr<AVaelRegion>>> Entries;
+	};
+	static FCache Cache;
+	if (Cache.Frame != GFrameCounter || Cache.World.Get() != World)
+	{
+		Cache.Frame = GFrameCounter;
+		Cache.World = World;
+		Cache.Entries.Reset();
+	}
+	for (const TPair<TWeakObjectPtr<const APawn>, TWeakObjectPtr<AVaelRegion>>& Entry : Cache.Entries)
+	{
+		if (Entry.Key.Get() == Pawn)
+		{
+			return Entry.Value.Get();
+		}
+	}
+	AVaelRegion* Region = Pawn != nullptr ? GetRegionAt(World, Pawn->GetActorLocation()) : nullptr;
+	Cache.Entries.Emplace(Pawn, Region);
+	return Region;
 }
 
 AVaelRegion* AVaelRegion::GetRegionAt(UWorld* World, const FVector& Location)
@@ -650,7 +677,7 @@ bool AVaelRegion::HasPlayerInside() const
 	{
 		const APlayerController* PlayerController = It->Get();
 		const APawn* Pawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
-		if (Pawn != nullptr && Governs(Pawn->GetActorLocation()))
+		if (Pawn != nullptr && GetRegionOfPawn(GetWorld(), Pawn) == this)
 		{
 			return true;
 		}

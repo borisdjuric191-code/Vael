@@ -101,6 +101,10 @@ public:
 	/** Returns the region at a location: a placed region containing it, else the one covering the whole level, created if missing */
 	static AVaelRegion* GetRegionAt(UWorld* World, const FVector& Location);
 
+	/** The region a player's pawn stands in, worked out once per frame for all regions (co-op: every region asked this
+	 *  for every player every frame) */
+	static AVaelRegion* GetRegionOfPawn(UWorld* World, const APawn* Pawn);
+
 	/** True if the location lies in the region's box (or anywhere, for one covering the whole level) */
 	bool Contains(const FVector& Location) const;
 
