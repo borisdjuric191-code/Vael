@@ -47,7 +47,14 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
 - Außerdem schwebte einmal eine orange Warnscheibe in der Luft (Zielpunkt eines Splitters auf einem Block der Testkarte), nicht weiter verfolgt.
 - **Koop, Höhlen-Messung geklärt:** Die vielen „außerhalb“-Werte in der Höhle entstehen erst nach dem Wiederbeitreten. Die Messung rechnet dann mit einer veralteten Kamera: Laut Log liegen alle Spieler über dem Bildrand, auf den Bildern stehen aber alle vier im Bild. Der Beitretende landet richtig neben dem ersten Spieler, und es gibt keinen Sprung im Positionswächter. Das ist ein Fehler im Test, nicht im Spiel.
 - **Grafikstufe (Reserve c):** Günstigere Schatten-Strahlen, halbe Lumen-Reflexionen und gröberer Volumen-Nebel bringen zusammen nur 0,2 ms (13,7 → 13,5 ms GPU, ohne dynamische Auflösung). Das lohnt nicht, die Stufe bleibt, wie sie ist.
-- **Koop, offener Rest:** Pro Bild laufen zwei Szenen-Renderings. Das zweite kommt nicht aus unserem C++, vermutlich aus einem Plugin wie der Wasser-Info-Textur. Die Mehrkosten mit 4 Spielern entstehen, weil die gemeinsame Kamera mehr Welt zeigt. Ohne sichtbare Optik-Änderung ist da nichts zu holen.
+- **Koop, Ursache der Mehrkosten gefunden:** Mit `VaelKoopTest 4 30 12 0` bleiben die Mitspieler dicht beim ersten, die Kamera bleibt nah. Ergebnis:
+  - dicht beieinander (0,9 m): 55 fps, Game-Thread 16,9 ms
+  - verteilt (5,3 m): 56 fps, Game-Thread 17,0 ms
+  - 1 Spieler: 60–62 fps, Game-Thread 13–14 ms
+  - Es liegt also nicht am Zoom der Kamera, sondern an jeder Spielfigur selbst: etwa 1 ms pro zusätzlichem Spieler.
+  - Laut Trace geht die Zeit vor allem in das Rendern der vielen MetaHuman-Teile (Körper, Kopf, Haare, Kleidung), ihre Animation, die Bewegung und das HUD.
+  - Weniger ginge nur mit gröberen MetaHuman-Stufen oder seltener aktualisierter Animation der Mitspieler. Das würde man sehen, deshalb entscheidest du.
+  - Dank Regions-Cache und Vorladeliste läuft der Koop mit 4 Spielern jetzt mit 55 fps statt 43–46 fps.
 
 ## Was fertig ist
 

@@ -1265,7 +1265,7 @@ void UVaelCheatManager::VaelFrameTest(int32 ExtraMetaHumans)
 	}), 0.02f, true);
 }
 
-void UVaelCheatManager::VaelKoopTest(int32 Players, float Seconds, int32 Pack)
+void UVaelCheatManager::VaelKoopTest(int32 Players, float Seconds, int32 Pack, float Roam)
 {
 	UWorld* World = GetWorld();
 	UGameInstance* GameInstance = World != nullptr ? World->GetGameInstance() : nullptr;
@@ -1296,7 +1296,7 @@ void UVaelCheatManager::VaelKoopTest(int32 Players, float Seconds, int32 Pack)
 	};
 	TSharedRef<FKoop> Koop = MakeShared<FKoop>();
 	TWeakObjectPtr<UWorld> WeakWorld(World);
-	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Koop, WeakWorld, Seconds](float) -> bool
+	FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Koop, WeakWorld, Seconds, Roam](float) -> bool
 	{
 		UWorld* World = WeakWorld.Get();
 		UGameInstance* GameInstance = World != nullptr ? World->GetGameInstance() : nullptr;
@@ -1339,7 +1339,8 @@ void UVaelCheatManager::VaelKoopTest(int32 Players, float Seconds, int32 Pack)
 			FVector* Goal = Koop->Goals.Find(Key);
 			if (Goal == nullptr || FVector::Dist2D(*Goal, Pawn->GetActorLocation()) < 120.0f || FMath::FRand() < 0.004f)
 			{
-				const float Reach = FMath::FRand() < 0.2f ? 1700.0f : 700.0f;
+				// Roam 0: they keep close to the first (the camera stays near, to tell its zoom from the cost of a player)
+				const float Reach = FMath::Max(80.0f, (FMath::FRand() < 0.2f ? 1700.0f : 700.0f) * Roam);
 				Goal = &Koop->Goals.Add(Key, LeadPawn->GetActorLocation() + FVector(FMath::RandPointInCircle(Reach), 0.0f));
 			}
 			Pawn->AddMovementInput((*Goal - Pawn->GetActorLocation()).GetSafeNormal2D());
