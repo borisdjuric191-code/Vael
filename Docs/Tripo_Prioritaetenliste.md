@@ -12,17 +12,17 @@ Was in Vael laut Lore-Bibel (Bestiarium, Herbarium, Erze, Leute) und Ingenieur-B
 ## Priorität 1: Design steht, fehlt im Spiel oder blockiert anderes
 
 ### 1a. Orden der Narbe (Gegnerfraktion, alle Regionen)
-Entschieden am 25.11. (Lore-Bibel, Reiter „Leute“). Gebaut ist nur der Prediger als Platzhalter-Optik im Code. **Achtung:** Laut Notiz fehlt noch das OK deiner Partnerin zum Ordenszeichen (Entwurf 2). Das Zeichen sitzt auf allen Figuren, deshalb vor dem ersten Bild kurz bestätigen.
+Entschieden am 25.11. (Lore-Bibel, Reiter „Leute“). Gebaut ist nur der Prediger als Platzhalter-Optik im Code. Optik entschieden am 29.11. (Lore-Bibel, Reiter „Leute“). Alle 7 Einheiten sind in Tripo fertig, noch nicht exportiert. Offen: Waffen und Geräte (Siegelstab, Weihrauchfass, Turmschild), Export und Einbau.
 
 | # | Figur | Rolle | Hinweis | Status |
 |---|---|---|---|---|
-| O1 | **Prediger der Narbe** (Grundmodell) | Zauberer, Nid-Elemente | Danach 4 Abwandlungen in Blender: Glut-, Flut-, Knochen-, Sturmprediger. Rang = 2 Stiche am Auge | ⬜ |
-| O2 | **Pilger** | einfacher Gläubiger, Masse | einfachstes Gewand, 3 Stiche (Novize); erfrorene Pilger der Pilgerstiege als Materialvariante | ⬜ |
-| O3 | **Wachsmund** | Nahkampf ohne Magie | Mund mit Siegelwachs verschlossen | ⬜ |
-| O4 | **Siegelwächter** | jagt den verdorbensten Spieler | schwer, Siegel und Ketten | ⬜ |
-| O5 | **Rauchträger** | Unterstützer | Weihrauchfass | ⬜ |
-| O6 | **Narbenschwester** | Blutmagie | | ⬜ |
-| O7 | **Beichtvater** | Elite | 1 Stich (hoher Rang) | ⬜ |
+| O1 | **Prediger der Narbe** (Grundmodell) | Zauberer, Nid-Elemente | Danach 4 Abwandlungen in Blender: Glut-, Flut-, Knochen-, Sturmprediger | ✅ 29.11. Tripo da3ffb14 (Blender: Mundnaht, Nid an Nägeln) |
+| O2 | **Pilger** | einfacher Gläubiger, Masse | zerfetzte Kutte; Augenbinde kommt in Blender dazu | ✅ 29.11. Tripo 6cd6875c |
+| O3 | **Wachsmund** | Nahkampf ohne Magie | Mund mit Siegelwachs, nackte Arme; Siegelstab fehlt noch | ✅ 29.11. Tripo a6331466 |
+| O4 | **Siegelwächter** | jagt den verdorbensten Spieler | Knochenstummel, Eisenplatten, Siegelketten; Turmschild fehlt noch | ✅ 29.11. Tripo 2946f494 |
+| O5 | **Rauchträger** | Unterstützer | Weihrauchfass fehlt noch; Blender: Kamm + Blut am Rücken | ✅ 29.11. Tripo 241e6a1c |
+| O6 | **Narbenschwester** | Blutmagie | Blender: hängenden Kamm entfernen, Stola abdunkeln | ✅ 29.11. Tripo bd43c2e3 |
+| O7 | **Beichtvater** | Elite | Prunkmantel, Kamm bis zur Stirn | ✅ 29.11. Tripo 53a301b0 |
 | – | Seherin, Corvin | Bosse | **kein Tripo**, laut Entscheidung MetaHumans | – |
 
 Gerüst: wenn möglich das Menschen-Rig der Magier-Modelle (wie bei den Kobolden je Rolle ein Modell).
