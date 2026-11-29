@@ -44,6 +44,8 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
 **Reserve**
 - **a. Albrun und Gerede:** war schon gebaut (Paket 4, Oktober). Der Smoke-Test prüft das mit.
 - **b. Erztochter-Feinschliff** und **c. Grafikstufe:** nicht gemacht.
+- **Koop, Höhlen-Messung geklärt:** Die vielen „außerhalb“-Werte in der Höhle entstehen erst nach dem Wiederbeitreten. Die Messung rechnet dann mit einer veralteten Kamera: Laut Log liegen alle Spieler über dem Bildrand, auf den Bildern stehen aber alle vier im Bild. Der Beitretende landet richtig neben dem ersten Spieler, und es gibt keinen Sprung im Positionswächter. Das ist ein Fehler im Test, nicht im Spiel.
+- **Grafikstufe (Reserve c):** Günstigere Schatten-Strahlen, halbe Lumen-Reflexionen und gröberer Volumen-Nebel bringen zusammen nur 0,2 ms (13,7 → 13,5 ms GPU, ohne dynamische Auflösung). Das lohnt nicht, die Stufe bleibt, wie sie ist.
 - **Koop, offener Rest:** Pro Bild laufen zwei Szenen-Renderings. Das zweite kommt nicht aus unserem C++, vermutlich aus einem Plugin wie der Wasser-Info-Textur. Die Mehrkosten mit 4 Spielern entstehen, weil die gemeinsame Kamera mehr Welt zeigt. Ohne sichtbare Optik-Änderung ist da nichts zu holen.
 
 ## Was fertig ist
