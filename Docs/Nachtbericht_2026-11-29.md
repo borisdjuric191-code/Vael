@@ -46,7 +46,10 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
 - **b. Erztochter-Feinschliff:** Im Testkampf wurde der Spieler nach etwa 9 s überrannt, obwohl er sich nicht wehrt: Tochter, drei Begleiterinnen und ihr erster Ruf schon nach 4 s. Jetzt kommt der erste Ruf erst nach 12 s und der erste Sprung nach 8 s; die Spieler können zuerst die Begleiterinnen ausdünnen. Ob das reicht, zeigt nur dein Test mit echtem Kampf.
 - Außerdem schwebte einmal eine orange Warnscheibe in der Luft (Zielpunkt eines Splitters auf einem Block der Testkarte), nicht weiter verfolgt.
 - **Koop, Höhlen-Messung geklärt:** Die vielen „außerhalb“-Werte in der Höhle entstehen erst nach dem Wiederbeitreten. Die Messung rechnet dann mit einer veralteten Kamera: Laut Log liegen alle Spieler über dem Bildrand, auf den Bildern stehen aber alle vier im Bild. Der Beitretende landet richtig neben dem ersten Spieler, und es gibt keinen Sprung im Positionswächter. Das ist ein Fehler im Test, nicht im Spiel.
-- **Grafikstufe (Reserve c):** Günstigere Schatten-Strahlen, halbe Lumen-Reflexionen und gröberer Volumen-Nebel bringen zusammen nur 0,2 ms (13,7 → 13,5 ms GPU, ohne dynamische Auflösung). Das lohnt nicht, die Stufe bleibt, wie sie ist.
+- **Grafikstufe (Reserve c):** Zwei Versuche ohne Gewinn, die Stufen bleiben, wie sie sind.
+  - Günstigere Schatten-Strahlen, halbe Lumen-Reflexionen und gröberer Volumen-Nebel: 13,7 → 13,5 ms GPU bei 1 Spieler.
+  - Dieselben Einstellungen in „mittel“: mit 4 Spielern 51 fps, die alte „mittel“-Stufe 53 fps.
+  - Grund: Mit 4 Spielern bremst nicht die Grafikkarte (15 ms), sondern die CPU (Spiel-Thread und Render-Thread je etwa 18 ms). Grafikstufen entlasten nur die Grafikkarte und können dort nicht helfen. Hilfe für die CPU heißt: weniger Teile je Spielfigur (siehe Koop).
 - **Koop, Ursache der Mehrkosten gefunden:** Mit `VaelKoopTest 4 30 12 0` bleiben die Mitspieler dicht beim ersten, die Kamera bleibt nah. Ergebnis:
   - dicht beieinander (0,9 m): 55 fps, Game-Thread 16,9 ms
   - verteilt (5,3 m): 56 fps, Game-Thread 17,0 ms
