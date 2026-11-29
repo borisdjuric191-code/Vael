@@ -13,7 +13,11 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
 - **Smoke-Test:** 165 Schritte, alle 55 Formeln, alle Floromant-Arme, Türme und 41 Paare. 0 Fehler, 0 Warnungen.
 - **Alter FAILED-Zähler:** Das war kein Fehler im Spiel. Seit den Schnappwurz-Paaren gibt es 41 statt 38 Paare, die Zahl stand fest im Test. Jetzt zählt der Test nach dem Enum: 41 von 41.
 - **Ingenieur:** Alle 25 Testbefehle sind hintereinander gelaufen, ohne eine einzige Warnung im Log, darunter Bauen (67 Teile), Fallen, Minen, Turm, Sicheln, Drehtanz, Glutkrone, Rauchschritt, Sprengmeister, Nid, Verlangen, Schilde, Brillen, Sätze und Rüstungen. Fallen und Waffen treffen die Puppen, das steht so im Log.
-- **Fühlt sich schwach an:** Im Smoke-Test machen „Dampfwolke“ und „Lehmgolem“ 0 Schaden an den Predigern. Bei „Sandsturm“, „Nebelschleier“ und „Steinkreis“ ist das erwartet. Bitte Dampfwolke und Lehmgolem im Spiel ansehen.
+- **Fühlt sich schwach an:** Im Smoke-Test machen „Dampfwolke“ und „Lehmgolem“ 0 Schaden an den Predigern. Das liegt am Testaufbau, nicht an einem Fehler:
+  - Dampfwolke wirkt nur um den Zaubernden (2,4 Felder), die Prediger stehen 4 m weg.
+  - Der Lehmgolem lockt erst und stampft innerhalb von 10 s, der Testschritt ist kürzer.
+  - Bei Sandsturm, Nebelschleier und Steinkreis ist 0 Schaden ebenfalls erwartet.
+  - Im Spiel fühlen sich diese fünf als Kontrollzauber vermutlich schwach an, wenn man Schaden erwartet. Das ist eine Designfrage für dich.
 - **Vorladen:** Was beim Beitreten eines Mitspielers erst während des Spiels geladen wurde (Ingenieur-MetaHuman, Rüstungsbilder usw.), steht jetzt in `Config/VaelPreload.txt` (+214 Einträge). Ein frischer Checkout lädt das beim Levelstart.
 
 **5. Landschaft weniger perfekt** (Commit 809ebc356)
