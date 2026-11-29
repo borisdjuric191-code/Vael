@@ -58,6 +58,15 @@ for i in sorted(tief, key=lambda i: P[i].z):
     else:
         gruppen.append([i])
 gruppen = sorted(gruppen, key=len, reverse=True)[:6]
+if CFG.get("fuesse"):
+    # Vorgegebene Fußpunkte (Erzmutter: der Hinterleib liegt am Boden, ein Vorderbein ist angehoben)
+    gruppen = []
+    for f in CFG["fuesse"]:
+        f = Vector(f)
+        nah = [i for i, p in enumerate(P) if (p - f).length < 0.15]
+        if not nah:
+            nah = [min(range(len(P)), key=lambda i: (P[i] - f).length)]
+        gruppen.append(nah)
 print("FUESSE", len(gruppen))
 
 
@@ -90,9 +99,14 @@ def verfolgen(start):
 
 
 beine = []
-for g in gruppen:
+for nr, g in enumerate(gruppen):
     start = min(g, key=lambda i: P[i].z)
     linie = verfolgen(start)
+    if CFG.get("hueften"):
+        # Vorgegebene Hüfte: die Linie endet an ihrer nächsten Stelle (sonst läuft sie über einen anliegenden Hinterleib)
+        h_vorgabe = Vector(CFG["hueften"][nr])
+        k_nah = min(range(len(linie)), key=lambda k: (linie[k] - h_vorgabe).length)
+        linie = linie[:max(2, k_nah)] + [h_vorgabe]
     spitze = max((P[i] for i in g), key=lambda p: abs(p.x) + abs(p.y) * 0.3)
     seite = 1.0 if linie[-1].x > 0 else -1.0
     huefte = linie[-1].copy()
@@ -164,6 +178,11 @@ else:
     eb["body"].tail = inv @ Vector((0, lo.y + L * 0.94, H * 0.30))
     eb["head"].head = inv @ Vector((0, lo.y + L * 0.32, H * 0.47))
     eb["head"].tail = inv @ Vector((0, lo.y + L * 0.10, H * 0.42))
+if CFG.get("knochen_rumpf"):
+    # Feste Punkte (Erzmutter: kurzer Kopf weit vorne, langer Hinterleib): body Anfang/Ende, head Anfang/Ende
+    bk = CFG["knochen_rumpf"]
+    eb["body"].head, eb["body"].tail = inv @ Vector(bk["body"][0]), inv @ Vector(bk["body"][1])
+    eb["head"].head, eb["head"].tail = inv @ Vector(bk["head"][0]), inv @ Vector(bk["head"][1])
 if CFG.get("taille"):
     # Boris 27.11.: der Hinterleib soll sich eigen bewegen (heben, senken, pumpen): eigener Knochen ab der Taille,
     # der Rumpfknochen trägt nur noch die Brust (Beine und Flügel hängen dort)

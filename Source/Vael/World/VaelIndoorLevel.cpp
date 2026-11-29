@@ -5,6 +5,7 @@
 #include "Components/BillboardComponent.h"
 #include "Creatures/VaelTropfseuche.h"
 #include "Creatures/VaelKobold.h"
+#include "Creatures/VaelErzmutter.h"
 #include "EngineUtils.h"
 #include "World/VaelRegion.h"
 #include "GameFramework/Pawn.h"
@@ -232,6 +233,24 @@ void AVaelIndoorLevel::TickDwellers()
 			UsedPlaces.Add(Point->GetFName());
 			return true;
 		};
+		// The colony of the Ameisenbau keeps its own list: Kobolde may live at the same places
+		const auto TakeColony = [this, World, &Near](const ATargetPoint* Point)
+		{
+			const FName Key(*(TEXT("Kolonie_") + Point->GetFName().ToString()));
+			if (UsedPlaces.Contains(Key) || !Covers(Point->GetActorLocation()) || !Near(Point->GetActorLocation(), ComeRadius))
+			{
+				return false;
+			}
+			FVector Ground;
+			if (!AVaelCreature::FindGround(World, Point->GetActorLocation() + FVector(0.0f, 0.0f, 200.0f), Ground)
+				|| FMath::Abs(Ground.Z - Point->GetActorLocation().Z) > 150.0f)
+			{
+				return false;
+			}
+			UsedPlaces.Add(Key);
+			return true;
+		};
+		FVaelAmeisenKolonie::SpawnInCaves(World, TakeColony, &Born);
 		UVaelTropfseuche::SpawnHosts(World, Take, &Born);
 		UVaelKobolde::SpawnInCaves(World, Take, &Born);
 		Dwellers.Append(Born);
@@ -339,6 +358,7 @@ void AVaelIndoorLevel::BeginPlay()
 		return;
 	}
 	RefreshCeilings();
+	FVaelAmeisenKolonie::SpawnInCaves(GetWorld());
 	UVaelTropfseuche::SpawnHosts(GetWorld());
 	UVaelKobolde::SpawnInCaves(GetWorld());
 }

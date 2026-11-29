@@ -319,6 +319,11 @@ public:
 	UFUNCTION(Exec)
 	void VaelErztochter(int32 Paar = 1, int32 Count = 1, bool bVersklavt = false);
 
+	/** Erzmutter (boss of the Ameisenbau): spawns her in front of the player if none is there; Modus 0 asleep until a player
+	 *  comes near, 1 awake, 2 torn loose at once (phase 2), 3 heart open, 4 dies (to see her death) */
+	UFUNCTION(Exec)
+	void VaelErzmutter(int32 Modus = 1);
+
 	/** Makes every Distelspinne swell and burst into its swarm right now, to see the burst */
 	UFUNCTION(Exec)
 	void VaelDistelPlatzen();

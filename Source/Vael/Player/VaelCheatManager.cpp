@@ -111,6 +111,7 @@
 #include "Creatures/VaelKobold.h"
 #include "Creatures/VaelSchuerfameise.h"
 #include "Creatures/VaelErztochter.h"
+#include "Creatures/VaelErzmutter.h"
 #include "Items/VaelChest.h"
 #include "Engineer/VaelDoubleSickle.h"
 #include "Engineer/VaelEngineerStage2Actors.h"
@@ -5287,4 +5288,56 @@ void UVaelCheatManager::VaelErztochter(int32 Paar, int32 Count, bool bVersklavt)
 	FName Lead, Companion;
 	AVaelErztochter::GetPairOres(Paar, Lead, Companion);
 	UE_LOG(LogVael, Log, TEXT("VaelErztochter: %d x %s + %s%s"), Spawned, *Lead.ToString(), *Companion.ToString(), bVersklavt ? TEXT(" versklavt") : TEXT(""));
+}
+
+void UVaelCheatManager::VaelErzmutter(int32 Modus)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	AVaelErzmutter* Mother = nullptr;
+	for (TActorIterator<AVaelErzmutter> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsDead())
+		{
+			Mother = *It;
+			break;
+		}
+	}
+	if (Mother == nullptr)
+	{
+		FVector Ground;
+		const FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 1300.0f;
+		if (!AVaelCreature::FindGround(GetWorld(), Center + FVector(0.0f, 0.0f, 400.0f), Ground))
+		{
+			UE_LOG(LogVael, Warning, TEXT("VaelErzmutter: no ground in front of the player"));
+			return;
+		}
+		Mother = Cast<AVaelErzmutter>(AVaelCreature::SpawnCreature(GetWorld(), GetMutableDefault<UVaelErzmutterData>(), Ground,
+			(PlayerPawn->GetActorLocation() - Ground).GetSafeNormal2D().Rotation()));
+	}
+	if (Mother == nullptr)
+	{
+		return;
+	}
+	if (Modus >= 1)
+	{
+		Mother->WakeUp();
+	}
+	if (Modus == 2)
+	{
+		Mother->StartTearLoose();
+	}
+	if (Modus == 3)
+	{
+		Mother->OpenHeart();
+	}
+	if (Modus == 4)
+	{
+		UVaelCombatStatics::DealDamage(nullptr, Mother, Mother->GetHealth() * 10.0f + 1000.0f, EVaelElement::Earth);
+	}
+	UE_LOG(LogVael, Log, TEXT("VaelErzmutter: Modus %d, %d crystals"), Modus, Mother->GetCrystalCount());
 }

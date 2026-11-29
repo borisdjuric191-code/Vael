@@ -33,7 +33,10 @@ args = sys.argv[sys.argv.index("--") + 1:]
 MUTTER, OUT = args[0], args[1]
 SAAT = int(args[2]) if len(args) > 2 else 7
 NUR_FLECKEN = len(args) > 3 and args[3] == "nur_flecken"
-FILM = int(args[3]) if len(args) > 3 and args[3].isdigit() else 0   # Bilder fuer den Herzschlag-Film (24 je Sekunde)
+FILM = int(args[3]) if len(args) > 3 and args[3].isdigit() else 0
+ZEILEN = len(args) > 3 and args[3] == "zeilen"   # nur Daten fuers Spiel (erzmutter_fassungen_export.py)
+ROWS = []        # je Kristall: Ort, Achse, Bogenseite, Breite, Laenge, Biegung, Zone (Tripo-Raum, Laenge 1)
+AUGEN_DATEN = [] # Augen: Mitte, Normale, Radius   # Bilder fuer den Herzschlag-Film (24 je Sekunde)
 QUELLEN = "C:/Projekte/Vael_Quellen"
 ERZ = "Kernerz"
 KERN = []        # Mitte des tuerkisen Kerns (liegt im Hinterleib)
@@ -339,6 +342,7 @@ def besetzen(obj, fass, vorlagen):
         s_xy = dick / b
         ziel = r * (2.6 + 10.0 * grat + 1.5 * hinterleib) * (0.55 if klein else (1.3 if brust else flanke))             * rnd.uniform(0.9, 1.15)
         s_z = s_xy * min(3.2, max(1.0, ziel / (l * s_xy)))
+        zone = "Bein" if bein else "Kopf" if kopf else "Grat" if grat > 0.3 else "Brust" if brust else "Flanke"
         stellen = [(p - n * r * 0.15, rich, s_xy, s_z, o)]
         t1 = n.orthogonal().normalized()
         t2 = n.cross(t1)
@@ -363,6 +367,9 @@ def besetzen(obj, fass, vorlagen):
             rot = Matrix((x, y, rr)).transposed().to_4x4()
             k.matrix_world = Matrix.Translation(ort) @ rot @ Matrix.Diagonal((sx, sx, sz, 1))
             k["kern_abstand"] = (ort - KERN[0]).length if KERN else 0.0
+            ROWS.append({"p": list(ort), "z": list(rr), "x": list(x), "breite": sx * b, "laenge": sz * l,
+                         "grad": int(vorlage.name.split("_B")[-1]) if "_B" in vorlage.name else 0, "zone": zone,
+                         "haupt": vorlage is o and (ort - (p - n * r * 0.15)).length < 1e-6})
             gesetzt += 1
     for stufen, b, l in gebogen:
         for o in stufen.values():
@@ -412,6 +419,7 @@ def augen(obj):
         n = sum((me.vertices[j].normal for j in g["i"]), Vector()).normalized()
         out.append((g["c"], n, r))
     AUGEN_ORTE[:] = [c for c, n, r in out]
+    AUGEN_DATEN[:] = [{"p": list(c), "n": list(n), "r": r} for c, n, r in out]
     print("AUGEN", len(out), [(tuple(round(x, 3) for x in c), round(r, 4)) for c, n, r in out])
     rnd = random.Random(SAAT + 5)
     objs = []
@@ -669,6 +677,12 @@ else:
     vorher = set(bpy.context.scene.objects)
     besetzen(koerper, fass, spitzen())
     kristalle = [o for o in bpy.context.scene.objects if o not in vorher and o.type == "MESH"]
+    if ZEILEN:
+        with open(OUT + "_zeilen.json", "w", encoding="utf-8") as f:
+            json.dump({"kristalle": ROWS, "augen": AUGEN_DATEN, "kern": list(KERN[0]),
+                       "fenster": [list(c) for c in KERN_FENSTER]}, f, indent=1)
+        print("ZEILEN", len(ROWS))
+        raise SystemExit
     herz_materialien(koerper, kristalle)
     bilder(herz_lichter(), augen_objs, FILM)
 bpy.ops.wm.save_as_mainfile(filepath=OUT + ".blend")
