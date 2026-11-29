@@ -572,7 +572,7 @@ Jeder Satz gibt ganz getragen einen schlichten Bonus und vor allem seine **Spezi
 | Satz | Stufe I | Stufe II |
 |---|---|---|
 | Schwarzglut | **Panzerkugel und Klappschild** (Rolle, Schild, Block) | **Glutkrone: Brutpanzer**, ersetzt Kugel und Schild: Tank mit 20 % weniger Schaden, 1,5-fachem Leben der Teile, Feuer nur halb und ganz als Hitze in die Brutkammern, Glut-Eier als Minen, Brutbüchse |
-| Aschenjäger | **Rauchschritt** (Flucht im Rauch) | **Sicheltanz** (Drehtanz, Klingenteufel, Wirbelsturm, Aschenteufel); der Rauchschritt bleibt |
+| Aschenjäger | **Rauchschritt** (Flucht im Rauch) | **Sicheltanz** (Drehtanz, Klingenteufel, Wirbelsturm, Aschenteufel), ersetzt den Rauchschritt (Boris 29.11.) |
 | Langfinger | **Glücksgriff** (Diebesglück, Probierbeutel, Griff in die Tasche, Versorgungsschuss) | noch keine |
 
 Der Satztest prüft jetzt: Schild nur mit dem ganzen Satz (er gehört zur Spezialisierung).
