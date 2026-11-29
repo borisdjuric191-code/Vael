@@ -597,6 +597,15 @@ void AVaelErzmutter::Tick(float DeltaSeconds)
 	}
 }
 
+bool AVaelErzmutter::CanSee(const AActor* Other) const
+{
+	FCollisionQueryParams Params(SCENE_QUERY_STAT(ErzmutterSight), false, this);
+	Params.AddIgnoredActor(Other);
+	const FVector Eye = GetActorLocation() + FVector(0.0f, 0.0f, 120.0f);
+	const FVector Goal = Other->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f);
+	return !GetWorld()->LineTraceTestByChannel(Eye, Goal, ECC_Visibility, Params);
+}
+
 void AVaelErzmutter::TurnTowards(const FVector& Location, float DeltaSeconds)
 {
 	const FVector Direction = (Location - GetActorLocation()).GetSafeNormal2D();
@@ -634,7 +643,9 @@ void AVaelErzmutter::TickBehavior(float DeltaSeconds)
 	const UVaelErzmutterData* Data = GetData<UVaelErzmutterData>();
 	if (!bAwake)
 	{
-		if (FindTarget(Data->AggroRange) != nullptr)
+		// She wakes when someone stands in her chamber, not behind the rock
+		const AActor* Near = FindTarget(Data->AggroRange);
+		if (Near != nullptr && CanSee(Near))
 		{
 			WakeUp();
 		}
@@ -763,7 +774,7 @@ void AVaelErzmutter::CastSeed()
 	TWeakObjectPtr<AVaelErzmutter> WeakThis(this);
 	ForEachActivePlayer([&](AVaelCharacter* Player)
 	{
-		if (FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) > Data->AggroRange * 1.5f)
+		if (FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) > Data->AggroRange * 1.5f || !CanSee(Player))
 		{
 			return;
 		}

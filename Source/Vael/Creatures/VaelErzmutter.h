@@ -223,6 +223,7 @@ private:
 	void TickTearLoose(float DeltaSeconds);
 	void TickDeath(float DeltaSeconds);
 	void TurnTowards(const FVector& Location, float DeltaSeconds);
+	bool CanSee(const AActor* Other) const;
 
 	void CastSeed();
 	void CastCall();
