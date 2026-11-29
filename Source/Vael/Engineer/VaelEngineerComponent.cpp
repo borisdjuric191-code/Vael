@@ -3374,7 +3374,12 @@ void UVaelEngineerComponent::OnDodged()
 	}
 	// The Rauchschritt of the whole Aschenjaeger (Boris 25.11., built 26.11.): the dodge leaves a cloud of ash smoke where he
 	// was and where he lands; enemies near him stagger and lose him for a moment, and the first hit out of the smoke is critical.
-	// It is the specialization of stage I: the Sicheltanz of stage II replaces it (Boris 29.11.)
+	// It is the specialization of stage I: stage II has the Pirouette (tapped) and the Sicheltanz (held) instead (Boris 29.11.)
+	if (GetSetStage(TEXT("Aschenjaeger")) >= 2)
+	{
+		bPirouetteDue = true;
+		SetComponentTickInterval(0.0f);
+	}
 	if (GetSetStage(TEXT("Aschenjaeger")) == 1)
 	{
 		AActor* Owner = GetOwner();

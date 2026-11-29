@@ -702,7 +702,7 @@ namespace
 				LOCTEXT("AschenjaegerSpec", "Rauchschritt"),
 				LOCTEXT("Aschenjaeger4", "Die Flucht im Rauch: Ausweichen lässt Rauch, wo er absprang und landet. Gegner nahebei taumeln und verlieren ihn kurz, der erste Treffer aus dem Rauch ist kritisch"),
 				LOCTEXT("Aschenjaeger2Spec", "Sicheltanz"),
-				LOCTEXT("Aschenjaeger2SpecText", "Ersetzt den Rauchschritt. Ausweichen gehalten wird zum Drehtanz: jede Drehung macht ihn schneller, die Sicheln kreisen weiter und schneiden. Ein Angriff lässt einen Klingenteufel los, ab acht Drehungen wächst ein Wirbelsturm um ihn, losgelassen zieht er als Aschenteufel davon. Mitspieler bleiben unberührt"),
+				LOCTEXT("Aschenjaeger2SpecText", "Ersetzt den Rauchschritt. Kurz ausgewichen dreht er eine Pirouette und wirft dabei eine Sichel nach dem nächsten Gegner. Gehalten wird es zum Drehtanz: jede Drehung macht ihn schneller, die Sicheln kreisen weiter und schneiden. Ein Angriff lässt einen Klingenteufel los, ab acht Drehungen wächst ein Wirbelsturm um ihn, losgelassen zieht er als Aschenteufel davon. Mitspieler bleiben unberührt"),
 				true },
 			{ TEXT("Langfinger"), LOCTEXT("SetNameLangfinger", "Langfinger-Kluft (Schleieraffe)"),
 				LOCTEXT("Langfinger2", "Ganzer Satz: 2 Munitionstaschen mehr, 10 Schuss mehr je Tasche, 1 Vorrichtung mehr, Beute aus größerem Umkreis. Im Kampf nicht besser: wenig Schutz"),

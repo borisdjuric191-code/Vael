@@ -3238,7 +3238,7 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		UE_LOG(LogVael, Display, TEXT("[Wechsel] pieces in the toolbox %d: %s"), AVaelPlayerController::GetToolboxList(Engineer).Num(), bAll ? TEXT("PASS") : TEXT("FAIL"));
 		return;
 	}
-	if (What == TEXT("glutkrone") || What == TEXT("drehtanz"))
+	if (What == TEXT("glutkrone") || What == TEXT("drehtanz") || What == TEXT("pirouette"))
 	{
 		// Stage II (26.11.): "glutkrone" = Brutbuechse (one pellet, then the clutch), a Glutei that seeks the doll, the Glutbad;
 		// "drehtanz" = Aschenjaeger II, dodge held: turns, tornado, a Klingenteufel, the Aschenteufel on letting go. [Stufe2]
@@ -3330,6 +3330,32 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 				AVaelGroundArea::SpawnArea(GetWorld(), Eng->GetOwner()->GetActorLocation() - FVector(0.0f, 0.0f, 90.0f), EVaelElement::Fire, 200.0f, 5.0f, 0.0f, nullptr);
 				const float Taken = Eng->ScaleIncoming(100.0f, nullptr, true);
 				UE_LOG(LogVael, Display, TEXT("[Stufe2] Glutbad: fire damage in a fire %.0f: %s"), Taken, Taken <= 0.0f ? TEXT("PASS") : TEXT("FAIL"));
+			});
+			return;
+		}
+		// 29.11.: "pirouette" = the dodge tapped: one turn, a sickle thrown at the doll, no dance, no smoke
+		if (What == TEXT("pirouette"))
+		{
+			const int32 Smoke = Engineer->GetSmokeSteps();
+			Engineer->OnDodged();
+			Engineer->SetRollHeld(true);
+			Later(0.1f, [WeakEng]() { if (UVaelEngineerComponent* Eng = WeakEng.Get()) { Eng->SetRollHeld(false); } });
+			Later(0.25f, [WeakEng]()
+			{
+				if (const UVaelEngineerComponent* Eng = WeakEng.Get())
+				{
+					UE_LOG(LogVael, Display, TEXT("[Stufe2] Pirouette: turns %d, sickles out %d, dancing %d: %s"), Eng->GetPirouettes(), Eng->GetSicklesOut(), Eng->IsWhirling(),
+						Eng->GetPirouettes() == 1 && Eng->GetSicklesOut() >= 1 && !Eng->IsWhirling() ? TEXT("PASS") : TEXT("FAIL"));
+				}
+			});
+			Later(1.5f, [WeakEng, WeakDoll, Start, Smoke]()
+			{
+				if (const UVaelEngineerComponent* Eng = WeakEng.Get())
+				{
+					const float Lost = WeakDoll.IsValid() ? Start - WeakDoll->GetHealth() : 0.0f;
+					UE_LOG(LogVael, Display, TEXT("[Stufe2] Pirouette sickle hit the doll (%.0f lost), no Rauchschritt (%d): %s"), Lost, Eng->GetSmokeSteps() - Smoke,
+						Lost > 0.0f && Eng->GetSmokeSteps() == Smoke ? TEXT("PASS") : TEXT("FAIL"));
+				}
 			});
 			return;
 		}

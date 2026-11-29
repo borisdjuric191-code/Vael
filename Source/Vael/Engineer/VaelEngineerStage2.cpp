@@ -292,6 +292,74 @@ bool UVaelEngineerComponent::FireBroodGun(const FVector& AimLocation, bool bClut
 	return true;
 }
 
+namespace
+{
+	/** The Pirouette: seconds for the one turn, how far it looks for an enemy to throw at, how far ahead it throws without one */
+	constexpr float PirouetteSeconds = 0.35f;
+	constexpr float PirouetteReach = 1100.0f;
+	constexpr float PirouetteAhead = 800.0f;
+}
+
+void UVaelEngineerComponent::StartPirouette()
+{
+	AVaelCharacter* Player = GetPlayer();
+	USkeletalMeshComponent* Body = Player != nullptr ? Player->GetMesh() : nullptr;
+	if (Body == nullptr)
+	{
+		return;
+	}
+	// the sickle at the nearest enemy in reach, else straight ahead
+	const FVector Here = Player->GetActorLocation();
+	FVector Aim = Here + Player->GetActorForwardVector() * PirouetteAhead;
+	float Best = PirouetteReach;
+	for (AVaelCharacterBase* Enemy : EnemiesAround(Here, PirouetteReach))
+	{
+		const float Distance = FVector::Dist2D(Here, Enemy->GetActorLocation());
+		if (Distance < Best)
+		{
+			Best = Distance;
+			Aim = Enemy->GetActorLocation();
+		}
+	}
+	ThrowDoubleSickle(Aim, false);
+	if (PirouetteStart < 0.0f)
+	{
+		PirouetteBase = Body->GetRelativeRotation();
+	}
+	PirouetteStart = Now();
+	++Pirouettes;
+	SetComponentTickInterval(0.0f);
+	UVaelCombatTextSubsystem::PostReaction(Player, LOCTEXT("Pirouette", "Pirouette"));
+}
+
+void UVaelEngineerComponent::TickPirouette()
+{
+	if (PirouetteStart < 0.0f)
+	{
+		return;
+	}
+	AVaelCharacter* Player = GetPlayer();
+	USkeletalMeshComponent* Body = Player != nullptr ? Player->GetMesh() : nullptr;
+	const float Alpha = (Now() - PirouetteStart) / PirouetteSeconds;
+	if (Body == nullptr || Alpha >= 1.0f)
+	{
+		// round once: back to how the body stood
+		if (Body != nullptr)
+		{
+			Body->SetRelativeRotation(PirouetteBase);
+		}
+		PirouetteStart = -1.0f;
+		if (!bWhirling)
+		{
+			RestoreTickRate();
+		}
+		return;
+	}
+	// quick out, slow in, like a dancer's turn
+	const float Turn = FMath::InterpEaseOut(0.0f, 360.0f, Alpha, 2.0f);
+	Body->SetRelativeRotation(PirouetteBase + FRotator(0.0f, Turn, 0.0f));
+}
+
 void UVaelEngineerComponent::TickWhirl(float DeltaTime)
 {
 	AVaelCharacter* Player = GetPlayer();
@@ -300,6 +368,20 @@ void UVaelEngineerComponent::TickWhirl(float DeltaTime)
 		return;
 	}
 	const bool bHeldNow = bWhirlHeld || (bRollHeld && Now() - DodgeAt >= WhirlDelay);
+	// the dodge tapped: a Pirouette with a sickle thrown; held past the delay it becomes the dance instead (Boris 29.11.)
+	if (bPirouetteDue)
+	{
+		if (bWhirling || bHeldNow)
+		{
+			bPirouetteDue = false;
+		}
+		else if (!bRollHeld && !bWhirlHeld)
+		{
+			bPirouetteDue = false;
+			StartPirouette();
+		}
+	}
+	TickPirouette();
 	const bool bWant = bHeldNow && GetSetStage(TEXT("Aschenjaeger")) >= 2 && !IsDizzy() && !Player->IsDowned();
 	if (!bWhirling)
 	{

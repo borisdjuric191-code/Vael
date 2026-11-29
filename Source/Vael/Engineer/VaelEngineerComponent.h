@@ -126,6 +126,9 @@ public:
 
 	/** For tests: Rauchschritte made, whether the next hit is critical out of the smoke, glows the last look of the glasses made */
 	int32 GetSmokeSteps() const { return SmokeSteps; }
+	/** Pirouettes of the Aschenjaeger II so far, and whether one is waiting for the dodge to be let go (for tests) */
+	int32 GetPirouettes() const { return Pirouettes; }
+	bool IsPirouetteDue() const { return bPirouetteDue; }
 	bool HasSmokeStrike() const;
 	int32 GetGlassGlows() const { return GlassGlows; }
 
@@ -674,6 +677,14 @@ private:
 	bool bWhirling = false;
 	float WhirlTime = 0.0f;
 	float WhirlTurns = 0.0f;
+	/** The Pirouette of the Aschenjaeger II (Boris 29.11.): the dodge tapped turns him once round and throws a sickle; held it is
+	 *  the Sicheltanz. Due from the dodge until it is let go (or becomes the dance), then the turn itself */
+	bool bPirouetteDue = false;
+	float PirouetteStart = -1.0f;
+	FRotator PirouetteBase = FRotator::ZeroRotator;
+	int32 Pirouettes = 0;
+	void StartPirouette();
+	void TickPirouette();
 	int32 WhirlStacks = 0;
 	int32 WhirlCuts = 0;
 	float NextWhirlCut = 0.0f;
