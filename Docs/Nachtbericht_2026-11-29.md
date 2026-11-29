@@ -58,6 +58,12 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
   - Laut Trace geht die Zeit vor allem in das Rendern der vielen MetaHuman-Teile (Körper, Kopf, Haare, Kleidung), ihre Animation, die Bewegung und das HUD.
   - Weniger ginge nur mit gröberen MetaHuman-Stufen oder seltener aktualisierter Animation der Mitspieler. Das würde man sehen, deshalb entscheidest du.
   - Versuch, ohne sichtbare Änderung: gröbere Detailstufe für das MetaHuman-Gesicht der Mitspieler. Ergebnis 54–55 fps mit und ohne, also kein Gewinn. Das Gesicht wird aus der Iso-Entfernung schon von selbst grob gezeichnet. Der Versuch ist wieder entfernt.
+  - Weitere Messungen, alle mit 4 Spielern im Lager (55 fps als Basis):
+    - gröbere Skelett-Detailstufe für alle: 53 fps
+    - Haare ohne Strähnen: 55 fps
+    - beides zusammen: 54 fps
+    - vier Magier, vier Floromanten, vier Ingenieure: 52–54 fps; ein einzelner Ingenieur-Lauf mit 47 fps ließ sich nicht wiederholen (Ladehänger am Anfang)
+  - Ergebnis: Die Kosten pro Figur hängen weder an Grafik-Detailstufen noch an Haaren noch an der Klasse. Es ist die allgemeine Arbeit je Figur auf der CPU (Bewegung, Animation, Übergabe an den Renderer, HUD). Einen Schalter, der ohne sichtbare Folgen etwas bringt, gibt es nicht; deshalb habe ich keinen eingebaut. Der nächste Schritt wäre ein gezielter Trace pro Komponente der Figur.
   - Dank Regions-Cache und Vorladeliste läuft der Koop mit 4 Spielern jetzt mit 55 fps statt 43–46 fps.
 
 ## Was fertig ist
