@@ -513,7 +513,7 @@ Boris' Idee, nur festgehalten: Ein zweiter, leichter Satz als Gegenstück zur sc
 - **Ausbau (26.11.):** Eine gewählte Ladung wird auf die Klingen gestrichen statt verschossen (eine pro Wurf, jeder Schnitt trägt ihre Wirkung). Blanke Klingen nehmen im Flug auf: Feuer am Boden → brennend (Glutladung), Rauch von Rauchladung oder Rauchschritt → Rauchspur (Rauchladung), Säurefass-Pfütze → ätzend (Säureladung). Streift sie eine eigene Mine oder ein Säurefass, geht es los, mit der Wirkung der Klingen.
 - **Nur ganz (26.11., Boris):** Ein Satz wird Teil für Teil entdeckt und gebaut, aber nur ganz angezogen (halb sieht es nicht gut aus); jeder Bonus gilt nur mit dem vollen Satz (für alle Sätze, Texte jetzt „Ganzer Satz: …“). Die Aschenjäger-Teile kommen als Einfälle von den drei Wesen: Kapuze = Schleieraffe erforscht, Wams = Sichelpuppe beobachtet, Armwicklungen = Aschharpyie bezwungen, Beinwicklungen = Aschharpyie erforscht.- Tests: `VaelIngenieur sichel`, `sichelumwelt`, `rauchschritt`, `satz` (alles PASS). Noch offen: Stufe II Wirbeltanz (braucht das Tripo-Modell A5).
 
-## 6e. Langfinger-Kluft: die erste Rüstung (besprochen 29.11., NICHT gebaut)
+## 6e. Langfinger-Kluft: die erste Rüstung (besprochen und gebaut 29.11.)
 
 **Rolle (Boris, 29.11.):** die allgemeine Rüstung, die der Ingenieur als erste freischaltet. Keine Spezialisierung wie Aschenjäger oder Schwarzglut. **Breit statt stark:** wenig Schutz, kein Kampfbonus, dafür die beste Rüstung zum **Sammeln, Erkunden und Ausprobieren**. Material und Nutzen stehen im Vordergrund. Sie wird später nicht ersetzt, sondern bleibt die Rüstung, die man zum Sammeln und Experimentieren wieder anzieht.
 
@@ -555,6 +555,13 @@ Bisher ersetzen die Sätze den ganzen MetaHuman. Ein Helm blendet heute Gesicht 
 2. **Hals:** Pelzkragen und Schal decken den Übergang zwischen MetaHuman-Kopf und Tripo-Körper ab. Das ist die heikle Stelle.
 3. **Körper:** wie bisher ausblenden, was die Rüstung deckt; Hände bleiben vom MetaHuman, falls die Wicklungen die Finger frei lassen (bessere Finger als Tripo).
 4. **Zeichnung ohne Kopf modellieren:** In Tripo den Kopf in der Zeichnung lassen (für das Gefühl), beim Zerschneiden in Blender aber nur Kapuze und Brille behalten und den Tripo-Kopf wegwerfen.
+
+### Gebaut (29.11.)
+- **Modell:** Tripo H3.5 aus vier Ansichten (45 Credits, Auftrag 5d9f50da), Rig `Tools/Ingenieur/vael_aschenjaeger_rig.py` mit `RIG_PROFILE=LF`: Brust, Arme, Beine; der Tripo-Kopf fällt weg, der Oberkörper ist um 4 cm aufgerichtet, damit der Kragen um den MetaHuman-Hals liegt. Import: `VAEL_NUR_LANGFINGER=1` mit `Scripts/ImportTripoIngenieur.py` nach `/Game/Vael/Characters/Ingenieur/Langfinger`.
+- **Gesicht frei:** Weil es kein Kopf-Modell gibt, bleiben Gesicht und Haare des MetaHumans sichtbar; die Quarzbrille sitzt mit dem ganzen Satz auf der Stirn (auch ohne gebaute Brille).
+- **Wirkungen (nur ganzer Satz):** +2 Munitionstaschen, +10 je Stapel, +1 Vorrichtung, Beute aus 1,8-fachem Umkreis, Diebesglück 25 % (selten 10 %) auf jedes aufgehobene Material, Probierbeutel: Ein misslungener Versuch kostete schon vorher nichts; jetzt nennt der Hinweis das fehlende oder überzählige Teil der nächsten Formel.
+- **Rezepte:** Spürkapuze 2 Glimmauge, 1 Rußglas, 1 Schleierpelz; Taschenwams 3 Schleierpelz, 1 Schlackeneisen, 1 Kriechersehne; Greifwicklungen 2 Klammerfinger, 1 Schleierpelz, 1 Schlackeneisen; Schlaufenhose 2 Schleierpelz, 1 Klammerfinger, 1 Kriechersehne. Kein Einfall nötig (erste Rüstung). Schutz 9 insgesamt.
+- **Noch offen:** Diebesnest im ersten Dorf, Griff in die Tasche, Zuwerfen (Koop), Bild im Werkzeugkasten, zwei kleine Haken an den Handgelenken bleiben am Rumpf.
 
 ## 7. Was in der Aschenmark fehlt (und wie ich es löse)
 

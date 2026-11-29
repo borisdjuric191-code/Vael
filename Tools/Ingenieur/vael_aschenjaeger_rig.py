@@ -107,6 +107,41 @@ elif PROFILE == "GK":
     MANTLE_X, MANTLE_Z = 0.29, 0.25
     # the sting is its own piece with its own chain of bones, moved by the game (26.11.: it strikes into the ground)
     WEIGHT_BONES_EXTRA = True
+elif PROFILE == "LF":
+    # The Langfinger-Kluft (29.11., task 5d9f50da, H3.5 from four views): the first armour, the face stays free. Joints from
+    # Langfinger/03_blender/raster_*.png; scaled so its head bone meets the engineer's (169.8 cm). The Tripo head (face, hair,
+    # goggles) is thrown away, the MetaHuman's face is seen instead; the pushed-back hood behind the neck stays with the chest.
+    SRC = "C:/Projekte/Vael_Quellen/Ingenieur/Langfinger/02_tripo/Langfinger.glb"
+    OUT = "C:/Projekte/Vael_Quellen/Ingenieur/Langfinger/05_rig"
+    PREFIX = "LF"
+    SCALE = 1.698 / 0.86
+    JOINTS = {
+        "root": J(0, 0, 0.0), "pelvis": J(0, -0.015, 0.49), "spine_01": J(0, -0.018, 0.515), "spine_02": J(0, -0.02, 0.56),
+        "spine_03": J(0, -0.022, 0.60), "spine_04": J(0, -0.025, 0.65), "spine_05": J(0, -0.028, 0.707), "neck_01": J(0, -0.035, 0.80),
+        "neck_02": J(0, -0.04, 0.83), "head": J(0, -0.045, 0.86),
+    }
+    TIPS = {"head": J(0, -0.045, 0.97)}
+    for s, sx in (("l", 1.0), ("r", -1.0)):
+        JOINTS.update({
+            "clavicle_" + s: J(0.015 * sx, -0.03, 0.74), "upperarm_" + s: J(0.12 * sx, -0.03, 0.755), "lowerarm_" + s: J(0.17 * sx, -0.045, 0.63),
+            "hand_" + s: J(0.183 * sx, -0.06, 0.51), "thigh_" + s: J(0.072 * sx, -0.012, 0.48), "calf_" + s: J(0.085 * sx, -0.015, 0.23),
+            "foot_" + s: J(0.09 * sx, -0.01, 0.06), "ball_" + s: J(0.092 * sx, -0.08, 0.014),
+        })
+        TIPS["hand_" + s] = J(0.19 * sx, -0.065, 0.44)
+        TIPS["ball_" + s] = J(0.094 * sx, -0.12, 0.01)
+    # below the chin all is armour; the arms hang from 0.715 down, the legs from the belt pouches at 0.48 down
+    HEAD_Z, HEAD_X, ARM_Z, LEGS_Z = 0.845, 0.20, 0.715, 0.47
+# LF: the Tripo man carries his neck ~8 cm further ahead than the MetaHuman; the face is the MetaHuman's, so the collar must lie
+# round ITS neck. After cutting, the upper body is straightened back by UPRIGHT (Tripo metres) from spine_03 to the neck, the arms
+# moved with their shoulders
+UPRIGHT = 0.042 if PROFILE == "LF" else 0.0
+
+
+def upright(z):
+    t = max(0.0, min(1.0, (z - 0.60) / (0.83 - 0.60)))
+    return UPRIGHT * t * t * (3.0 - 2.0 * t)
+
+
 TEX = os.path.join(OUT, "Texturen")
 ARM_BONES = {"upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"}
 WEIGHT_BONES = {
@@ -117,6 +152,10 @@ WEIGHT_BONES = {
 }
 if PROFILE == "GK":
     WEIGHT_BONES["Stachel"] = []
+if PROFILE == "LF":
+    # no Kopf piece: what place_of calls Kopf is dropped (the Tripo face, hair and goggles); the hood goes with the chest
+    del WEIGHT_BONES["Kopf"]
+    WEIGHT_BONES["Brust"] = WEIGHT_BONES["Brust"] + ["neck_02"]
 MATCH = []
 for s in ("l", "r"):
     MATCH += [("upperarm_" + s, "lowerarm_" + s), ("lowerarm_" + s, "hand_" + s), ("hand_" + s, "middle_03_" + s),
@@ -158,12 +197,23 @@ def place_of(p):
     """Which piece a point of the Tripo figure (unscaled) belongs to"""
     if is_tail(p):
         return "Stachel"
+    if PROFILE == "LF":
+        # the hood pushed back behind the neck stays (chest); the head itself is dropped
+        if p.z > HEAD_Z and abs(p.x) < HEAD_X:
+            return "Brust" if p.y > 0.045 and p.z < 0.93 else "Kopf"
+        # the fur cape down the back hangs from the shoulders, not from the arms
+        if p.y > 0.04 and p.z > 0.40 and abs(p.x) < 0.17:
+            return "Brust"
     if p.z > HEAD_Z and abs(p.x - CENTRE_X) < HEAD_X:
         return "Kopf"
     # the mantle away from the arms is chest; the feathers on the arms go with the arms (else they hang in the air before him)
     if abs(p.x - CENTRE_X) > MANTLE_X and p.z > MANTLE_Z and arm_distance(p) > 0.07:
         return "Brust"
     near = min(JOINTS, key=lambda n: seg_dist(p, *segment(n)) if n != "root" else 9.0)
+    # LF: the hip pouches hang close beside the hands; only what wraps the arm itself is arm
+    # (outside the line of the hands there is nothing of the body: the hooks and tools hanging off the wrists stay arm)
+    if PROFILE == "LF" and near in ARM_BONES and arm_distance(p) > 0.045 and abs(p.x) < 0.168:
+        return "Beine" if p.z < LEGS_Z else "Brust"
     if near in ARM_BONES and p.z < ARM_Z:
         return "Arme"
     if p.z < LEGS_Z:
@@ -296,7 +346,7 @@ def main():
         CENTRE_X = 0.0
     mat = src.material_slots[0].material
     save_textures(mat)
-    mat.name = "MI_Ing_Aschenjaeger"
+    mat.name = "MI_Ing_Langfinger" if PROFILE == "LF" else "MI_Ing_Aschenjaeger"
     faces = len(src.data.polygons)
     mod = src.modifiers.new("Weniger", "DECIMATE")
     mod.ratio = min(1.0, TRIS / max(faces, 1))
@@ -320,6 +370,18 @@ def main():
         bm.free()
         pieces[piece] = o
     bpy.data.objects.remove(src)
+
+    if UPRIGHT:
+        arm_shift = upright(0.735)
+        for piece, o in pieces.items():
+            for v in o.data.vertices:
+                v.co.y += arm_shift if piece == "Arme" else upright(v.co.z)
+        for d in (JOINTS, TIPS):
+            for n in d:
+                arm = any(n.startswith(k) for k in ("clavicle", "upperarm", "lowerarm", "hand"))
+                if arm or not any(n.startswith(k) for k in ("thigh", "calf", "foot", "ball")):
+                    d[n] = d[n] + Vector((0.0, arm_shift if arm else upright(d[n].z), 0.0))
+        log("upright: neck +{:.3f}, arms +{:.3f}".format(upright(0.80), arm_shift))
 
     sting = pieces.pop("Stachel", None)
     if sting is not None:
@@ -348,6 +410,9 @@ def main():
         tail_segs = {b: segs[b] for b in segs if b.startswith("spine")}
         for v in mesh.data.vertices:
             use = tail_segs if piece == "Brust" and tail_segs and is_tail(v.co / SCALE) else segs
+            # LF: the pouches low on the chest piece hang from the spine, not from the swinging upper arms
+            if PROFILE == "LF" and piece == "Brust" and v.co.z / SCALE < 0.68:
+                use = {b: segs[b] for b in segs if not b.startswith(("upperarm", "clavicle"))}
             ds = sorted(((seg_dist(v.co, a, c), b) for b, (a, c) in use.items()))[:3]
             ws = [(1.0 / (d ** 4 + 1e-6), b) for d, b in ds]
             total = sum(w for w, _ in ws)

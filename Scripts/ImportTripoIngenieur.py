@@ -117,6 +117,10 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
     extra = ("Stachel",) if os.path.exists(os.path.join(rig, "SKM_Ing_{}_Stachel.fbx".format(prefix))) else ()
     for piece in ("Beine", "Brust", "Arme", "Kopf") + extra:
         name = "SKM_Ing_{}_{}".format(prefix, piece)
+        # the Langfinger-Kluft (29.11.) has no Kopf: the face stays the MetaHuman's
+        if not os.path.exists(os.path.join(rig, name + ".fbx")):
+            log("no " + name + ", skipped")
+            continue
         ui = unreal.FbxImportUI()
         ui.set_editor_property("import_mesh", True)
         ui.set_editor_property("import_as_skeletal", True)
@@ -180,9 +184,16 @@ def import_prop(name, mi):
 
 
 parent = master()
-if not os.environ.get("VAEL_NUR_STUFE2"):
+# 29.11.: VAEL_NUR_LANGFINGER=1 imports only the Langfinger-Kluft (the other sets are already in and stay untouched)
+LF_ONLY = bool(os.environ.get("VAEL_NUR_LANGFINGER"))
+if LF_ONLY:
+    LF = "/Game/Vael/Characters/Ingenieur/Langfinger"
+    LF_RIG = "C:/Projekte/Vael_Quellen/Ingenieur/Langfinger/05_rig"
+    import_rig(instance(parent, os.path.join(LF_RIG, "Texturen"), "T_Ing_LF", LF + "/Materialien", "MI_Ing_Langfinger"), LF_RIG, LF, "LF")
+    log("Langfinger fertig")
+if not LF_ONLY and not os.environ.get("VAEL_NUR_STUFE2"):
     import_rig(instance(parent, os.path.join(RIG, "Texturen"), "T_Ing_AJ", AJ + "/Materialien", "MI_Ing_Aschenjaeger"))
-for prop in (() if os.environ.get("VAEL_NUR_STUFE2") else ("Doppelsichel", "Quarzbrille")):
+for prop in (() if LF_ONLY or os.environ.get("VAEL_NUR_STUFE2") else ("Doppelsichel", "Quarzbrille")):
     import_prop(prop, instance(parent, PROPS, "T_Ing_" + prop, WS + "/Materialien", "MI_Ing_{}_Tripo".format(prop)))
 log("fertig")
 
@@ -192,6 +203,6 @@ STAGE2 = [
     ("C:/Projekte/Vael_Quellen/Ingenieur/Aschenjaeger/05_rig_stufe2", AJ, "AJ2", "MI_Ing_Aschenjaeger2"),
     ("C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/05_rig", GK, "GK", "MI_Ing_Glutkrone"),
 ]
-for rig_dir, folder, prefix, mi_name in STAGE2:
+for rig_dir, folder, prefix, mi_name in ([] if LF_ONLY else STAGE2):
     import_rig(instance(parent, os.path.join(rig_dir, "Texturen"), "T_Ing_" + prefix, folder + "/Materialien", mi_name), rig_dir, folder, prefix)
 log("Stufe II fertig")

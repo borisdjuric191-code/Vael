@@ -64,6 +64,9 @@ namespace
 	constexpr float RollReach = 1000.0f;
 	/** The Quarzbrille from the point between the eyes (face component space, +Y ahead): the cups sit on the brow and cheeks */
 	const FVector QuartzGogglesOffset(0.0f, 1.2f, 0.2f);
+	/** The goggles on the brow (Langfinger-Kluft): up and a little back from the eyes (face space, +Y ahead), tilted up (deg) */
+	const FVector GogglesBrowOffset(0.0f, -0.4f, 4.6f);
+	constexpr float GogglesBrowPitch = 10.0f;
 	/** The Doppelsichel of the Aschenjaeger (26.11.): damage per cut, the hold that makes the throw a curve round the aim point (s),
 	 *  how early before it arrives the button may go down to catch it (s), and how much faster and harder a caught throw is */
 	constexpr float SickleDamage = 16.0f;
@@ -341,6 +344,11 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		{
 			Path = bStage2 ? FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Aschenjaeger/Koerper/SKM_Ing_AJ2_%s.SKM_Ing_AJ2_%s"), Each.Piece, Each.Piece)
 				: FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Aschenjaeger/Koerper/SKM_Ing_AJ_%s.SKM_Ing_AJ_%s"), Each.Piece, Each.Piece);
+		}
+		else if (Gear != nullptr && Gear->Set == FName(TEXT("Langfinger")))
+		{
+			// the Langfinger-Kluft (29.11.): no Kopf mesh, so the face and hair of the MetaHuman stay (the hood lies in the chest piece)
+			Path = FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Langfinger/Koerper/SKM_Ing_LF_%s.SKM_Ing_LF_%s"), Each.Piece, Each.Piece);
 		}
 		USkeletalMesh* Mesh = !Path.IsEmpty() && Visible != nullptr
 			? LoadObject<USkeletalMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)
@@ -796,10 +804,17 @@ void UVaelEngineerComponent::UpdateCarriedMeshes()
 		const FVaelGear* Gear = GetWorn(Place).IsNone() ? nullptr : VaelEngineerGear::Find(GetWorn(Place));
 		return Gear != nullptr && !Gear->Set.IsNone();
 	};
-	const bool bGoggles = bShow && HasBuilt(VaelEngineerGear::Goggles) && !IsPanzer(EVaelArmorPlace::Head);
+	// the Langfinger-Kluft (29.11.) leaves the face free: its hood is pushed back and the Spürbrille sits up on the brow
+	const bool bBrow = bShow && HasLangfinger();
+	const bool bGoggles = bShow && ((HasBuilt(VaelEngineerGear::Goggles) && !IsPanzer(EVaelArmorPlace::Head)) || bBrow);
 	const bool bPack = bShow && !IsPanzer(EVaelArmorPlace::Chest);
 	// the ring of pouches is cut for the bare body and stood out of the Glutpanzer's thick belt: its legs wear their own belt
 	const bool bPouchBelt = bShow && !IsPanzer(EVaelArmorPlace::Legs);
+	if (bBrow != bShownGogglesOnBrow)
+	{
+		bShownGogglesOnBrow = bBrow;
+		bShownGoggles = !bGoggles;
+	}
 	if (Tier == ShownPouchTier && bGoggles == bShownGoggles && bShow == bShownPack && bPack == bShownBackpack && bPouchBelt == bShownPouchBelt && (!bGoggles || GetGlass() == ShownGlass))
 	{
 		return;
@@ -901,8 +916,14 @@ bool UVaelEngineerComponent::AttachQuartzGoggles()
 	{
 		return false;
 	}
-	const FTransform OnFace(FRotationMatrix::MakeFromXZ(FVector(0.0f, 1.0f, 0.0f), FVector::UpVector).ToQuat(),
+	FTransform OnFace(FRotationMatrix::MakeFromXZ(FVector(0.0f, 1.0f, 0.0f), FVector::UpVector).ToQuat(),
 		(EyeL.GetLocation() + EyeR.GetLocation()) * 0.5f + QuartzGogglesOffset);
+	if (bShownGogglesOnBrow)
+	{
+		// pushed up on the brow (Langfinger-Kluft), the lenses tilted to the sky
+		OnFace.SetLocation(OnFace.GetLocation() + GogglesBrowOffset);
+		OnFace.SetRotation(OnFace.GetRotation() * FRotator(GogglesBrowPitch, 0.0f, 0.0f).Quaternion());
+	}
 	if (GogglesMesh == nullptr)
 	{
 		GogglesMesh = NewObject<UStaticMeshComponent>(Player, TEXT("EngineerGoggles"));
@@ -1274,8 +1295,27 @@ int32 UVaelEngineerComponent::GetPouchTier() const
 
 int32 UVaelEngineerComponent::GetCarryLimit(const FVaelGear& Gear) const
 {
+	// the Langfinger-Kluft (29.11.): pockets all over him, ten more per stack and one more device
 	const int32 Tier = GetPouchTier();
-	return Gear.Kind == EVaelGearKind::Ammo ? 20 + 10 * Tier : Gear.IsKeptDevice() ? 1 : Gear.Kind == EVaelGearKind::Device ? 2 + Tier : 1;
+	const int32 Extra = HasLangfinger() ? 1 : 0;
+	return Gear.Kind == EVaelGearKind::Ammo ? 20 + 10 * Tier + 10 * Extra : Gear.IsKeptDevice() ? 1 : Gear.Kind == EVaelGearKind::Device ? 2 + Tier + Extra : 1;
+}
+
+bool UVaelEngineerComponent::HasLangfinger() const
+{
+	const AVaelCharacter* Player = GetPlayer();
+	return Player != nullptr && Player->IsEngineer() && CountSet(TEXT("Langfinger")) >= 4;
+}
+
+int32 UVaelEngineerComponent::RollThiefLuck(const UVaelMaterial* Material) const
+{
+	if (Material == nullptr || !HasLangfinger())
+	{
+		return 0;
+	}
+	// Diebesglück (Boris 29.11.: "noch mehr verstärken"): one more of everything he takes up, rare things less often
+	const float Chance = Material->Rarity >= EVaelRarity::Rare ? 0.10f : 0.25f;
+	return FMath::FRand() < Chance ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- Weapon and shot
@@ -1524,6 +1564,51 @@ EVaelMixResult UVaelEngineerComponent::Mix(const TArray<FName>& MixParts, FText&
 	if (Formula == nullptr)
 	{
 		OutHint = VaelEngineerGear::GetMixHint(MixParts);
+		// Probierbeutel of the whole Langfinger-Kluft (29.11.): a failed try costs nothing anyway, but he learns which part was
+		// missing or too much for the nearest formula (one or two parts off)
+		if (HasLangfinger())
+		{
+			const FVaelGear* Nearest = nullptr;
+			FName Missing, Extra;
+			int32 Best = 3;
+			for (const FVaelGear& Gear : VaelEngineerGear::GetAll())
+			{
+				if (!Gear.IsFormula())
+				{
+					continue;
+				}
+				TArray<FName> Own = { Gear.Hull, Gear.Core };
+				Own.Append(Gear.Boosters);
+				FName OwnMissing, OwnExtra;
+				int32 NumMissing = 0, NumExtra = 0;
+				for (const FName Part : Own)
+				{
+					if (!MixParts.Contains(Part)) { ++NumMissing; OwnMissing = Part; }
+				}
+				for (const FName Part : MixParts)
+				{
+					if (!Own.Contains(Part)) { ++NumExtra; OwnExtra = Part; }
+				}
+				const int32 Off = NumMissing + NumExtra;
+				// at least two parts right, else it is no "near"
+				if (Off < Best && Own.Num() - NumMissing >= 2)
+				{
+					Best = Off;
+					Nearest = &Gear;
+					Missing = OwnMissing;
+					Extra = OwnExtra;
+				}
+			}
+			const auto NameOf = [](FName Id) { const UVaelMaterial* M = VaelEngineerGear::LoadMaterial(Id); return M != nullptr ? M->DisplayName : FText::FromName(Id); };
+			if (Nearest != nullptr && !Missing.IsNone())
+			{
+				OutHint = FText::Format(LOCTEXT("ProbierMissing", "Probierbeutel: nah dran. Es fehlt noch {0}."), NameOf(Missing));
+			}
+			else if (Nearest != nullptr && !Extra.IsNone())
+			{
+				OutHint = FText::Format(LOCTEXT("ProbierExtra", "Probierbeutel: nah dran. {0} gehört nicht hinein."), NameOf(Extra));
+			}
+		}
 		const FString Key = VaelEngineerGear::GetMixKey(MixParts);
 		if (Tried.Contains(Key))
 		{
@@ -2903,7 +2988,7 @@ void UVaelEngineerComponent::PutTestArmorInToolbox()
 		return;
 	}
 	// the Aschenjaeger too, since its Tripo model is in (26.11.)
-	for (const TCHAR* Set : { TEXT("Schwarzglut"), TEXT("Aschenjaeger"), TEXT("Schwarzglut2"), TEXT("Aschenjaeger2") })
+	for (const TCHAR* Set : { TEXT("Schwarzglut"), TEXT("Aschenjaeger"), TEXT("Schwarzglut2"), TEXT("Aschenjaeger2"), TEXT("Langfinger") })
 	{
 		for (int32 Place = 0; Place < NumArmorPlaces; ++Place)
 		{

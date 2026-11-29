@@ -11,6 +11,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Player/VaelCharacter.h"
+#include "Engineer/VaelEngineerComponent.h"
 #include "UI/VaelCombatTextSubsystem.h"
 #include "World/VaelGround.h"
 
@@ -189,11 +190,21 @@ void AVaelMaterialDrop::Tick(float DeltaSeconds)
 		return;
 	}
 
-	if (DropOwner->IsDowned() || FVector::Dist2D(DropOwner->GetActorLocation(), GetActorLocation()) > UVaelItemSettings::Get()->ItemPickupRadius)
+	// the engineer's Langfinger-Kluft (29.11.) reaches further and steals one more now and then (Diebesglück)
+	UVaelEngineerComponent* Engineer = DropOwner->GetEngineer();
+	const float Reach = UVaelItemSettings::Get()->ItemPickupRadius * (Engineer != nullptr ? Engineer->GetPickupRadiusScale() : 1.0f);
+	if (DropOwner->IsDowned() || FVector::Dist2D(DropOwner->GetActorLocation(), GetActorLocation()) > Reach)
 	{
 		return;
 	}
 
+	const int32 Luck = Engineer != nullptr ? Engineer->RollThiefLuck(Material) : 0;
+	if (Luck > 0)
+	{
+		Engineer->CountThiefLuck();
+		Count += Luck;
+		UVaelCombatTextSubsystem::PostPickup(DropOwner, LOCTEXT("ThiefLuck", "Diebesglück!"), FLinearColor(0.95f, 0.8f, 0.45f));
+	}
 	// The bag never runs full
 	DropOwner->GetMaterialBag()->AddMaterial(Material, Count);
 	const FText Label = Count > 1 ? FText::Format(LOCTEXT("DropCount", "{0} ×{1}"), Material->DisplayName, Count) : Material->DisplayName;

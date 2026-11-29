@@ -80,7 +80,7 @@ public:
 	// pouches, 6 with the armour pouches, 8 with the silk pouches. Only shots in a pocket can be loaded in a fight; the rest
 	// waits in the backpack. Which kinds sit in the pockets he changes only at the workbench or a campfire.
 
-	int32 GetPocketCount() const { return 4 + 2 * GetPouchTier(); }
+	int32 GetPocketCount() const { return 4 + 2 * GetPouchTier() + (HasLangfinger() ? 2 : 0); }
 	const TArray<FName>& GetPocketKinds() const { return Pockets; }
 	bool IsInPocket(FName Id) const { return Pockets.Contains(Id); }
 	bool HasFreePocket() const { return Pockets.Num() < GetPocketCount(); }
@@ -193,6 +193,19 @@ public:
 	/** The whole Aschenjaeger throws the Doppelsichel instead of the sling (26.11.): tapped straight to the aim point and back, held
 	 *  round the aim point and back; caught in time the next throw goes faster and harder */
 	bool UsesDoubleSickle() const;
+
+	// --- Langfinger-Kluft (29.11., Docs/Ingenieur_Aschenmark_Materialien.md 6e): the first armour, the Schleieraffe's pockets.
+	// Little armour, much room: +2 ammo pockets, +10 per stack, +1 device, gathers from further away, Diebesglück, Probierbeutel
+	/** The whole Langfinger-Kluft worn (sets count only whole) */
+	bool HasLangfinger() const;
+	/** Diebesglück: how many more of this material he takes up (0 or 1; 25 %, rare and better 10 %) */
+	int32 RollThiefLuck(const class UVaelMaterial* Material) const;
+	/** How far he takes up drops, as a factor of the item settings (1.8 with the Langfinger-Kluft) */
+	float GetPickupRadiusScale() const { return HasLangfinger() ? 1.8f : 1.0f; }
+	/** Diebesglück bonuses he had (for tests) */
+	int32 GetThiefLuckHits() const { return ThiefLuckHits; }
+	void CountThiefLuck() { ++ThiefLuckHits; }
+
 	bool ThrowDoubleSickle(const FVector& AimLocation, bool bCurve);
 	class AVaelDoubleSickle* GetFlyingSickle() const;
 	/** How many Doppelsicheln are out (two at once, 26.11.), and the cuts of the blade band between two */
@@ -482,6 +495,8 @@ private:
 
 	TArray<TWeakObjectPtr<class AVaelDoubleSickle>> FlyingSickles;
 	int32 BandCuts = 0;
+	/** Diebesglück bonuses so far (Langfinger-Kluft, for tests) */
+	int32 ThiefLuckHits = 0;
 	float NextBandCut = 0.0f;
 	void TickSickleBand();
 	/** The button went down just as the sickle came home: caught, the next throw is faster */
@@ -548,6 +563,8 @@ private:
 	bool bShownPack = false;
 	bool bShownBackpack = false;
 	bool bShownPouchBelt = false;
+	/** The goggles sit on the brow (Langfinger-Kluft) */
+	bool bShownGogglesOnBrow = false;
 	void UpdateCarriedMeshes();
 
 	/** The worn armour on the body: helmet, chest plate, two bracers, two greaves of the set of each piece */

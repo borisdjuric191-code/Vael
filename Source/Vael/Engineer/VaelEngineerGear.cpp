@@ -608,6 +608,32 @@ namespace
 				{ { TEXT("Puppengarn"), 2 }, { TEXT("Glimmstroh"), 2 }, { TEXT("Greifklaue"), 2 } }, 3.0f, 8.0f);
 		}
 
+		// --- Langfinger-Kluft (Boris 29.11., Tripo model the same day, Docs/Ingenieur_Aschenmark_Materialien.md 6e): the first
+		// armour, no idea needed. The Schleieraffe's pockets: its veil fur lines the pouches, its clasping fingers are the buckles
+		// and hooks, its glow eyes the lenses; a little slag iron on the shoulders. Little armour, much room. The hood is pushed
+		// back: the face stays the MetaHuman's (no Kopf mesh), the Spürbrille sits on the brow
+		{
+			const FName Set(TEXT("Langfinger"));
+			const FLinearColor Leather = GearRgb(88, 66, 48);
+			const auto Piece = [&All, Set, Leather](int32 Place, FText Name, FText Text, TArray<FVaelGearCost> Costs, float Armor, float Health)
+			{
+				All.Add(MakeArmor(FName(*FString::Printf(TEXT("Langfinger_%d"), Place)), Name, Set, static_cast<EVaelArmorPlace>(Place), Leather, MoveTemp(Costs), NAME_None, Armor, Health));
+				All.Last().Text = Text;
+			};
+			Piece(0, LOCTEXT("LangfingerKopf", "Spürkapuze"),
+				LOCTEXT("LangfingerKopfText", "Eine Kapuze, in den Nacken geschoben, und auf der Stirn die Spürbrille: zwei Glimmaugen hinter Rußglas. Was glimmt, findet er, auch durch die Asche."),
+				{ { TEXT("Glimmauge"), 2 }, { TEXT("Russglas"), 1 }, { TEXT("Schleierpelz"), 1 } }, 1.0f, 4.0f);
+			Piece(1, LOCTEXT("LangfingerBrust", "Taschenwams"),
+				LOCTEXT("LangfingerBrustText", "Leder voller Beutel, kreuzweise ein Ladungsgurt, ein kleines Schild aus Schlackeneisen auf der Brust. Der Kragen und der Umhang sind Schleierpelz: der Rucksack ist über den ganzen Mann verteilt."),
+				{ { TEXT("Schleierpelz"), 3 }, { TEXT("Schlackeneisen"), 1 }, { TEXT("Kriechersehne"), 1 } }, 4.0f, 10.0f);
+			Piece(2, LOCTEXT("LangfingerArme", "Greifwicklungen"),
+				LOCTEXT("LangfingerArmeText", "Bandagen bis zu den Fingern, Schulterkappen aus Schlackeneisen. Die Klammerfinger sind Schnallen und Haken: was er braucht, hängt griffbereit."),
+				{ { TEXT("Klammerfinger"), 2 }, { TEXT("Schleierpelz"), 1 }, { TEXT("Schlackeneisen"), 1 } }, 2.0f, 5.0f);
+			Piece(3, LOCTEXT("LangfingerBeine", "Schlaufenhose"),
+				LOCTEXT("LangfingerBeineText", "Taschen an beiden Schenkeln, ein Röhrenköcher am Bein, gewickelte Stiefel. In den Schlaufen hält Klammerfinger eine Vorrichtung mehr."),
+				{ { TEXT("Schleierpelz"), 2 }, { TEXT("Klammerfinger"), 1 }, { TEXT("Kriechersehne"), 1 } }, 2.0f, 5.0f);
+		}
+
 		// --- Stage II (26.11., Tripo models of the same day): each piece is built on the piece of stage I at its place; the set of
 		// stage II is worn whole too and keeps everything of stage I
 		{
@@ -663,7 +689,10 @@ namespace
 				LOCTEXT("Schwarzglut2", "Ganzer Satz: 10 % weniger Schaden, 15 % weniger Feuerschaden. Schwer: 12 % langsamer"),
 				LOCTEXT("Schwarzglut4", "Ausweichen rollt ihn zur Panzerkugel ein; gehalten rollt sie bis zu 3 Sekunden weiter, lenkbar und bergab schneller. Eingerollt 60 % weniger Schaden, wer ihn trifft, fängt Feuer; Gegner im Weg fliegen brennend beiseite. Gegen eine Wand: kurz benommen"),
 				LOCTEXT("SchwarzglutSchild", "Mit Klappschild: ein Block im rechten Augenblick wirft den Angreifer zurück und setzt ihn in Brand") },
-			{ TEXT("Aschenjaeger"), LOCTEXT("SetNameAschenjaeger", "Aschenjäger (Sichelpuppe, Aschharpyie und Schleieraffe)"),
+			{ TEXT("Langfinger"), LOCTEXT("SetNameLangfinger", "Langfinger-Kluft (Schleieraffe)"),
+			LOCTEXT("Langfinger2", "Ganzer Satz: 2 Munitionstaschen mehr, 10 Schuss mehr je Tasche, 1 Vorrichtung mehr, Beute aus größerem Umkreis"),
+			LOCTEXT("Langfinger4", "Diebesglück: 25 % Chance auf ein Material mehr, bei seltenen 10 %. Probierbeutel: ein misslungener Versuch verrät, welches Teil fehlt oder zu viel ist. Wenig Schutz") },
+		{ TEXT("Aschenjaeger"), LOCTEXT("SetNameAschenjaeger", "Aschenjäger (Sichelpuppe, Aschharpyie und Schleieraffe)"),
 				LOCTEXT("Aschenjaeger2", "Ganzer Satz: 10 % schneller zu Fuß"),
 				LOCTEXT("Aschenjaeger4", "Die Doppelsichel ersetzt die Schleuder und kehrt immer zurück. Antippen wirft gerade, Halten im Bogen um den Zielpunkt; sie schneidet auf Hin- und Rückweg. Kurz vor der Rückkehr gedrückt fängt er sie, der nächste Wurf ist 30 % schneller und härter. Eine Ladung in der Hand wird auf die Klingen gestrichen statt verschossen; durch Feuer, Rauch oder Säure geflogen, nehmen die blanken Klingen es mit, und streifen sie eine Mine oder ein Säurefass, geht es los. Rauchschritt statt Ausweichrolle: Rauch, wo er absprang und landet, Gegner nahebei taumeln kurz, der erste Treffer aus dem Rauch ist kritisch") },
 		};
