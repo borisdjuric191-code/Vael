@@ -54,6 +54,7 @@ Ziel der Nacht (Boris): Erzmutter im Spiel, Koop mit 4 Spielern, Klassen-Prüfun
   - Es liegt also nicht am Zoom der Kamera, sondern an jeder Spielfigur selbst: etwa 1 ms pro zusätzlichem Spieler.
   - Laut Trace geht die Zeit vor allem in das Rendern der vielen MetaHuman-Teile (Körper, Kopf, Haare, Kleidung), ihre Animation, die Bewegung und das HUD.
   - Weniger ginge nur mit gröberen MetaHuman-Stufen oder seltener aktualisierter Animation der Mitspieler. Das würde man sehen, deshalb entscheidest du.
+  - Versuch, ohne sichtbare Änderung: gröbere Detailstufe für das MetaHuman-Gesicht der Mitspieler. Ergebnis 54–55 fps mit und ohne, also kein Gewinn. Das Gesicht wird aus der Iso-Entfernung schon von selbst grob gezeichnet. Der Versuch ist wieder entfernt.
   - Dank Regions-Cache und Vorladeliste läuft der Koop mit 4 Spielern jetzt mit 55 fps statt 43–46 fps.
 
 ## Was fertig ist
