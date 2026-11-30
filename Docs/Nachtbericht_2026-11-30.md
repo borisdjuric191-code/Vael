@@ -86,3 +86,14 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Ihr Stoff ist offen und dünner als ein Voxel. Lösung: vor der Voxel-Hülle eine 12 mm dicke Wand (`orden_huelle.py ... wand=0.012`, mehr als zwei Voxel, damit sie sicher geschlossen ist), danach bleibt nur die äußere Haut (der Hohlraum fliegt raus), die Strahlen beim Backen um die halbe Wand länger.
 - Bei Bone Heat war durch die Wand Ärmel und Kutte zusammengewachsen: `arm_reichweite` in `orden_waerme.py` lässt die Armknochen ab 20 cm vom Arm auslaufen (34 cm null). Ergebnis: keine Lücke, Dehnung 4–10.
 - Alle sieben Orden-Figuren haben jetzt die geschlossene Haut.
+
+## Nachtrag 11 – der Orden kämpft zusammen (30.11.)
+Entscheidungen von Boris: Gebet gibt Schutz und Angriff, nicht zu stark, stapelt mit der Zahl der Pilger; Blutopfer stärkt die Narbenschwester selbst; der Beichtvater (Distanz, Schlachtfeldkontrolle) erweckt Gefallene; Märtyrer-Raserei ja.
+- **Gebet:** jeder betende Pilger im Umkreis von 6,5 m gibt den Ordenskämpfern eine Stufe: 6 % mehr Schaden und 6 % weniger Schaden genommen, höchstens 4 Stufen. Sichtbar als pulsierende violette Nid-Fäden von den Händen des Pilgers zu jedem Gestärkten.
+- **Flucht ins Messer:** ein getroffener Pilger läuft zur nächsten Narbenschwester oder zum Beichtvater und betet dort weiter.
+- **Märtyrer:** stirbt ein Pilger durch Spielerhand, geraten die Kämpfer im Umkreis von 8 m 6 s in Raserei (30 % mehr Schaden, „Raserei!“). Geopferte Pilger lösen das nicht aus.
+- **Blutopfer (Narbenschwester):** alle 22 s geht sie zum nächsten Pilger und zieht ihm die Sichel über die Kehle: 30 % Leben zurück, der nächste Blutschnitt hat doppelt so viele Geschosse und kostet kein Blut („Blutopfer!“).
+- **Absolution (Beichtvater):** ein Bruder, der vor höchstens 45 s gefallen ist, steht wieder auf, ein betender Pilger gibt dafür sein Leben; alle 28 s („Absolution!“, der Gefallene steht mit der Aufsteh-Bewegung auf).
+- Werte in `UVaelOrdenData` (Kategorie Orden|Gemeinschaft), Code in `Creatures/VaelOrden.cpp`.
+- Test: `VaelOrden alle` plus `VaelOrden pilger 3`; Blutopfer allein: `VaelOrden narb 1`, `VaelOrden pilger 2`.
+- Noch offen: Brandmal des Wachsmunds, Aufstellung (Schildwall vorn, Pilger in der Mitte), Predigt-Antrieb, eigene Bewegung fürs Blutopfer (nutzt jetzt den Sichelschnitt).

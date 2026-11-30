@@ -137,6 +137,38 @@ public:
 	FString FocusMesh;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
 	FVector FocusOffset = FVector(25.0f, 65.0f, 35.0f);
+
+	/**
+	 *  How the Orden fights together (Boris 2026-11-30). The praying pilgrims strengthen every brother near them, one
+	 *  step per pilgrim (less damage taken and more dealt), up to a limit. A pilgrim struck runs to a scar sister or
+	 *  the confessor - to be sacrificed. Killed by a player, his broken prayer drives the brothers around into a frenzy.
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float PrayerRadius = 650.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0, ClampMax = 0.3))
+	float PrayerStep = 0.06f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	int32 PrayerMaxSteps = 4;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float MartyrRadius = 800.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float MartyrSeconds = 6.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 1))
+	float MartyrBoost = 1.3f;
+
+	/** Scar sister: sacrifices a pilgrim for her blood - heals this share of her life, her next blood cast is doubled */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float SacrificeRange = 1500.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0, ClampMax = 1))
+	float SacrificeHeal = 0.3f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float SacrificeCooldown = 22.0f;
+
+	/** Confessor: absolution - a pilgrim's life raises a fallen brother; range (cm) and pause between two (s) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float AbsolutionRange = 1500.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float AbsolutionCooldown = 28.0f;
 };
 
 UCLASS(BlueprintType) class UVaelOrdenPilgerData : public UVaelOrdenData { GENERATED_BODY() public: UVaelOrdenPilgerData(); };
@@ -189,6 +221,12 @@ public:
 	virtual void Tick(float DeltaSeconds) override;
 	virtual float GetOutgoingDamageMultiplier() const override;
 	virtual AActor* FindTarget(float MaxDistance, float* OutDistance = nullptr) const override;
+	virtual float GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const override;
+
+	/** A pilgrim standing and praying (not fleeing, not dead) */
+	bool IsPraying() const;
+
+	EVaelOrdenRang GetRang() const;
 
 	/** The data of a rank (class defaults) */
 	static UVaelOrdenData* GetRangData(EVaelOrdenRang Rang);
@@ -255,4 +293,43 @@ private:
 	float NextPuff = 0.0f;
 	float FleeLeft = 0.0f;
 	float GlideTime = 0.0f;
+
+	// ---- Fighting together (2026-11-30)
+	void TickPrayer(float DeltaSeconds);
+	void TickPrayerThreads();
+	bool TickSacrifice(float DeltaSeconds);
+	bool TickAbsolution(float DeltaSeconds);
+	void Martyr();
+	void Rise();
+	void PilgrimFlee(float DeltaSeconds);
+
+	/** Praying pilgrims near this brother (steps of the prayer) and until when a martyr's frenzy lasts */
+	int32 PrayerSteps = 0;
+	float NextPrayerCheck = 0.0f;
+	float FrenzyUntil = 0.0f;
+
+	/** Busy with a rite (sacrifice, absolution, rising): no fighting until then */
+	float BusyUntil = 0.0f;
+
+	/** Sacrificed or absolved: no martyr's frenzy when it dies */
+	bool bOffered = false;
+
+	/** Scar sister: the pilgrim she goes for, when her blade falls, when she may again; doubled blood casts left */
+	TWeakObjectPtr<AVaelOrdensmann> Victim;
+	float SacrificeAt = 0.0f;
+	float SacrificeReady = 8.0f;
+	int32 BloodFrenzyCasts = 0;
+
+	/** Confessor: the pilgrim offered, the fallen brother raised, when, and when he may again */
+	TWeakObjectPtr<AVaelOrdensmann> Penitent;
+	int32 FallenIndex = INDEX_NONE;
+	float AbsolutionAt = 0.0f;
+	float AbsolutionReady = 6.0f;
+
+	/** The prayer's Nid threads from a pilgrim's hands to the brothers he strengthens */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Threads;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> ThreadLook;
 };

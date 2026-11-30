@@ -26,6 +26,21 @@ namespace
 {
 	/** Nid violet of the Orden (bright: their weapons carry the Nid openly) */
 	const FLinearColor OrdenNid(0.55f, 0.12f, 0.95f);
+
+	/** Fallen brothers the confessor may raise again (absolution): where, when, which rank */
+	struct FOrdenGefallen
+	{
+		TWeakObjectPtr<UWorld> World;
+		EVaelOrdenRang Rang = EVaelOrdenRang::Wachsmund;
+		FVector Location = FVector::ZeroVector;
+		FRotator Rotation = FRotator::ZeroRotator;
+		float Time = 0.0f;
+		bool bUsed = false;
+	};
+	TArray<FOrdenGefallen> GOrdenGefallen;
+
+	/** How long a fallen brother can still be raised (s) */
+	constexpr float AbsolutionMaxAge = 45.0f;
 	/** Nid blood: dark wine red with a violet sheen */
 	const FLinearColor OrdenBlut(0.38f, 0.02f, 0.12f);
 	const FLinearColor KnochenFarbe(0.79f, 0.73f, 0.63f);
@@ -540,6 +555,11 @@ void AVaelOrdensmann::Tick(float DeltaSeconds)
 	TickCloud(DeltaSeconds);
 	TickOpening(DeltaSeconds);
 	GlideTime += DeltaSeconds;
+	TickPrayer(DeltaSeconds);
+	if (GetRang() == EVaelOrdenRang::Pilger && !IsDead())
+	{
+		TickPrayerThreads();
+	}
 	// Line the gear up in the palm once the idle clip has run for a moment
 	if (GripWait > 0.0f && (GripWait -= DeltaSeconds) <= 0.0f)
 	{
@@ -558,8 +578,345 @@ void AVaelOrdensmann::Tick(float DeltaSeconds)
 
 float AVaelOrdensmann::GetOutgoingDamageMultiplier() const
 {
-	const float Boost = GetWorld() != nullptr && GetWorld()->GetTimeSeconds() < BoostUntil ? BoostFactor : 1.0f;
-	return Super::GetOutgoingDamageMultiplier() * Boost;
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const float Now = GetWorld() != nullptr ? GetWorld()->GetTimeSeconds() : 0.0f;
+	const float Boost = Now < BoostUntil ? BoostFactor : 1.0f;
+	// the pilgrims' prayer (one step per praying pilgrim near) and a martyr's frenzy
+	const float Prayer = 1.0f + Data->PrayerStep * PrayerSteps;
+	const float Frenzy = Now < FrenzyUntil ? Data->MartyrBoost : 1.0f;
+	return Super::GetOutgoingDamageMultiplier() * Boost * Prayer * Frenzy;
+}
+
+float AVaelOrdensmann::GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	return Super::GetIncomingDamageMultiplier(DamageTags) * FMath::Max(0.4f, 1.0f - Data->PrayerStep * PrayerSteps);
+}
+
+EVaelOrdenRang AVaelOrdensmann::GetRang() const
+{
+	return GetData<UVaelOrdenData>()->Rang;
+}
+
+bool AVaelOrdensmann::IsPraying() const
+{
+	return !IsDead() && GetRang() == EVaelOrdenRang::Pilger && FleeLeft <= 0.0f && GetWorld() != nullptr
+		&& GetWorld()->GetTimeSeconds() >= BusyUntil;
+}
+
+void AVaelOrdensmann::TickPrayer(float DeltaSeconds)
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (GetRang() == EVaelOrdenRang::Pilger || IsDead())
+	{
+		PrayerSteps = 0;
+		return;
+	}
+	if (Now < NextPrayerCheck)
+	{
+		return;
+	}
+	NextPrayerCheck = Now + 0.4f;
+	int32 Count = 0;
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		if (It->IsPraying() && FVector::Dist(It->GetActorLocation(), GetActorLocation()) < Data->PrayerRadius)
+		{
+			++Count;
+		}
+	}
+	const int32 Neu = FMath::Min(Count, Data->PrayerMaxSteps);
+	UE_CLOG(Neu != PrayerSteps, LogVael, Log, TEXT("'%s': Gebet %d Stufen"), *GetName(), Neu);
+	PrayerSteps = Neu;
+}
+
+void AVaelOrdensmann::TickPrayerThreads()
+{
+	// The prayer is seen: thin Nid threads from the pilgrim's folded hands to every brother it strengthens
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	TArray<AVaelOrdensmann*> Brueder;
+	if (IsPraying())
+	{
+		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+		{
+			if (*It != this && !It->IsDead() && It->GetRang() != EVaelOrdenRang::Pilger
+				&& FVector::Dist(It->GetActorLocation(), GetActorLocation()) < Data->PrayerRadius)
+			{
+				Brueder.Add(*It);
+			}
+		}
+	}
+	static UStaticMesh* Zylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+	if (Zylinder == nullptr)
+	{
+		return;
+	}
+	if (ThreadLook == nullptr && Brueder.Num() > 0)
+	{
+		ThreadLook = UVaelTropfseuche::MakeLumpLook(this, EVaelSeuchenStamm::Nid, true);
+		if (ThreadLook != nullptr)
+		{
+			ThreadLook->SetVectorParameterValue(TEXT("Farbe"), OrdenNid);
+		}
+	}
+	while (Threads.Num() < Brueder.Num())
+	{
+		UStaticMeshComponent* Faden = NewObject<UStaticMeshComponent>(this);
+		Faden->SetStaticMesh(Zylinder);
+		Faden->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Faden->SetCastShadow(false);
+		Faden->SetUsingAbsoluteLocation(true);
+		Faden->SetUsingAbsoluteRotation(true);
+		Faden->SetUsingAbsoluteScale(true);
+		Faden->SetupAttachment(GetRootComponent());
+		Faden->RegisterComponent();
+		if (ThreadLook != nullptr)
+		{
+			Faden->SetMaterial(0, ThreadLook);
+		}
+		Threads.Add(Faden);
+	}
+	const FVector Haende = GetMesh()->DoesSocketExist(TEXT("hand_l")) ?
+		(GetMesh()->GetSocketLocation(TEXT("hand_l")) + GetMesh()->GetSocketLocation(TEXT("hand_r"))) * 0.5f : GetActorLocation();
+	const float Zeit = GetWorld()->GetTimeSeconds();
+	for (int32 Index = 0; Index < Threads.Num(); ++Index)
+	{
+		UStaticMeshComponent* Faden = Threads[Index];
+		if (!Brueder.IsValidIndex(Index))
+		{
+			Faden->SetVisibility(false);
+			continue;
+		}
+		const FVector Ziel = Brueder[Index]->GetActorLocation() + FVector(0.0f, 0.0f, 30.0f);
+		const FVector Weg = Ziel - Haende;
+		const float Laenge = Weg.Size();
+		// a thread that breathes with the prayer: thin, pulsing
+		const float Dicke = 0.012f * (0.7f + 0.3f * FMath::Sin(Zeit * 3.0f + Index * 1.7f));
+		Faden->SetWorldLocationAndRotation((Haende + Ziel) * 0.5f, FRotationMatrix::MakeFromZ(Weg.GetSafeNormal()).Rotator());
+		Faden->SetWorldScale3D(FVector(Dicke, Dicke, Laenge / 100.0f));
+		Faden->SetVisibility(true);
+	}
+}
+
+void AVaelOrdensmann::PilgrimFlee(float DeltaSeconds)
+{
+	// Struck, the pilgrim runs for shelter - to a scar sister or the confessor, who will sacrifice him
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	FleeLeft -= DeltaSeconds;
+	AVaelOrdensmann* Schutz = nullptr;
+	float Naechste = 3000.0f;
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		const EVaelOrdenRang Rang = It->GetRang();
+		if (!It->IsDead() && (Rang == EVaelOrdenRang::Narbenschwester || Rang == EVaelOrdenRang::Beichtvater))
+		{
+			const float Abstand = FVector::Dist2D(It->GetActorLocation(), GetActorLocation());
+			if (Abstand < Naechste)
+			{
+				Naechste = Abstand;
+				Schutz = *It;
+			}
+		}
+	}
+	if (Schutz != nullptr)
+	{
+		if (Naechste < 170.0f)
+		{
+			// arrived: kneels into prayer at the feet of the one who will take him
+			FleeLeft = 0.0f;
+			return;
+		}
+		TurnTowards(Schutz->GetActorLocation(), DeltaSeconds * 2.0f);
+		MoveInDirection(GetActorForwardVector(), Data->FleeSpeed);
+		Loop(TEXT("Rennen"), 0.2f);
+		return;
+	}
+	float Distance = 0.0f;
+	const AActor* Chaser = Super::FindTarget(4000.0f, &Distance);
+	const FVector Away = Chaser != nullptr ? (GetActorLocation() - Chaser->GetActorLocation()).GetSafeNormal2D() : GetActorForwardVector();
+	TurnTowards(GetActorLocation() + Away * 400.0f, DeltaSeconds * 1.5f);
+	MoveInDirection(GetActorForwardVector(), Data->FleeSpeed);
+	Loop(TEXT("Rennen"), 0.2f);
+}
+
+bool AVaelOrdensmann::TickSacrifice(float DeltaSeconds)
+{
+	// Blood sacrifice (Narbenschwester): she cuts a pilgrim's throat to fill her blood again
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const float Now = GetWorld()->GetTimeSeconds();
+	AVaelOrdensmann* Opfer = Victim.Get();
+	if (SacrificeAt > 0.0f)
+	{
+		if (Now < SacrificeAt)
+		{
+			return true;
+		}
+		SacrificeAt = 0.0f;
+		Victim = nullptr;
+		SacrificeReady = Now + Data->SacrificeCooldown;
+		if (Opfer != nullptr && !Opfer->IsDead())
+		{
+			Opfer->bOffered = true;
+			Opfer->Die();
+			UVaelCombatStatics::Heal(this, GetMaxHealth() * Data->SacrificeHeal);
+			BloodFrenzyCasts = 1;
+			UE_LOG(LogVael, Log, TEXT("'%s': Blutopfer an '%s'"), *GetName(), *Opfer->GetName());
+			UVaelCombatTextSubsystem::PostReaction(this, LOCTEXT("Blutopfer", "Blutopfer!"));
+		}
+		return false;
+	}
+	if (Now < SacrificeReady || GetNightState() == EVaelNightState::Attack)
+	{
+		return false;
+	}
+	if (Opfer == nullptr || Opfer->IsDead())
+	{
+		Opfer = nullptr;
+		float Naechste = Data->SacrificeRange;
+		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+		{
+			if (It->GetRang() == EVaelOrdenRang::Pilger && !It->IsDead())
+			{
+				const float Abstand = FVector::Dist2D(It->GetActorLocation(), GetActorLocation());
+				if (Abstand < Naechste)
+				{
+					Naechste = Abstand;
+					Opfer = *It;
+				}
+			}
+		}
+		Victim = Opfer;
+		if (Opfer == nullptr)
+		{
+			SacrificeReady = Now + 2.0f;
+			return false;
+		}
+	}
+	const float Abstand = FVector::Dist2D(Opfer->GetActorLocation(), GetActorLocation());
+	TurnTowards(Opfer->GetActorLocation(), DeltaSeconds * 2.0f);
+	if (Abstand > 140.0f)
+	{
+		MoveTowards(Opfer->GetActorLocation(), Data->MoveSpeed * 1.2f);
+		Loop(Data->MoveClip, 0.3f);
+		return true;
+	}
+	// the blade: the sickle drawn across his throat
+	Play(TEXT("Schnitt"), false, 0.15f, 1.0f, true);
+	SacrificeAt = Now + 0.4f;
+	BusyUntil = Now + 0.9f;
+	Opfer->BusyUntil = Now + 0.9f;
+	return true;
+}
+
+bool AVaelOrdensmann::TickAbsolution(float DeltaSeconds)
+{
+	// Absolution (Beichtvater): a praying pilgrim's life raises a fallen brother
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (AbsolutionAt > 0.0f)
+	{
+		if (Now < AbsolutionAt)
+		{
+			return true;
+		}
+		AbsolutionAt = 0.0f;
+		AbsolutionReady = Now + Data->AbsolutionCooldown;
+		AVaelOrdensmann* Pilger = Penitent.Get();
+		Penitent = nullptr;
+		if (Pilger == nullptr || Pilger->IsDead() || !GOrdenGefallen.IsValidIndex(FallenIndex))
+		{
+			return false;
+		}
+		FOrdenGefallen& Gefallener = GOrdenGefallen[FallenIndex];
+		Gefallener.bUsed = true;
+		Pilger->bOffered = true;
+		Pilger->Die();
+		FVector Boden;
+		if (AVaelCreature::FindGround(GetWorld(), Gefallener.Location + FVector(0.0f, 0.0f, 300.0f), Boden))
+		{
+			if (AVaelOrdensmann* Auferstanden = Cast<AVaelOrdensmann>(
+				AVaelCreature::SpawnCreature(GetWorld(), GetRangData(Gefallener.Rang), Boden, Gefallener.Rotation)))
+			{
+				Auferstanden->Rise();
+			}
+		}
+		UVaelCombatTextSubsystem::PostReaction(this, LOCTEXT("Absolution", "Absolution!"));
+		UE_LOG(LogVael, Log, TEXT("'%s': Absolution, '%s' gibt sein Leben"), *GetName(), *Pilger->GetName());
+		return false;
+	}
+	if (Now < AbsolutionReady || GetNightState() == EVaelNightState::Attack)
+	{
+		return false;
+	}
+	AbsolutionReady = Now + 1.0f;
+	// a fallen brother not long dead, and a pilgrim to give his life for him
+	int32 Bester = INDEX_NONE;
+	float Naechste = Data->AbsolutionRange;
+	for (int32 Index = 0; Index < GOrdenGefallen.Num(); ++Index)
+	{
+		const FOrdenGefallen& Gefallener = GOrdenGefallen[Index];
+		if (!Gefallener.bUsed && Gefallener.World.Get() == GetWorld() && Now - Gefallener.Time < AbsolutionMaxAge)
+		{
+			const float Abstand = FVector::Dist2D(Gefallener.Location, GetActorLocation());
+			if (Abstand < Naechste)
+			{
+				Naechste = Abstand;
+				Bester = Index;
+			}
+		}
+	}
+	if (Bester == INDEX_NONE)
+	{
+		return false;
+	}
+	AVaelOrdensmann* Pilger = nullptr;
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		if (It->IsPraying() && FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < Data->AbsolutionRange)
+		{
+			Pilger = *It;
+			break;
+		}
+	}
+	if (Pilger == nullptr)
+	{
+		return false;
+	}
+	FallenIndex = Bester;
+	Penitent = Pilger;
+	TurnTowards(GOrdenGefallen[Bester].Location, 1.0f);
+	Play(TEXT("Stab_Beschwoeren"), false, 0.15f, 1.0f, true);
+	AbsolutionAt = Now + 0.9f;
+	BusyUntil = Now + 1.6f;
+	Pilger->BusyUntil = Now + 1.0f;
+	return true;
+}
+
+void AVaelOrdensmann::Rise()
+{
+	// Raised by absolution: gets up from the ground before it fights again
+	const float Now = GetWorld()->GetTimeSeconds();
+	BusyUntil = Now + 2.2f;
+	Play(TEXT("Aufstehen"), false, 0.0f, 1.1f, true);
+	UVaelCombatTextSubsystem::PostReaction(this, LOCTEXT("Auferstanden", "Erhebt sich!"));
+}
+
+void AVaelOrdensmann::Martyr()
+{
+	// Killed by a player, the pilgrim's prayer breaks: the brothers around fall into a frenzy
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const float Now = GetWorld()->GetTimeSeconds();
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		if (*It != this && !It->IsDead() && It->GetRang() != EVaelOrdenRang::Pilger
+			&& FVector::Dist(It->GetActorLocation(), GetActorLocation()) < Data->MartyrRadius)
+		{
+			It->FrenzyUntil = Now + Data->MartyrSeconds;
+			UE_LOG(LogVael, Log, TEXT("'%s': Raserei durch Maertyrer '%s'"), *It->GetName(), *GetName());
+			UVaelCombatTextSubsystem::PostReaction(*It, LOCTEXT("Raserei", "Raserei!"));
+		}
+	}
 }
 
 AActor* AVaelOrdensmann::FindTarget(float MaxDistance, float* OutDistance) const
@@ -592,18 +949,24 @@ AActor* AVaelOrdensmann::FindTarget(float MaxDistance, float* OutDistance) const
 void AVaelOrdensmann::TickBehavior(float DeltaSeconds)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	// a rite in progress (sacrifice, absolution, rising) holds it
+	if (GetWorld()->GetTimeSeconds() < BusyUntil)
+	{
+		return;
+	}
+	if (Data->Rang == EVaelOrdenRang::Narbenschwester && TickSacrifice(DeltaSeconds))
+	{
+		return;
+	}
+	if (Data->Rang == EVaelOrdenRang::Beichtvater && TickAbsolution(DeltaSeconds))
+	{
+		return;
+	}
 	if (Data->Rang == EVaelOrdenRang::Pilger)
 	{
 		if (FleeLeft > 0.0f)
 		{
-			// Struck, the pilgrim runs away from whoever is nearest, praying
-			FleeLeft -= DeltaSeconds;
-			float Distance = 0.0f;
-			const AActor* Chaser = Super::FindTarget(4000.0f, &Distance);
-			const FVector Away = Chaser != nullptr ? (GetActorLocation() - Chaser->GetActorLocation()).GetSafeNormal2D() : GetActorForwardVector();
-			TurnTowards(GetActorLocation() + Away * 400.0f, DeltaSeconds * 1.5f);
-			MoveInDirection(GetActorForwardVector(), Data->FleeSpeed);
-			Loop(TEXT("Rennen"), 0.2f);
+			PilgrimFlee(DeltaSeconds);
 			return;
 		}
 		// Not a fighter: stands, sways and prays, turning towards whoever comes close
@@ -683,7 +1046,13 @@ void AVaelOrdensmann::ShootBolts()
 		return;
 	}
 	const bool bBlood = Data->Rang == EVaelOrdenRang::Narbenschwester;
-	if (bBlood && Data->BloodCost > 0.0f)
+	// after a blood sacrifice: one cast doubled, and it costs her nothing
+	const bool bFrenzy = bBlood && BloodFrenzyCasts > 0;
+	if (bFrenzy)
+	{
+		--BloodFrenzyCasts;
+	}
+	if (bBlood && Data->BloodCost > 0.0f && !bFrenzy)
 	{
 		// Her magic is her own blood: every cast opens the cuts
 		if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
@@ -694,10 +1063,10 @@ void AVaelOrdensmann::ShootBolts()
 		}
 	}
 	const FVector Ahead = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
-	const int32 Count = FMath::Max(1, Data->BoltsPerCast);
+	const int32 Count = FMath::Max(1, Data->BoltsPerCast) * (bFrenzy ? 2 : 1);
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		const float Spread = Count > 1 ? FMath::Lerp(-14.0f, 14.0f, Index / float(Count - 1)) : 0.0f;
+		const float Spread = Count > 1 ? FMath::Lerp(bFrenzy ? -24.0f : -14.0f, bFrenzy ? 24.0f : 14.0f, Index / float(Count - 1)) : 0.0f;
 		const FVector Direction = Ahead.RotateAngleAxis(Spread, FVector::UpVector);
 		FVaelSpellHit Hit;
 		Hit.Damage = Data->BoltDamage;
@@ -826,7 +1195,32 @@ void AVaelOrdensmann::OnDamageTaken(float Damage, const FGameplayTagContainer& D
 
 void AVaelOrdensmann::Die()
 {
+	if (IsDead())
+	{
+		return;
+	}
 	CloudLeft = 0.0f;
+	for (UStaticMeshComponent* Faden : Threads)
+	{
+		if (Faden != nullptr)
+		{
+			Faden->SetVisibility(false);
+		}
+	}
+	if (GetRang() == EVaelOrdenRang::Pilger)
+	{
+		if (!bOffered)
+		{
+			Martyr();
+		}
+	}
+	else if (GetWorld() != nullptr)
+	{
+		// remembered for the confessor's absolution
+		const float Now = GetWorld()->GetTimeSeconds();
+		GOrdenGefallen.RemoveAll([Now](const FOrdenGefallen& Alt) { return !Alt.World.IsValid() || Now - Alt.Time > AbsolutionMaxAge; });
+		GOrdenGefallen.Add({ GetWorld(), GetRang(), GetActorLocation(), GetActorRotation(), Now, false });
+	}
 	// Dying, the bone spikes she carried in her blood break out of the scar sister
 	if (GetData<UVaelOrdenData>()->Rang == EVaelOrdenRang::Narbenschwester)
 	{
