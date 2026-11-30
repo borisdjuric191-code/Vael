@@ -51,3 +51,10 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Waffe in der Faust: der Schaft läuft durch die Höhlung der geschlossenen Hand (`fausthoehle` in `orden_clips.py`, geprüft mit Draufsicht), Finger stärker geschlossen (80°, Narbenschwester 115°, Beichtvater 100°).
 - Lebendiger: Atem hebt die Schultern, Nachgreifen am Griff (Finger lockern und schließen sich wieder), langsames Umschauen beim Wachsmund.
 - Geänderte Animationen an Ort und Stelle ersetzt mit `orden_anim_ersetzen.py` (nichts gelöscht).
+
+## Nachtrag 5 – Halbgelenke, Armschlauch, Daumen (30.11.)
+- Neue Hilfsknochen `ellbogen_l/r` und `handgelenk_l/r` (`orden_helfer.py`): drehen beim Backen halb mit (`helfer_setzen` in `schleimgaenger_clips.py`), die Haut am Gelenk geht in drei Stufen. Hält das Volumen, keine Ellbogen-Delle, kein Verdrillen am Handgelenk.
+- `armschlauch` (`orden_gewichte.py`): der ganze Arm unterhalb der Schulter gehört dem Arm (über die Oberfläche gesucht), der Bizeps beult beim Heben nicht mehr ein.
+- Daumen von Messbildern abgelesen (`DAUMEN`), sie hängen an der Hand statt am Fingerknochen und knicken nicht mehr falsch.
+- Faust: Handflächenseite kommt aus den eingerollten Fingern; die Sichel liegt entlang der Krümmungsachse der Finger.
+- Alle sieben Figuren neu aufgebaut (02 → Clips → Gewichte), Meshes und benutzte Clips in Unreal ersetzt.

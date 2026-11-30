@@ -90,6 +90,32 @@ def pose_setzen_mannequin(arm, p):
         m.translation = pe.head
         pe.matrix = m
     lage.update()
+    helfer_setzen(arm)
+
+
+# Half-joint helpers (orden_helfer.py, 2026-11-30): helper, the bone it hangs on, the bone it follows halfway
+HELFER = (("ellbogen_", "upperarm_", "lowerarm_"), ("handgelenk_", "lowerarm_", "hand_"))
+
+
+def helfer_setzen(arm):
+    """Turns every half-joint helper the rig has halfway between its parent and the next limb bone"""
+    knochen = arm.pose.bones
+    gesetzt = False
+    for helfer, eltern, folgt in HELFER:
+        for s in ("l", "r"):
+            h = knochen.get(helfer + s)
+            if h is None:
+                continue
+            drehung = []
+            for n in (eltern + s, folgt + s):
+                drehung.append((knochen[n].matrix.to_3x3() @ arm.data.bones[n].matrix_local.to_3x3().inverted()).to_quaternion())
+            halb = drehung[0].slerp(drehung[1], 0.5)
+            m = (halb.to_matrix() @ arm.data.bones[h.name].matrix_local.to_3x3()).to_4x4()
+            m.translation = knochen[folgt + s].head
+            h.matrix = m
+            gesetzt = True
+    if gesetzt:
+        bpy.context.view_layer.update()
 
 
 _pose_setzen_bau = bau.pose_setzen

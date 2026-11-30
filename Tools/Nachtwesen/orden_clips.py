@@ -737,6 +737,7 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
     welt = obj.matrix_world
     hl = (knoechel - handgelenk).length
     punkte = []
+    finger, rueck = [], []
     for v in obj.data.vertices:
         wh = wf = 0.0
         for g in v.groups:
@@ -750,6 +751,7 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
         if wf < 0.3 and (p - handgelenk).dot(knoechel - handgelenk) / (hl * hl) < 0.55:
             continue
         punkte.append(p)
+        (finger if wf > 0.5 else rueck).append(p)
     a = achse.normalized()
     mitte = sum(punkte, Vector()) / max(len(punkte), 1)
     # middle across the haft from the outline (bounding middle in the plane), less pulled by dense knuckles
@@ -758,10 +760,11 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
     us = [(p - mitte).dot(u) for p in punkte]
     ws = [(p - mitte).dot(w) for p in punkte]
     quer = mitte + u * (0.5 * (min(us) + max(us))) + w * (0.5 * (min(ws) + max(ws)))
-    # The bulk of the hand lies behind the hole: the hole sits towards the palm, under the curled fingers
-    # (seen from above in the check pictures 2026-11-30); the palm faces -X of the right hand bone, +X of the left
-    pb = bpy.data.objects[name + "_Skelett"].pose.bones["hand_" + seite]
-    innen = (pb.matrix.to_3x3() @ Vector((-1.0 if seite == "r" else 1.0, 0.0, 0.0))).normalized()
+    # The bulk of the hand lies behind the hole: the hole sits towards the palm, where the curled fingers point.
+    # Which side that is comes from the fingers themselves (the Tripo hands are turned differently on every model)
+    fm = sum(finger, Vector()) / max(len(finger), 1)
+    rm = sum(rueck, Vector()) / max(len(rueck), 1)
+    innen = fm - rm
     innen = (innen - a * innen.dot(a)).normalized()
     quer = quer + innen * (FAUST_INNEN * hl)
     gemein.log(name, "Fausthoehle aus %d Punkten, %.1f cm vom Handgelenk" % (len(punkte), 100 * (quer - handgelenk).length))
@@ -802,8 +805,13 @@ def waffe_anhaengen(name, arm):
     elif art == "haengt":
         d = (w0 @ -oben).rotation_difference(-oben).to_matrix() @ w0
     elif art == "vor":
-        # the sickle's haft forward and up, its blade (mesh -X) pointing down-forward like a hook
-        ziel_ = Vector((1.0, 0.0, 0.8)).normalized()
+        # the sickle's haft runs through the fist along the axis the fingers curl about (a fist holds a haft along
+        # its knuckle line); of its two directions the one pointing more forward and up
+        knick = arm.pose.bones["middle_01_" + seite]
+        kruemm = (knick.matrix.to_3x3() @ arm.data.bones["middle_01_" + seite].matrix_local.to_3x3().inverted()) @ Vector((1, 0, 0))
+        ziel_ = kruemm.normalized()
+        if ziel_.dot(Vector((1.0, 0.0, 0.8))) < 0:
+            ziel_ = -ziel_
         d = (w0 @ oben).rotation_difference(ziel_).to_matrix() @ w0
     else:
         # the shield: upright, its face (mesh -Y) forward and turned a little towards the right side it covers

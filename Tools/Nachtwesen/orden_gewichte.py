@@ -43,6 +43,20 @@ REICHWEITE_HAND = (0.07, 0.12)
 # Half widths (m) of the blend at elbow, wrist, knuckles and at knee, ankle, ball: bone-like joints
 GELENK_ARM = (0.045, 0.025, 0.055)
 GELENK_BEIN = (0.06, 0.04, 0.03)
+# Thumbs (base, tip; metres, rest pose), read 2026-11-30 off hand pictures (front and side, 0.5 mm per pixel)
+DAUMEN = {
+    "O_Wachsmund": {"r": ((0.091, -0.415, 0.858), (0.141, -0.410, 0.793))},
+    "O_Narbenschwester": {"r": ((0.123, -0.413, 0.915), (0.081, -0.380, 0.867))},
+    "O_Beichtvater": {"r": ((0.310, -0.477, 0.752), (0.322, -0.477, 0.649))},
+    "O_Rauchtraeger": {"r": ((-0.030, -0.356, 0.839), (-0.002, -0.356, 0.759))},
+    "O_Siegelwaechter": {"l": ((0.093, 0.392, 0.855), (0.090, 0.392, 0.770))},
+}
+DAUMEN_RADIUS = 0.02
+# Arm skin (armschlauch): starts this far down the upper arm (share of its length), reaches this many arm radii
+ARM_SCHULTER = 0.1
+ARM_DICKE = 1.3
+# Half widths (m) of the three-step blend through the elbow and wrist helpers
+HALBGELENK = (0.075, 0.04)
 REICHWEITE_FIGUREN =("O_Wachsmund", "O_Siegelwaechter")
 
 
@@ -115,7 +129,111 @@ def ketten_schaerfen(P, w, namen, plan):
                 neu[:, i] = rest * (1.0 - weiter[i])
                 rest = rest * weiter[i]
             neu[:, 3] = rest
+            # Half-joint helpers (orden_helfer.py): around the elbow and the wrist the skin goes in three steps,
+            # bone before - helper (turns half) - bone after, so a bent joint keeps its volume instead of denting
+            helfer = [h + seite if h + seite in namen else None for h in ("ellbogen_", "handgelenk_")]
+            if kette[0] == "upperarm_" and all(helfer):
+                for i, h in enumerate(helfer):
+                    a, b = plan[knochen[i]], plan[knochen[i + 1]]
+                    gelenk = np.array(b["k"])
+                    richtung = np.array((Vector(a["e"]) - Vector(a["k"])).normalized() + (Vector(b["e"]) - Vector(b["k"])).normalized())
+                    richtung /= max(np.linalg.norm(richtung), 1e-9)
+                    t = np.clip(0.5 + ((P - gelenk) @ richtung) / (2.0 * HALBGELENK[i]), 0.0, 1.0)
+                    # share of the two bones at this joint, split as (1-t)^2, 2t(1-t), t^2 (smooth, sums to one)
+                    paar = neu[:, i] + neu[:, i + 1]
+                    vorn = paar * (1 - t) ** 2
+                    mitte = paar * 2 * t * (1 - t)
+                    hinten = paar * t * t
+                    # only where these two bones own the point (not where hand and fingers already took it)
+                    neu[:, i], neu[:, i + 1] = vorn, hinten
+                    w[:, namen.index(h)] = mitte * anteil
             w[:, idx] = neu * anteil[:, None]
+    return w
+
+
+def daumen_loesen(P, w, namen, name):
+    """The thumb belongs to the hand, not to the finger bone (Boris 2026-11-30: "Daumen werden falsch gebogen"): the
+    single finger bone curls the four fingers round a haft, and dragged the thumb, which sits on another side of the
+    hand, along into a wrong bend. Thumb points (a capsule read off the measuring pictures) move their finger weight
+    to the hand, fading out at the capsule's edge."""
+    for seite, (basis, spitze) in daumen_von(name).items():
+        if "middle_01_" + seite not in namen:
+            continue
+        h, f = namen.index("hand_" + seite), namen.index("middle_01_" + seite)
+        ab = bau.abstand_strecke(P, np.array(basis), np.array(spitze))
+        anteil = np.clip((DAUMEN_RADIUS * 1.5 - ab) / (DAUMEN_RADIUS * 0.5), 0.0, 1.0)
+        verschoben = w[:, f] * anteil
+        w[:, h] += verschoben
+        w[:, f] -= verschoben
+        gemein.log(name, "Daumen %s: %d Punkte an die Hand" % (seite, int((verschoben > 0.05).sum())))
+    return w
+
+
+def daumen_von(name):
+    """Thumb base and tip per side; a side not read is the mirror of the other (symmetric rigs only)"""
+    d = DAUMEN.get(name, {})
+    aus = dict(d)
+    g = ks.GELENKE.get(name, {})
+    for s, t in (("l", "r"), ("r", "l")):
+        if s not in aus and t in d and not any(k.endswith("_r") for k in g):
+            aus[s] = tuple((p[0], -p[1], p[2]) for p in d[t])
+    return aus
+
+
+def armschlauch(obj, P, w, namen, plan, name):
+    """The whole arm belongs to the arm (Boris 2026-11-30: "die Arme sind verbeult"): the inside of the upper arm
+    lay near the trunk and kept part of its weight, so a raised arm left it behind and the biceps dented. The arm's
+    skin is found over the surface: from its core (close round the bone) along the mesh edges, never past the
+    shoulder and never far from the bone. Inside it the arm bones own the point fully, fading in from the shoulder."""
+    import heapq
+    kanten = bau.kanten(obj)
+    nachbarn = [[] for _ in range(len(P))]
+    for a, b in kanten:
+        nachbarn[a].append(b)
+        nachbarn[b].append(a)
+    for s in ("l", "r"):
+        ob = plan.get("upperarm_" + s)
+        un = plan.get("lowerarm_" + s)
+        if ob is None or un is None or "upperarm_" + s not in namen:
+            continue
+        k, e = np.array(ob["k"]), np.array(ob["e"])
+        achse = e - k
+        lang = np.linalg.norm(achse)
+        u = ((P - k) @ achse) / (lang * lang)
+        ab = np.minimum(bau.abstand_strecke(P, k, e), bau.abstand_strecke(P, np.array(un["k"]), np.array(un["e"])))
+        # the arm's own thickness: distance of its skin round the middle of the upper arm, on the outer side
+        aussen = (P[:, 1] * (1 if s == "l" else -1) > abs(k[1])) & (u > 0.35) & (u < 0.65) & (ab < 0.16)
+        if aussen.sum() < 5:
+            continue
+        radius = float(np.median(ab[aussen]))
+        erlaubt = (u > ARM_SCHULTER) & (ab < ARM_DICKE * radius)
+        kern = erlaubt & (ab < 0.7 * radius) & (u > 0.3)
+        drin = np.zeros(len(P), dtype=bool)
+        stapel = list(np.where(kern)[0])
+        drin[stapel] = True
+        while stapel:
+            i = stapel.pop()
+            for j in nachbarn[i]:
+                if not drin[j] and erlaubt[j]:
+                    drin[j] = True
+                    stapel.append(j)
+        idx = [namen.index(n) for n in namen if n.endswith("_" + s) and n.split("_")[0] in ("upperarm", "lowerarm", "hand", "middle")]
+        # full arm below the shoulder cap, fading in over the top of the upper arm
+        ziel = np.clip((u - ARM_SCHULTER) / 0.25, 0.0, 1.0)
+        ziel = ziel * ziel * (3 - 2 * ziel)
+        ws = w[:, idx].sum(axis=1)
+        neu = np.where(drin, np.maximum(ws, ziel), ws)
+        oben = namen.index("upperarm_" + s)
+        for i in np.where(drin & (neu > ws + 1e-6))[0]:
+            rest = 1.0 - ws[i]
+            if ws[i] > 1e-6:
+                w[i, idx] *= neu[i] / ws[i]
+            else:
+                w[i, oben] = neu[i]
+            andere = [j for j in range(len(namen)) if j not in idx]
+            if rest > 1e-6:
+                w[i, andere] *= (1.0 - neu[i]) / rest
+        gemein.log(name, "Armschlauch %s: Dicke %.1f cm, %d Punkte ganz am Arm" % (s, 100 * radius, int(drin.sum())))
     return w
 
 
@@ -173,7 +291,17 @@ def gewichte(obj, name):
     summe = w.sum(axis=1, keepdims=True)
     w = np.where(summe > 1e-6, w, vorher)
     w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    w = armschlauch(obj, P, w, namen, plan, name)
+    # shells touching the arm (vest edge, bracer) go along with it again, so nothing opens between them
+    w = glaetten(w, raum[insel[raum[:, 0]] != insel[raum[:, 1]]], RAUM_RUNDEN)
+    w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    # Half-joint helpers the rig has (orden_helfer.py) get columns of their own, filled in ketten_schaerfen
+    for h in ("ellbogen_l", "ellbogen_r", "handgelenk_l", "handgelenk_r"):
+        if h in obj.vertex_groups and h not in namen:
+            namen.append(h)
+            w = np.hstack([w, np.zeros((len(P), 1))])
     w = ketten_schaerfen(P, w, namen, plan)
+    w = daumen_loesen(P, w, namen, name)
     n = ks.ausruestung_binden(obj, plan, namen, w)
     return namen, w, n
 
