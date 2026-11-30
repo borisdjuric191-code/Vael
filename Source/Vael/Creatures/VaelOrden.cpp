@@ -8,6 +8,8 @@
 #include "Components/CapsuleComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Components/BoxComponent.h"
 #include "Creatures/VaelPollenBurst.h"
 #include "Creatures/VaelSequenceAnimInstance.h"
 #include "Creatures/VaelTropfseuche.h"
@@ -495,6 +497,16 @@ void AVaelOrdensmann::AttachGear()
 	if (Data->OffhandMesh.EndsWith(TEXT("Turmschild")))
 	{
 		Eye = Part(Offhand, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild_Auge"), FVector(0.0f, -2.2f, 0.0f));
+		// The tower shield stops the players' shots: a block the size of the shield that projectiles run into
+		ShieldBlock = NewObject<UBoxComponent>(this);
+		ShieldBlock->SetupAttachment(Offhand);
+		ShieldBlock->SetBoxExtent(FVector(45.0f, 14.0f, 76.0f));
+		ShieldBlock->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		ShieldBlock->SetCollisionObjectType(ECC_PhysicsBody);
+		ShieldBlock->SetCollisionResponseToAllChannels(ECR_Ignore);
+		ShieldBlock->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+		ShieldBlock->SetCanEverAffectNavigation(false);
+		ShieldBlock->RegisterComponent();
 		LidLeft = Part(Offhand, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild_LidL"), FVector(-35.1f, 3.8f, 0.0f));
 		LidRight = Part(Offhand, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild_LidR"), FVector(35.1f, 3.8f, 0.0f));
 		if (Eye != nullptr)
@@ -566,9 +578,9 @@ void AVaelOrdensmann::Tick(float DeltaSeconds)
 	{
 		TickBrands();
 	}
-	if (GetRang() == EVaelOrdenRang::Pilger && !IsDead())
+	if (GetRang() != EVaelOrdenRang::Pilger)
 	{
-		TickPrayerThreads();
+		TickAura(DeltaSeconds);
 	}
 	// Line the gear up in the palm once the idle clip has run for a moment
 	if (GripWait > 0.0f && (GripWait -= DeltaSeconds) <= 0.0f)
@@ -641,71 +653,69 @@ void AVaelOrdensmann::TickPrayer(float DeltaSeconds)
 	PrayerSteps = Neu;
 }
 
-void AVaelOrdensmann::TickPrayerThreads()
+void AVaelOrdensmann::TickAura(float DeltaSeconds)
 {
-	// The prayer is seen: thin Nid threads from the pilgrim's folded hands to every brother it strengthens
+	// Boris 2026-11-30: no lines, an aura on the ground round the one strengthened, wavering the harder the stronger
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
-	TArray<AVaelOrdensmann*> Brueder;
-	if (IsPraying())
+	const float Now = GetWorld()->GetTimeSeconds();
+	const bool bFrenzy = Now < FrenzyUntil;
+	const bool bZeal = Now < ZealUntil;
+	const float Wanted = IsDead() ? 0.0f : FMath::Min(1.0f, PrayerSteps / float(FMath::Max(1, Data->PrayerMaxSteps)) + (bFrenzy ? 0.6f : 0.0f)
+		+ (bZeal ? 0.3f : 0.0f));
+	AuraStrength = FMath::FInterpTo(AuraStrength, Wanted, DeltaSeconds, 3.0f);
+	if (AuraStrength < 0.02f)
 	{
-		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+		if (Aura != nullptr)
 		{
-			if (*It != this && !It->IsDead() && It->GetRang() != EVaelOrdenRang::Pilger
-				&& FVector::Dist(It->GetActorLocation(), GetActorLocation()) < Data->PrayerRadius)
-			{
-				Brueder.Add(*It);
-			}
+			Aura->SetVisibility(false);
 		}
-	}
-	static UStaticMesh* Zylinder = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	if (Zylinder == nullptr)
-	{
 		return;
 	}
-	if (ThreadLook == nullptr && Brueder.Num() > 0)
+	if (Aura == nullptr)
 	{
-		ThreadLook = UVaelTropfseuche::MakeLumpLook(this, EVaelSeuchenStamm::Nid, true);
-		if (ThreadLook != nullptr)
+		static UStaticMesh* Kugel = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+		if (Kugel == nullptr)
 		{
-			ThreadLook->SetVectorParameterValue(TEXT("Farbe"), OrdenNid);
+			return;
+		}
+		Aura = NewObject<UInstancedStaticMeshComponent>(this);
+		Aura->SetStaticMesh(Kugel);
+		Aura->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Aura->SetCastShadow(false);
+		Aura->SetUsingAbsoluteRotation(true);
+		Aura->SetUsingAbsoluteScale(true);
+		Aura->SetupAttachment(GetRootComponent());
+		Aura->RegisterComponent();
+		AuraLook = UVaelTropfseuche::MakeLumpLook(this, EVaelSeuchenStamm::Nid, true);
+		if (AuraLook != nullptr)
+		{
+			Aura->SetMaterial(0, AuraLook);
+		}
+		for (int32 Index = 0; Index < 24; ++Index)
+		{
+			Aura->AddInstance(FTransform::Identity);
 		}
 	}
-	while (Threads.Num() < Brueder.Num())
+	Aura->SetVisibility(true);
+	AuraTime += DeltaSeconds * (0.5f + 1.6f * AuraStrength);
+	if (AuraLook != nullptr)
 	{
-		UStaticMeshComponent* Faden = NewObject<UStaticMeshComponent>(this);
-		Faden->SetStaticMesh(Zylinder);
-		Faden->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Faden->SetCastShadow(false);
-		Faden->SetUsingAbsoluteLocation(true);
-		Faden->SetUsingAbsoluteRotation(true);
-		Faden->SetUsingAbsoluteScale(true);
-		Faden->SetupAttachment(GetRootComponent());
-		Faden->RegisterComponent();
-		if (ThreadLook != nullptr)
-		{
-			Faden->SetMaterial(0, ThreadLook);
-		}
-		Threads.Add(Faden);
+		const FLinearColor Gebet = OrdenNid * (0.6f + 1.4f * AuraStrength) * (bZeal ? 1.6f : 1.0f);
+		AuraLook->SetVectorParameterValue(TEXT("Farbe"), bFrenzy ? FLinearColor(1.4f, 0.05f, 0.08f) : Gebet);
 	}
-	const FVector Haende = GetMesh()->DoesSocketExist(TEXT("hand_l")) ?
-		(GetMesh()->GetSocketLocation(TEXT("hand_l")) + GetMesh()->GetSocketLocation(TEXT("hand_r"))) * 0.5f : GetActorLocation();
-	const float Zeit = GetWorld()->GetTimeSeconds();
-	for (int32 Index = 0; Index < Threads.Num(); ++Index)
+	// at the feet: the capsule's bottom, the motes circling, rising and falling, the ring breathing in and out
+	const float Fuss = -GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 4.0f;
+	const float Radius = (55.0f + 30.0f * AuraStrength) * Size;
+	const int32 Anzahl = Aura->GetInstanceCount();
+	for (int32 Index = 0; Index < Anzahl; ++Index)
 	{
-		UStaticMeshComponent* Faden = Threads[Index];
-		if (!Brueder.IsValidIndex(Index))
-		{
-			Faden->SetVisibility(false);
-			continue;
-		}
-		const FVector Ziel = Brueder[Index]->GetActorLocation() + FVector(0.0f, 0.0f, 30.0f);
-		const FVector Weg = Ziel - Haende;
-		const float Laenge = Weg.Size();
-		// a thread that breathes with the prayer: thin, pulsing
-		const float Dicke = 0.012f * (0.7f + 0.3f * FMath::Sin(Zeit * 3.0f + Index * 1.7f));
-		Faden->SetWorldLocationAndRotation((Haende + Ziel) * 0.5f, FRotationMatrix::MakeFromZ(Weg.GetSafeNormal()).Rotator());
-		Faden->SetWorldScale3D(FVector(Dicke, Dicke, Laenge / 100.0f));
-		Faden->SetVisibility(true);
+		const float Winkel = 2.0f * PI * Index / Anzahl + AuraTime * 0.8f;
+		const float Atmen = 1.0f + 0.12f * AuraStrength * FMath::Sin(AuraTime * 2.3f + Index * 0.9f);
+		const float Hoehe = (2.0f + 16.0f * AuraStrength * (0.5f + 0.5f * FMath::Sin(AuraTime * 3.1f + Index * 1.7f))) * Size;
+		const float Groesse = (0.035f + 0.03f * AuraStrength) * (0.7f + 0.3f * FMath::Sin(AuraTime * 4.0f + Index)) * Size;
+		const FVector Ort = FVector(FMath::Cos(Winkel), FMath::Sin(Winkel), 0.0f) * Radius * Atmen + FVector(0.0f, 0.0f, Fuss + Hoehe);
+		Aura->UpdateInstanceTransform(Index, FTransform(FRotator::ZeroRotator, Ort, FVector(Groesse, Groesse, Groesse * 0.6f)), false,
+			Index == Anzahl - 1, true);
 	}
 }
 
@@ -811,11 +821,11 @@ bool AVaelOrdensmann::TickSacrifice(float DeltaSeconds)
 		Loop(Data->MoveClip, 0.3f);
 		return true;
 	}
-	// the blade: the sickle drawn across his throat
-	Play(TEXT("Schnitt"), false, 0.15f, 1.0f, true);
-	SacrificeAt = Now + 0.4f;
-	BusyUntil = Now + 0.9f;
-	Opfer->BusyUntil = Now + 0.9f;
+	// the blade: she seizes his head and draws the sickle across his throat (own clip, the cut at 0.6 s)
+	Play(TEXT("Blutopfer"), false, 0.15f, 1.0f, true);
+	SacrificeAt = Now + 0.6f;
+	BusyUntil = Now + 1.4f;
+	Opfer->BusyUntil = Now + 0.7f;
 	return true;
 }
 
@@ -1183,6 +1193,20 @@ void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& 
 void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	if (Data->Rang == EVaelOrdenRang::Prediger)
+	{
+		// The sermon drives the brothers who hear it: their next blows come sooner, their auras flare
+		const float Now = GetWorld()->GetTimeSeconds();
+		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+		{
+			if (*It != this && !It->IsDead() && It->GetRang() != EVaelOrdenRang::Pilger
+				&& FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < Data->SermonRadius)
+			{
+				It->HastenAttacks(Data->SermonHaste);
+				It->ZealUntil = Now + 2.5f;
+			}
+		}
+	}
 	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern") || Attack.Clip == TEXT("Blutschnitt") || Attack.Clip == TEXT("Nidgeschoss") ||
 		Attack.Clip == TEXT("Knochenruf") ||
 		Attack.Clip == TEXT("Stab_Beschwoeren"))
@@ -1242,8 +1266,17 @@ void AVaelOrdensmann::ShootBolts()
 		FVaelSpellHit Hit;
 		Hit.Damage = Data->BoltDamage;
 		Hit.Element = EVaelElement::Mark;
-		AVaelSpellProjectile::Launch(this, GetAttackLocation(Direction), Direction, Hit, Data->BoltSpeed, 22.0f, 2.2f,
-			bBlood ? FLinearColor(0.2f, 0.0f, 0.05f) : OrdenNid);
+		AVaelSpellProjectile* Bolzen = AVaelSpellProjectile::Launch(this, GetAttackLocation(Direction), Direction, Hit, Data->BoltSpeed,
+			22.0f, 2.2f, bBlood ? FLinearColor(0.2f, 0.0f, 0.05f) : OrdenNid);
+		// the brothers' shields let their own bolts through
+		UPrimitiveComponent* Wurzel = Bolzen != nullptr ? Cast<UPrimitiveComponent>(Bolzen->GetRootComponent()) : nullptr;
+		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It && Wurzel != nullptr; ++It)
+		{
+			if (It->ShieldBlock != nullptr)
+			{
+				Wurzel->IgnoreActorWhenMoving(*It, true);
+			}
+		}
 	}
 }
 
@@ -1371,12 +1404,9 @@ void AVaelOrdensmann::Die()
 		return;
 	}
 	CloudLeft = 0.0f;
-	for (UStaticMeshComponent* Faden : Threads)
+	if (Aura != nullptr)
 	{
-		if (Faden != nullptr)
-		{
-			Faden->SetVisibility(false);
-		}
+		Aura->SetVisibility(false);
 	}
 	if (GetRang() == EVaelOrdenRang::Pilger)
 	{

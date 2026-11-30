@@ -104,3 +104,9 @@ Entscheidungen von Boris: Gebet gibt Schutz und Angriff, nicht zu stark, stapelt
 - **Aufstellung:** der Siegelwächter stellt sich zwischen die Beute und die, die er schützt (Zauberer, Pilger), und tritt erst vor, wenn die Beute näher als 3,8 m kommt. Pilger halten sich in der Mitte ihrer Brüder.
 - Getestet: Brandmal glühend gesetzt (Wachsmund im Rauch), Aufstellung im Gruppenbild.
 - Noch offen: Predigt-Antrieb des Predigers, Schild hält Geschosse auf, eigene Opferbewegung.
+
+## Nachtrag 13 – Aura, Predigt, Schild, Blutopfer (30.11.)
+- **Gebets-Aura statt Linien** (Boris): um die Füße jedes gestärkten Kämpfers kreist ein Ring aus glimmenden Nid-Lichtern; je stärker der Buff, desto größer, heller, schneller und unruhiger wabert er (violett = Gebet, blutrot = Raserei, hell aufflackernd = Predigt).
+- **Predigt-Antrieb:** jeder Zauber des Predigers bringt die nächsten Angriffe der Brüder im Umkreis von 8 m um 1,5 s näher.
+- **Schild hält Geschosse auf:** der Turmschild des Siegelwächters hat einen Block, in den die Geschosse der Spieler laufen (getestet: alle Funken des Magiers blieben hängen); die eigenen Ordensgeschosse fliegen durch.
+- **Blutopfer** mit eigener Bewegung: die linke Hand packt den Pilger, die Sichel fährt quer über die Kehle (Schnitt bei 0,6 s).

@@ -171,6 +171,12 @@ public:
 	float AbsolutionCooldown = 28.0f;
 
 	/** Wachsmund's brand on a sealed prey: how long the mark lasts (s), longer when the iron glowed in censer smoke */
+	/** Preacher: every sermon (a spell landing) brings the attacks of the brothers near this much nearer (s) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float SermonHaste = 1.5f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float SermonRadius = 800.0f;
+
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
 	float BrandSeconds = 8.0f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
@@ -309,7 +315,7 @@ private:
 
 	// ---- Fighting together (2026-11-30)
 	void TickPrayer(float DeltaSeconds);
-	void TickPrayerThreads();
+	void TickAura(float DeltaSeconds);
 	bool TickSacrifice(float DeltaSeconds);
 	bool TickAbsolution(float DeltaSeconds);
 	void Martyr();
@@ -343,10 +349,21 @@ private:
 	float AbsolutionAt = 0.0f;
 	float AbsolutionReady = 6.0f;
 
-	/** The prayer's Nid threads from a pilgrim's hands to the brothers he strengthens */
+	/** The aura of a strengthened brother: glowing Nid motes circling at its feet, the stronger the buff the wilder
+	 *  they waver (prayer violet, frenzy red, a preacher's zeal brightens it) */
 	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> Threads;
+	TObjectPtr<class UInstancedStaticMeshComponent> Aura;
 
 	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> ThreadLook;
+	TObjectPtr<UMaterialInstanceDynamic> AuraLook;
+
+	float AuraTime = 0.0f;
+	float AuraStrength = 0.0f;
+
+	/** A preacher's zeal: until then the aura flares */
+	float ZealUntil = 0.0f;
+
+	/** Seal warden: the shield stops the players' shots */
+	UPROPERTY(Transient)
+	TObjectPtr<class UBoxComponent> ShieldBlock;
 };

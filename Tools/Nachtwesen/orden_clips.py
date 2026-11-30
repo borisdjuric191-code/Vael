@@ -708,6 +708,28 @@ def brandmal(t):
     return p
 
 
+def blutopfer(t):
+    """Narbenschwester (blood sacrifice, the cut at 0.6 s): her left hand seizes the kneeling pilgrim's head, the sickle
+    is drawn back and pulled across his throat, then she leans in over the blood"""
+    p = Pose()
+    greif = weich(rampe(t, 0.05, 0.35)) * (1 - weich(rampe(t, 1.0, 1.35)))
+    aus = weich(rampe(t, 0.2, 0.5)) * (1 - rampe(t, 0.5, 0.62))
+    zug = weich(rampe(t, 0.5, 0.66)) * (1 - weich(rampe(t, 0.95, 1.35)))
+    haltung(p, t, 1.4, kopf_schief=6.0, atem_staerke=0.0)
+    p.dazu("spine_02", beuge=8.0 * greif)
+    p.dazu("spine_03", beuge=6.0 * greif, wende=14.0 * aus - 18.0 * zug)
+    p.dazu("neck_01", beuge=10.0 * greif)
+    p.dazu("head", beuge=12.0 * greif + 6.0 * zug, seite=-8.0 * zug)
+    v, a, h = HALTEN[NAME]["r"]
+    ruhe_ = 1 - max(aus, zug)
+    rechts = Vector((v, a, h)) * ruhe_ + Vector((0.3, 0.45, -0.35)) * aus + Vector((0.62, -0.3, -0.38)) * zug
+    links = Vector((0.3, 0.05, -0.72)) * (1 - greif) + Vector((0.62, -0.08, -0.32)) * greif
+    p.dazu("middle_01_l", beuge=35.0 * greif)
+    sg.glieder(p, 0.0, hand={"r": ziel("r", *rechts), "l": ziel("l", *links)}, buckel=0.0,
+               fuss={"l": Vector((0.12 * greif, 0.0, 0.0))})
+    return p
+
+
 # Rank -> its own clips (new names: the Unreal Nachtrag skips clips that already exist)
 WAFFEN_AKTIONEN = {
     "O_Wachsmund": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
@@ -720,7 +742,8 @@ WAFFEN_AKTIONEN = {
     "O_Rauchtraeger": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
                        "Schwenken": (1.4, schwenken, False)},
     "O_Narbenschwester": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
-                          "Schnitt": (0.9, schnitt, False), "Blutschnitt": (1.6, blutschnitt, False)},
+                          "Schnitt": (0.9, schnitt, False), "Blutschnitt": (1.6, blutschnitt, False),
+                          "Blutopfer": (1.4, blutopfer, False)},
     "O_Siegelwaechter": {"Schild_Idle": (4.0, schild_idle, True), "Schild_Schreiten": (SCHILD_DAUER, schild_schreiten, True),
                          "Schildstoss": (1.2, schildstoss, False)},
     "O_Beichtvater": {"Stab_Idle": (STAB_DAUER, stab_idle, True), "Stab_Gleiten": (STAB_DAUER, stab_gleiten, True),

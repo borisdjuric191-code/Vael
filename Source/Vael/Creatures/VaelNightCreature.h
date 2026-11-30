@@ -381,6 +381,16 @@ public:
 	/** Counts a player as helpless until then, for attacks that need helpless prey (shared seal of the Orden) */
 	void MarkPreyHelpless(AActor* Target, float Until) { PreyHelplessUntil.Add(Target, Until); }
 
+	/** Brings every attack this many seconds nearer (a preacher's zeal) */
+	void HastenAttacks(float Seconds)
+	{
+		NextAttackTime -= Seconds;
+		for (float& Ready : AttackReadyTimes)
+		{
+			Ready -= Seconds;
+		}
+	}
+
 protected:
 
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
