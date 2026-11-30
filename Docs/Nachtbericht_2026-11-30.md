@@ -70,3 +70,9 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Der Griff sitzt im Mittelpunkt des Fingerbogens (Kreis durch die eingerollten Glieder).
 - Beichtvater (schwebt): die Beine rechnen bei Bone Heat mit, ihr Anteil geht ans Becken.
 - Die feinen hellen Linien in Nahaufnahmen der Kutten sind ausgefranste Stoffkanten des Tripo-Modells, keine Risse (in Blender sauber, aus normaler Entfernung wie vorher).
+
+## Nachtrag 8 – neue Haut statt Tripo-Stückwerk (Wachsmund, 30.11.)
+- `Tools/Nachtwesen/orden_huelle.py`: wie in Spielen bei Scans und KI-Modellen üblich, bekommt die Figur eine neue, geschlossene Haut: Voxel-Hülle (5 mm) des Originals, auf 40 000 Dreiecke vereinfacht, neu abgewickelt, Farbe, Normal-Map und Rauheit vom Original gebacken (Cycles). Die Haut ersetzt das Mesh in `03_animationen.blend`, das Original bleibt in `03_original.blend`. Gebackene Texturen in `export/haut/`.
+- Ergebnis: keine einzige Lücke mehr (0,0 cm in allen Clips), Arme ohne Beulen, Griff mit Fingergliedern sitzt.
+- Unreal: `orden_reimport.py O_Wachsmund texturen` ersetzt Mesh und Texturen und trägt die neue Normal-Map ins Material ein.
+- Reihenfolge für weitere Figuren: orden_helfer → orden_finger → kobold_clips → kobold_lebend_clips → orden_clips → orden_huelle → orden_waerme → orden_clips → 04_export → orden_reimport <Name> texturen (+ orden_anim_ersetzen, falls Knochen neu).

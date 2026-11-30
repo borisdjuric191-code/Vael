@@ -67,5 +67,45 @@ def neu_importieren(name):
                                                     len(skm.get_editor_property("materials"))))
 
 
+def texturen(name):
+    """The baked maps of a new skin (orden_huelle.py) over the figure's textures; the normal map comes from Blender
+    (OpenGL green), Unreal wants it flipped"""
+    ziel = "/Game/Vael/Kreaturen/Orden/%s" % name
+    export = os.path.join(QUELLEN, "Orden", name[2:], "export", "haut")
+    for art in ("basecolor", "normal", "roughness", "metallic"):
+        datei = os.path.join(export, "T_%s_%s.png" % (name, art))
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", datei)
+        task.set_editor_property("destination_path", ziel)
+        task.set_editor_property("destination_name", "T_%s_%s" % (name, art))
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("automated", True)
+        task.set_editor_property("save", False)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        tex = eal.load_asset("%s/T_%s_%s" % (ziel, name, art))
+        if tex is None:
+            log("Textur fehlt: %s" % art)
+            continue
+        if art == "normal":
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            tex.set_editor_property("flip_green_channel", True)
+        if art in ("roughness", "metallic"):
+            tex.set_editor_property("srgb", False)
+            tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
+        eal.save_asset(tex.get_path_name(), only_if_is_dirty=False)
+        # the material instance gets every map (the Tripo figures had no normal map before)
+        mi = eal.load_asset("%s/MI_%s" % (ziel, name))
+        if mi is not None:
+            param = {"basecolor": "BaseColor", "normal": "Normal", "roughness": "Roughness", "metallic": "Metallic"}[art]
+            unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(mi, param, tex)
+            eal.save_asset(mi.get_path_name(), only_if_is_dirty=False)
+        log("Textur ersetzt: %s_%s" % (name, art))
+
+
+mit_texturen = "texturen" in sys.argv
 for n in sys.argv[1:]:
+    if n == "texturen":
+        continue
     neu_importieren(n)
+    if mit_texturen:
+        texturen(n)

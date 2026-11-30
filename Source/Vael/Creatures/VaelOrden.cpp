@@ -145,7 +145,7 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	Attacks.Add(MakeAttack(TEXT("Wucht_Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
 	Attacks.Add(MakeAttack(TEXT("Wucht_Stoss"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.0620f, 0.9981f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.144f, -0.292f, -0.113f), 1.56f);
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.0620f, 0.9981f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.139f, -0.310f, -0.095f), 1.48f);
 	// Bulky: broad stance, every step lands hard, the shoulders roll
 	IdleClip = TEXT("Wucht_Idle");
 	MoveClip = TEXT("Wucht_Schreiten");
