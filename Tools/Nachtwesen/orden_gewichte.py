@@ -40,7 +40,10 @@ RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
 # How far (m) from their own bone arms and hands may own points: full weight inside, fading out to the outer value
 REICHWEITE_ARM = (0.13, 0.2)
 REICHWEITE_HAND = (0.07, 0.12)
-REICHWEITE_FIGUREN = ("O_Wachsmund", "O_Siegelwaechter")
+# Half widths (m) of the blend at elbow, wrist, knuckles and at knee, ankle, ball: bone-like joints
+GELENK_ARM = (0.045, 0.025, 0.055)
+GELENK_BEIN = (0.06, 0.04, 0.03)
+REICHWEITE_FIGUREN =("O_Wachsmund", "O_Siegelwaechter")
 
 
 def nachbarn_raum(P, radius):
@@ -77,6 +80,43 @@ def kopf_maske(g):
     richtung = np.array((kopf - hals).normalized())
     mitte = np.array(hals.lerp(kopf, 0.45))
     return lambda P: (P - mitte) @ richtung > 0.0
+
+
+def ketten_schaerfen(P, w, namen, plan):
+    """Limbs bend at their joints like bone, not like rubber (Boris 2026-11-30: the Wachsmund's forearm bent like
+    rubber while holding the staff). The smoothing had spread the elbow and the wrist over half the forearm. Here
+    the share a limb has of a point stays as it is (that keeps the soft seam to the trunk), but inside the limb it is
+    split between its bones by which side of each joint the point lies on, with only a narrow blend there."""
+    def stufe(s, breite):
+        x = np.clip(0.5 + s / (2.0 * breite), 0.0, 1.0)
+        return x * x * (3.0 - 2.0 * x)
+
+    for seite in ("l", "r"):
+        for kette, breiten in ((("upperarm_", "lowerarm_", "hand_", "middle_01_"), GELENK_ARM),
+                               (("thigh_", "calf_", "foot_", "ball_"), GELENK_BEIN)):
+            knochen = [k + seite for k in kette]
+            if not all(k in namen for k in knochen):
+                continue
+            idx = [namen.index(k) for k in knochen]
+            anteil = w[:, idx].sum(axis=1)
+            if not np.any(anteil > 0):
+                continue
+            # past joint i (between bone i and i+1): measured along the bisector of the two bone directions
+            weiter = []
+            for i in range(3):
+                a, b = plan[knochen[i]], plan[knochen[i + 1]]
+                gelenk = np.array(b["k"])
+                richtung = np.array((Vector(a["e"]) - Vector(a["k"])).normalized() + (Vector(b["e"]) - Vector(b["k"])).normalized())
+                richtung /= max(np.linalg.norm(richtung), 1e-9)
+                weiter.append(stufe((P - gelenk) @ richtung, breiten[i]))
+            neu = np.zeros((len(P), 4))
+            rest = np.ones(len(P))
+            for i in range(3):
+                neu[:, i] = rest * (1.0 - weiter[i])
+                rest = rest * weiter[i]
+            neu[:, 3] = rest
+            w[:, idx] = neu * anteil[:, None]
+    return w
 
 
 def gewichte(obj, name):
@@ -133,6 +173,7 @@ def gewichte(obj, name):
     summe = w.sum(axis=1, keepdims=True)
     w = np.where(summe > 1e-6, w, vorher)
     w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    w = ketten_schaerfen(P, w, namen, plan)
     n = ks.ausruestung_binden(obj, plan, namen, w)
     return namen, w, n
 

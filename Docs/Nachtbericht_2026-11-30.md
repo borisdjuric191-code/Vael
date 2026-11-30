@@ -45,3 +45,9 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Wachsmund wuchtig: `Wucht_Idle`, `Wucht_Schreiten` (breitbeinig, harter Tritt, Schulterrollen), `Wucht_Hieb`, `Wucht_Stoss` (Schulterstoß).
 - Prediger wie der Magier, nur unheimlicher: `Prediger_Idle` (Hände vor der Brust, kriechende Finger, murmelndes Nicken), `Prediger_Gehen` (Armschwung), `Nidgeschoss` (zwei Finger ausholen, Kopfzucken, Schnapp nach vorn), `Knochenruf` (bückt sich, reißt die Linie aus dem Boden), `Krallenhieb`.
 - Achtung: `orden_texturen.py` malt beim Pilger noch die Augenbinde; nicht für den Pilger laufen lassen. `04_export.py` überschreibt die abgedunkelten Texturen im export-Ordner (in Unreal unverändert).
+
+## Nachtrag 4 – Griff und Gelenke (30.11.)
+- Unterarm wie Gummi: Ellbogen und Handgelenk waren über den halben Unterarm verschmiert. Jetzt knöcherne Gelenke (`ketten_schaerfen` in `orden_gewichte.py`: schmale Übergänge an Ellbogen, Handgelenk, Knie, Knöchel; Finger mit weichem Verlauf, damit sie sich einrollen). Handgelenk-Drehungen in den Clips auf höchstens 50° begrenzt.
+- Waffe in der Faust: der Schaft läuft durch die Höhlung der geschlossenen Hand (`fausthoehle` in `orden_clips.py`, geprüft mit Draufsicht), Finger stärker geschlossen (80°, Narbenschwester 115°, Beichtvater 100°).
+- Lebendiger: Atem hebt die Schultern, Nachgreifen am Griff (Finger lockern und schließen sich wieder), langsames Umschauen beim Wachsmund.
+- Geänderte Animationen an Ort und Stelle ersetzt mit `orden_anim_ersetzen.py` (nichts gelöscht).

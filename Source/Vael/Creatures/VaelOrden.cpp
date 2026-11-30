@@ -145,7 +145,7 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	Attacks.Add(MakeAttack(TEXT("Wucht_Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
 	Attacks.Add(MakeAttack(TEXT("Wucht_Stoss"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.0614f, 0.9981f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.094f, -0.225f, -0.056f), 0.85f);
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.0620f, 0.9981f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.364f, -0.847f, -0.234f), 0.86f);
 	// Bulky: broad stance, every step lands hard, the shoulders roll
 	IdleClip = TEXT("Wucht_Idle");
 	MoveClip = TEXT("Wucht_Schreiten");
@@ -191,7 +191,7 @@ UVaelOrdenRauchtraegerData::UVaelOrdenRauchtraegerData()
 	Attacks.Add(MakeAttack(TEXT("Schwenken"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Weihrauchfass");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.2883f, 0.9576f), FVector::ZeroVector, FVector(-0.038f, -0.188f, 0.055f), 0.9f);
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.2883f, 0.9576f), FVector::ZeroVector, FVector(-0.254f, -1.070f, 0.275f), 1.25f);
 	IdleClip = TEXT("Halten_Idle");
 	MoveClip = TEXT("Halten_Schreiten");
 }
@@ -217,7 +217,7 @@ UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
 	Attacks.Add(MakeAttack(TEXT("Blutschnitt"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Schnitt"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Ritualsichel");
-	WeaponGrip = MakeGrip(FQuat(-0.1108f, 0.4188f, -0.2305f, 0.8713f), FVector::ZeroVector, FVector(-0.083f, -0.235f, -0.023f), 0.85f);
+	WeaponGrip = MakeGrip(FQuat(-0.1108f, 0.4188f, -0.2305f, 0.8713f), FVector::ZeroVector, FVector(-0.202f, -1.005f, 0.162f), 0.86f);
 	IdleClip = TEXT("Halten_Idle");
 	MoveClip = TEXT("Halten_Schreiten");
 }
@@ -242,7 +242,7 @@ UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
 	Attacks.Add(MakeAttack(TEXT("Schildstoss"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
 	Attacks.Add(MakeAttack(TEXT("Packen"), FVector2D(0.0f, 130.0f), 0.7f, 80.0f, 90.0f, 14.0f, 4.0f, 0.0f, EVaelElement::Earth, 0.8f));
 	OffhandMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild");
-	OffhandGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.6293f, 0.7771f), FVector(0.0f, -12.0f, 22.0f), FVector(-0.134f, 0.164f, 0.133f), 0.85f);
+	OffhandGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.6293f, 0.7771f), FVector(0.0f, -12.0f, 22.0f), FVector(0.023f, 0.033f, -0.260f), 0.57f);
 	IdleClip = TEXT("Schild_Idle");
 	MoveClip = TEXT("Schild_Schreiten");
 }
@@ -272,7 +272,7 @@ UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
 	Attacks.Add(MakeAttack(TEXT("Stab_Beschwoeren"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Stabstoss"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.047f, -0.245f, -0.021f), 0.85f);
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.293f, -0.921f, -0.298f), 0.72f);
 }
 
 // ------------------------------------------------------------------ Seal circle

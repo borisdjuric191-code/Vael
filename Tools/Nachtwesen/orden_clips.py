@@ -45,6 +45,24 @@ def haltung(p, t, schleife, kopf_schief=14.0, atem_staerke=1.0):
     p.dazu("neck_01", beuge=6.0)
     p.dazu("head", seite=kopf_schief + 2.0 * unruhe(t, schleife, 7.0), beuge=4.0)
     p.schieben("pelvis", y=0.006 * unruhe(t, schleife, 1.0))
+    # the breath lifts the shoulders a little, not only the chest
+    for n, s in SEITEN:
+        p.dazu("clavicle_" + n, seite=s * 2.5 * atem_staerke * math.sin(2 * math.pi * t / schleife))
+
+
+def nachgreifen(p, t, wann, seite="r", dauer=0.7):
+    """Re-gripping the haft: the fingers loosen a moment and close again, tighter (like a fighter waiting)"""
+    auf = huegel(t, wann, wann + 0.2 * dauer, wann + 0.45 * dauer, wann + dauer)
+    zu = ruck(t, wann + 0.8 * dauer, 0.2 * dauer)
+    p.dazu("middle_01_" + seite, seite=-30.0 * auf + 8.0 * zu)
+
+
+def umschauen(p, t, s, weite=1.0):
+    """A slow look round, the head leading and the chest following a little"""
+    blick = math.sin(2 * math.pi * t / s)
+    p.dazu("head", wende=22.0 * weite * blick)
+    p.dazu("neck_01", wende=6.0 * weite * blick)
+    p.dazu("spine_03", wende=4.0 * weite * math.sin(2 * math.pi * t / s - 0.5))
 
 
 def gefaltet(p, t, schleife, heben=0.0, nah=1.0):
@@ -185,6 +203,10 @@ HALTEN = {
     "O_Narbenschwester": dict(r=(0.34, 0.12, -0.7)),
 }
 SCHILD_TIEF = 0.09
+GRIFF_WINKEL = 80.0
+# Long claws have to curl further to close round a haft
+GRIFF_FIGUR = {"O_Narbenschwester": 115.0, "O_Beichtvater": 100.0}
+FAUST_INNEN = 0.45
 SCHILD_SCHRITT = 0.28
 SCHILD_DAUER = 2.0
 STAB_DAUER = 7.0
@@ -215,6 +237,7 @@ def halten_idle(t):
     # The censer swings slowly on its own, the others' weapon hand breathes with the chest
     schwung = 0.06 * math.sin(2 * math.pi * t / s * 2) if NAME == "O_Rauchtraeger" else 0.0
     hand = halten_arme(p, t, s, schwung=schwung, heben=0.01 * math.sin(2 * math.pi * t / s))
+    nachgreifen(p, t, 2.9)
     sg.glieder(p, 0.0, hand=hand, buckel=0.0)
     return p
 
@@ -260,6 +283,7 @@ def schild_idle(t):
     blick = huegel(t, 1.0, 1.6, 2.4, 3.2)
     p.dazu("head", wende=-18.0 * blick)
     hand = schild_arme(p, t, s)
+    nachgreifen(p, t, 0.3, "l")
     sg.glieder(p, 0.0, hand=hand, fuss={"l": Vector((0.12, 0.05, 0.0)), "r": Vector((-0.12, -0.05, 0.0))}, buckel=0.0)
     return p
 
@@ -291,6 +315,7 @@ def stab_idle(t):
     s = STAB_DAUER
     haltung(p, t, s, kopf_schief=4.0, atem_staerke=0.6)
     kopf_schwenk(p, t, s)
+    nachgreifen(p, t, 4.6)
     sg.glieder(p, 0.0, hand=stab_arme(p, t, s, heben=0.01 * math.sin(2 * math.pi * t / s * 2)), buckel=0.0)
     return p
 
@@ -396,7 +421,7 @@ def schwenken(t):
     hand = {"r": ziel("r", *r), "l": Vector((0.2 + 0.025, -0.18, 0.24))}
     locker(p, "l", t, 1.4)
     # Past the top of the swing the censer falls back onto its chain
-    sg.glieder(p, 0.0, hand=hand, buckel=0.0, hand_winkel={"r": (75.0 * vor * rampe(t, 0.66, 0.95), 0.0, 0.0)})
+    sg.glieder(p, 0.0, hand=hand, buckel=0.0, hand_winkel={"r": (50.0 * vor * rampe(t, 0.66, 0.95), 0.0, 0.0)})
     return p
 
 
@@ -416,7 +441,7 @@ def stab_predigen(t):
     links = stab_arme(p, t, 1.6)["l"]
     p.dazu("middle_01_l", beuge=-20.0 * max(heben, stoss))
     # The wrist keeps the staff upright while the arm rises, then drives its foot down and forward
-    sg.glieder(p, 0.0, hand={"r": rechts, "l": links}, buckel=0.0, hand_winkel={"r": (45.0 * heben - 20.0 * stoss, 0.0, 0.0)})
+    sg.glieder(p, 0.0, hand={"r": rechts, "l": links}, buckel=0.0, hand_winkel={"r": (40.0 * heben - 20.0 * stoss, 0.0, 0.0)})
     return p
 
 
@@ -431,7 +456,7 @@ def stabstoss(t):
     rechts = stab_arme(p, t, 0.9)["r"] + Vector((-0.08, 0.0, 0.1)) * aus + Vector((0.3, -0.05, -0.08)) * stoss
     # the staff tips forward with the jab, its foot leading
     sg.glieder(p, 0.0, hand={"r": rechts, "l": stab_arme(p, t, 0.9)["l"]}, buckel=0.0,
-               hand_winkel={"r": (-10.0 * aus + 55.0 * stoss, 0.0, 0.0)})
+               hand_winkel={"r": (-10.0 * aus + 40.0 * stoss, 0.0, 0.0)})
     return p
 
 
@@ -499,6 +524,8 @@ def wucht_idle(t):
     knack = huegel(t, 2.4, 2.6, 2.75, 3.1)
     p.dazu("head", seite=-16.0 * knack, wende=6.0 * knack)
     fuss = {"l": Vector((0.04, 0.06, 0.0)), "r": Vector((-0.04, -0.06, 0.0))}
+    nachgreifen(p, t, 0.6)
+    umschauen(p, t, s, 0.5)
     sg.glieder(p, 0.0, hand=wucht_arme(p, t, s), fuss=fuss, buckel=0.0)
     return p
 
@@ -540,7 +567,7 @@ def wucht_hieb(t):
     p.dazu("middle_01_l", beuge=40.0)
     fuss = {"l": Vector((0.04 + 0.22 * schlag, 0.06, 0.05 * huegel(t, 0.42, 0.5, 0.55, 0.62))),
             "r": Vector((-0.04 - 0.05 * schlag, -0.06, 0.0))}
-    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0, hand_winkel={"r": (-25.0 * auf + 100.0 * schlag, 0.0, 0.0)})
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0, hand_winkel={"r": (-20.0 * auf + 50.0 * schlag, 0.0, 0.0)})
     return p
 
 
@@ -693,6 +720,54 @@ WAFFE = {
 }
 
 
+def fausthoehle(name, seite, achse, handgelenk, knoechel):
+    """Centre of the hole of the closed fist in the current pose (world): the points of the fingers and of the palm's
+    front half, seen along the haft axis; their middle is where the haft must run"""
+    import numpy as np
+    obj = bpy.data.objects[name]
+    gruppen = {g.name: g.index for g in obj.vertex_groups}
+    hand_g, finger_g = gruppen["hand_" + seite], gruppen["middle_01_" + seite]
+    tiefe = bpy.context.evaluated_depsgraph_get()
+    ev = obj.evaluated_get(tiefe)
+    m = ev.to_mesh()
+    co = np.empty(len(m.vertices) * 3)
+    m.vertices.foreach_get("co", co)
+    ev.to_mesh_clear()
+    Q = co.reshape(-1, 3)
+    welt = obj.matrix_world
+    hl = (knoechel - handgelenk).length
+    punkte = []
+    for v in obj.data.vertices:
+        wh = wf = 0.0
+        for g in v.groups:
+            if g.group == hand_g:
+                wh = g.weight
+            elif g.group == finger_g:
+                wf = g.weight
+        if wh + wf < 0.6:
+            continue
+        p = welt @ Vector(Q[v.index])
+        if wf < 0.3 and (p - handgelenk).dot(knoechel - handgelenk) / (hl * hl) < 0.55:
+            continue
+        punkte.append(p)
+    a = achse.normalized()
+    mitte = sum(punkte, Vector()) / max(len(punkte), 1)
+    # middle across the haft from the outline (bounding middle in the plane), less pulled by dense knuckles
+    u = a.orthogonal().normalized()
+    w = a.cross(u)
+    us = [(p - mitte).dot(u) for p in punkte]
+    ws = [(p - mitte).dot(w) for p in punkte]
+    quer = mitte + u * (0.5 * (min(us) + max(us))) + w * (0.5 * (min(ws) + max(ws)))
+    # The bulk of the hand lies behind the hole: the hole sits towards the palm, under the curled fingers
+    # (seen from above in the check pictures 2026-11-30); the palm faces -X of the right hand bone, +X of the left
+    pb = bpy.data.objects[name + "_Skelett"].pose.bones["hand_" + seite]
+    innen = (pb.matrix.to_3x3() @ Vector((-1.0 if seite == "r" else 1.0, 0.0, 0.0))).normalized()
+    innen = (innen - a * innen.dot(a)).normalized()
+    quer = quer + innen * (FAUST_INNEN * hl)
+    gemein.log(name, "Fausthoehle aus %d Punkten, %.1f cm vom Handgelenk" % (len(punkte), 100 * (quer - handgelenk).length))
+    return quer
+
+
 def waffe_anhaengen(name, arm):
     """Imports the weapon and binds it to the hand bone the way Unreal does; returns the numbers for VaelOrden.cpp.
     Unreal: FRotator(0,0,+-90) on the hand bone maps the mesh X along the hand (bone Y here) and the mesh Z to bone X
@@ -734,9 +809,14 @@ def waffe_anhaengen(name, arm):
         # the shield: upright, its face (mesh -Y) forward and turned a little towards the right side it covers
         d = Matrix.Rotation(math.radians(-12), 3, "Z") @ Matrix(((0, -1, 0), (1, 0, 0), (0, 0, 1)))
     r = a0.inverted() @ bw.inverted() @ d
-    laenge = arm.data.bones[knochen].length
-    t = Vector(hand) * laenge
-    basis = Matrix.Translation(t - Vector((0.0, laenge, 0.0))) @ (a0 @ r).to_4x4() @ Matrix.Translation(-Vector(griff))
+    # The haft goes through the middle of the closed fist (Boris 2026-11-30: "die Waffe sitzt nicht sauber in der
+    # Hand"): the posed fingers and the front of the palm wrap round a hole; its centre, seen along the haft
+    handgelenk = arm.matrix_world @ pb.head
+    knoechel = arm.matrix_world @ arm.pose.bones["middle_01_" + seite].head
+    faust = fausthoehle(name, seite, d @ oben, handgelenk, knoechel)
+    weltlage = Matrix.Translation(faust) @ d.to_4x4() @ Matrix.Translation(-Vector(griff))
+    spitze = arm.matrix_world @ pb.matrix @ Matrix.Translation((0.0, arm.data.bones[knochen].length, 0.0))
+    basis = spitze.inverted() @ weltlage
     for o in teile:
         o.data.transform(o.matrix_world)
         o.matrix_world = Matrix.Identity(4)
@@ -748,12 +828,14 @@ def waffe_anhaengen(name, arm):
     # For Unreal: the wanted turn of the mesh in actor space (forward X) and the palm side in hand lengths; the game
     # lines the weapon up once in the reference clip and then keeps it fixed in the hand (Unreal's hand bones are
     # turned differently from these on some rigs, measured 2026-11-30)
-    seite_v = bw @ Vector((hand[0], 0.0, hand[2]))
+    hl = (knoechel - handgelenk).length
+    entlang = (faust - handgelenk).dot(knoechel - handgelenk) / (hl * hl)
+    seite_v = (faust - handgelenk.lerp(knoechel, entlang)) / hl
     arm.animation_data.action = None
     q = d.to_quaternion()
     # Unreal is Blender with Y mirrored: a turn there is (w, -x, y, -z); points and vectors flip Y, in cm
     ue = dict(turn=(q.w, -q.x, q.y, -q.z), grip=(100 * griff[0], -100 * griff[1], 100 * griff[2]),
-              side=(seite_v.x, -seite_v.y, seite_v.z), along=hand[1])
+              side=(seite_v.x, -seite_v.y, seite_v.z), along=entlang)
     gemein.log(name, "Waffe %s an %s: MakeGrip(FQuat(%.4ff, %.4ff, %.4ff, %.4ff), FVector(%.1ff, %.1ff, %.1ff), "
                "FVector(%.3ff, %.3ff, %.3ff), %.2ff)" % (waffe, knochen, ue["turn"][1], ue["turn"][2], ue["turn"][3],
                                                      ue["turn"][0], *ue["grip"], *ue["side"], ue["along"]))
@@ -804,6 +886,9 @@ def main():
     obj, arm = gemein.oeffnen(name, "03_animationen.blend")
     k = kc.hochskalieren(obj, arm)
     kc.ziele_setzen(arm, name)
+    # Fingers closed tight round the haft (Boris 2026-11-30: the weapon must sit cleanly in the fist)
+    for seite in list(sg.GRIFF):
+        sg.GRIFF[seite] = dict(seite=float(os.environ.get("ORDEN_GRIFF", GRIFF_FIGUR.get(name, GRIFF_WINKEL))))
     for n, s in SEITEN:
         b = arm.data.bones
         sch = b["upperarm_" + n].head_local
@@ -835,4 +920,5 @@ def main():
                                                                                  (WUCHT_SCHRITT, WUCHT_DAUER), (PREDIGER_SCHRITT, PREDIGER_DAUER))))
 
 
-main()
+if __name__ == "__main__":
+    main()
