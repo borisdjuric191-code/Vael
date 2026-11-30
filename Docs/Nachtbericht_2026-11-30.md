@@ -33,3 +33,8 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - **Narbenschwester:** der frei hängende Kamm ist entfernt (`orden_korrektur.py`), neu gerigt und neu importiert; der Kamm läuft über Schädel und Nacken und endet an der Kapuze.
 - **Augenbinde des Pilgers** wieder entfernt (Boris).
 - Bilder: `Docs/Bilder/Orden_Bewegungen.png`, `Orden_Narbenschwester_Kamm.png`.
+
+## Nachtrag 2 – Waffen wirklich halten (30.11.)
+- Die Waffe sitzt fest in der Handfläche, die Finger sind darum geschlossen, sie dreht mit der Hand. Geprüft in Blender (`orden_clips.py`, `waffe_anhaengen`: Waffe am Handknochen mitgerendert), in Unreal wird sie kurz nach dem Erscheinen einmal in der Ruhehaltung ausgerichtet (`PlaceInPalm`), weil die Handknochen bei einigen Rigs in Unreal anders verdreht sind.
+- Neue Clips: Halten_Idle / Halten_Schreiten (Wachsmund, Rauchträger, Narbenschwester), Hieb (Wachsmund), Schwenken (Rauchträger), Schnitt und Blutschnitt (Narbenschwester zieht die Sichel über das eigene Handgelenk), Schild_Idle / Schild_Schreiten / Schildstoss (Siegelwächter geduckt hinter dem Schild, langsamer: 38 statt 58), Stab_Idle / Stab_Gleiten / Stab_Predigen (Beichtvater, langsamer Hals-Schwenk links/rechts, langsamer: 40 statt 55).
+- Bilder: `Docs/Bilder/Orden_Schild_Haltung.png`, `Orden_Stab_Griff.png`, `Orden_Beichtvater_Stab.png`.

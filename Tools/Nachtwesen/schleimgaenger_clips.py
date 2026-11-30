@@ -120,16 +120,18 @@ def koerper(p, liegen, buckel=1.0, kopf_haengt=1.0):
            wende=-6.0 * liegen)
 
 
-def glieder(p, liegen, hand=None, fuss=None, buckel=1.0):
-    """Hands and feet: blended between hanging/standing and splayed/lying, plus offsets per side"""
+def glieder(p, liegen, hand=None, fuss=None, buckel=1.0, hand_winkel=None):
+    """Hands and feet: blended between hanging/standing and splayed/lying, plus offsets per side;
+    hand_winkel: an extra wrist turn per side (beuge, seite, wende about the world axes)"""
     hand = hand or {}
+    hand_winkel = hand_winkel or {}
     fuss = fuss or {}
     stehen = 1.0 - liegen
     for n, s in SEITEN:
         h = mischen(HAND_STEHEN[n] + Vector((0.14 * buckel, 0.0, -0.04 * buckel)), HAND_LIEGEN[n], liegen) + hand.get(n, NULL)
         f = mischen(FUSS_STEHEN[n], FUSS_LIEGEN[n], liegen) + fuss.get(n, NULL)
         p.greifen("upperarm_" + n, "lowerarm_" + n, h, mischen(Vector((-1.0, 0.35 * s, -0.2)), Vector((-0.2, 0.3 * s, 1.0)), liegen),
-                  "hand_" + n, (0.0, 0.0, 0.0))
+                  "hand_" + n, tuple(hand_winkel.get(n, (0.0, 0.0, 0.0))))
         p.greifen("thigh_" + n, "calf_" + n, f, mischen(Vector((1.0, 0.1 * s, 0.0)), Vector((0.2, 0.25 * s, 1.0)), liegen),
                   "foot_" + n, (-80.0 * liegen, 0.0, 0.0))
         if n in GRIFF:

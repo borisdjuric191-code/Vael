@@ -45,6 +45,17 @@ namespace
 		return LoadObject<UStaticMesh>(nullptr, *Full, nullptr, LOAD_Quiet | LOAD_NoWarn);
 	}
 
+	FVaelOrdenGrip MakeGrip(const FQuat& Turn, const FVector& Point, const FVector& Palm, float Along)
+	{
+		FVaelOrdenGrip Grip;
+		Grip.Along = Along;
+		Grip.Turn = Turn;
+		Grip.Point = Point;
+		Grip.Palm = Palm;
+		Grip.bSet = true;
+		return Grip;
+	}
+
 	FVaelNightAttack MakeAttack(FName Clip, FVector2D Range, float HitTime, float Reach, float HitRadius, float Damage, float Cooldown,
 		float Lunge = 0.0f, EVaelElement Element = EVaelElement::Mark, float Stun = 0.0f)
 	{
@@ -130,9 +141,12 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	KeepDistance = 90.0f;
 	KnockbackMultiplier = 0.45f;
 	// The seal mace: a hot wax seal on the prey stuns it for a moment
-	Attacks.Add(MakeAttack(TEXT("Schlag"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
+	Attacks.Add(MakeAttack(TEXT("Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.0492f, 0.9988f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.099f, -0.227f, -0.035f), 0.85f);
+	IdleClip = TEXT("Halten_Idle");
+	MoveClip = TEXT("Halten_Schreiten");
 }
 
 UVaelOrdenPredigerData::UVaelOrdenPredigerData()
@@ -169,9 +183,12 @@ UVaelOrdenRauchtraegerData::UVaelOrdenRauchtraegerData()
 	CollisionHalfHeight = 97.0f;
 	KeepDistance = 380.0f;
 	// Swinging the censer: the cloud lands among his brothers in front of him
-	Attacks.Add(MakeAttack(TEXT("Werfen"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
+	Attacks.Add(MakeAttack(TEXT("Schwenken"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Weihrauchfass");
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.2883f, 0.9576f), FVector::ZeroVector, FVector(-0.038f, -0.188f, 0.055f), 0.9f);
+	IdleClip = TEXT("Halten_Idle");
+	MoveClip = TEXT("Halten_Schreiten");
 }
 
 UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
@@ -192,9 +209,12 @@ UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
 	BloodCost = 0.05f;
 	SpikeCount = 8;
 	SpikeDamage = 20.0f;
-	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
+	Attacks.Add(MakeAttack(TEXT("Blutschnitt"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Schnitt"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Ritualsichel");
+	WeaponGrip = MakeGrip(FQuat(-0.1108f, 0.4188f, -0.2305f, 0.8713f), FVector::ZeroVector, FVector(-0.083f, -0.235f, -0.023f), 0.85f);
+	IdleClip = TEXT("Halten_Idle");
+	MoveClip = TEXT("Halten_Schreiten");
 }
 
 UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
@@ -205,17 +225,21 @@ UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
 	AssetName = TEXT("O_Siegelwaechter");
 	Rang = EVaelOrdenRang::Siegelwaechter;
 	MaxHealth = 320.0f;
-	MoveSpeed = 58.0f;
-	MoveClipSpeed = 37.2f;
+	// Ducked behind the shield, heavy and slow
+	MoveSpeed = 38.0f;
+	MoveClipSpeed = 31.2f;
 	CollisionRadius = 40.0f;
 	CollisionHalfHeight = 106.0f;
 	KeepDistance = 100.0f;
 	KnockbackMultiplier = 0.25f;
 	AggroRange = 2200.0f;
 	// Sealing: a heavy blow that holds its prey; no magic
-	Attacks.Add(MakeAttack(TEXT("Schlag"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
+	Attacks.Add(MakeAttack(TEXT("Schildstoss"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
 	Attacks.Add(MakeAttack(TEXT("Packen"), FVector2D(0.0f, 130.0f), 0.7f, 80.0f, 90.0f, 14.0f, 4.0f, 0.0f, EVaelElement::Earth, 0.8f));
 	OffhandMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild");
+	OffhandGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.6293f, 0.7771f), FVector(0.0f, -12.0f, 22.0f), FVector(-0.134f, 0.164f, 0.133f), 0.85f);
+	IdleClip = TEXT("Schild_Idle");
+	MoveClip = TEXT("Schild_Schreiten");
 }
 
 UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
@@ -226,20 +250,23 @@ UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
 	AssetName = TEXT("O_Beichtvater");
 	Rang = EVaelOrdenRang::Beichtvater;
 	MaxHealth = 420.0f;
-	MoveSpeed = 55.0f;
-	MoveClipSpeed = 40.3f;
+	// Slow: he glides, the long neck sweeping from side to side
+	MoveSpeed = 40.0f;
+	MoveClipSpeed = 40.0f;
 	CollisionRadius = 40.0f;
 	CollisionHalfHeight = 112.0f;
 	KeepDistance = 520.0f;
 	KnockbackMultiplier = 0.2f;
 	AggroRange = 2000.0f;
 	// The legs move nothing under the mantle: he glides, and stands still in his idle
-	MoveClip = TEXT("Orden_Idle");
+	IdleClip = TEXT("Stab_Idle");
+	MoveClip = TEXT("Stab_Gleiten");
 	BoltDamage = 16.0f;
-	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Stab_Predigen"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Stab_Predigen"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.047f, -0.245f, -0.021f), 0.85f);
 }
 
 // ------------------------------------------------------------------ Seal circle
@@ -419,6 +446,7 @@ void AVaelOrdensmann::AttachGear()
 	// The left hand bone is mirrored: there the roll goes the other way (shield face forward)
 	Weapon = Make(Data->WeaponMesh, TEXT("hand_r"), FTransform(FRotator(GearPitch, 0.0f, GearRoll)) * Data->WeaponOffset);
 	Offhand = Make(Data->OffhandMesh, TEXT("hand_l"), FTransform(FRotator(GearPitch, 0.0f, -GearRoll)) * Data->OffhandOffset);
+	GripWait = 0.25f;
 	Focus = Make(Data->FocusMesh, NAME_None, FTransform(Data->FocusOffset));
 
 	// Moving parts (Tools/Nachtwesen/orden_waffen.py cut them out; pivots in cm from the Blender log, Y mirrored)
@@ -459,6 +487,23 @@ void AVaelOrdensmann::AttachGear()
 	}
 }
 
+void AVaelOrdensmann::PlaceInPalm(UStaticMeshComponent* Component, FName Hand, FName Finger, const FVaelOrdenGrip& Grip)
+{
+	if (Component == nullptr || !Grip.bSet || GetMesh()->GetBoneIndex(Hand) == INDEX_NONE || GetMesh()->GetBoneIndex(Finger) == INDEX_NONE)
+	{
+		return;
+	}
+	// The hand bones are not turned the same way on every rig in Unreal as in Blender, so the weapon is lined up once
+	// in the world while the idle clip plays (as checked in Blender), and from then on rides fixed in the hand
+	const FVector Wrist = GetMesh()->GetSocketLocation(Hand);
+	const FVector Knuckles = GetMesh()->GetSocketLocation(Finger);
+	const float HandLength = FVector::Dist(Wrist, Knuckles);
+	const FQuat Facing = GetActorQuat();
+	const FVector Palm = FMath::Lerp(Wrist, Knuckles, Grip.Along) + Facing.RotateVector(Grip.Palm) * HandLength;
+	const FQuat Turn = Facing * Grip.Turn;
+	Component->SetWorldLocationAndRotation(Palm - Turn.RotateVector(Grip.Point * Size), Turn);
+}
+
 void AVaelOrdensmann::TickOpening(float DeltaSeconds)
 {
 	const float Target = GetWorld()->GetTimeSeconds() < OpenUntil && !IsDead() ? 1.0f : 0.0f;
@@ -489,6 +534,13 @@ void AVaelOrdensmann::Tick(float DeltaSeconds)
 	TickCloud(DeltaSeconds);
 	TickOpening(DeltaSeconds);
 	GlideTime += DeltaSeconds;
+	// Line the gear up in the palm once the idle clip has run for a moment
+	if (GripWait > 0.0f && (GripWait -= DeltaSeconds) <= 0.0f)
+	{
+		const UVaelOrdenData* GripData = GetData<UVaelOrdenData>();
+		PlaceInPalm(Weapon, TEXT("hand_r"), TEXT("middle_01_r"), GripData->WeaponGrip);
+		PlaceInPalm(Offhand, TEXT("hand_l"), TEXT("middle_01_l"), GripData->OffhandGrip);
+	}
 	// The preacher's book floats beside him, bobbing and slowly turning
 	if (Focus != nullptr && !IsDead())
 	{
@@ -591,7 +643,8 @@ void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& 
 void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
-	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern"))
+	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern") || Attack.Clip == TEXT("Blutschnitt") ||
+		Attack.Clip == TEXT("Stab_Predigen"))
 	{
 		// The sewn book tears open and speaks for the preacher
 		OpenUntil = GetWorld()->GetTimeSeconds() + 1.4f;
@@ -608,7 +661,7 @@ void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 			SpikeLine();
 		}
 	}
-	else if (Attack.Clip == TEXT("Werfen"))
+	else if (Attack.Clip == TEXT("Werfen") || Attack.Clip == TEXT("Schwenken"))
 	{
 		StartCloud();
 	}

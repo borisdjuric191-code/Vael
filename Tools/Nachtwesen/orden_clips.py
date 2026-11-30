@@ -131,6 +131,385 @@ def predigen(t):
     return p
 
 
+
+# ---------------------------------------------------------------- Holding the weapons (Boris 2026-11-30)
+# "Wer das Schild traegt, geht leicht geduckt und traegt es wie in einer Verteidigung; der Beichtvater blickt mit dem
+# langen Hals langsam schwenkend nach links und rechts; die Finger umschlingen den Stab, der Stab dreht mit der Hand."
+# The weapon sits fixed in the palm (it turns with the hand); the fingers close round it (GRIFF in kobold_clips).
+
+# Shoulder and arm length per side (upscaled), filled in main()
+KOERPER = {}
+
+def ziel(n, vor, aus, hoch, tief=0.0):
+    """A wrist target from the shoulder in arm lengths: vor forward, aus outward, hoch up (negative: down);
+    tief: how far the shoulders have sunk (crouch), in metres. Returns the offset glieder() adds to HAND_STEHEN"""
+    sch, lang, s = KOERPER[n]
+    z = sch + lang * Vector((vor, aus * s, hoch)) + Vector((0.0, 0.0, -tief))
+    return z - sg.HAND_STEHEN[n]
+
+
+def locker(p, n, t, s):
+    """A free hand: the long fingers half bent, twitching now and then"""
+    p.dazu("middle_01_" + n, beuge=22.0 + 6.0 * unruhe(t, s, 13.0))
+
+
+def kopf_schwenk(p, t, s, weite=1.0):
+    """The Beichtvater's long neck sweeps slowly from side to side, the head lags behind and tilts as it looks"""
+    w = math.sin(2 * math.pi * t / s)
+    nach = math.sin(2 * math.pi * t / s - 0.7)
+    p.dazu("neck_01", wende=24.0 * weite * w, seite=-5.0 * weite * w)
+    p.dazu("head", wende=20.0 * weite * nach, seite=9.0 * weite * nach, beuge=3.0 * abs(nach))
+
+
+def schritte(phase, schritt, hub=0.07, breit=0.0, vorn=None):
+    """Feet of a slow walk; vorn: extra forward offset per side (a stance)"""
+    fuss = {}
+    for n, versatz in (("l", 0.0), ("r", 0.5)):
+        q = (phase + versatz) % 1.0
+        if q < 0.62:
+            x, z = schritt * (0.5 - q / 0.62), 0.0
+        else:
+            u = (q - 0.62) / 0.38
+            x, z = schritt * (-0.5 + weich(u)), hub * math.sin(math.pi * u)
+        s = 1.0 if n == "l" else -1.0
+        fuss[n] = Vector((x + (vorn or {}).get(n, 0.0), breit * s, z))
+    return fuss
+
+
+# Where each rank carries its weapon hand (vor, aus, hoch) and its free hand
+HALTEN = {
+    "O_Wachsmund": dict(r=(0.38, 0.16, -0.58)),
+    "O_Rauchtraeger": dict(r=(0.16, 0.1, -0.86)),
+    "O_Narbenschwester": dict(r=(0.34, 0.12, -0.7)),
+}
+SCHILD_TIEF = 0.09
+SCHILD_SCHRITT = 0.28
+SCHILD_DAUER = 2.0
+STAB_DAUER = 7.0
+NAME = ""
+
+
+def halten_arme(p, t, s, schwung=0.0, heben=0.0):
+    """Weapon hand where the rank carries it; the other hand folded at the belly (Wachsmund, Rauchtraeger) or held
+    a little forward, the cut wrist turned up (Narbenschwester)"""
+    v, a, h = HALTEN[NAME]["r"]
+    hand = {"r": ziel("r", v + schwung, a, h + heben)}
+    if NAME == "O_Narbenschwester":
+        hand["l"] = ziel("l", 0.3, 0.05, -0.72)
+    else:
+        hand["l"] = Vector((0.2 + 0.05 * 0.5, -0.18, 0.1 + 0.28 * 0.5))
+    locker(p, "l", t, s)
+    return hand
+
+
+def halten_idle(t):
+    p = Pose()
+    s = 4.0
+    haltung(p, t, s)
+    j = ruck(t, 1.3, 0.2)
+    halten = huegel(t, 1.35, 1.5, 2.4, 3.1)
+    p.dazu("head", wende=-34.0 * max(j, halten), seite=-8.0 * halten)
+    p.dazu("spine_03", wende=-6.0 * halten)
+    # The censer swings slowly on its own, the others' weapon hand breathes with the chest
+    schwung = 0.06 * math.sin(2 * math.pi * t / s * 2) if NAME == "O_Rauchtraeger" else 0.0
+    hand = halten_arme(p, t, s, schwung=schwung, heben=0.01 * math.sin(2 * math.pi * t / s))
+    sg.glieder(p, 0.0, hand=hand, buckel=0.0)
+    return p
+
+
+def halten_schreiten(t):
+    p = Pose()
+    d = SCHREITEN_DAUER
+    phase = (t / d) % 1.0
+    haltung(p, t, d, kopf_schief=10.0, atem_staerke=0.3)
+    p.schieben("pelvis", z=-0.012 * abs(math.sin(2 * math.pi * phase)), y=0.012 * math.sin(2 * math.pi * phase))
+    p.dazu("pelvis", wende=4.0 * math.sin(2 * math.pi * phase))
+    p.dazu("spine_03", wende=-4.0 * math.sin(2 * math.pi * phase))
+    p.dazu("head", wende=3.0 * math.sin(2 * math.pi * phase))
+    # The weapon goes with the steps: the staff is set forward a little, the censer swings with the walk
+    weite = 0.12 if NAME == "O_Rauchtraeger" else 0.035
+    hand = halten_arme(p, t, d, schwung=weite * math.sin(2 * math.pi * phase))
+    sg.glieder(p, 0.0, hand=hand, fuss=schritte(phase, SCHRITT), buckel=0.0)
+    return p
+
+
+def schild_koerper(p, t, s, tief=1.0):
+    """Ducked behind the shield: knees bent, the back bowed forward, the head low but looking up over the rim"""
+    p.schieben("pelvis", z=-SCHILD_TIEF * tief, y=0.006 * unruhe(t, s, 1.0))
+    p.dazu("pelvis", beuge=9.0 * tief, wende=-10.0)
+    p.dazu("spine_02", beuge=6.0 * tief + 1.0 * math.sin(2 * math.pi * t / s))
+    p.dazu("spine_03", beuge=5.0 * tief - 1.5 * math.sin(2 * math.pi * t / s), wende=6.0)
+    p.dazu("neck_01", beuge=-6.0 * tief)
+    p.dazu("head", beuge=-10.0 * tief, seite=6.0 + 2.0 * unruhe(t, s, 7.0), wende=4.0)
+
+
+def schild_arme(p, t, s, stoss=0.0, tief=1.0):
+    """The shield held before the chest, the arm bent behind it; the right fist low at the hip, ready"""
+    sink = SCHILD_TIEF * tief
+    return {"l": ziel("l", 0.48 + 0.35 * stoss, -0.22, -0.5, sink),
+            "r": ziel("r", 0.16, 0.12, -0.76, sink)}
+
+
+def schild_idle(t):
+    p = Pose()
+    s = 4.0
+    schild_koerper(p, t, s)
+    # Watching: a slow look to one side over the rim and back
+    blick = huegel(t, 1.0, 1.6, 2.4, 3.2)
+    p.dazu("head", wende=-18.0 * blick)
+    hand = schild_arme(p, t, s)
+    sg.glieder(p, 0.0, hand=hand, fuss={"l": Vector((0.12, 0.05, 0.0)), "r": Vector((-0.12, -0.05, 0.0))}, buckel=0.0)
+    return p
+
+
+def schild_schreiten(t):
+    p = Pose()
+    d = SCHILD_DAUER
+    phase = (t / d) % 1.0
+    schild_koerper(p, t, d)
+    # Heavy steps: the whole body sinks onto each foot, the shield stays in front
+    p.schieben("pelvis", z=-0.02 * abs(math.sin(2 * math.pi * phase)), y=0.02 * math.sin(2 * math.pi * phase))
+    p.dazu("spine_03", seite=2.0 * math.sin(2 * math.pi * phase))
+    hand = schild_arme(p, t, d)
+    hand["l"] += Vector((0.0, 0.0, -0.015 * abs(math.sin(2 * math.pi * phase))))
+    fuss = schritte(phase, SCHILD_SCHRITT, hub=0.05, breit=0.05, vorn={"l": 0.06, "r": -0.06})
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0)
+    return p
+
+
+def stab_arme(p, t, s, vor=0.0, heben=0.0):
+    """The long staff upright in the right hand; the left hand hangs, the long fingers moving"""
+    locker(p, "l", t, s)
+    return {"r": ziel("r", 0.34 + vor, 0.3, -0.66 + heben), "l": ziel("l", 0.12, 0.04, -0.86)}
+
+
+def stab_idle(t):
+    p = Pose()
+    s = STAB_DAUER
+    haltung(p, t, s, kopf_schief=4.0, atem_staerke=0.6)
+    kopf_schwenk(p, t, s)
+    sg.glieder(p, 0.0, hand=stab_arme(p, t, s, heben=0.01 * math.sin(2 * math.pi * t / s * 2)), buckel=0.0)
+    return p
+
+
+def stab_gleiten(t):
+    p = Pose()
+    s = STAB_DAUER
+    # Gliding: leaning a little into the way, the body rises and sinks slowly, the head keeps searching
+    haltung(p, t, s, kopf_schief=4.0, atem_staerke=0.4)
+    p.dazu("pelvis", beuge=4.0)
+    p.dazu("spine_02", beuge=3.0)
+    p.schieben("pelvis", z=0.02 * math.sin(2 * math.pi * t / s * 2))
+    kopf_schwenk(p, t, s, weite=0.7)
+    sg.glieder(p, 0.0, hand=stab_arme(p, t, s, vor=0.06), buckel=0.0)
+    return p
+
+
+# ---------------------------------------------------------------- Attacks that keep the weapon in the hand
+
+def hieb(t):
+    """Wachsmund (Schlag, hit at 0.6 s): the seal staff lifted over the head, then brought down like a hammer"""
+    p = Pose()
+    auf = weich(rampe(t, 0.05, 0.45)) * (1 - rampe(t, 0.5, 0.6))
+    schlag = weich(rampe(t, 0.48, 0.62)) * (1 - weich(rampe(t, 0.85, 1.3)))
+    haltung(p, t, 1.3, kopf_schief=6.0, atem_staerke=0.0)
+    p.dazu("spine_03", beuge=-10.0 * auf + 18.0 * schlag, wende=-14.0 * auf + 8.0 * schlag)
+    p.dazu("spine_02", beuge=10.0 * schlag)
+    p.dazu("head", beuge=-6.0 * auf + 8.0 * schlag)
+    v, a, h = HALTEN[NAME]["r"]
+    ruhe_ = 1 - max(auf, schlag)
+    r = Vector((v, a, h)) * ruhe_ + Vector((0.12, 0.05, 0.35)) * auf + Vector((0.78, -0.05, -0.38)) * schlag
+    hand = {"r": ziel("r", *r), "l": Vector((0.25, -0.18, 0.24))}
+    locker(p, "l", t, 1.3)
+    # The wrist: cocked back over the shoulder while lifting, snapped forward into the blow
+    sg.glieder(p, 0.0, hand=hand, fuss={"l": Vector((0.1 * schlag, 0.0, 0.0))}, buckel=0.0,
+               hand_winkel={"r": (-25.0 * auf + 65.0 * schlag, 0.0, 0.0)})
+    return p
+
+
+def schnitt(t):
+    """Narbenschwester (Kratzen, hit at 0.4 s): the sickle drawn back and cut across in front of her"""
+    p = Pose()
+    aus = weich(rampe(t, 0.0, 0.28)) * (1 - rampe(t, 0.3, 0.42))
+    zug = weich(rampe(t, 0.3, 0.44)) * (1 - weich(rampe(t, 0.55, 0.9)))
+    haltung(p, t, 0.9, kopf_schief=8.0, atem_staerke=0.0)
+    p.dazu("spine_03", wende=22.0 * aus - 26.0 * zug, beuge=6.0 * zug)
+    p.dazu("pelvis", wende=8.0 * aus - 10.0 * zug)
+    v, a, h = HALTEN[NAME]["r"]
+    ruhe_ = 1 - max(aus, zug)
+    r = Vector((v, a, h)) * ruhe_ + Vector((-0.05, 0.5, -0.4)) * aus + Vector((0.7, -0.45, -0.45)) * zug
+    hand = {"r": ziel("r", *r), "l": ziel("l", 0.3, 0.05, -0.72)}
+    sg.glieder(p, 0.0, hand=hand, buckel=0.0)
+    return p
+
+
+def blutschnitt(t):
+    """Narbenschwester (Predigen, spell at 0.9 s): the left wrist held out, the sickle drawn across it, then the
+    bleeding hand thrust forward"""
+    p = Pose()
+    vor = weich(rampe(t, 0.05, 0.45))
+    zug = huegel(t, 0.45, 0.6, 0.62, 0.75)
+    stoss = huegel(t, 0.82, 0.9, 1.05, 1.4)
+    weg = 1 - rampe(t, 1.2, 1.55)
+    haltung(p, t, 1.6, kopf_schief=10.0 * (1 - vor), atem_staerke=0.0)
+    p.dazu("head", beuge=14.0 * vor * (1 - stoss) - 10.0 * stoss)
+    p.dazu("spine_03", beuge=6.0 * vor + 8.0 * stoss)
+    links = Vector((0.3, 0.05, -0.72)) * (1 - vor * weg) + Vector((0.5, -0.25, -0.45)) * vor * weg * (1 - stoss) + \
+        Vector((0.85, -0.1, -0.25)) * stoss
+    v, a, h = HALTEN[NAME]["r"]
+    rechts = Vector((v, a, h)) * (1 - vor * weg) + Vector((0.45, -0.05, -0.38)) * vor * weg * (1 - zug) + \
+        Vector((0.52, -0.42, -0.48)) * zug
+    p.dazu("middle_01_l", beuge=-20.0 * stoss)
+    sg.glieder(p, 0.0, hand={"l": ziel("l", *links), "r": ziel("r", *rechts)}, buckel=0.0)
+    return p
+
+
+def schildstoss(t):
+    """Siegelwaechter (Schlag, hit at 0.6 s): ducks deeper, then rams the shield forward with a step"""
+    p = Pose()
+    duck = huegel(t, 0.0, 0.35, 0.45, 0.6)
+    stoss = weich(rampe(t, 0.45, 0.62)) * (1 - weich(rampe(t, 0.8, 1.2)))
+    schild_koerper(p, t, 1.2, tief=1.0 + 0.6 * duck - 0.3 * stoss)
+    p.schieben("pelvis", x=0.12 * stoss)
+    p.dazu("spine_02", beuge=6.0 * stoss)
+    hand = schild_arme(p, t, 1.2, stoss=stoss, tief=1.0 + 0.6 * duck - 0.3 * stoss)
+    fuss = {"l": Vector((0.12 + 0.2 * stoss, 0.05, 0.04 * huegel(t, 0.4, 0.5, 0.55, 0.62))),
+            "r": Vector((-0.12, -0.05, 0.0))}
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0)
+    return p
+
+
+def schwenken(t):
+    """Rauchtraeger (Werfen, cloud at 0.6 s): the censer swung back, then up and forward in a wide arc"""
+    p = Pose()
+    zurueck = weich(rampe(t, 0.0, 0.35)) * (1 - rampe(t, 0.35, 0.6))
+    vor = weich(rampe(t, 0.35, 0.62)) * (1 - weich(rampe(t, 0.8, 1.4)))
+    haltung(p, t, 1.4, kopf_schief=8.0, atem_staerke=0.0)
+    p.dazu("spine_03", wende=16.0 * zurueck - 12.0 * vor, beuge=-6.0 * vor)
+    p.dazu("head", beuge=-10.0 * vor)
+    v, a, h = HALTEN[NAME]["r"]
+    ruhe_ = 1 - max(zurueck, vor)
+    r = Vector((v, a, h)) * ruhe_ + Vector((-0.35, 0.18, -0.78)) * zurueck + Vector((0.8, 0.0, -0.05)) * vor
+    hand = {"r": ziel("r", *r), "l": Vector((0.2 + 0.025, -0.18, 0.24))}
+    locker(p, "l", t, 1.4)
+    # Past the top of the swing the censer falls back onto its chain
+    sg.glieder(p, 0.0, hand=hand, buckel=0.0, hand_winkel={"r": (75.0 * vor * rampe(t, 0.66, 0.95), 0.0, 0.0)})
+    return p
+
+
+def stab_predigen(t):
+    """Beichtvater (Predigen, spell at 0.9 s): the staff raised high with a tremor, then its foot rammed down;
+    the left hand opens palm up"""
+    p = Pose()
+    heben = weich(rampe(t, 0.05, 0.72)) * (1 - rampe(t, 0.82, 0.92))
+    stoss = weich(rampe(t, 0.82, 0.92)) * (1 - weich(rampe(t, 1.15, 1.55)))
+    zittern = 0.012 * math.sin(2 * math.pi * t * 11.0) * huegel(t, 0.45, 0.55, 0.75, 0.82)
+    haltung(p, t, 1.6, kopf_schief=4.0, atem_staerke=0.0)
+    p.dazu("neck_01", beuge=-14.0 * heben + 12.0 * stoss)
+    p.dazu("head", beuge=-12.0 * heben + 10.0 * stoss)
+    rechts = stab_arme(p, t, 1.6)["r"] + ziel("r", 0.1, 0.0, 0.38) * 0 + \
+        Vector((0.05, 0.0, 0.3)) * heben + Vector((0.08, 0.0, -0.1)) * stoss + Vector((0.0, 0.0, zittern))
+    links = ziel("l", 0.12, 0.04, -0.86) + Vector((0.25, 0.15, 0.45)) * max(heben, stoss)
+    p.dazu("middle_01_l", beuge=-25.0 * max(heben, stoss))
+    # The wrist keeps the staff upright while the arm rises, then drives its foot down and forward
+    sg.glieder(p, 0.0, hand={"r": rechts, "l": links}, buckel=0.0, hand_winkel={"r": (45.0 * heben - 20.0 * stoss, 0.0, 0.0)})
+    return p
+
+
+# Rank -> its own clips (new names: the Unreal Nachtrag skips clips that already exist)
+WAFFEN_AKTIONEN = {
+    "O_Wachsmund": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
+                    "Hieb": (1.3, hieb, False)},
+    "O_Rauchtraeger": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
+                       "Schwenken": (1.4, schwenken, False)},
+    "O_Narbenschwester": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
+                          "Schnitt": (0.9, schnitt, False), "Blutschnitt": (1.6, blutschnitt, False)},
+    "O_Siegelwaechter": {"Schild_Idle": (4.0, schild_idle, True), "Schild_Schreiten": (SCHILD_DAUER, schild_schreiten, True),
+                         "Schildstoss": (1.2, schildstoss, False)},
+    "O_Beichtvater": {"Stab_Idle": (STAB_DAUER, stab_idle, True), "Stab_Gleiten": (STAB_DAUER, stab_gleiten, True),
+                      "Stab_Predigen": (1.6, stab_predigen, False)},
+}
+
+# The weapon in the palm, for the check pictures and for Unreal:
+#   (weapon, side, how it is held, grip point on the mesh in metres, palm point in hand lengths along the hand bone
+#    (x: palm side for the right hand is -x, for the left +x), reference clip)
+# held: "stab" haft upright, "haengt" hangs down from the fist, "schild" face forward, upright
+WAFFE = {
+    "O_Wachsmund": ("Siegelstab", "r", "stab", (0.0, 0.0, 0.08), (-0.25, 0.85, 0.0), "Halten_Idle"),
+    "O_Rauchtraeger": ("Weihrauchfass", "r", "haengt", (0.0, 0.0, 0.0), (-0.2, 0.9, 0.0), "Halten_Idle"),
+    "O_Narbenschwester": ("Ritualsichel", "r", "vor", (0.0, 0.0, 0.0), (-0.25, 0.85, 0.0), "Halten_Idle"),
+    "O_Siegelwaechter": ("Turmschild", "l", "schild", (0.0, 0.12, 0.22), (0.25, 0.85, 0.0), "Schild_Idle"),
+    "O_Beichtvater": ("Siegelkreisstab", "r", "stab", (0.0, 0.0, 0.0), (-0.25, 0.85, 0.0), "Stab_Idle"),
+}
+
+
+def waffe_anhaengen(name, arm):
+    """Imports the weapon and binds it to the hand bone the way Unreal does; returns the numbers for VaelOrden.cpp.
+    Unreal: FRotator(0,0,+-90) on the hand bone maps the mesh X along the hand (bone Y here) and the mesh Z to bone X
+    (seen in the game 2026-11-30): A0 = (X->Y, Y->Z, Z->X) (right), A0 Rx(180) (left). The extra turn R (mesh space) is chosen so the weapon sits
+    as wanted in the reference clip's first frame."""
+    if name not in WAFFE:
+        return None
+    waffe, seite, art, griff, hand, ref = WAFFE[name]
+    from mathutils import Matrix, Quaternion
+    ordner_w = os.path.join(gemein.QUELLEN, "Orden", "Waffen", waffe, "export")
+    vorher = set(bpy.data.objects)
+    for datei in sorted(os.listdir(ordner_w)):
+        if datei.startswith("SM_Orden_%s" % waffe) and datei.endswith(".fbx"):
+            bpy.ops.import_scene.fbx(filepath=os.path.join(ordner_w, datei))
+    teile = [o for o in bpy.data.objects if o not in vorher and o.type == "MESH"]
+    for o in bpy.data.objects:
+        if o not in vorher and o.type != "MESH":
+            bpy.data.objects.remove(o)
+    knochen = "hand_" + seite
+    a0 = Matrix(((0, 0, 1), (1, 0, 0), (0, 1, 0)))
+    if seite == "l":
+        a0 = a0 @ Matrix.Rotation(math.radians(180), 3, "X")
+    bau.aktion_zeigen(arm, ref)
+    bpy.context.scene.frame_set(0)
+    bpy.context.view_layer.update()
+    pb = arm.pose.bones[knochen]
+    bw = (arm.matrix_world.to_3x3() @ pb.matrix.to_3x3()).normalized()
+    w0 = bw @ a0
+    oben, vorn = Vector((0, 0, 1)), Vector((1, 0, 0))
+    if art == "stab":
+        d = (w0 @ oben).rotation_difference(oben).to_matrix() @ w0
+    elif art == "haengt":
+        d = (w0 @ -oben).rotation_difference(-oben).to_matrix() @ w0
+    elif art == "vor":
+        # the sickle's haft forward and up, its blade (mesh -X) pointing down-forward like a hook
+        ziel_ = Vector((1.0, 0.0, 0.8)).normalized()
+        d = (w0 @ oben).rotation_difference(ziel_).to_matrix() @ w0
+    else:
+        # the shield: upright, its face (mesh -Y) forward and turned a little towards the right side it covers
+        d = Matrix.Rotation(math.radians(-12), 3, "Z") @ Matrix(((0, -1, 0), (1, 0, 0), (0, 0, 1)))
+    r = a0.inverted() @ bw.inverted() @ d
+    laenge = arm.data.bones[knochen].length
+    t = Vector(hand) * laenge
+    basis = Matrix.Translation(t - Vector((0.0, laenge, 0.0))) @ (a0 @ r).to_4x4() @ Matrix.Translation(-Vector(griff))
+    for o in teile:
+        o.data.transform(o.matrix_world)
+        o.matrix_world = Matrix.Identity(4)
+        o.parent = arm
+        o.parent_type = "BONE"
+        o.parent_bone = knochen
+        o.matrix_parent_inverse = Matrix.Identity(4)
+        o.matrix_basis = basis
+    # For Unreal: the wanted turn of the mesh in actor space (forward X) and the palm side in hand lengths; the game
+    # lines the weapon up once in the reference clip and then keeps it fixed in the hand (Unreal's hand bones are
+    # turned differently from these on some rigs, measured 2026-11-30)
+    seite_v = bw @ Vector((hand[0], 0.0, hand[2]))
+    arm.animation_data.action = None
+    q = d.to_quaternion()
+    # Unreal is Blender with Y mirrored: a turn there is (w, -x, y, -z); points and vectors flip Y, in cm
+    ue = dict(turn=(q.w, -q.x, q.y, -q.z), grip=(100 * griff[0], -100 * griff[1], 100 * griff[2]),
+              side=(seite_v.x, -seite_v.y, seite_v.z), along=hand[1])
+    gemein.log(name, "Waffe %s an %s: MakeGrip(FQuat(%.4ff, %.4ff, %.4ff, %.4ff), FVector(%.1ff, %.1ff, %.1ff), "
+               "FVector(%.3ff, %.3ff, %.3ff), %.2ff)" % (waffe, knochen, ue["turn"][1], ue["turn"][2], ue["turn"][3],
+                                                     ue["turn"][0], *ue["grip"], *ue["side"], ue["along"]))
+    return ue
+
+
 AKTIONEN = {
     "Orden_Idle": (4.0, orden_idle, True),
     "Beten": (5.0, beten, True),
@@ -140,21 +519,36 @@ AKTIONEN = {
 
 
 def main():
+    global NAME
     name = sys.argv[sys.argv.index("--") + 1]
+    NAME = name
     obj, arm = gemein.oeffnen(name, "03_animationen.blend")
     k = kc.hochskalieren(obj, arm)
     kc.ziele_setzen(arm, name)
-    for aktion, (dauer, pose, schleife) in AKTIONEN.items():
+    for n, s in SEITEN:
+        b = arm.data.bones
+        sch = b["upperarm_" + n].head_local
+        KOERPER[n] = (Vector(sch), (b["lowerarm_" + n].head_local - sch).length + (b["hand_" + n].head_local -
+                                                                                b["lowerarm_" + n].head_local).length, s)
+    aktionen = dict(AKTIONEN)
+    aktionen.update(WAFFEN_AKTIONEN.get(name, {}))
+    nur = sys.argv[sys.argv.index("--") + 2:]
+    for aktion, (dauer, pose, schleife) in aktionen.items():
         bau.backen(name, arm, aktion, dauer, pose, schleife)
     bau.ruhe(arm)
     kc.skalieren(obj, arm, 1.0 / k)
     bpy.context.view_layer.update()
     gemein.speichern(name, "03_animationen.blend")
+    waffe_anhaengen(name, arm)
     hoehe = max(v.co.z for v in obj.data.vertices)
-    for aktion, (dauer, _, _) in AKTIONEN.items():
+    for aktion, (dauer, _, _) in aktionen.items():
+        if nur and aktion not in nur:
+            continue
         n = int(dauer * gemein.FPS)
-        bau.clip_pruefen(name, arm, aktion, (n // 4, n // 2, 3 * n // 4), (0.15 * hoehe, 0.0, 0.5 * hoehe), 1.5 * hoehe, ("seite", "vorne"), 240)
-    gemein.log(name, "Orden-Clips fertig; Schreiten %.1f cm/s bei eigenem Tempo" % (100.0 * 2 * SCHRITT / SCHREITEN_DAUER / k))
+        bau.clip_pruefen(name, arm, aktion, (0, n // 4, n // 2, 3 * n // 4), (0.15 * hoehe, 0.0, 0.55 * hoehe), 1.15 * hoehe,
+                         ("seite", "vorne", "spiel"), 300)
+    gemein.log(name, "Orden-Clips fertig; Schreiten %.1f cm/s, Schild_Schreiten %.1f cm/s bei eigenem Tempo" % (
+        100.0 * 2 * SCHRITT / SCHREITEN_DAUER / k, 100.0 * 2 * SCHILD_SCHRITT / SCHILD_DAUER / k))
 
 
 main()

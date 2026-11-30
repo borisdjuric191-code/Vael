@@ -30,6 +30,33 @@ enum class EVaelOrdenRang : uint8
 	Beichtvater
 };
 
+/** How a weapon sits in the palm: found in Blender (Tools/Nachtwesen/orden_clips.py, waffe_anhaengen) */
+USTRUCT(BlueprintType)
+struct FVaelOrdenGrip
+{
+	GENERATED_BODY()
+
+	/** The mesh's turn in actor space (forward X) while the idle clip starts */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Griff")
+	FQuat Turn = FQuat::Identity;
+
+	/** The point of the mesh the hand closes round (cm, mesh space) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Griff")
+	FVector Point = FVector::ZeroVector;
+
+	/** From the hand's line towards the palm, in hand lengths, actor space */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Griff")
+	FVector Palm = FVector::ZeroVector;
+
+	/** Where the fist closes along the hand: 0 wrist, 1 knuckles */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Griff")
+	float Along = 0.85f;
+
+	/** Off: the weapon sits at the wrist as before */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Griff")
+	bool bSet = false;
+};
+
 /**
  *  A member of the Orden der Narbe. The bodies are the Tripo figures of 2026-11-29 (Tools/Nachtwesen, O_<Rang>), rigged
  *  on the mannequin bone names with the Schleimgaenger and living Kobold movements.
@@ -99,9 +126,13 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
 	FTransform WeaponOffset;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
+	FVaelOrdenGrip WeaponGrip;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
 	FString OffhandMesh;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
 	FTransform OffhandOffset;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
+	FVaelOrdenGrip OffhandGrip;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
 	FString FocusMesh;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
@@ -179,6 +210,9 @@ protected:
 
 private:
 	void AttachGear();
+	/** Puts gear into the fist: grip point in the palm, turned the way it was checked in Blender */
+	void PlaceInPalm(UStaticMeshComponent* Component, FName Hand, FName Finger, const FVaelOrdenGrip& Grip);
+	float GripWait = 0.0f;
 	void ShootBolts();
 	void SpikeLine();
 	void SpikeRing();
