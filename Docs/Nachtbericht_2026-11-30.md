@@ -58,3 +58,8 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Daumen von Messbildern abgelesen (`DAUMEN`), sie hängen an der Hand statt am Fingerknochen und knicken nicht mehr falsch.
 - Faust: Handflächenseite kommt aus den eingerollten Fingern; die Sichel liegt entlang der Krümmungsachse der Finger.
 - Alle sieben Figuren neu aufgebaut (02 → Clips → Gewichte), Meshes und benutzte Clips in Unreal ersetzt.
+
+## Nachtrag 6 – Gewichte, die das Modell lesen (30.11.)
+- `Tools/Nachtwesen/orden_waerme.py`: Blenders Bone Heat (Wärme fließt von jedem Knochen durch das Körpervolumen) auf einer wasserdichten Voxel-Ersatzhülle (Tripo-Meshes sind offen und geschichtet), dann per Datenübertragung aufs echte Modell. Ersetzt die Abstands-Gewichte. Ergebnis: Dehnung je Clip meist auf ein Drittel (Pilger-Beten 14 → 3, Wachsmund-Hieb 12,7 → 5,6, Prediger-Gang 8,9 → 3,1), Lücken klein.
+- Narbenschwester braucht eine gröbere Hülle (2 cm), das Skript fällt selbst darauf zurück.
+- Reihenfolge jetzt: orden_helfer → kobold_clips → kobold_lebend_clips → orden_clips → orden_waerme → orden_clips (Griffe) → 04_export → orden_reimport.

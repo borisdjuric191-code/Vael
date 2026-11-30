@@ -366,4 +366,5 @@ def main():
         gemein.log(name, z)
 
 
-main()
+if __name__ == "__main__":
+    main()
