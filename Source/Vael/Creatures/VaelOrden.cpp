@@ -1,0 +1,678 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#include "Creatures/VaelOrden.h"
+#include "AbilitySystemComponent.h"
+#include "Combat/VaelAttributeSet.h"
+#include "Combat/VaelCombatStatics.h"
+#include "Combat/VaelGroundStrike.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Creatures/VaelPollenBurst.h"
+#include "Creatures/VaelSequenceAnimInstance.h"
+#include "Creatures/VaelTropfseuche.h"
+#include "Engine/StaticMesh.h"
+#include "EngineUtils.h"
+#include "Magic/VaelMagicSettings.h"
+#include "Magic/VaelSpellProjectile.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Player/VaelCharacter.h"
+#include "UI/VaelCombatTextSubsystem.h"
+#include "Vael.h"
+
+#define LOCTEXT_NAMESPACE "VaelOrden"
+
+namespace
+{
+	/** Nid violet of the Orden (bright: their weapons carry the Nid openly) */
+	const FLinearColor OrdenNid(0.55f, 0.12f, 0.95f);
+	/** Nid blood: dark wine red with a violet sheen */
+	const FLinearColor OrdenBlut(0.38f, 0.02f, 0.12f);
+	const FLinearColor KnochenFarbe(0.79f, 0.73f, 0.63f);
+
+	FVaelNightAttack MakeAttack(FName Clip, FVector2D Range, float HitTime, float Reach, float HitRadius, float Damage, float Cooldown,
+		float Lunge = 0.0f, EVaelElement Element = EVaelElement::Mark, float Stun = 0.0f)
+	{
+		FVaelNightAttack Attack;
+		Attack.Clip = Clip;
+		Attack.Range = Range;
+		Attack.HitTime = HitTime;
+		Attack.Reach = Reach;
+		Attack.HitRadius = HitRadius;
+		Attack.Damage = Damage;
+		Attack.Cooldown = Cooldown;
+		Attack.Lunge = Lunge;
+		Attack.Element = Element;
+		Attack.StunSeconds = Stun;
+		return Attack;
+	}
+
+	float CorruptionOf(const AActor* Actor)
+	{
+		const AVaelCharacter* Player = Cast<AVaelCharacter>(Actor);
+		const UAbilitySystemComponent* AbilitySystem = Player != nullptr ? Player->GetAbilitySystemComponent() : nullptr;
+		return AbilitySystem != nullptr ? AbilitySystem->GetNumericAttribute(UVaelAttributeSet::GetCorruptionAttribute()) : 0.0f;
+	}
+}
+
+// ------------------------------------------------------------------ Data
+
+UVaelOrdenData::UVaelOrdenData()
+{
+	CreatureClass = AVaelOrdensmann::StaticClass();
+	AssetRegion = TEXT("Orden");
+	DayAwareness = 1.0f;
+	NightAwareness = 1.0f;
+	AggroRange = 1600.0f;
+	TurnRate = 160.0f;
+	AttackPause = 1.0f;
+	SizeRange = FVector2D(0.95f, 1.05f);
+	IdleClip = TEXT("Stehen_Idle");
+	MoveClip = TEXT("Gehen");
+	HitClip = TEXT("Treffer");
+	DeathClip = TEXT("Tod");
+	LookBone = TEXT("head");
+	LookMaxYaw = 60.0f;
+	TwitchBones = { TEXT("head") };
+	TwitchAngle = 6.0f;
+	// The Orden drinks the Nid: it hurts them less, salt and light-born water more is left to later
+	ElementMultipliers.Add(EVaelElement::Mark, 0.6f);
+}
+
+UVaelOrdenPilgerData::UVaelOrdenPilgerData()
+{
+	DisplayName = LOCTEXT("Pilger", "Pilger der Narbe");
+	KindId = TEXT("Orden_Pilger");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Pilger");
+	Rang = EVaelOrdenRang::Pilger;
+	MaxHealth = 35.0f;
+	MoveSpeed = 70.0f;
+	MoveClipSpeed = 55.0f;
+	CollisionRadius = 28.0f;
+	CollisionHalfHeight = 88.0f;
+	KeepDistance = 400.0f;
+	AggroRange = 900.0f;
+	IdleClip = TEXT("Wach_Idle");
+}
+
+UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
+{
+	DisplayName = LOCTEXT("Wachsmund", "Wachsmund");
+	KindId = TEXT("Orden_Wachsmund");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Wachsmund");
+	Rang = EVaelOrdenRang::Wachsmund;
+	MaxHealth = 190.0f;
+	MoveSpeed = 95.0f;
+	MoveClipSpeed = 60.0f;
+	CollisionRadius = 36.0f;
+	CollisionHalfHeight = 97.0f;
+	KeepDistance = 90.0f;
+	KnockbackMultiplier = 0.45f;
+	// The seal mace: a hot wax seal on the prey stuns it for a moment
+	Attacks.Add(MakeAttack(TEXT("Schlag"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
+	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
+	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
+}
+
+UVaelOrdenPredigerData::UVaelOrdenPredigerData()
+{
+	DisplayName = LOCTEXT("Prediger", "Prediger der Narbe");
+	KindId = TEXT("Orden_Prediger");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Prediger");
+	Rang = EVaelOrdenRang::Prediger;
+	MaxHealth = 90.0f;
+	MoveSpeed = 75.0f;
+	MoveClipSpeed = 60.0f;
+	CollisionRadius = 30.0f;
+	CollisionHalfHeight = 99.0f;
+	KeepDistance = 560.0f;
+	// Fire = Nid bolt, Earth = a line of bone spikes
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(250.0f, 1300.0f), 0.8f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(200.0f, 900.0f), 0.8f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
+	FocusMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Predigtbuch");
+}
+
+UVaelOrdenRauchtraegerData::UVaelOrdenRauchtraegerData()
+{
+	DisplayName = LOCTEXT("Rauchtraeger", "Rauchträger");
+	KindId = TEXT("Orden_Rauchtraeger");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Rauchtraeger");
+	Rang = EVaelOrdenRang::Rauchtraeger;
+	MaxHealth = 110.0f;
+	MoveSpeed = 72.0f;
+	MoveClipSpeed = 58.0f;
+	CollisionRadius = 32.0f;
+	CollisionHalfHeight = 97.0f;
+	KeepDistance = 380.0f;
+	// Swinging the censer: the cloud lands among his brothers in front of him
+	Attacks.Add(MakeAttack(TEXT("Werfen"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
+	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
+	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Weihrauchfass");
+}
+
+UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
+{
+	DisplayName = LOCTEXT("Narbenschwester", "Narbenschwester");
+	KindId = TEXT("Orden_Narbenschwester");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Narbenschwester");
+	Rang = EVaelOrdenRang::Narbenschwester;
+	MaxHealth = 130.0f;
+	MoveSpeed = 82.0f;
+	MoveClipSpeed = 62.0f;
+	CollisionRadius = 32.0f;
+	CollisionHalfHeight = 101.0f;
+	KeepDistance = 480.0f;
+	BoltDamage = 10.0f;
+	BoltsPerCast = 3;
+	BloodCost = 0.05f;
+	SpikeCount = 8;
+	SpikeDamage = 20.0f;
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(200.0f, 1100.0f), 0.8f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
+	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Ritualsichel");
+}
+
+UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
+{
+	DisplayName = LOCTEXT("Siegelwaechter", "Siegelwächter");
+	KindId = TEXT("Orden_Siegelwaechter");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Siegelwaechter");
+	Rang = EVaelOrdenRang::Siegelwaechter;
+	MaxHealth = 320.0f;
+	MoveSpeed = 80.0f;
+	MoveClipSpeed = 58.0f;
+	CollisionRadius = 40.0f;
+	CollisionHalfHeight = 106.0f;
+	KeepDistance = 100.0f;
+	KnockbackMultiplier = 0.25f;
+	AggroRange = 2200.0f;
+	// Sealing: a heavy blow that holds its prey; no magic
+	Attacks.Add(MakeAttack(TEXT("Schlag"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
+	Attacks.Add(MakeAttack(TEXT("Packen"), FVector2D(0.0f, 130.0f), 0.7f, 80.0f, 90.0f, 14.0f, 4.0f, 0.0f, EVaelElement::Earth, 0.8f));
+	OffhandMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild");
+}
+
+UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
+{
+	DisplayName = LOCTEXT("Beichtvater", "Beichtvater");
+	KindId = TEXT("Orden_Beichtvater");
+	CompendiumId = KindId;
+	AssetName = TEXT("O_Beichtvater");
+	Rang = EVaelOrdenRang::Beichtvater;
+	MaxHealth = 420.0f;
+	MoveSpeed = 70.0f;
+	MoveClipSpeed = 70.0f;
+	CollisionRadius = 40.0f;
+	CollisionHalfHeight = 112.0f;
+	KeepDistance = 520.0f;
+	KnockbackMultiplier = 0.2f;
+	AggroRange = 2000.0f;
+	// The legs move nothing under the mantle: he glides, and stands still in his idle
+	MoveClip = TEXT("Stehen_Idle");
+	BoltDamage = 16.0f;
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(200.0f, 1200.0f), 0.8f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(250.0f, 1300.0f), 0.8f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
+	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
+}
+
+// ------------------------------------------------------------------ Seal circle
+
+AVaelSiegelkreis::AVaelSiegelkreis()
+{
+	PrimaryActorTick.bCanEverTick = true;
+	Ring = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Ring"));
+	Ring->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cylinder.Cylinder")));
+	Ring->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Ring->SetCastShadow(false);
+	RootComponent = Ring;
+	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
+	Glow->SetupAttachment(Ring);
+	Glow->SetCastShadows(false);
+	Glow->SetLightColor(OrdenNid);
+	Glow->SetIntensity(0.0f);
+}
+
+AVaelSiegelkreis* AVaelSiegelkreis::Place(AActor* InCaster, const FVector& GroundLocation, const UVaelOrdenData* Data)
+{
+	UWorld* World = InCaster != nullptr ? InCaster->GetWorld() : nullptr;
+	if (World == nullptr || Data == nullptr)
+	{
+		return nullptr;
+	}
+	FActorSpawnParameters Parameters;
+	Parameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	AVaelSiegelkreis* Circle = World->SpawnActor<AVaelSiegelkreis>(GroundLocation + FVector(0.0f, 0.0f, 2.0f), FRotator::ZeroRotator, Parameters);
+	if (Circle == nullptr)
+	{
+		return nullptr;
+	}
+	Circle->Caster = InCaster;
+	Circle->Radius = Data->SealRadius;
+	Circle->Lifetime = Data->SealSeconds;
+	Circle->ManaDrain = Data->SealManaDrain;
+	Circle->Damage = Data->SealDamage;
+	Circle->Ring->SetWorldScale3D(FVector(Circle->Radius / 50.0f, Circle->Radius / 50.0f, 0.012f));
+	Circle->Look = UVaelTropfseuche::MakeLumpLook(Circle, EVaelSeuchenStamm::Nid);
+	if (Circle->Look != nullptr)
+	{
+		Circle->Look->SetVectorParameterValue(TEXT("Farbe"), OrdenNid);
+		Circle->Look->SetScalarParameterValue(TEXT("Wabern"), 0.0f);
+		Circle->Ring->SetMaterial(0, Circle->Look);
+	}
+	Circle->Glow->SetAttenuationRadius(Circle->Radius * 2.0f);
+	Circle->Glow->SetRelativeLocation(FVector(0.0f, 0.0f, 3000.0f));
+	UE_LOG(LogVael, Log, TEXT("'%s' lays a seal circle at %s"), *GetNameSafe(InCaster), *GroundLocation.ToCompactString());
+	return Circle;
+}
+
+void AVaelSiegelkreis::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	Age += DeltaSeconds;
+	const float Shown = FMath::Clamp(Age / 0.8f, 0.0f, 1.0f) * FMath::Clamp((Lifetime - Age) / 0.8f, 0.0f, 1.0f);
+	const float Beat = 0.65f + 0.35f * FMath::Sin(Age * 4.5f);
+	if (Look != nullptr)
+	{
+		Look->SetScalarParameterValue(TEXT("Staerke"), 2.5f * Shown * Beat);
+		Look->SetScalarParameterValue(TEXT("Sichtbar"), Shown);
+	}
+	Glow->SetIntensity(7.0f * Shown * Beat);
+	if (Age >= Lifetime)
+	{
+		Destroy();
+		return;
+	}
+	// Armed once it glows fully: every half second it sucks mana out of whoever stands in it
+	if (Age > 0.8f && Age >= NextTick)
+	{
+		NextTick = Age + 0.5f;
+		for (TActorIterator<AVaelCharacter> It(GetWorld()); It; ++It)
+		{
+			if (It->IsDowned() || FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) > Radius + It->GetSimpleCollisionRadius())
+			{
+				continue;
+			}
+			if (UAbilitySystemComponent* AbilitySystem = It->GetAbilitySystemComponent())
+			{
+				const float Mana = AbilitySystem->GetNumericAttribute(UVaelAttributeSet::GetManaAttribute());
+				AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetManaAttribute(), FMath::Max(0.0f, Mana - ManaDrain * 0.5f));
+			}
+			// The more Nid in a player, the more the circle draws out of him
+			const float Corruption = CorruptionOf(*It);
+			UVaelCombatStatics::DealDamage(Caster.Get(), *It, Damage * 0.5f * (1.0f + Corruption / 100.0f), EVaelElement::Mark);
+		}
+	}
+}
+
+// ------------------------------------------------------------------ Orden member
+
+AVaelOrdensmann::AVaelOrdensmann()
+{
+}
+
+TSubclassOf<UVaelCreatureData> AVaelOrdensmann::GetDefaultDataClass() const
+{
+	return UVaelOrdenData::StaticClass();
+}
+
+UVaelOrdenData* AVaelOrdensmann::GetRangData(EVaelOrdenRang Rang)
+{
+	switch (Rang)
+	{
+	case EVaelOrdenRang::Pilger:			return GetMutableDefault<UVaelOrdenPilgerData>();
+	case EVaelOrdenRang::Prediger:			return GetMutableDefault<UVaelOrdenPredigerData>();
+	case EVaelOrdenRang::Rauchtraeger:		return GetMutableDefault<UVaelOrdenRauchtraegerData>();
+	case EVaelOrdenRang::Narbenschwester:	return GetMutableDefault<UVaelOrdenNarbenschwesterData>();
+	case EVaelOrdenRang::Siegelwaechter:	return GetMutableDefault<UVaelOrdenSiegelwaechterData>();
+	case EVaelOrdenRang::Beichtvater:		return GetMutableDefault<UVaelOrdenBeichtvaterData>();
+	default:								return GetMutableDefault<UVaelOrdenWachsmundData>();
+	}
+}
+
+EVaelOrdenRang AVaelOrdensmann::RangFromName(const FString& InName)
+{
+	const FString Name = InName.ToLower();
+	return Name.StartsWith(TEXT("pi")) ? EVaelOrdenRang::Pilger
+		: Name.StartsWith(TEXT("pr")) ? EVaelOrdenRang::Prediger
+		: Name.StartsWith(TEXT("r")) ? EVaelOrdenRang::Rauchtraeger
+		: Name.StartsWith(TEXT("n")) || Name.StartsWith(TEXT("sc")) ? EVaelOrdenRang::Narbenschwester
+		: Name.StartsWith(TEXT("si")) ? EVaelOrdenRang::Siegelwaechter
+		: Name.StartsWith(TEXT("b")) ? EVaelOrdenRang::Beichtvater : EVaelOrdenRang::Wachsmund;
+}
+
+void AVaelOrdensmann::BeginPlay()
+{
+	Super::BeginPlay();
+	AttachGear();
+	GlideTime = FMath::FRandRange(0.0f, 10.0f);
+	UE_LOG(LogVael, Log, TEXT("'%s' is of the Orden der Narbe (%s)"), *GetName(), *GetCreatureName().ToString());
+}
+
+void AVaelOrdensmann::AttachGear()
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	auto Make = [this](const FString& Path, FName Socket, const FTransform& Offset) -> UStaticMeshComponent*
+	{
+		UStaticMesh* Mesh = Path.IsEmpty() ? nullptr : LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+		if (Mesh == nullptr)
+		{
+			return nullptr;
+		}
+		UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(this);
+		Component->SetStaticMesh(Mesh);
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (Socket.IsNone())
+		{
+			Component->SetupAttachment(GetRootComponent());
+		}
+		else
+		{
+			Component->SetupAttachment(GetMesh(), Socket);
+		}
+		Component->SetRelativeTransform(Offset);
+		Component->RegisterComponent();
+		return Component;
+	};
+	Weapon = Make(Data->WeaponMesh, TEXT("hand_r"), Data->WeaponOffset);
+	Offhand = Make(Data->OffhandMesh, TEXT("hand_l"), Data->OffhandOffset);
+	Focus = Make(Data->FocusMesh, NAME_None, FTransform(Data->FocusOffset));
+}
+
+void AVaelOrdensmann::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	TickCloud(DeltaSeconds);
+	GlideTime += DeltaSeconds;
+	// The preacher's book floats beside him, bobbing and slowly turning
+	if (Focus != nullptr && !IsDead())
+	{
+		const FVector Base = GetData<UVaelOrdenData>()->FocusOffset;
+		Focus->SetRelativeLocation(Base + FVector(0.0f, 0.0f, 8.0f * FMath::Sin(GlideTime * 1.7f)));
+		Focus->SetRelativeRotation(FRotator(0.0f, 15.0f * FMath::Sin(GlideTime * 0.6f), 4.0f * FMath::Sin(GlideTime * 1.1f)));
+	}
+}
+
+float AVaelOrdensmann::GetOutgoingDamageMultiplier() const
+{
+	const float Boost = GetWorld() != nullptr && GetWorld()->GetTimeSeconds() < BoostUntil ? BoostFactor : 1.0f;
+	return Super::GetOutgoingDamageMultiplier() * Boost;
+}
+
+AActor* AVaelOrdensmann::FindTarget(float MaxDistance, float* OutDistance) const
+{
+	AActor* Nearest = Super::FindTarget(MaxDistance, OutDistance);
+	if (Nearest == nullptr || GetCreatureData() == nullptr || GetData<UVaelOrdenData>()->Rang != EVaelOrdenRang::Siegelwaechter
+		|| !Nearest->IsA<AVaelCharacter>())
+	{
+		return Nearest;
+	}
+	// The seal warden sees the Nid, not the light: of all players in reach he goes for the most corrupted one
+	AActor* Best = Nearest;
+	float BestCorruption = CorruptionOf(Nearest);
+	ForEachActivePlayer([&](AVaelCharacter* Player)
+	{
+		const float Corruption = CorruptionOf(Player);
+		if (Player != Best && Corruption > BestCorruption + 1.0f && GetDistanceTo2D(Player) < MaxDistance)
+		{
+			Best = Player;
+			BestCorruption = Corruption;
+		}
+	});
+	if (OutDistance != nullptr && Best != Nearest)
+	{
+		*OutDistance = GetDistanceTo2D(Best);
+	}
+	return Best;
+}
+
+void AVaelOrdensmann::TickBehavior(float DeltaSeconds)
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	if (Data->Rang == EVaelOrdenRang::Pilger)
+	{
+		if (FleeLeft > 0.0f)
+		{
+			// Struck, the pilgrim runs away from whoever is nearest, praying
+			FleeLeft -= DeltaSeconds;
+			float Distance = 0.0f;
+			const AActor* Chaser = Super::FindTarget(4000.0f, &Distance);
+			const FVector Away = Chaser != nullptr ? (GetActorLocation() - Chaser->GetActorLocation()).GetSafeNormal2D() : GetActorForwardVector();
+			TurnTowards(GetActorLocation() + Away * 400.0f, DeltaSeconds * 1.5f);
+			MoveInDirection(GetActorForwardVector(), Data->FleeSpeed);
+			Loop(TEXT("Rennen"), 0.2f);
+			return;
+		}
+		// Not a fighter: stands, sways and prays, turning towards whoever comes close
+		float Distance = 0.0f;
+		if (const AActor* Near = Super::FindTarget(Data->AggroRange, &Distance))
+		{
+			TurnTowards(Near->GetActorLocation(), DeltaSeconds * 0.5f);
+		}
+		Loop(Data->IdleClip, 0.5f);
+		return;
+	}
+	Super::TickBehavior(DeltaSeconds);
+	if (Data->Rang == EVaelOrdenRang::Beichtvater && Animator != nullptr && GetVelocity().Size2D() > 10.0f)
+	{
+		// Gliding: no steps, the idle plays slow under the mantle
+		Animator->SetRate(0.6f);
+	}
+}
+
+void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& Attack)
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	if (Player == nullptr || Attack.StunSeconds <= 0.0f)
+	{
+		return;
+	}
+	if (Data->Rang == EVaelOrdenRang::Wachsmund || Data->Rang == EVaelOrdenRang::Siegelwaechter)
+	{
+		UVaelCombatTextSubsystem::PostReaction(Player, LOCTEXT("Versiegelt", "Versiegelt!"));
+		if (Data->Rang == EVaelOrdenRang::Siegelwaechter)
+		{
+			// The seal also locks the Nid in him for a moment: the corrupted lose their drive (slowed)
+			UVaelCombatStatics::ApplyStatus(this, Player, EVaelStatus::Slowed, 3.0f + CorruptionOf(Player) / 25.0f);
+		}
+	}
+}
+
+void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	if (Attack.Clip == TEXT("Zaubern"))
+	{
+		if (Attack.Element == EVaelElement::Fire)
+		{
+			ShootBolts();
+		}
+		else if (Data->Rang == EVaelOrdenRang::Beichtvater)
+		{
+			PlaceCircle();
+		}
+		else
+		{
+			SpikeLine();
+		}
+	}
+	else if (Attack.Clip == TEXT("Werfen"))
+	{
+		StartCloud();
+	}
+}
+
+void AVaelOrdensmann::ShootBolts()
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const AActor* Target = Prey.Get();
+	if (Target == nullptr)
+	{
+		return;
+	}
+	const bool bBlood = Data->Rang == EVaelOrdenRang::Narbenschwester;
+	if (bBlood && Data->BloodCost > 0.0f)
+	{
+		// Her magic is her own blood: every cast opens the cuts
+		if (UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent())
+		{
+			const float Health = AbilitySystem->GetNumericAttribute(UVaelAttributeSet::GetHealthAttribute());
+			const float MaxHealth = AbilitySystem->GetNumericAttribute(UVaelAttributeSet::GetMaxHealthAttribute());
+			AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), FMath::Max(1.0f, Health - MaxHealth * Data->BloodCost));
+		}
+	}
+	const FVector Ahead = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+	const int32 Count = FMath::Max(1, Data->BoltsPerCast);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float Spread = Count > 1 ? FMath::Lerp(-14.0f, 14.0f, Index / float(Count - 1)) : 0.0f;
+		const FVector Direction = Ahead.RotateAngleAxis(Spread, FVector::UpVector);
+		FVaelSpellHit Hit;
+		Hit.Damage = Data->BoltDamage;
+		Hit.Element = EVaelElement::Mark;
+		AVaelSpellProjectile::Launch(this, GetAttackLocation(Direction), Direction, Hit, Data->BoltSpeed, 22.0f, 2.2f,
+			bBlood ? FLinearColor(0.2f, 0.0f, 0.05f) : OrdenNid);
+	}
+}
+
+void AVaelOrdensmann::SpikeLine()
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	const AActor* Target = Prey.Get();
+	if (Target == nullptr)
+	{
+		return;
+	}
+	const FVector Start = GetActorLocation();
+	const FVector Direction = (Target->GetActorLocation() - Start).GetSafeNormal2D();
+	FVaelSpellHit Hit;
+	Hit.Damage = Data->SpikeDamage;
+	Hit.Element = EVaelElement::Mark;
+	for (int32 Index = 1; Index <= Data->SpikeCount; ++Index)
+	{
+		const FVector Point = Start + Direction * 120.0f * Index;
+		FVector Ground;
+		if (!FindGround(GetWorld(), Point + FVector(0.0f, 0.0f, 200.0f), Ground))
+		{
+			break;
+		}
+		AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, Data->SpikeDelay + 0.08f * Index, KnochenFarbe);
+	}
+}
+
+void AVaelOrdensmann::SpikeRing()
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	FVaelSpellHit Hit;
+	Hit.Damage = Data->SpikeDamage;
+	Hit.Element = EVaelElement::Mark;
+	for (int32 Index = 0; Index < Data->SpikeCount; ++Index)
+	{
+		const FVector Point = GetActorLocation() + FVector(160.0f, 0.0f, 0.0f).RotateAngleAxis(360.0f * Index / Data->SpikeCount, FVector::UpVector);
+		FVector Ground;
+		if (FindGround(GetWorld(), Point + FVector(0.0f, 0.0f, 200.0f), Ground))
+		{
+			AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, 0.5f, KnochenFarbe);
+		}
+	}
+}
+
+void AVaelOrdensmann::StartCloud()
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	// The cloud goes down between him and his prey, among his brothers
+	const AActor* Target = Prey.Get();
+	const FVector Toward = Target != nullptr ? Target->GetActorLocation() : GetActorLocation() + GetActorForwardVector() * 300.0f;
+	const FVector Point = FMath::Lerp(GetActorLocation(), Toward, 0.55f);
+	FVector Ground;
+	CloudCenter = FindGround(GetWorld(), Point + FVector(0.0f, 0.0f, 200.0f), Ground) ? Ground : Point;
+	CloudLeft = Data->CloudSeconds;
+	NextPuff = 0.0f;
+	UE_LOG(LogVael, Log, TEXT("'%s' swings the censer: Nid smoke at %s"), *GetName(), *CloudCenter.ToCompactString());
+}
+
+void AVaelOrdensmann::TickCloud(float DeltaSeconds)
+{
+	if (CloudLeft <= 0.0f)
+	{
+		return;
+	}
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	CloudLeft -= DeltaSeconds;
+	NextPuff -= DeltaSeconds;
+	if (NextPuff > 0.0f)
+	{
+		return;
+	}
+	NextPuff = 1.0f;
+	// A dark, smoky violet, not a bright pink: incense with Nid in it (Boris: violet must never look cheap)
+	AVaelPollenBurst::Spawn(GetWorld(), CloudCenter + FVector(FMath::FRandRange(-1.0f, 1.0f) * Data->CloudRadius * 0.4f,
+		FMath::FRandRange(-1.0f, 1.0f) * Data->CloudRadius * 0.4f, 30.0f), Data->CloudRadius * 0.45f,
+		FLinearColor(0.07f, 0.035f, 0.1f), FLinearColor(0.16f, 0.03f, 0.22f), 2.6f);
+	const float Now = GetWorld()->GetTimeSeconds();
+	// The Orden breathes it in and fights harder; whoever else stands in it loses the way
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsDead() && FVector::Dist2D(It->GetActorLocation(), CloudCenter) <= Data->CloudRadius)
+		{
+			It->BoostUntil = Now + 1.5f;
+			It->BoostFactor = Data->CloudDamageBoost;
+		}
+	}
+	for (TActorIterator<AVaelCharacter> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsDowned() && FVector::Dist2D(It->GetActorLocation(), CloudCenter) <= Data->CloudRadius
+			&& !UVaelCombatStatics::HasStatus(*It, EVaelStatus::Confused))
+		{
+			UVaelCombatStatics::ApplyStatus(this, *It, EVaelStatus::Confused, Data->CloudConfusion);
+		}
+	}
+}
+
+void AVaelOrdensmann::PlaceCircle()
+{
+	const AActor* Target = Prey.Get();
+	if (Target == nullptr)
+	{
+		return;
+	}
+	FVector Ground;
+	if (FindGround(GetWorld(), Target->GetActorLocation() + FVector(0.0f, 0.0f, 200.0f), Ground))
+	{
+		AVaelSiegelkreis::Place(this, Ground, GetData<UVaelOrdenData>());
+	}
+}
+
+void AVaelOrdensmann::OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags)
+{
+	Super::OnDamageTaken(Damage, DamageTags);
+	if (Damage > 0.0f && !IsDead() && GetData<UVaelOrdenData>()->Rang == EVaelOrdenRang::Pilger)
+	{
+		FleeLeft = GetData<UVaelOrdenData>()->FleeSeconds;
+	}
+}
+
+void AVaelOrdensmann::Die()
+{
+	CloudLeft = 0.0f;
+	// Dying, the bone spikes she carried in her blood break out of the scar sister
+	if (GetData<UVaelOrdenData>()->Rang == EVaelOrdenRang::Narbenschwester)
+	{
+		SpikeRing();
+	}
+	if (Focus != nullptr)
+	{
+		Focus->SetSimulatePhysics(false);
+		Focus->SetRelativeLocation(GetData<UVaelOrdenData>()->FocusOffset * FVector(1.0f, 1.0f, 0.1f));
+	}
+	Super::Die();
+}
+
+#undef LOCTEXT_NAMESPACE

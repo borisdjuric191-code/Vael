@@ -315,6 +315,11 @@ public:
 	UFUNCTION(Exec)
 	void VaelKobold(const FString& Rolle = TEXT("Dieb"), int32 Count = 1, bool bBeute = false);
 
+	/** Spawns members of the Orden der Narbe 6 m in front of the player: Pilger, Wachsmund, Prediger, Rauchtraeger,
+	 *  Narbenschwester, Siegelwaechter, Beichtvater; "alle" spawns one of every rank in a row */
+	UFUNCTION(Exec)
+	void VaelOrden(const FString& Rang = TEXT("Wachsmund"), int32 Count = 1);
+
 	/** Spawns Schürfameisen 6 m in front of the player: ore of the colony (Rosteisen, Salzspat, Kernerz …), how many,
 	 *  1 = Ahnenpanzer (old, elite, big crystals), 1 = enslaved by the Kobolde (attacks; free ants only fight back) */
 	UFUNCTION(Exec)

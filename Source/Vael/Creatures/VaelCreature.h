@@ -224,7 +224,7 @@ protected:
 	const DataType* GetData() const { return CastChecked<DataType>(ActiveData.Get()); }
 
 	/** Returns what the creature goes for: a golem of a mage drawing it in, else the closest player who isn't down and can be seen; null if none is within the distance */
-	AActor* FindTarget(float MaxDistance, float* OutDistance = nullptr) const;
+	virtual AActor* FindTarget(float MaxDistance, float* OutDistance = nullptr) const;
 
 	/** How far it notices players right now against its usual range, from its data: by day and by night */
 	float GetTimeOfDayAwareness() const;
