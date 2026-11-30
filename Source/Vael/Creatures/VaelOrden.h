@@ -105,7 +105,7 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
 	FString FocusMesh;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Waffe")
-	FVector FocusOffset = FVector(10.0f, 70.0f, 150.0f);
+	FVector FocusOffset = FVector(25.0f, 65.0f, 35.0f);
 };
 
 UCLASS(BlueprintType) class UVaelOrdenPilgerData : public UVaelOrdenData { GENERATED_BODY() public: UVaelOrdenPilgerData(); };
@@ -194,6 +194,27 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> Focus;
+
+	/** Turmschild: the two iron eyelids and the Nid eye behind them; Predigtbuch: the front cover */
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> LidLeft;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> LidRight;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Eye;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Cover;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> EyeLook;
+
+	/** How open lids/cover are (0..1) and until when they stay open (world time) */
+	float OpenAmount = 0.0f;
+	float OpenUntil = 0.0f;
+	void TickOpening(float DeltaSeconds);
 
 	FVector CloudCenter = FVector::ZeroVector;
 	float CloudLeft = 0.0f;

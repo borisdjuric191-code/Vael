@@ -30,6 +30,21 @@ namespace
 	const FLinearColor OrdenBlut(0.38f, 0.02f, 0.12f);
 	const FLinearColor KnochenFarbe(0.79f, 0.73f, 0.63f);
 
+	/** Turns the gear upright on the hand bones (pitch and roll in degrees; -VaelOrdenGriff=P,R tries others) */
+	float GearPitch = 0.0f;
+	float GearRoll = 90.0f;
+
+	/** Loads a static mesh by its package path ("/Game/.../SM_X"), adding the object name LoadObject needs */
+	UStaticMesh* LoadMesh(const FString& Path)
+	{
+		if (Path.IsEmpty())
+		{
+			return nullptr;
+		}
+		const FString Full = Path.Contains(TEXT(".")) ? Path : Path + TEXT(".") + FPaths::GetBaseFilename(Path);
+		return LoadObject<UStaticMesh>(nullptr, *Full, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	}
+
 	FVaelNightAttack MakeAttack(FName Clip, FVector2D Range, float HitTime, float Reach, float HitRadius, float Damage, float Cooldown,
 		float Lunge = 0.0f, EVaelElement Element = EVaelElement::Mark, float Stun = 0.0f)
 	{
@@ -358,12 +373,23 @@ void AVaelOrdensmann::BeginPlay()
 
 void AVaelOrdensmann::AttachGear()
 {
+	FString Griff;
+	if (FParse::Value(FCommandLine::Get(), TEXT("-VaelOrdenGriff="), Griff, false))
+	{
+		FString P, R;
+		if (Griff.Split(TEXT(","), &P, &R))
+		{
+			GearPitch = FCString::Atof(*P);
+			GearRoll = FCString::Atof(*R);
+		}
+	}
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
 	auto Make = [this](const FString& Path, FName Socket, const FTransform& Offset) -> UStaticMeshComponent*
 	{
-		UStaticMesh* Mesh = Path.IsEmpty() ? nullptr : LoadObject<UStaticMesh>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+		UStaticMesh* Mesh = LoadMesh(Path);
 		if (Mesh == nullptr)
 		{
+			UE_CLOG(!Path.IsEmpty(), LogVael, Warning, TEXT("'%s': gear mesh missing: %s"), *GetName(), *Path);
 			return nullptr;
 		}
 		UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(this);
@@ -378,18 +404,86 @@ void AVaelOrdensmann::AttachGear()
 			Component->SetupAttachment(GetMesh(), Socket);
 		}
 		Component->SetRelativeTransform(Offset);
+		// The bones carry the rig's export scale: the gear keeps its own real size (times this one's size)
+		Component->SetUsingAbsoluteScale(true);
+		Component->RegisterComponent();
+		Component->SetWorldScale3D(FVector(Size));
+		return Component;
+	};
+	// The meshes stand along +Z with the grip at the origin; on the hand bones their Z points forward and up is the
+	// bone's Y, so they are rolled up (found by looking at the test pictures 2026-11-30)
+	// The left hand bone is mirrored: there the roll goes the other way (shield face forward)
+	Weapon = Make(Data->WeaponMesh, TEXT("hand_r"), FTransform(FRotator(GearPitch, 0.0f, GearRoll)) * Data->WeaponOffset);
+	Offhand = Make(Data->OffhandMesh, TEXT("hand_l"), FTransform(FRotator(GearPitch, 0.0f, -GearRoll)) * Data->OffhandOffset);
+	Focus = Make(Data->FocusMesh, NAME_None, FTransform(Data->FocusOffset));
+
+	// Moving parts (Tools/Nachtwesen/orden_waffen.py cut them out; pivots in cm from the Blender log, Y mirrored)
+	auto Part = [this](UStaticMeshComponent* Parent, const TCHAR* Path, const FVector& Pivot) -> UStaticMeshComponent*
+	{
+		UStaticMesh* Mesh = Parent != nullptr ? LoadMesh(Path) : nullptr;
+		if (Mesh == nullptr)
+		{
+			return nullptr;
+		}
+		UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(this);
+		Component->SetStaticMesh(Mesh);
+		Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Component->SetupAttachment(Parent);
+		Component->SetRelativeLocation(Pivot);
 		Component->RegisterComponent();
 		return Component;
 	};
-	Weapon = Make(Data->WeaponMesh, TEXT("hand_r"), Data->WeaponOffset);
-	Offhand = Make(Data->OffhandMesh, TEXT("hand_l"), Data->OffhandOffset);
-	Focus = Make(Data->FocusMesh, NAME_None, FTransform(Data->FocusOffset));
+	if (Data->OffhandMesh.EndsWith(TEXT("Turmschild")))
+	{
+		Eye = Part(Offhand, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild_Auge"), FVector(0.0f, -2.2f, 0.0f));
+		LidLeft = Part(Offhand, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild_LidL"), FVector(-35.1f, 3.8f, 0.0f));
+		LidRight = Part(Offhand, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild_LidR"), FVector(35.1f, 3.8f, 0.0f));
+		if (Eye != nullptr)
+		{
+			// The dragon eye: Nid violet with a glowing core, hidden behind the lids until they open
+			EyeLook = UVaelTropfseuche::MakeLumpLook(this, EVaelSeuchenStamm::Nid, true);
+			if (EyeLook != nullptr)
+			{
+				EyeLook->SetVectorParameterValue(TEXT("Farbe"), OrdenNid);
+				Eye->SetMaterial(0, EyeLook);
+			}
+		}
+	}
+	if (Data->FocusMesh.EndsWith(TEXT("Predigtbuch")))
+	{
+		Cover = Part(Focus, TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Predigtbuch_Deckel"), FVector(-17.2f, 17.5f, 0.0f));
+	}
+}
+
+void AVaelOrdensmann::TickOpening(float DeltaSeconds)
+{
+	const float Target = GetWorld()->GetTimeSeconds() < OpenUntil && !IsDead() ? 1.0f : 0.0f;
+	OpenAmount = FMath::FInterpTo(OpenAmount, Target, DeltaSeconds, Target > OpenAmount ? 9.0f : 3.0f);
+	// The lids swing outwards like doors, the cover swings open on the spine
+	if (LidLeft != nullptr)
+	{
+		LidLeft->SetRelativeRotation(FRotator(0.0f, -95.0f * OpenAmount, 0.0f));
+	}
+	if (LidRight != nullptr)
+	{
+		LidRight->SetRelativeRotation(FRotator(0.0f, 95.0f * OpenAmount, 0.0f));
+	}
+	if (EyeLook != nullptr)
+	{
+		EyeLook->SetScalarParameterValue(TEXT("Staerke"), 0.3f + 4.0f * OpenAmount);
+		EyeLook->SetScalarParameterValue(TEXT("Sichtbar"), 1.0f);
+	}
+	if (Cover != nullptr)
+	{
+		Cover->SetRelativeRotation(FRotator(0.0f, 140.0f * OpenAmount + 6.0f * OpenAmount * FMath::Sin(GlideTime * 9.0f), 0.0f));
+	}
 }
 
 void AVaelOrdensmann::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	TickCloud(DeltaSeconds);
+	TickOpening(DeltaSeconds);
 	GlideTime += DeltaSeconds;
 	// The preacher's book floats beside him, bobbing and slowly turning
 	if (Focus != nullptr && !IsDead())
@@ -474,6 +568,11 @@ void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& 
 	{
 		return;
 	}
+	if (Data->Rang == EVaelOrdenRang::Siegelwaechter)
+	{
+		// The shield's eye opens and stares at the one it seals
+		OpenUntil = GetWorld()->GetTimeSeconds() + 1.8f;
+	}
 	if (Data->Rang == EVaelOrdenRang::Wachsmund || Data->Rang == EVaelOrdenRang::Siegelwaechter)
 	{
 		UVaelCombatTextSubsystem::PostReaction(Player, LOCTEXT("Versiegelt", "Versiegelt!"));
@@ -490,6 +589,8 @@ void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
 	if (Attack.Clip == TEXT("Zaubern"))
 	{
+		// The sewn book tears open and speaks for the preacher
+		OpenUntil = GetWorld()->GetTimeSeconds() + 1.4f;
 		if (Attack.Element == EVaelElement::Fire)
 		{
 			ShootBolts();
@@ -615,7 +716,7 @@ void AVaelOrdensmann::TickCloud(float DeltaSeconds)
 	// A dark, smoky violet, not a bright pink: incense with Nid in it (Boris: violet must never look cheap)
 	AVaelPollenBurst::Spawn(GetWorld(), CloudCenter + FVector(FMath::FRandRange(-1.0f, 1.0f) * Data->CloudRadius * 0.4f,
 		FMath::FRandRange(-1.0f, 1.0f) * Data->CloudRadius * 0.4f, 30.0f), Data->CloudRadius * 0.45f,
-		FLinearColor(0.07f, 0.035f, 0.1f), FLinearColor(0.16f, 0.03f, 0.22f), 2.6f);
+		FLinearColor(0.03f, 0.015f, 0.045f), FLinearColor(0.07f, 0.015f, 0.1f), 2.6f);
 	const float Now = GetWorld()->GetTimeSeconds();
 	// The Orden breathes it in and fights harder; whoever else stands in it loses the way
 	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
