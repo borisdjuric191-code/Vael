@@ -82,8 +82,11 @@ UVaelOrdenData::UVaelOrdenData()
 	TurnRate = 160.0f;
 	AttackPause = 1.0f;
 	SizeRange = FVector2D(0.95f, 1.05f);
-	IdleClip = TEXT("Stehen_Idle");
-	MoveClip = TEXT("Gehen");
+	// Their own movements (orden_clips.py, 2026-11-30): stiff and upright, hands folded, the head tilted and snapping round;
+	// a slow solemn stride instead of the undead lurch. The stride covers ~35 cm/s at the model's size and may play
+	// at most 1.6 times as fast, so the Orden walks slowly and deliberately
+	IdleClip = TEXT("Orden_Idle");
+	MoveClip = TEXT("Schreiten");
 	HitClip = TEXT("Treffer");
 	DeathClip = TEXT("Tod");
 	LookBone = TEXT("head");
@@ -102,13 +105,14 @@ UVaelOrdenPilgerData::UVaelOrdenPilgerData()
 	AssetName = TEXT("O_Pilger");
 	Rang = EVaelOrdenRang::Pilger;
 	MaxHealth = 35.0f;
-	MoveSpeed = 70.0f;
-	MoveClipSpeed = 55.0f;
+	MoveSpeed = 50.0f;
+	MoveClipSpeed = 32.0f;
 	CollisionRadius = 28.0f;
 	CollisionHalfHeight = 88.0f;
 	KeepDistance = 400.0f;
 	AggroRange = 900.0f;
-	IdleClip = TEXT("Wach_Idle");
+	// The pilgrim prays: bowed head, clasped hands
+	IdleClip = TEXT("Beten");
 }
 
 UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
@@ -119,8 +123,8 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	AssetName = TEXT("O_Wachsmund");
 	Rang = EVaelOrdenRang::Wachsmund;
 	MaxHealth = 190.0f;
-	MoveSpeed = 95.0f;
-	MoveClipSpeed = 60.0f;
+	MoveSpeed = 58.0f;
+	MoveClipSpeed = 34.4f;
 	CollisionRadius = 36.0f;
 	CollisionHalfHeight = 97.0f;
 	KeepDistance = 90.0f;
@@ -139,14 +143,14 @@ UVaelOrdenPredigerData::UVaelOrdenPredigerData()
 	AssetName = TEXT("O_Prediger");
 	Rang = EVaelOrdenRang::Prediger;
 	MaxHealth = 90.0f;
-	MoveSpeed = 75.0f;
-	MoveClipSpeed = 60.0f;
+	MoveSpeed = 50.0f;
+	MoveClipSpeed = 35.5f;
 	CollisionRadius = 30.0f;
 	CollisionHalfHeight = 99.0f;
 	KeepDistance = 560.0f;
 	// Fire = Nid bolt, Earth = a line of bone spikes
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(250.0f, 1300.0f), 0.8f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(200.0f, 900.0f), 0.8f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(200.0f, 900.0f), 0.9f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	FocusMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Predigtbuch");
 }
@@ -159,8 +163,8 @@ UVaelOrdenRauchtraegerData::UVaelOrdenRauchtraegerData()
 	AssetName = TEXT("O_Rauchtraeger");
 	Rang = EVaelOrdenRang::Rauchtraeger;
 	MaxHealth = 110.0f;
-	MoveSpeed = 72.0f;
-	MoveClipSpeed = 58.0f;
+	MoveSpeed = 52.0f;
+	MoveClipSpeed = 34.4f;
 	CollisionRadius = 32.0f;
 	CollisionHalfHeight = 97.0f;
 	KeepDistance = 380.0f;
@@ -178,8 +182,8 @@ UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
 	AssetName = TEXT("O_Narbenschwester");
 	Rang = EVaelOrdenRang::Narbenschwester;
 	MaxHealth = 130.0f;
-	MoveSpeed = 82.0f;
-	MoveClipSpeed = 62.0f;
+	MoveSpeed = 55.0f;
+	MoveClipSpeed = 36.2f;
 	CollisionRadius = 32.0f;
 	CollisionHalfHeight = 101.0f;
 	KeepDistance = 480.0f;
@@ -188,7 +192,7 @@ UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
 	BloodCost = 0.05f;
 	SpikeCount = 8;
 	SpikeDamage = 20.0f;
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(200.0f, 1100.0f), 0.8f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Ritualsichel");
 }
@@ -201,8 +205,8 @@ UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
 	AssetName = TEXT("O_Siegelwaechter");
 	Rang = EVaelOrdenRang::Siegelwaechter;
 	MaxHealth = 320.0f;
-	MoveSpeed = 80.0f;
-	MoveClipSpeed = 58.0f;
+	MoveSpeed = 58.0f;
+	MoveClipSpeed = 37.2f;
 	CollisionRadius = 40.0f;
 	CollisionHalfHeight = 106.0f;
 	KeepDistance = 100.0f;
@@ -222,18 +226,18 @@ UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
 	AssetName = TEXT("O_Beichtvater");
 	Rang = EVaelOrdenRang::Beichtvater;
 	MaxHealth = 420.0f;
-	MoveSpeed = 70.0f;
-	MoveClipSpeed = 70.0f;
+	MoveSpeed = 55.0f;
+	MoveClipSpeed = 40.3f;
 	CollisionRadius = 40.0f;
 	CollisionHalfHeight = 112.0f;
 	KeepDistance = 520.0f;
 	KnockbackMultiplier = 0.2f;
 	AggroRange = 2000.0f;
 	// The legs move nothing under the mantle: he glides, and stands still in his idle
-	MoveClip = TEXT("Stehen_Idle");
+	MoveClip = TEXT("Orden_Idle");
 	BoltDamage = 16.0f;
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(200.0f, 1200.0f), 0.8f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(250.0f, 1300.0f), 0.8f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
 }
@@ -587,7 +591,7 @@ void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& 
 void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
-	if (Attack.Clip == TEXT("Zaubern"))
+	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern"))
 	{
 		// The sewn book tears open and speaks for the preacher
 		OpenUntil = GetWorld()->GetTimeSeconds() + 1.4f;

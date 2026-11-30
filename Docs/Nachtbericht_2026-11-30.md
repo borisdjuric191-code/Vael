@@ -17,9 +17,7 @@ Alle sieben Ordensfiguren und alle sieben Waffen und Geräte sind aus Tripo expo
 Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noch keiner Figur in die Hand gegeben.
 
 ## Korrekturen aus euren Notizen
-- **Erledigt:** Brandeisen-Kopf 90° als Stempel; Siegelkreis-Stab länger; Turmschild-Lider als eigene Teile mit Auge dahinter (öffnen sich beim Versiegeln); Predigtbuch-Deckel klappt auf; fliederfarbene Stoffe (Narbenschwester, Beichtvater, Siegelwächter, Prediger) abgedunkelt; Pilger-Augenbinde; Nid-Schmutz an den Fingerspitzen des Predigers; Rauchwolke dunkel statt pink.
-- **Offen:** Kamm der Narbenschwester hängt noch frei über der Kapuze; Kamm und Blut am Rücken des Rauchträgers. Beides braucht ein neues Mesh und damit einen Neuimport der fertigen Figur (die alten Assets müssten dafür gelöscht werden – frage ich vorher).
-- **Offen:** Der Gang ist noch der gebückte Schlurfschritt der Untoten; ein aufrechter, feierlicher Schritt für den Orden fehlt.
+- **Erledigt:** Brandeisen-Kopf 90° als Stempel; Siegelkreis-Stab länger; Turmschild-Lider als eigene Teile mit Auge dahinter (öffnen sich beim Versiegeln); Predigtbuch-Deckel klappt auf; fliederfarbene Stoffe (Narbenschwester, Beichtvater, Siegelwächter, Prediger) abgedunkelt; Nid-Schmutz an den Fingerspitzen des Predigers; Rauchwolke dunkel statt pink.
 - **Offen:** Runen auf der Stola beim Zaubern, Nid-Blitze am Siegelkreis-Stab, echtes Leuchten der Kristalle (Material), violetter Rauch aus dem Weihrauchfass.
 - **Offen:** Die Figuren stehen noch nirgends in der Welt (nur per Cheat).
 
@@ -29,3 +27,9 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Texturen: `orden_texturen.py` + `orden_texturen_import.py`.
 - Code: `Creatures/VaelOrden.*` (AVaelOrdensmann, UVaelOrden*Data, AVaelSiegelkreis), `FindTarget` ist jetzt virtuell.
 - Bilder: `Docs/Bilder/Orden_Spieltest_1.png`, `Orden_Waffen_Spieltest.png`, `Orden_Pilger_Augenbinde.png`.
+
+## Nachtrag 30.11. (nach Boris' Test)
+- **Eigene Bewegungen** (`Tools/Nachtwesen/orden_clips.py`): Orden_Idle (steif aufrecht, Hände gefaltet, Kopf schief, ruckartiges Umdrehen des Kopfes), Beten (Pilger), Schreiten (langsamer, feierlicher Schritt, der Kopf bleibt fast still), Predigen (Arme heben sich mit offenen Händen, Zittern, ruckartiger Stoß; ersetzt das Kobold-Zaubern bei Prediger, Narbenschwester, Beichtvater). Der Orden geht jetzt langsam und bedacht statt zu schlurfen.
+- **Narbenschwester:** der frei hängende Kamm ist entfernt (`orden_korrektur.py`), neu gerigt und neu importiert; der Kamm läuft über Schädel und Nacken und endet an der Kapuze.
+- **Augenbinde des Pilgers** wieder entfernt (Boris).
+- Bilder: `Docs/Bilder/Orden_Bewegungen.png`, `Orden_Narbenschwester_Kamm.png`.

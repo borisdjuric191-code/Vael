@@ -25,12 +25,19 @@ tools = unreal.AssetToolsHelpers.get_asset_tools()
 mel = unreal.MaterialEditingLibrary
 
 
+def quelle(name, *teile):
+    """Orden der Narbe (O_<Figur>) lives in Vael_Quellen/Orden/<Figur>"""
+    if name.startswith("O_"):
+        return os.path.join(QUELLEN, "Orden", name[2:], *teile)
+    return os.path.join(QUELLEN, name, *teile)
+
+
 def log(text):
     unreal.log_warning("[Nachtwesen] " + text)
 
 
 def anim(name):
-    ziel = "/Game/Vael/Kreaturen/%s/%s" % (REGION.get(name, "Wurzelforst"), name)
+    ziel = "/Game/Vael/Kreaturen/%s/%s" % ("Orden" if name.startswith("O_") else REGION.get(name, "Wurzelforst"), name)
     neu = ziel + "/Nachtrag"
     skm = eal.load_asset("%s/SK_%s" % (ziel, name))
     if skm is None:
@@ -45,7 +52,7 @@ def anim(name):
     ui.set_editor_property("import_animations", True)
     ui.set_editor_property("skeleton", skm.get_editor_property("skeleton"))
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", os.path.join(QUELLEN, name, "export", "A_%s_Nachtrag.fbx" % name))
+    task.set_editor_property("filename", quelle(name, "export", "A_%s_Nachtrag.fbx" % name))
     task.set_editor_property("destination_path", neu)
     task.set_editor_property("automated", True)
     task.set_editor_property("save", True)
@@ -61,7 +68,7 @@ def anim(name):
         aktion = kurz.split("Armature_")[-1] if "Armature_" in kurz else kurz.replace("A_%s_Nachtrag_" % name, "")
         if kurz == "A_%s_Nachtrag" % name:
             # a single action comes in under the file's name; 06_export_nachtrag.py wrote down what it is
-            with open(os.path.join(QUELLEN, name, "export", "A_%s_Nachtrag.txt" % name), encoding="utf-8") as f:
+            with open(quelle(name, "export", "A_%s_Nachtrag.txt" % name), encoding="utf-8") as f:
                 aktion = f.read().split()[0]
         fertig = "%s/A_%s_%s" % (ziel, name, aktion)
         if eal.does_asset_exist(fertig):
@@ -75,7 +82,7 @@ def anim(name):
 def effekte():
     name = "Moderglocke"
     ziel = "/Game/Vael/Kreaturen/%s/%s/Effekte" % (REGION.get(name, "Wurzelforst"), name)
-    export = os.path.join(QUELLEN, name, "export")
+    export = quelle(name, "export")
     tasks = []
     for mesh in ("Spore", "Gifttropfen", "Giftlache"):
         kurz = "SM_%s_%s" % (name, mesh)
