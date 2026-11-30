@@ -63,3 +63,10 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - `Tools/Nachtwesen/orden_waerme.py`: Blenders Bone Heat (Wärme fließt von jedem Knochen durch das Körpervolumen) auf einer wasserdichten Voxel-Ersatzhülle (Tripo-Meshes sind offen und geschichtet), dann per Datenübertragung aufs echte Modell. Ersetzt die Abstands-Gewichte. Ergebnis: Dehnung je Clip meist auf ein Drittel (Pilger-Beten 14 → 3, Wachsmund-Hieb 12,7 → 5,6, Prediger-Gang 8,9 → 3,1), Lücken klein.
 - Narbenschwester braucht eine gröbere Hülle (2 cm), das Skript fällt selbst darauf zurück.
 - Reihenfolge jetzt: orden_helfer → kobold_clips → kobold_lebend_clips → orden_clips → orden_waerme → orden_clips (Griffe) → 04_export → orden_reimport.
+
+## Nachtrag 7 – echte Fingerglieder (30.11.)
+- `orden_finger.py`: die Waffenhand bekommt je Finger drei Glieder (`finger_<k>_<1..3>_<s>`) und den Daumen mit zwei (`daumen_1..2_<s>`), aus dem Modell erkannt (k-means über die Fingerpunkte, Daumen aus den Messbildern). Der alte Fingerknochen bewegt dort keine Haut mehr, er misst nur noch.
+- Beim Backen rollt `finger_setzen` jedes Glied um seinen Anteil ein (0,5 / 0,65 / 0,45 der Griffkrümmung), so legen sich die Finger um den Schaft und lassen eine Röhre frei; der Daumen schließt mit.
+- Der Griff sitzt im Mittelpunkt des Fingerbogens (Kreis durch die eingerollten Glieder).
+- Beichtvater (schwebt): die Beine rechnen bei Bone Heat mit, ihr Anteil geht ans Becken.
+- Die feinen hellen Linien in Nahaufnahmen der Kutten sind ausgefranste Stoffkanten des Tripo-Modells, keine Risse (in Blender sauber, aus normaler Entfernung wie vorher).

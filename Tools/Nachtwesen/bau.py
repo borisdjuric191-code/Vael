@@ -385,6 +385,9 @@ def knochen_json(name, plan):
 
 # ---------------------------------------------------------------- Export
 
+TANGENTEN = False
+
+
 def exportieren(name):
     """export/SK_<Name>.fbx with skeleton, mesh and every action, plus the Tripo textures as T_<Name>_<art>"""
     obj, arm = oeffnen(name, "03_animationen.blend")
@@ -407,5 +410,8 @@ def exportieren(name):
         add_leaf_bones=False, mesh_smooth_type="FACE", path_mode="STRIP", embed_textures=False, colors_type="LINEAR",
         bake_anim=True, bake_anim_use_all_actions=True, bake_anim_use_nla_strips=False,
         bake_anim_force_startend_keying=True, bake_anim_simplify_factor=0.0,
+        # tangents along (2026-11-30): with Unreal computing its own, the normal map lit the UV seams of the
+        # Tripo robes up as thin white lines
+        use_tspace=TANGENTEN,
     )
     log(name, "exportiert:", ziel, "Aktionen:", [a.name for a in bpy.data.actions], "Knochen:", len(arm.data.bones))

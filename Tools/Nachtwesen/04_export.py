@@ -8,4 +8,7 @@ import sys
 sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import bau  # noqa: E402
 
-bau.exportieren(sys.argv[sys.argv.index("--") + 1])
+_name = sys.argv[sys.argv.index("--") + 1]
+# Orden (2026-11-30): tangents exported with the mesh, Unreal takes normals and tangents from the file
+bau.TANGENTEN = _name.startswith("O_")
+bau.exportieren(_name)

@@ -13,6 +13,7 @@ import unreal
 QUELLEN = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))),
                        "Vael_Quellen")
 eal = unreal.EditorAssetLibrary
+NORMALEN = unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS_AND_TANGENTS
 
 
 def log(text):
@@ -39,6 +40,9 @@ def neu_importieren(name):
     ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", False)
     ui.skeletal_mesh_import_data.set_editor_property("vertex_color_import_option", unreal.VertexColorImportOption.IGNORE)
     ui.skeletal_mesh_import_data.set_editor_property("convert_scene", True)
+    # the normals from Blender: Unreal's own ones split at the seams of the Tripo pieces and lit them up as thin
+    # white lines on the robes (2026-11-30)
+    ui.skeletal_mesh_import_data.set_editor_property("normal_import_method", NORMALEN)
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", os.path.join(QUELLEN, "Orden", name[2:], "export", "SK_%s.fbx" % name))
     task.set_editor_property("destination_path", ziel)

@@ -726,7 +726,14 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
     import numpy as np
     obj = bpy.data.objects[name]
     gruppen = {g.name: g.index for g in obj.vertex_groups}
-    hand_g, finger_g = gruppen["hand_" + seite], gruppen["middle_01_" + seite]
+    hand_g = {gruppen["hand_" + seite]} | {i for n, i in gruppen.items() if n.startswith("daumen_") and n.endswith("_" + seite)}
+    # the fingers: the old single bone, or the finger joints of orden_finger.py
+    finger_g = {i for n, i in gruppen.items() if n.endswith("_" + seite) and
+                (n.startswith("finger_") or n == "middle_01_" + seite)}
+    finger_gelenke = ("finger_1_1_" + seite) in gruppen
+    bogen_g = {i for n, i in gruppen.items() if n.startswith("finger_") and n.endswith("_" + seite) and
+               n.split("_")[2] in ("2", "3")}
+    bogen = []
     tiefe = bpy.context.evaluated_depsgraph_get()
     ev = obj.evaluated_get(tiefe)
     m = ev.to_mesh()
@@ -741,13 +748,15 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
     for v in obj.data.vertices:
         wh = wf = 0.0
         for g in v.groups:
-            if g.group == hand_g:
-                wh = g.weight
-            elif g.group == finger_g:
-                wf = g.weight
+            if g.group in hand_g:
+                wh += g.weight
+            elif g.group in finger_g:
+                wf += g.weight
         if wh + wf < 0.6:
             continue
         p = welt @ Vector(Q[v.index])
+        if sum(g.weight for g in v.groups if g.group in bogen_g) > 0.6:
+            bogen.append(p)
         if wf < 0.3 and (p - handgelenk).dot(knoechel - handgelenk) / (hl * hl) < 0.55:
             continue
         punkte.append(p)
@@ -760,13 +769,27 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
     us = [(p - mitte).dot(u) for p in punkte]
     ws = [(p - mitte).dot(w) for p in punkte]
     quer = mitte + u * (0.5 * (min(us) + max(us))) + w * (0.5 * (min(ws) + max(ws)))
-    # The bulk of the hand lies behind the hole: the hole sits towards the palm, where the curled fingers point.
-    # Which side that is comes from the fingers themselves (the Tripo hands are turned differently on every model)
-    fm = sum(finger, Vector()) / max(len(finger), 1)
-    rm = sum(rueck, Vector()) / max(len(rueck), 1)
-    innen = fm - rm
-    innen = (innen - a * innen.dot(a)).normalized()
-    quer = quer + innen * (FAUST_INNEN * hl)
+    # With finger joints (orden_finger.py) the curled fingers leave a real tube: find it as the place in the fist's
+    # cross-section farthest from every hand point that is still closed in by the hand all round
+    if finger_gelenke and len(bogen) > 20:
+        # the curled fingers (their middle and outer joints) lie on an arc round the haft: a circle through them,
+        # seen along the haft, has the tube's centre as its centre (algebraic circle fit)
+        import numpy as np
+        B2 = np.array([(p.dot(u), p.dot(w)) for p in bogen])
+        A = np.column_stack([2 * B2[:, 0], 2 * B2[:, 1], np.ones(len(B2))])
+        loesung = np.linalg.lstsq(A, (B2 ** 2).sum(axis=1), rcond=None)[0]
+        cu, cw = loesung[0], loesung[1]
+        radius = float(np.sqrt(max(loesung[2] + cu * cu + cw * cw, 0.0)))
+        hoehe = sum((p.dot(a) for p in bogen)) / len(bogen)
+        quer = u * cu + w * cw + a * hoehe
+        gemein.log(name, "Faust: Fingerbogen %.1f cm Radius aus %d Punkten" % (100 * radius, len(bogen)))
+    else:
+        # The bulk of the hand lies behind the hole: towards the palm, where the curled fingers point
+        fm = sum(finger, Vector()) / max(len(finger), 1)
+        rm = sum(rueck, Vector()) / max(len(rueck), 1)
+        innen = fm - rm
+        innen = (innen - a * innen.dot(a)).normalized()
+        quer = quer + innen * (FAUST_INNEN * hl)
     gemein.log(name, "Fausthoehle aus %d Punkten, %.1f cm vom Handgelenk" % (len(punkte), 100 * (quer - handgelenk).length))
     return quer
 

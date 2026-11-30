@@ -91,6 +91,7 @@ def pose_setzen_mannequin(arm, p):
         pe.matrix = m
     lage.update()
     helfer_setzen(arm)
+    finger_setzen(arm)
 
 
 # Half-joint helpers (orden_helfer.py, 2026-11-30): helper, the bone it hangs on, the bone it follows halfway
@@ -116,6 +117,46 @@ def helfer_setzen(arm):
             gesetzt = True
     if gesetzt:
         bpy.context.view_layer.update()
+
+
+# Finger joints (orden_finger.py, 2026-11-30): how much of the clip's finger-bone bend each joint takes, so a curl of
+# 80 degrees wraps the fingers round a haft (0.8 + 1.0 + 0.7 of it); the thumb closes less
+FINGER_ANTEILE = (0.5, 0.65, 0.45)
+DAUMEN_ANTEILE = (0.35, 0.45)
+
+
+def finger_setzen(arm):
+    """Curls every finger joint the rig has by the bend the clip gave the old finger bone (middle_01_<s>): grip,
+    loose hands and re-gripping all keep working. Each joint turns about the axis the old bone curled about (the
+    world X at rest), so they all close towards the palm; the thumb turns about the world Z towards the fingers"""
+    import math
+    from mathutils import Quaternion
+    knochen = arm.pose.bones
+    for s in ("l", "r"):
+        alt = knochen.get("middle_01_" + s)
+        if alt is None or knochen.get("finger_1_1_" + s) is None:
+            continue
+        rest = arm.data.bones["middle_01_" + s].matrix_local.to_3x3()
+        achse_alt = rest.inverted() @ Vector((1.0, 0.0, 0.0))
+        q = alt.rotation_quaternion
+        winkel = q.angle if q.angle <= math.pi else q.angle - 2 * math.pi
+        if q.axis.dot(achse_alt) < 0:
+            winkel = -winkel
+        for k in range(1, 5):
+            for j, anteil in enumerate(FINGER_ANTEILE, 1):
+                b = knochen.get("finger_%d_%d_%s" % (k, j, s))
+                if b is None:
+                    continue
+                achse = arm.data.bones[b.name].matrix_local.to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))
+                b.rotation_quaternion = Quaternion(achse, winkel * anteil)
+        richtung = -1.0 if s == "r" else 1.0
+        for j, anteil in enumerate(DAUMEN_ANTEILE, 1):
+            b = knochen.get("daumen_%d_%s" % (j, s))
+            if b is None:
+                continue
+            achse = arm.data.bones[b.name].matrix_local.to_3x3().inverted() @ Vector((0.0, 0.0, richtung))
+            b.rotation_quaternion = Quaternion(achse, max(winkel, 0.0) * anteil)
+    bpy.context.view_layer.update()
 
 
 _pose_setzen_bau = bau.pose_setzen

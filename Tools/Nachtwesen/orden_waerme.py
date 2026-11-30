@@ -24,6 +24,12 @@ import gemein  # noqa: E402
 import orden_gewichte as og  # noqa: E402
 
 KEINE_HAUT = ("root",)
+# Rounds that glue cloth layers lying on each other (robe over lining): with too few the lining flashed through
+LAGEN_RUNDEN = 6
+LAGEN_ABSTAND = 0.04
+# Loose pieces smaller than this (points) take the weights of the surface they lie on (rags on a sleeve)
+KLEINE_INSEL = 0   # off: Tripo meshes fall into thousands of small pieces, gluing them tore more (2026-11-30)
+SCHWEBT = False
 
 
 def ersatzhuelle(obj, voxel):
@@ -56,8 +62,12 @@ def waerme(kopie, arm, gross=10.0):
     kopie.data.transform(Matrix.Scale(gross, 4))
     arm.data.transform(Matrix.Scale(gross, 4))
     bpy.context.view_layer.update()
+    namen = {b.name for b in arm.data.bones}
     for b in arm.data.bones:
-        b.use_deform = b.name not in KEINE_HAUT
+        # a hand with finger joints (orden_finger.py) moves its skin with them, the old finger bone only measures
+        alt_finger = b.name.startswith("middle_01_") and ("finger_1_1_" + b.name[-1]) in namen
+        # a gliding body (schwebt: Beichtvater) moves nothing with its legs, the mantle hangs from the pelvis
+        b.use_deform = b.name not in KEINE_HAUT and not alt_finger
     for o in bpy.context.scene.objects:
         o.select_set(o in (kopie, arm))
     bpy.context.view_layer.objects.active = arm
@@ -107,6 +117,9 @@ def main():
     name = args[0]
     voxel = float(next((a.split("=")[1] for a in args if a.startswith("voxel=")), "0.012"))
     obj, arm = gemein.oeffnen(name, "03_animationen.blend")
+    global SCHWEBT
+    import kobold_skelett
+    SCHWEBT = bool(kobold_skelett.GELENKE.get(name, {}).get("schwebt"))
     P = gemein.punkte(obj)
     kanten = bau.kanten(obj)
     ruhe_kanten = np.linalg.norm(P[kanten[:, 0]] - P[kanten[:, 1]], axis=1)
@@ -144,12 +157,42 @@ def main():
     leer = w.sum(axis=1) < 1e-6
     w[leer, namen.index("pelvis")] = 1.0
     w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    # loose small pieces (rags, straps, fragments of the Tripo cloth) take the weights of the nearest point of a big
+    # surface, so they ride on it instead of drifting apart and showing the lining through the cracks
+    from mathutils import kdtree
+    groesse = np.bincount(insel)[insel]
+    gross = np.where(groesse >= KLEINE_INSEL)[0]
+    klein = np.where(groesse < KLEINE_INSEL)[0]
+    if KLEINE_INSEL and len(gross) and len(klein):
+        baum = kdtree.KDTree(len(gross))
+        for k, i in enumerate(gross):
+            baum.insert(P[i], k)
+        baum.balance()
+        for i in klein:
+            _, k, ab = baum.find(P[i])
+            if ab < 0.04:
+                w[i] = w[gross[k]]
+        gemein.log(name, "Kleine Teile an die Flaeche: %d Punkte" % len(klein))
     # shells lying on each other move together (sleeve and arm), a light pass over the edges evens tiny steps
-    raum = og.nachbarn_raum(P, og.RAUM)
-    w = og.glaetten(w, raum[insel[raum[:, 0]] != insel[raum[:, 1]]], 2)
+    raum = og.nachbarn_raum(P, LAGEN_ABSTAND)
+    w = og.glaetten(w, raum[insel[raum[:, 0]] != insel[raum[:, 1]]], LAGEN_RUNDEN)
     w = og.glaetten(w, kanten_, 2)
     w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
-    w = og.daumen_loesen(P, w, namen, name)
+    # a gliding body (schwebt: Beichtvater): the legs took part in the heat (else the hands drew the mantle), but
+    # what they got goes to the pelvis, so the dangling legs of the borrowed clips move nothing
+    if SCHWEBT:
+        becken = namen.index("pelvis")
+        for j, n in enumerate(namen):
+            if n.startswith(("thigh_", "calf_", "foot_", "ball_")):
+                w[:, becken] += w[:, j]
+                w[:, j] = 0.0
+    # thumbs without bones of their own go to the hand (sides with finger joints have them)
+    ohne = {s: v for s, v in og.daumen_von(name).items() if "daumen_1_" + s not in namen}
+    if ohne:
+        alt = og.daumen_von
+        og.daumen_von = lambda n: ohne
+        w = og.daumen_loesen(P, w, [n for n in namen], name) if all("middle_01_" + s in namen for s in ohne) else w
+        og.daumen_von = alt
     bau.gewichte_schreiben(obj, arm, namen, w)
     gemein.speichern(name, "03_animationen.blend")
     nachher = og.messen(obj, arm, paare_nah, kanten, ruhe_kanten, ruhe_nah, aktionen)
