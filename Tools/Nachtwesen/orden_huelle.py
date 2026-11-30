@@ -29,6 +29,9 @@ import bau  # noqa: E402
 import gemein  # noqa: E402
 
 GROESSE = 2048
+# Wall thickness (m) for open bodies, 0 = none (set with wand=0.004)
+WAND = 0.0
+LOECHER = False
 
 
 def neue_haut(obj, voxel, dreiecke):
@@ -44,6 +47,21 @@ def neue_haut(obj, voxel, dreiecke):
     bpy.context.view_layer.objects.active = haut
     for o in bpy.context.scene.objects:
         o.select_set(o == haut)
+    if LOECHER:
+        # holes closed first (the cut crest of the Narbenschwester let the volume run out)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.remove_doubles(threshold=0.0005)
+        bpy.ops.mesh.fill_holes(sides=0)
+        bpy.ops.mesh.normals_make_consistent(inside=False)
+        bpy.ops.object.mode_set(mode="OBJECT")
+    if WAND:
+        # an open body (holes from cutting, cloth without thickness: Narbenschwester) has no volume to fill: a thin
+        # wall first gives it one
+        so = haut.modifiers.new("Wand", "SOLIDIFY")
+        so.thickness = WAND
+        so.offset = 0.0
+        bpy.ops.object.modifier_apply(modifier=so.name)
     rm = haut.modifiers.new("Voxel", "REMESH")
     rm.mode = "VOXEL"
     rm.voxel_size = voxel
@@ -139,6 +157,10 @@ def main():
     name = args[0]
     voxel = float(next((a.split("=")[1] for a in args if a.startswith("voxel=")), "0.005"))
     dreiecke = int(next((a.split("=")[1] for a in args if a.startswith("dreiecke=")), "40000"))
+    global WAND
+    WAND = float(next((a.split("=")[1] for a in args if a.startswith("wand=")), "0"))
+    global LOECHER
+    LOECHER = "loecher" in args
     original_datei = gemein.ordner(name, "arbeit", "03_original.blend")
     if not os.path.exists(original_datei):
         shutil.copyfile(gemein.ordner(name, "arbeit", "03_animationen.blend"), original_datei)

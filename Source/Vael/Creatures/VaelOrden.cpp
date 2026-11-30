@@ -191,7 +191,7 @@ UVaelOrdenRauchtraegerData::UVaelOrdenRauchtraegerData()
 	Attacks.Add(MakeAttack(TEXT("Schwenken"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
 	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Weihrauchfass");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.2883f, 0.9576f), FVector::ZeroVector, FVector(-0.098f, -0.361f, 0.081f), 1.39f);
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.2883f, 0.9576f), FVector::ZeroVector, FVector(-0.068f, -0.411f, 0.134f), 1.51f);
 	IdleClip = TEXT("Halten_Idle");
 	MoveClip = TEXT("Halten_Schreiten");
 }
@@ -242,7 +242,7 @@ UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
 	Attacks.Add(MakeAttack(TEXT("Schildstoss"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
 	Attacks.Add(MakeAttack(TEXT("Packen"), FVector2D(0.0f, 130.0f), 0.7f, 80.0f, 90.0f, 14.0f, 4.0f, 0.0f, EVaelElement::Earth, 0.8f));
 	OffhandMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild");
-	OffhandGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.6293f, 0.7771f), FVector(0.0f, -12.0f, 22.0f), FVector(0.257f, -0.254f, -0.483f), 1.57f);
+	OffhandGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.6293f, 0.7771f), FVector(0.0f, -12.0f, 22.0f), FVector(0.358f, -0.407f, -0.471f), 1.67f);
 	IdleClip = TEXT("Schild_Idle");
 	MoveClip = TEXT("Schild_Schreiten");
 }
@@ -272,7 +272,7 @@ UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
 	Attacks.Add(MakeAttack(TEXT("Stab_Beschwoeren"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Stabstoss"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.165f, -0.487f, -0.177f), 1.11f);
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.185f, -0.421f, -0.232f), 1.13f);
 }
 
 // ------------------------------------------------------------------ Seal circle

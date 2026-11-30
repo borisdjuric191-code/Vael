@@ -76,3 +76,8 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Ergebnis: keine einzige Lücke mehr (0,0 cm in allen Clips), Arme ohne Beulen, Griff mit Fingergliedern sitzt.
 - Unreal: `orden_reimport.py O_Wachsmund texturen` ersetzt Mesh und Texturen und trägt die neue Normal-Map ins Material ein.
 - Reihenfolge für weitere Figuren: orden_helfer → orden_finger → kobold_clips → kobold_lebend_clips → orden_clips → orden_huelle → orden_waerme → orden_clips → 04_export → orden_reimport <Name> texturen (+ orden_anim_ersetzen, falls Knochen neu).
+
+## Nachtrag 9 – neue Haut für sechs Figuren (30.11.)
+- Pilger, Wachsmund, Prediger, Rauchträger, Siegelwächter, Beichtvater haben jetzt die geschlossene Haut (`orden_huelle.py`): in allen Clips 0,0–0,2 cm Lücke, Dehnung meist 2–4.
+- Ellbogen nach Bone Heat schärfer verteilt (`ellbogen_schaerfen` in `orden_waerme.py`): der Unterarm biegt sich beim Beugen nicht mehr mit.
+- Narbenschwester noch auf dem Tripo-Mesh: ihr Stoff ist offen und dünner als ein Voxel; mit Wandstärke (`wand=0.004`) entsteht die Form, aber das Backen wird fleckig und Bone Heat scheitert bei feinerem Raster. Braucht eine eigene Lösung.
