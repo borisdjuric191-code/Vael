@@ -687,12 +687,33 @@ def krallenhieb(t):
     return p
 
 
+def brandmal(t):
+    """Wachsmund (Brandmal on a sealed prey, hit at 0.45 s): the brand in his left fist thrust forward and down onto
+    the kneeling prey, held there pressing a moment, the bulk leaning into it, then torn away"""
+    p = Pose()
+    stoss = weich(rampe(t, 0.1, 0.42))
+    weg = weich(rampe(t, 0.75, 1.05))
+    an = stoss * (1 - weg)
+    druck = 0.008 * math.sin(2 * math.pi * t * 14.0) * huegel(t, 0.42, 0.48, 0.7, 0.76)
+    wucht_koerper(p, t, 1.1, atem=0.0)
+    p.dazu("spine_02", beuge=10.0 * an)
+    p.dazu("spine_03", beuge=8.0 * an, wende=-12.0 * an)
+    p.dazu("head", beuge=10.0 * an)
+    p.schieben("pelvis", x=0.06 * an, z=-0.05 * an)
+    hand = wucht_arme(p, t, 1.1)
+    hand["l"] = ziel("l", 0.08 * (1 - an) + 0.72 * an, 0.2 * (1 - an) - 0.05 * an, -0.8 * (1 - an) - 0.5 * an, 0.05 * an)
+    hand["l"] += Vector((0.0, 0.0, druck))
+    fuss = {"l": Vector((0.04 + 0.16 * an, 0.06, 0.0)), "r": Vector((-0.04, -0.06, 0.0))}
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0)
+    return p
+
+
 # Rank -> its own clips (new names: the Unreal Nachtrag skips clips that already exist)
 WAFFEN_AKTIONEN = {
     "O_Wachsmund": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
                     "Hieb": (1.3, hieb, False), "Wucht_Idle": (4.0, wucht_idle, True),
                     "Wucht_Schreiten": (WUCHT_DAUER, wucht_schreiten, True), "Wucht_Hieb": (1.4, wucht_hieb, False),
-                    "Wucht_Stoss": (0.9, wucht_stoss, False)},
+                    "Wucht_Stoss": (0.9, wucht_stoss, False), "Brandmal": (1.1, brandmal, False)},
     "O_Prediger": {"Prediger_Idle": (4.0, prediger_idle, True), "Prediger_Gehen": (PREDIGER_DAUER, prediger_gehen, True),
                    "Nidgeschoss": (1.1, nidgeschoss, False), "Knochenruf": (1.5, knochenruf, False),
                    "Krallenhieb": (0.9, krallenhieb, False)},
@@ -711,6 +732,11 @@ WAFFEN_AKTIONEN = {
 #   (weapon, side, how it is held, grip point on the mesh in metres, palm point in hand lengths along the hand bone
 #    (x: palm side for the right hand is -x, for the left +x), reference clip)
 # held: "stab" haft upright, "haengt" hangs down from the fist, "schild" face forward, upright
+# A second piece of gear in the other hand: the Wachsmund carries the brand (Brandeisen) head down in his left fist
+ZWEITE = {
+    "O_Wachsmund": ("Brandeisen", "l", "runter", (0.0, 0.0, 0.03), (0.25, 0.85, 0.0), "Wucht_Idle"),
+}
+
 WAFFE = {
     "O_Wachsmund": ("Siegelstab", "r", "stab", (0.0, 0.0, 0.08), (-0.25, 0.85, 0.0), "Wucht_Idle"),
     "O_Rauchtraeger": ("Weihrauchfass", "r", "haengt", (0.0, 0.0, 0.0), (-0.2, 0.9, 0.0), "Halten_Idle"),
@@ -794,14 +820,14 @@ def fausthoehle(name, seite, achse, handgelenk, knoechel):
     return quer
 
 
-def waffe_anhaengen(name, arm):
+def waffe_anhaengen(name, arm, eintrag=None):
     """Imports the weapon and binds it to the hand bone the way Unreal does; returns the numbers for VaelOrden.cpp.
     Unreal: FRotator(0,0,+-90) on the hand bone maps the mesh X along the hand (bone Y here) and the mesh Z to bone X
     (seen in the game 2026-11-30): A0 = (X->Y, Y->Z, Z->X) (right), A0 Rx(180) (left). The extra turn R (mesh space) is chosen so the weapon sits
     as wanted in the reference clip's first frame."""
-    if name not in WAFFE:
+    if eintrag is None and name not in WAFFE:
         return None
-    waffe, seite, art, griff, hand, ref = WAFFE[name]
+    waffe, seite, art, griff, hand, ref = eintrag or WAFFE[name]
     from mathutils import Matrix, Quaternion
     ordner_w = os.path.join(gemein.QUELLEN, "Orden", "Waffen", waffe, "export")
     vorher = set(bpy.data.objects)
@@ -827,6 +853,9 @@ def waffe_anhaengen(name, arm):
         d = (w0 @ oben).rotation_difference(oben).to_matrix() @ w0
     elif art == "haengt":
         d = (w0 @ -oben).rotation_difference(-oben).to_matrix() @ w0
+    elif art == "runter":
+        # carried head down beside the leg (the brand)
+        d = (w0 @ oben).rotation_difference(-oben).to_matrix() @ w0
     elif art == "vor":
         # the sickle's haft runs through the fist along the axis the fingers curl about (a fist holds a haft along
         # its knuckle line); of its two directions the one pointing more forward and up
@@ -918,6 +947,8 @@ def main():
     k = kc.hochskalieren(obj, arm)
     kc.ziele_setzen(arm, name)
     # Fingers closed tight round the haft (Boris 2026-11-30: the weapon must sit cleanly in the fist)
+    if name in ZWEITE:
+        sg.GRIFF[ZWEITE[name][1]] = dict(seite=GRIFF_WINKEL)
     for seite in list(sg.GRIFF):
         sg.GRIFF[seite] = dict(seite=float(os.environ.get("ORDEN_GRIFF", GRIFF_FIGUR.get(name, GRIFF_WINKEL))))
     for n, s in SEITEN:
@@ -939,6 +970,8 @@ def main():
     bpy.context.view_layer.update()
     gemein.speichern(name, "03_animationen.blend")
     waffe_anhaengen(name, arm)
+    if name in ZWEITE:
+        waffe_anhaengen(name, arm, ZWEITE[name])
     hoehe = max(v.co.z for v in obj.data.vertices)
     for aktion, (dauer, _, _) in aktionen.items():
         if nur and aktion not in nur:

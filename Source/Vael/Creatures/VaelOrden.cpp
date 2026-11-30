@@ -159,7 +159,13 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	// The seal mace: a hot wax seal on the prey stuns it for a moment
 	Attacks.Add(MakeAttack(TEXT("Wucht_Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
 	Attacks.Add(MakeAttack(TEXT("Wucht_Stoss"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
+	// The brand: only on a sealed prey - a burning mark, the Orden strikes the branded harder (Boris 2026-11-30)
+	FVaelNightAttack Brand = MakeAttack(TEXT("Brandmal"), FVector2D(0.0f, 150.0f), 0.45f, 75.0f, 85.0f, 8.0f, 6.0f, 30.0f, EVaelElement::Fire);
+	Brand.bOnlyStunnedPrey = true;
+	Attacks.Insert(Brand, 0);
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
+	OffhandMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Brandeisen");
+	OffhandGrip = MakeGrip(FQuat(-0.7720f, -0.6357f, 0.0f, 0.0f), FVector(0.0f, 0.0f, 3.0f), FVector(0.058f, -0.846f, -0.109f), 1.97f);
 	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.0620f, 0.9981f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.139f, -0.310f, -0.095f), 1.48f);
 	// Bulky: broad stance, every step lands hard, the shoulders roll
 	IdleClip = TEXT("Wucht_Idle");
@@ -556,6 +562,10 @@ void AVaelOrdensmann::Tick(float DeltaSeconds)
 	TickOpening(DeltaSeconds);
 	GlideTime += DeltaSeconds;
 	TickPrayer(DeltaSeconds);
+	if (GetRang() == EVaelOrdenRang::Wachsmund)
+	{
+		TickBrands();
+	}
 	if (GetRang() == EVaelOrdenRang::Pilger && !IsDead())
 	{
 		TickPrayerThreads();
@@ -893,6 +903,131 @@ bool AVaelOrdensmann::TickAbsolution(float DeltaSeconds)
 	return true;
 }
 
+void AVaelOrdensmann::Brand(AVaelCharacter* Player)
+{
+	// The brand burns the Orden's mark into a sealed prey: it takes more damage from everything for a while; held in
+	// the censer's smoke the iron glows and the mark lasts longer. Water puts it out (TickBrands)
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	bool bGluehend = false;
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		if (It->CloudLeft > 0.0f && FVector::Dist2D(It->CloudCenter, GetActorLocation()) < It->GetData<UVaelOrdenData>()->CloudRadius)
+		{
+			bGluehend = true;
+		}
+	}
+	const float Dauer = bGluehend ? Data->BrandSecondsInSmoke : Data->BrandSeconds;
+	UVaelCombatStatics::ApplyStatus(this, Player, EVaelStatus::Marked, Dauer);
+	Gebrandmarkte().AddUnique(Player);
+	UVaelCombatTextSubsystem::PostReaction(Player, bGluehend ? LOCTEXT("BrandGluehend", "Glühendes Brandmal!") : LOCTEXT("Brandmal", "Gebrandmarkt!"));
+	UE_LOG(LogVael, Log, TEXT("'%s': Brandmal auf '%s' (%.0f s)"), *GetName(), *Player->GetName(), Dauer);
+}
+
+TArray<TWeakObjectPtr<AActor>>& AVaelOrdensmann::Gebrandmarkte()
+{
+	static TArray<TWeakObjectPtr<AActor>> Liste;
+	return Liste;
+}
+
+void AVaelOrdensmann::TickBrands()
+{
+	// Water puts the brand out: a wet branded player loses the mark
+	TArray<TWeakObjectPtr<AActor>>& Liste = Gebrandmarkte();
+	for (int32 Index = Liste.Num() - 1; Index >= 0; --Index)
+	{
+		AActor* Spieler = Liste[Index].Get();
+		if (Spieler == nullptr || !UVaelCombatStatics::HasStatus(Spieler, EVaelStatus::Marked))
+		{
+			Liste.RemoveAt(Index);
+			continue;
+		}
+		if (UVaelCombatStatics::HasStatus(Spieler, EVaelStatus::Wet))
+		{
+			UVaelCombatStatics::RemoveStatus(Spieler, EVaelStatus::Marked);
+			UVaelCombatTextSubsystem::PostReaction(Spieler, LOCTEXT("BrandGeloescht", "Brandmal gelöscht"));
+			Liste.RemoveAt(Index);
+		}
+	}
+}
+
+bool AVaelOrdensmann::TickFormation(float DeltaSeconds)
+{
+	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	if (Data->Rang == EVaelOrdenRang::Pilger)
+	{
+		// The pilgrims keep to the middle of their brothers, where the prayer reaches them all
+		FVector Mitte = FVector::ZeroVector;
+		int32 Anzahl = 0;
+		float Naechster = UE_BIG_NUMBER;
+		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+		{
+			if (*It != this && !It->IsDead() && It->GetRang() != EVaelOrdenRang::Pilger)
+			{
+				const float Abstand = FVector::Dist2D(It->GetActorLocation(), GetActorLocation());
+				if (Abstand < 1500.0f)
+				{
+					Mitte += It->GetActorLocation();
+					++Anzahl;
+					Naechster = FMath::Min(Naechster, Abstand);
+				}
+			}
+		}
+		if (Anzahl == 0)
+		{
+			return false;
+		}
+		Mitte /= Anzahl;
+		if (FVector::Dist2D(Mitte, GetActorLocation()) > 300.0f && Naechster > 220.0f)
+		{
+			TurnTowards(Mitte, DeltaSeconds * 1.5f);
+			MoveTowards(Mitte, Data->MoveSpeed);
+			Loop(Data->MoveClip, 0.3f);
+			return true;
+		}
+		return false;
+	}
+	if (Data->Rang != EVaelOrdenRang::Siegelwaechter)
+	{
+		return false;
+	}
+	// The seal warden stands between the prey and the ones he guards (casters and pilgrims), and only steps out to
+	// strike when the prey comes close
+	const AActor* Beute = Prey.Get();
+	if (Beute == nullptr || FVector::Dist2D(Beute->GetActorLocation(), GetActorLocation()) < Data->GuardStrikeRange)
+	{
+		return false;
+	}
+	FVector Mitte = FVector::ZeroVector;
+	int32 Anzahl = 0;
+	for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
+	{
+		const EVaelOrdenRang Rang = It->GetRang();
+		if (!It->IsDead() && Rang != EVaelOrdenRang::Siegelwaechter && Rang != EVaelOrdenRang::Wachsmund
+			&& FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < 1800.0f)
+		{
+			Mitte += It->GetActorLocation();
+			++Anzahl;
+		}
+	}
+	if (Anzahl == 0)
+	{
+		return false;
+	}
+	Mitte /= Anzahl;
+	const FVector Wache = Mitte + (Beute->GetActorLocation() - Mitte).GetSafeNormal2D() * Data->GuardDistance;
+	TurnTowards(Beute->GetActorLocation(), DeltaSeconds * 2.0f);
+	if (FVector::Dist2D(Wache, GetActorLocation()) > 90.0f)
+	{
+		MoveTowards(Wache, Data->MoveSpeed);
+		Loop(Data->MoveClip, 0.3f);
+	}
+	else
+	{
+		Loop(Data->IdleClip, 0.4f);
+	}
+	return true;
+}
+
 void AVaelOrdensmann::Rise()
 {
 	// Raised by absolution: gets up from the ground before it fights again
@@ -922,6 +1057,26 @@ void AVaelOrdensmann::Martyr()
 AActor* AVaelOrdensmann::FindTarget(float MaxDistance, float* OutDistance) const
 {
 	AActor* Nearest = Super::FindTarget(MaxDistance, OutDistance);
+	if (Nearest != nullptr && GetCreatureData() != nullptr)
+	{
+		// The preachers and the confessor punish the branded first
+		const EVaelOrdenRang Rang = GetData<UVaelOrdenData>()->Rang;
+		if (Rang == EVaelOrdenRang::Prediger || Rang == EVaelOrdenRang::Beichtvater || Rang == EVaelOrdenRang::Narbenschwester)
+		{
+			for (const TWeakObjectPtr<AActor>& Gebrandmarkt : Gebrandmarkte())
+			{
+				AActor* Spieler = Gebrandmarkt.Get();
+				if (Spieler != nullptr && GetDistanceTo2D(Spieler) < MaxDistance && UVaelCombatStatics::HasStatus(Spieler, EVaelStatus::Marked))
+				{
+					if (OutDistance != nullptr)
+					{
+						*OutDistance = GetDistanceTo2D(Spieler);
+					}
+					return Spieler;
+				}
+			}
+		}
+	}
 	if (Nearest == nullptr || GetCreatureData() == nullptr || GetData<UVaelOrdenData>()->Rang != EVaelOrdenRang::Siegelwaechter
 		|| !Nearest->IsA<AVaelCharacter>())
 	{
@@ -962,6 +1117,10 @@ void AVaelOrdensmann::TickBehavior(float DeltaSeconds)
 	{
 		return;
 	}
+	if (FleeLeft <= 0.0f && TickFormation(DeltaSeconds))
+	{
+		return;
+	}
 	if (Data->Rang == EVaelOrdenRang::Pilger)
 	{
 		if (FleeLeft > 0.0f)
@@ -989,6 +1148,11 @@ void AVaelOrdensmann::TickBehavior(float DeltaSeconds)
 void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& Attack)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
+	if (Player != nullptr && Attack.Clip == TEXT("Brandmal"))
+	{
+		Brand(Player);
+		return;
+	}
 	if (Player == nullptr || Attack.StunSeconds <= 0.0f)
 	{
 		return;
@@ -1001,10 +1165,17 @@ void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& 
 	if (Data->Rang == EVaelOrdenRang::Wachsmund || Data->Rang == EVaelOrdenRang::Siegelwaechter)
 	{
 		UVaelCombatTextSubsystem::PostReaction(Player, LOCTEXT("Versiegelt", "Versiegelt!"));
-		if (Data->Rang == EVaelOrdenRang::Siegelwaechter)
+		// The seal also locks the Nid in him for a moment: he loses his drive (slowed), the corrupted longer
+		const float Siegel = Data->Rang == EVaelOrdenRang::Siegelwaechter ? 3.0f + CorruptionOf(Player) / 25.0f : 2.5f;
+		UVaelCombatStatics::ApplyStatus(this, Player, EVaelStatus::Slowed, Siegel);
+		// ...and for every Wachsmund near he counts as sealed while it lasts: the brand may come down on him
+		const float Bis = GetWorld()->GetTimeSeconds() + Siegel;
+		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It; ++It)
 		{
-			// The seal also locks the Nid in him for a moment: the corrupted lose their drive (slowed)
-			UVaelCombatStatics::ApplyStatus(this, Player, EVaelStatus::Slowed, 3.0f + CorruptionOf(Player) / 25.0f);
+			if (!It->IsDead() && It->GetRang() == EVaelOrdenRang::Wachsmund && FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < 1500.0f)
+			{
+				It->MarkPreyHelpless(Player, Bis);
+			}
 		}
 	}
 }

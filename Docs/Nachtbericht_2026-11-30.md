@@ -97,3 +97,10 @@ Entscheidungen von Boris: Gebet gibt Schutz und Angriff, nicht zu stark, stapelt
 - Werte in `UVaelOrdenData` (Kategorie Orden|Gemeinschaft), Code in `Creatures/VaelOrden.cpp`.
 - Test: `VaelOrden alle` plus `VaelOrden pilger 3`; Blutopfer allein: `VaelOrden narb 1`, `VaelOrden pilger 2`.
 - Noch offen: Brandmal des Wachsmunds, Aufstellung (Schildwall vorn, Pilger in der Mitte), Predigt-Antrieb, eigene Bewegung fürs Blutopfer (nutzt jetzt den Sichelschnitt).
+
+## Nachtrag 12 – Brandmal und Aufstellung (30.11.)
+- **Brandeisen** in der linken Faust des Wachsmunds, Kopf nach unten am Bein getragen (Griff in Blender berechnet wie bei den Waffen, `ZWEITE` in `orden_clips.py`).
+- **Brandmal** (eigene Bewegung: das Eisen nach vorn unten auf das kniende Opfer gedrückt): nur gegen einen versiegelten Spieler. Das Siegel gilt jetzt für den ganzen Orden: versiegelt ein Wachsmund oder Siegelwächter jemanden, ist er für alle Wachsmünder in der Nähe so lange versiegelt, wie die Verlangsamung hält. Das Mal = Zustand „Markiert“ (nimmt mehr Schaden von allem), 8 s; stand der Wachsmund im Rauch des Rauchträgers, glüht das Eisen und das Mal hält 14 s („Glühendes Brandmal!“). Wasser (nass) löscht es („Brandmal gelöscht“). Prediger, Narbenschwester und Beichtvater zielen bevorzugt auf Gebrandmarkte.
+- **Aufstellung:** der Siegelwächter stellt sich zwischen die Beute und die, die er schützt (Zauberer, Pilger), und tritt erst vor, wenn die Beute näher als 3,8 m kommt. Pilger halten sich in der Mitte ihrer Brüder.
+- Getestet: Brandmal glühend gesetzt (Wachsmund im Rauch), Aufstellung im Gruppenbild.
+- Noch offen: Predigt-Antrieb des Predigers, Schild hält Geschosse auf, eigene Opferbewegung.

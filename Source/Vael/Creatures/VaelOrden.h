@@ -169,6 +169,19 @@ public:
 	float AbsolutionRange = 1500.0f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
 	float AbsolutionCooldown = 28.0f;
+
+	/** Wachsmund's brand on a sealed prey: how long the mark lasts (s), longer when the iron glowed in censer smoke */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float BrandSeconds = 8.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float BrandSecondsInSmoke = 14.0f;
+
+	/** Seal warden in formation: how far in front of the ones he guards he stands, and how near the prey must come
+	 *  before he steps out to strike (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float GuardDistance = 260.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Orden|Gemeinschaft", meta = (ClampMin = 0))
+	float GuardStrikeRange = 380.0f;
 };
 
 UCLASS(BlueprintType) class UVaelOrdenPilgerData : public UVaelOrdenData { GENERATED_BODY() public: UVaelOrdenPilgerData(); };
@@ -302,6 +315,10 @@ private:
 	void Martyr();
 	void Rise();
 	void PilgrimFlee(float DeltaSeconds);
+	bool TickFormation(float DeltaSeconds);
+	void Brand(AVaelCharacter* Player);
+	static void TickBrands();
+	static TArray<TWeakObjectPtr<AActor>>& Gebrandmarkte();
 
 	/** Praying pilgrims near this brother (steps of the prayer) and until when a martyr's frenzy lasts */
 	int32 PrayerSteps = 0;

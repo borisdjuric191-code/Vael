@@ -378,6 +378,9 @@ public:
 	UFUNCTION(BlueprintPure, Category="Night Creature")
 	EVaelNightState GetNightState() const { return State; }
 
+	/** Counts a player as helpless until then, for attacks that need helpless prey (shared seal of the Orden) */
+	void MarkPreyHelpless(AActor* Target, float Until) { PreyHelplessUntil.Add(Target, Until); }
+
 protected:
 
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
