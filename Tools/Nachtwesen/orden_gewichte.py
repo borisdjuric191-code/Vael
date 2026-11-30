@@ -1,0 +1,200 @@
+"""Seamless weights for the Orden figures (Boris 2026-11-30: "die Silhouette darf unter keinen Umstaenden reissen").
+
+The first weights (kobold_skelett.py) cut hard at planes: the head above a level plane (the Beichtvater's lower jaw
+hangs below it and went with the neck), the arms outside a side plane (the Wachsmund's inner arm stayed with the
+trunk). Where the cut runs, neighbouring points follow different bones and the surface tears.
+
+Here the masks only say which bones may own a region at all; the weights then flow smoothly over the cut:
+  - the head takes everything beyond the neck's middle along the neck (works for upright and forward hanging heads)
+  - smoothing over the mesh edges AND over space (points within a few centimetres, also between separate shells like
+    sleeve and arm, robe and leg, jaw and teeth), so nothing that touches at rest can come apart
+  - the left and right side still never share a bone, the arms keep away from the mantle where armnaehe says so
+
+Works on arbeit/03_animationen.blend (skeleton and clips stay as they are) and measures before and after: for every
+clip, the worst stretch of a mesh edge and how far points that touch at rest drift apart.
+
+    blender -b --factory-startup -P Tools/Nachtwesen/orden_gewichte.py -- O_<Rang> [messen]
+Afterwards 04_export.py and 05_unreal_import.py (the skeletal mesh with its clips).
+"""
+import os
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Vector, kdtree
+
+sys.path.append(os.path.dirname(os.path.abspath(__file__)))
+import bau  # noqa: E402
+import gemein  # noqa: E402
+import kobold_skelett as ks  # noqa: E402
+
+RAUM = 0.03        # points closer than this (m) at rest are smoothed together
+RAUM_RUNDEN = 6
+KANTEN_RUNDEN = 10
+SCHAERFE = 0.35
+# The trunk bones are lines down the middle of a wide body: its flanks lie farther from them than from a hanging arm,
+# so the arm dragged the flank along when raised. The trunk counts this much nearer
+RUMPF = 2.4
+RUMPF_MANTEL = 1.8
+RUMPF_KNOCHEN = ("pelvis", "spine_01", "spine_02", "spine_03")
+# How far (m) from their own bone arms and hands may own points: full weight inside, fading out to the outer value
+REICHWEITE_ARM = (0.13, 0.2)
+REICHWEITE_HAND = (0.07, 0.12)
+REICHWEITE_FIGUREN = ("O_Wachsmund", "O_Siegelwaechter")
+
+
+def nachbarn_raum(P, radius):
+    """Pairs of points closer than radius (each pair once)"""
+    baum = kdtree.KDTree(len(P))
+    for i, p in enumerate(P):
+        baum.insert(p, i)
+    baum.balance()
+    paare = []
+    for i, p in enumerate(P):
+        for _, j, _ in baum.find_range(p, radius):
+            if j > i:
+                paare.append((i, j))
+    return np.array(paare, dtype=np.int64).reshape(-1, 2)
+
+
+def glaetten(w, paare, runden):
+    n = len(w)
+    grad = np.zeros(n)
+    np.add.at(grad, paare[:, 0], 1)
+    np.add.at(grad, paare[:, 1], 1)
+    grad = np.maximum(grad, 1)[:, None]
+    for _ in range(runden):
+        s = np.zeros_like(w)
+        np.add.at(s, paare[:, 0], w[paare[:, 1]])
+        np.add.at(s, paare[:, 1], w[paare[:, 0]])
+        w = 0.5 * w + 0.5 * s / grad
+    return w
+
+
+def kopf_maske(g):
+    """Everything beyond the middle of the neck, measured along the neck (a hanging head keeps its jaw)"""
+    hals, kopf = Vector(g["hals"]), Vector(g["kopf"])
+    richtung = np.array((kopf - hals).normalized())
+    mitte = np.array(hals.lerp(kopf, 0.45))
+    return lambda P: (P - mitte) @ richtung > 0.0
+
+
+def gewichte(obj, name):
+    g = ks.GELENKE[name]
+    P = gemein.punkte(obj)
+    plan = ks.plan_bauen(g, P)
+    plan["head"]["maske"] = kopf_maske(g)
+    ks.hand_teilen(plan)
+    namen = [n for n, b in plan.items() if b["gewicht"]]
+    d = np.full((len(P), len(namen)), 1e9)
+    seite = {}
+    for j, n in enumerate(namen):
+        b = plan[n]
+        dj = bau.abstand_strecke(P, b["k"], b["e"]) / b["radius"]
+        if n in RUMPF_KNOCHEN:
+            # a narrow body in a wide mantle (armnaehe) needs less: there the mantle is the trunk's anyway
+            dj = dj / (RUMPF_MANTEL if "armnaehe" in g else RUMPF)
+        if b["maske"] is not None:
+            dj = np.where(b["maske"](P), dj, 1e9)
+        d[:, j] = dj
+        if n.endswith("_l") or n.endswith("_r"):
+            seite[j] = 1.0 if n.endswith("_l") else -1.0
+    dmin = d.min(axis=1, keepdims=True)
+    w = np.exp(-(d - dmin) / (SCHAERFE * dmin + 0.004))
+    w[d >= 1e8] = 0.0
+    w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    w = glaetten(w, bau.kanten(obj), KANTEN_RUNDEN)
+    # Over space only between separate shells (sleeve and arm, jaw and teeth): within one shell the edges carry it, and a
+    # flank touching the arm at rest must not be glued to it
+    raum = nachbarn_raum(P, RAUM)
+    insel = bau.inseln(obj)
+    w = glaetten(w, raum[insel[raum[:, 0]] != insel[raum[:, 1]]], RAUM_RUNDEN)
+    # A side's bones never reach across the middle (a soft fade a few centimetres wide, not a cut)
+    for j, s in seite.items():
+        w[:, j] *= np.clip(0.5 + P[:, 1] * s / 0.04, 0.0, 1.0)
+    # Arms and hands only reach so far: where a hand was grown into the mantle (Beichtvater, Siegelwaechter), the
+    # smoothing spread its weight deep into the cloth, and lifting the hand tore it open. A soft fade, not a cut
+    vorher = w.copy()
+    for j, n in enumerate(namen):
+        if name not in REICHWEITE_FIGUREN:
+            # wide sleeves (Rauchtraeger, Narbenschwester) and mantles (Beichtvater, whose left hand stays on the
+            # cloth in every clip) tear worse when cut off: measured 2026-11-30
+            continue
+        if n.startswith(("upperarm_", "lowerarm_")):
+            innen, aussen = REICHWEITE_ARM
+            ab = bau.abstand_strecke(P, plan[n]["k"], plan[n]["e"])
+        elif n.startswith(("hand_", "middle_01_")):
+            innen, aussen = REICHWEITE_HAND
+            h = plan["hand_" + n[-1]]
+            ab = bau.abstand_strecke(P, h["k"], plan["middle_01_" + n[-1]]["e"])
+        else:
+            continue
+        w[:, j] *= np.clip((aussen - ab) / (aussen - innen), 0.0, 1.0)
+    summe = w.sum(axis=1, keepdims=True)
+    w = np.where(summe > 1e-6, w, vorher)
+    w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    n = ks.ausruestung_binden(obj, plan, namen, w)
+    return namen, w, n
+
+
+def aktionen_von(arm):
+    return [a.name for a in bpy.data.actions]
+
+
+def messen(obj, arm, paare_nah, kanten, ruhe_kanten, ruhe_nah, aktionen):
+    """Per clip: worst edge stretch (ratio) and worst drift of points that touch at rest (metres)"""
+    ergebnis = {}
+    tiefe = bpy.context.evaluated_depsgraph_get()
+    for aktion in aktionen:
+        bau.aktion_zeigen(arm, aktion)
+        act = bpy.data.actions[aktion]
+        a, b = (int(x) for x in act.frame_range)
+        dehn, drift = 0.0, 0.0
+        for f in range(a, b + 1, 3):
+            bpy.context.scene.frame_set(f)
+            ev = obj.evaluated_get(tiefe)
+            m = ev.to_mesh()
+            co = np.empty(len(m.vertices) * 3)
+            m.vertices.foreach_get("co", co)
+            ev.to_mesh_clear()
+            Q = co.reshape(-1, 3)
+            lk = np.linalg.norm(Q[kanten[:, 0]] - Q[kanten[:, 1]], axis=1)
+            # long edges only (tiny ones flicker): a tear is an edge that grows a lot
+            gross = ruhe_kanten > 0.004
+            dehn = max(dehn, float(np.percentile(lk[gross] / ruhe_kanten[gross], 99.95)))
+            ln = np.linalg.norm(Q[paare_nah[:, 0]] - Q[paare_nah[:, 1]], axis=1) - ruhe_nah
+            if len(ln):
+                drift = max(drift, float(np.percentile(ln, 99.9)))
+        ergebnis[aktion] = (dehn, drift)
+    arm.animation_data.action = None
+    return ergebnis
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:]
+    name = args[0]
+    nur_messen = "messen" in args
+    obj, arm = gemein.oeffnen(name, "03_animationen.blend")
+    P = gemein.punkte(obj)
+    kanten = bau.kanten(obj)
+    ruhe_kanten = np.linalg.norm(P[kanten[:, 0]] - P[kanten[:, 1]], axis=1)
+    # Points of separate shells that touch at rest (sleeve and arm, jaw and teeth): these must not drift apart
+    paare_nah = nachbarn_raum(P, 0.012)
+    insel = bau.inseln(obj)
+    paare_nah = paare_nah[insel[paare_nah[:, 0]] != insel[paare_nah[:, 1]]]
+    ruhe_nah = np.linalg.norm(P[paare_nah[:, 0]] - P[paare_nah[:, 1]], axis=1)
+    aktionen = aktionen_von(arm)
+    vorher = messen(obj, arm, paare_nah, kanten, ruhe_kanten, ruhe_nah, aktionen)
+    if not nur_messen:
+        namen, w, n = gewichte(obj, name)
+        bau.gewichte_schreiben(obj, arm, namen, w)
+        gemein.speichern(name, "03_animationen.blend")
+        nachher = messen(obj, arm, paare_nah, kanten, ruhe_kanten, ruhe_nah, aktionen)
+    for aktion in aktionen:
+        z = "%-18s vorher Dehnung %.2f Luecke %4.1f cm" % (aktion, vorher[aktion][0], 100 * vorher[aktion][1])
+        if not nur_messen:
+            z += "   nachher Dehnung %.2f Luecke %4.1f cm" % (nachher[aktion][0], 100 * nachher[aktion][1])
+        gemein.log(name, z)
+
+
+main()

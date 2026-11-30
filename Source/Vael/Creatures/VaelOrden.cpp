@@ -99,7 +99,8 @@ UVaelOrdenData::UVaelOrdenData()
 	IdleClip = TEXT("Orden_Idle");
 	MoveClip = TEXT("Schreiten");
 	HitClip = TEXT("Treffer");
-	DeathClip = TEXT("Tod");
+	// Sinks onto its knees and slumps forward, arms close to the body (no tearing of the Tripo bodies)
+	DeathClip = TEXT("Orden_Tod");
 	LookBone = TEXT("head");
 	LookMaxYaw = 60.0f;
 	TwitchBones = { TEXT("head") };
@@ -260,11 +261,12 @@ UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
 	AggroRange = 2000.0f;
 	// The legs move nothing under the mantle: he glides, and stands still in his idle
 	IdleClip = TEXT("Stab_Idle");
+	DeathClip = TEXT("Stab_Tod");
 	MoveClip = TEXT("Stab_Gleiten");
 	BoltDamage = 16.0f;
-	Attacks.Add(MakeAttack(TEXT("Stab_Predigen"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Stab_Predigen"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
+	Attacks.Add(MakeAttack(TEXT("Stab_Beschwoeren"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Stab_Beschwoeren"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Stabstoss"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
 	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.047f, -0.245f, -0.021f), 0.85f);
 }
@@ -644,7 +646,7 @@ void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
 	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern") || Attack.Clip == TEXT("Blutschnitt") ||
-		Attack.Clip == TEXT("Stab_Predigen"))
+		Attack.Clip == TEXT("Stab_Beschwoeren"))
 	{
 		// The sewn book tears open and speaks for the preacher
 		OpenUntil = GetWorld()->GetTimeSeconds() + 1.4f;

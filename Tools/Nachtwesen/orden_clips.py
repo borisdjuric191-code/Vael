@@ -137,8 +137,10 @@ def predigen(t):
 # langen Hals langsam schwenkend nach links und rechts; die Finger umschlingen den Stab, der Stab dreht mit der Hand."
 # The weapon sits fixed in the palm (it turns with the hand); the fingers close round it (GRIFF in kobold_clips).
 
-# Shoulder and arm length per side (upscaled), filled in main()
+# Shoulder and arm length per side (upscaled), filled in main(); the wrists' rest places
 KOERPER = {}
+RUHE_HAND = {}
+BECKEN = (0.0, 0.0, 1.0)
 
 def ziel(n, vor, aus, hoch, tief=0.0):
     """A wrist target from the shoulder in arm lengths: vor forward, aus outward, hoch up (negative: down);
@@ -278,9 +280,10 @@ def schild_schreiten(t):
 
 
 def stab_arme(p, t, s, vor=0.0, heben=0.0):
-    """The long staff upright in the right hand; the left hand hangs, the long fingers moving"""
+    """The long staff upright in the right hand; the left hand stays where it rests on the mantle (the Tripo model
+    has it grown into the cloth: lifted, it would tear the mantle open), only the long fingers move"""
     locker(p, "l", t, s)
-    return {"r": ziel("r", 0.34 + vor, 0.3, -0.66 + heben), "l": ziel("l", 0.12, 0.04, -0.86)}
+    return {"r": ziel("r", 0.34 + vor, 0.3, -0.66 + heben), "l": RUHE_HAND["l"] - sg.HAND_STEHEN["l"]}
 
 
 def stab_idle(t):
@@ -407,12 +410,53 @@ def stab_predigen(t):
     haltung(p, t, 1.6, kopf_schief=4.0, atem_staerke=0.0)
     p.dazu("neck_01", beuge=-14.0 * heben + 12.0 * stoss)
     p.dazu("head", beuge=-12.0 * heben + 10.0 * stoss)
-    rechts = stab_arme(p, t, 1.6)["r"] + ziel("r", 0.1, 0.0, 0.38) * 0 + \
-        Vector((0.05, 0.0, 0.3)) * heben + Vector((0.08, 0.0, -0.1)) * stoss + Vector((0.0, 0.0, zittern))
-    links = ziel("l", 0.12, 0.04, -0.86) + Vector((0.25, 0.15, 0.45)) * max(heben, stoss)
-    p.dazu("middle_01_l", beuge=-25.0 * max(heben, stoss))
+    rechts = stab_arme(p, t, 1.6)["r"] + Vector((0.05, 0.0, 0.3)) * heben + Vector((0.08, 0.0, -0.1)) * stoss + \
+        Vector((0.0, 0.0, zittern))
+    # the left hand stays on the mantle (grown into the cloth), only the fingers spread
+    links = stab_arme(p, t, 1.6)["l"]
+    p.dazu("middle_01_l", beuge=-20.0 * max(heben, stoss))
     # The wrist keeps the staff upright while the arm rises, then drives its foot down and forward
     sg.glieder(p, 0.0, hand={"r": rechts, "l": links}, buckel=0.0, hand_winkel={"r": (45.0 * heben - 20.0 * stoss, 0.0, 0.0)})
+    return p
+
+
+def stabstoss(t):
+    """Beichtvater (melee, hit at 0.4 s): the staff's iron foot jabbed forward at the prey, the neck snapping after"""
+    p = Pose()
+    aus = weich(rampe(t, 0.0, 0.25)) * (1 - rampe(t, 0.25, 0.36))
+    stoss = weich(rampe(t, 0.28, 0.42)) * (1 - weich(rampe(t, 0.55, 0.9)))
+    haltung(p, t, 0.9, kopf_schief=4.0, atem_staerke=0.0)
+    p.dazu("spine_03", beuge=-4.0 * aus + 10.0 * stoss, wende=8.0 * aus - 6.0 * stoss)
+    p.dazu("neck_01", beuge=14.0 * ruck(t, 0.4, 0.2))
+    rechts = stab_arme(p, t, 0.9)["r"] + Vector((-0.08, 0.0, 0.1)) * aus + Vector((0.3, -0.05, -0.08)) * stoss
+    # the staff tips forward with the jab, its foot leading
+    sg.glieder(p, 0.0, hand={"r": rechts, "l": stab_arme(p, t, 0.9)["l"]}, buckel=0.0,
+               hand_winkel={"r": (-10.0 * aus + 55.0 * stoss, 0.0, 0.0)})
+    return p
+
+
+def stab_tod(t):
+    """Beichtvater dies: he sinks down into his mantle and folds forward over the staff. Everything the mantle holds
+    (the left hand) goes down with the pelvis, so the cloth does not tear"""
+    from mathutils import Matrix
+    p = Pose()
+    u = weich(rampe(t, 0.1, 1.6))
+    knick = ruck(t, 0.05, 0.2)
+    unten, vor = -0.62 * u, 22.0 * u
+    p.schieben("pelvis", z=unten)
+    p.dazu("pelvis", beuge=vor)
+    p.dazu("spine_02", beuge=16.0 * u)
+    p.dazu("spine_03", beuge=14.0 * u - 8.0 * knick)
+    p.dazu("neck_01", beuge=34.0 * u, wende=10.0 * u)
+    p.dazu("head", beuge=18.0 * u - 14.0 * knick, seite=12.0 * u)
+    becken = Vector(BECKEN)
+    dreh = Matrix.Rotation(math.radians(vor), 3, "Y")
+
+    def mit_becken(v):
+        return becken + dreh @ (v - becken) + Vector((0.0, 0.0, unten))
+    links = mit_becken(RUHE_HAND["l"]) - sg.HAND_STEHEN["l"]
+    rechts = mit_becken(sg.HAND_STEHEN["r"] + stab_arme(p, t, 2.0)["r"]) - sg.HAND_STEHEN["r"] + Vector((0.1, 0.0, -0.1)) * u
+    sg.glieder(p, 0.0, hand={"l": links, "r": rechts}, buckel=0.0, hand_winkel={"r": (35.0 * u, 0.0, 0.0)})
     return p
 
 
@@ -427,7 +471,8 @@ WAFFEN_AKTIONEN = {
     "O_Siegelwaechter": {"Schild_Idle": (4.0, schild_idle, True), "Schild_Schreiten": (SCHILD_DAUER, schild_schreiten, True),
                          "Schildstoss": (1.2, schildstoss, False)},
     "O_Beichtvater": {"Stab_Idle": (STAB_DAUER, stab_idle, True), "Stab_Gleiten": (STAB_DAUER, stab_gleiten, True),
-                      "Stab_Predigen": (1.6, stab_predigen, False)},
+                      "Stab_Beschwoeren": (1.6, stab_predigen, False), "Stabstoss": (0.9, stabstoss, False),
+                      "Stab_Tod": (2.0, stab_tod, False)},
 }
 
 # The weapon in the palm, for the check pictures and for Unreal:
@@ -510,7 +555,36 @@ def waffe_anhaengen(name, arm):
     return ue
 
 
+def orden_tod(t):
+    """Dying without tearing (Boris 2026-11-30): the knees give way, he sinks onto them and slumps forward over
+    himself; the arms hang close to the body all the time, nothing is flung out"""
+    from mathutils import Matrix
+    p = Pose()
+    knie = weich(rampe(t, 0.08, 0.75))
+    vor = weich(rampe(t, 0.55, 1.5))
+    zuck = ruck(t, 0.05, 0.18)
+    unten = -0.42 * knie
+    p.schieben("pelvis", z=unten, x=-0.06 * knie)
+    p.dazu("pelvis", beuge=10.0 * knie + 18.0 * vor)
+    p.dazu("spine_02", beuge=10.0 * vor - 6.0 * zuck)
+    p.dazu("spine_03", beuge=14.0 * vor)
+    p.dazu("neck_01", beuge=14.0 * vor)
+    p.dazu("head", beuge=-18.0 * zuck + 10.0 * vor, seite=12.0 * vor)
+    # the feet slide back under him as the shins come down to the ground
+    fuss = {n: Vector((-0.32 * knie, 0.0, 0.05 * knie)) for n, _ in SEITEN}
+    becken = Vector(BECKEN)
+    dreh = Matrix.Rotation(math.radians(10.0 * knie + 18.0 * vor), 3, "Y")
+    hand = {}
+    for n, s in SEITEN:
+        ruhe = sg.HAND_STEHEN[n] + Vector((0.08, -0.03 * s, 0.0))
+        hand[n] = becken + dreh @ (ruhe - becken) + Vector((-0.06 * knie, 0.0, unten)) - sg.HAND_STEHEN[n]
+        p.dazu("middle_01_" + n, beuge=15.0 * vor)
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0)
+    return p
+
+
 AKTIONEN = {
+    "Orden_Tod": (1.8, orden_tod, False),
     "Orden_Idle": (4.0, orden_idle, True),
     "Beten": (5.0, beten, True),
     "Schreiten": (SCHREITEN_DAUER, schreiten, True),
@@ -530,6 +604,10 @@ def main():
         sch = b["upperarm_" + n].head_local
         KOERPER[n] = (Vector(sch), (b["lowerarm_" + n].head_local - sch).length + (b["hand_" + n].head_local -
                                                                                 b["lowerarm_" + n].head_local).length, s)
+    global BECKEN
+    BECKEN = tuple(arm.data.bones["pelvis"].head_local)
+    for n, _ in SEITEN:
+        RUHE_HAND[n] = Vector(arm.data.bones["hand_" + n].head_local)
     aktionen = dict(AKTIONEN)
     aktionen.update(WAFFEN_AKTIONEN.get(name, {}))
     nur = sys.argv[sys.argv.index("--") + 2:]
