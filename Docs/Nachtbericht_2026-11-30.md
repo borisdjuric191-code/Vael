@@ -81,3 +81,8 @@ Brandeisen ist als Modell da (Kopf in Blender zum Stempel abgewinkelt), aber noc
 - Pilger, Wachsmund, Prediger, Rauchträger, Siegelwächter, Beichtvater haben jetzt die geschlossene Haut (`orden_huelle.py`): in allen Clips 0,0–0,2 cm Lücke, Dehnung meist 2–4.
 - Ellbogen nach Bone Heat schärfer verteilt (`ellbogen_schaerfen` in `orden_waerme.py`): der Unterarm biegt sich beim Beugen nicht mehr mit.
 - Narbenschwester noch auf dem Tripo-Mesh: ihr Stoff ist offen und dünner als ein Voxel; mit Wandstärke (`wand=0.004`) entsteht die Form, aber das Backen wird fleckig und Bone Heat scheitert bei feinerem Raster. Braucht eine eigene Lösung.
+
+## Nachtrag 10 – Narbenschwester mit neuer Haut (30.11.)
+- Ihr Stoff ist offen und dünner als ein Voxel. Lösung: vor der Voxel-Hülle eine 12 mm dicke Wand (`orden_huelle.py ... wand=0.012`, mehr als zwei Voxel, damit sie sicher geschlossen ist), danach bleibt nur die äußere Haut (der Hohlraum fliegt raus), die Strahlen beim Backen um die halbe Wand länger.
+- Bei Bone Heat war durch die Wand Ärmel und Kutte zusammengewachsen: `arm_reichweite` in `orden_waerme.py` lässt die Armknochen ab 20 cm vom Arm auslaufen (34 cm null). Ergebnis: keine Lücke, Dehnung 4–10.
+- Alle sieben Orden-Figuren haben jetzt die geschlossene Haut.

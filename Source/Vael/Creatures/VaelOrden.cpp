@@ -217,7 +217,7 @@ UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
 	Attacks.Add(MakeAttack(TEXT("Blutschnitt"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
 	Attacks.Add(MakeAttack(TEXT("Schnitt"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Ritualsichel");
-	WeaponGrip = MakeGrip(FQuat(0.0665f, 0.3499f, -0.2376f, 0.9037f), FVector::ZeroVector, FVector(-0.086f, -0.519f, 0.116f), 1.28f);
+	WeaponGrip = MakeGrip(FQuat(0.0665f, 0.3499f, -0.2376f, 0.9037f), FVector::ZeroVector, FVector(-0.079f, -0.386f, 0.061f), 1.34f);
 	IdleClip = TEXT("Halten_Idle");
 	MoveClip = TEXT("Halten_Schreiten");
 }

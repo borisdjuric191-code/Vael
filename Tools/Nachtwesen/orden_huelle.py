@@ -67,6 +67,19 @@ def neue_haut(obj, voxel, dreiecke):
     rm.voxel_size = voxel
     rm.adaptivity = 0.0
     bpy.ops.object.modifier_apply(modifier=rm.name)
+    if WAND:
+        # a wall leaves a hollow inside (the inner side of the wall): only the outer skin stays, the biggest piece
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.select_all(action="DESELECT")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        insel = bau.inseln(haut)
+        groesste = np.bincount(insel).argmax()
+        for v in haut.data.vertices:
+            v.select = bool(insel[v.index] != groesste)
+        bpy.ops.object.mode_set(mode="EDIT")
+        bpy.ops.mesh.delete(type="VERT")
+        bpy.ops.object.mode_set(mode="OBJECT")
+        gemein.log(obj.name, "Wand: nur die aeussere Haut, %d Punkte" % len(haut.data.vertices))
     roh = len(haut.data.polygons)
     dm = haut.modifiers.new("Spiel", "DECIMATE")
     dm.decimate_type = "COLLAPSE"
@@ -179,7 +192,9 @@ def main():
     for art in ("normal", "roughness"):
         bilder[art].colorspace_settings.name = "Non-Color"
     _, knoten = ziel_material(haut, bilder)
-    abstand = 0.008   # the skin lies within a voxel of the original: short rays, or they hit the vest touching the arm
+    # the skin lies within a voxel of the original: short rays, or they hit the vest touching the arm; with a wall
+    # (open cloth) it lies half a wall further out
+    abstand = 0.008 + WAND
     backen(obj, haut, knoten, "basecolor", "DIFFUSE", abstand)
     backen(obj, haut, knoten, "normal", "NORMAL", abstand)
     backen(obj, haut, knoten, "roughness", "ROUGHNESS", abstand)

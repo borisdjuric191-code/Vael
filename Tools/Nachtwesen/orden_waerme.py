@@ -26,6 +26,9 @@ import orden_gewichte as og  # noqa: E402
 KEINE_HAUT = ("root",)
 # Half width (m) of the three-step blend through the elbow helper after the heat
 ELLBOGEN_BREITE = 0.06
+# Arm bones fade out between these distances (m) from the arm's bone line
+ARM_INNEN = 0.2
+ARM_AUSSEN = 0.34
 # Rounds that glue cloth layers lying on each other (robe over lining): with too few the lining flashed through
 LAGEN_RUNDEN = 6
 LAGEN_ABSTAND = 0.04
@@ -100,6 +103,24 @@ def uebertragen(obj, kopie, arm):
     while obj.modifiers[0].name != dt.name:
         bpy.ops.object.modifier_move_up(modifier=dt.name)
     bpy.ops.object.modifier_apply(modifier=dt.name)
+
+
+def arm_reichweite(arm, P, w, namen, innen=ARM_INNEN, aussen=ARM_AUSSEN):
+    """Arm bones only reach so far from the arm (Narbenschwester 2026-11-30: where sleeve and robe grew together in
+    the stand-in the heat ran from the elbow into the front of the robe and dragged it along). Beyond a distance
+    from the arm's bone line their weight fades out; what they lose goes to the other bones of the point"""
+    for s in ("l", "r"):
+        if "upperarm_" + s not in namen:
+            continue
+        kette = [arm.data.bones[n] for n in ("upperarm_" + s, "lowerarm_" + s, "hand_" + s) if n in arm.data.bones]
+        ab = np.min([bau.abstand_strecke(P, np.array(b.head_local), np.array(b.tail_local)) for b in kette], axis=0)
+        faktor = np.clip((aussen - ab) / (aussen - innen), 0.0, 1.0)
+        for j, n in enumerate(namen):
+            if n.endswith("_" + s) and n.split("_")[0] in ("upperarm", "ellbogen", "lowerarm", "handgelenk", "hand",
+                                                             "middle", "finger", "daumen"):
+                w[:, j] *= faktor
+    summe = w.sum(axis=1, keepdims=True)
+    return w / np.maximum(summe, 1e-9)
 
 
 def ellbogen_schaerfen(arm, P, w, namen, breite=ELLBOGEN_BREITE):
@@ -202,6 +223,7 @@ def main():
     w = og.glaetten(w, raum[insel[raum[:, 0]] != insel[raum[:, 1]]], LAGEN_RUNDEN)
     w = og.glaetten(w, kanten_, 2)
     w /= np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+    w = arm_reichweite(arm, P, w, namen)
     w = ellbogen_schaerfen(arm, P, w, namen)
     # a gliding body (schwebt: Beichtvater): the legs took part in the heat (else the hands drew the mantle), but
     # what they got goes to the pelvis, so the dangling legs of the borrowed clips move nothing
