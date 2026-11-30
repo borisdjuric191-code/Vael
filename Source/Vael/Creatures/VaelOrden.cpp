@@ -136,18 +136,19 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	Rang = EVaelOrdenRang::Wachsmund;
 	MaxHealth = 190.0f;
 	MoveSpeed = 58.0f;
-	MoveClipSpeed = 34.4f;
+	MoveClipSpeed = 46.8f;
 	CollisionRadius = 36.0f;
 	CollisionHalfHeight = 97.0f;
 	KeepDistance = 90.0f;
 	KnockbackMultiplier = 0.45f;
 	// The seal mace: a hot wax seal on the prey stuns it for a moment
-	Attacks.Add(MakeAttack(TEXT("Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
-	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Wucht_Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
+	Attacks.Add(MakeAttack(TEXT("Wucht_Stoss"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
-	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.0492f, 0.9988f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.099f, -0.227f, -0.035f), 0.85f);
-	IdleClip = TEXT("Halten_Idle");
-	MoveClip = TEXT("Halten_Schreiten");
+	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.0614f, 0.9981f), FVector(0.0f, 0.0f, 8.0f), FVector(-0.094f, -0.225f, -0.056f), 0.85f);
+	// Bulky: broad stance, every step lands hard, the shoulders roll
+	IdleClip = TEXT("Wucht_Idle");
+	MoveClip = TEXT("Wucht_Schreiten");
 }
 
 UVaelOrdenPredigerData::UVaelOrdenPredigerData()
@@ -159,14 +160,17 @@ UVaelOrdenPredigerData::UVaelOrdenPredigerData()
 	Rang = EVaelOrdenRang::Prediger;
 	MaxHealth = 90.0f;
 	MoveSpeed = 50.0f;
-	MoveClipSpeed = 35.5f;
+	MoveClipSpeed = 52.4f;
+	// Moves like the mage, a human walk and hand-driven casting, only stranger
+	IdleClip = TEXT("Prediger_Idle");
+	MoveClip = TEXT("Prediger_Gehen");
 	CollisionRadius = 30.0f;
 	CollisionHalfHeight = 99.0f;
 	KeepDistance = 560.0f;
 	// Fire = Nid bolt, Earth = a line of bone spikes
-	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Predigen"), FVector2D(200.0f, 900.0f), 0.9f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
+	Attacks.Add(MakeAttack(TEXT("Nidgeschoss"), FVector2D(250.0f, 1300.0f), 0.5f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeAttack(TEXT("Knochenruf"), FVector2D(200.0f, 900.0f), 0.8f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Krallenhieb"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	FocusMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Predigtbuch");
 }
 
@@ -645,7 +649,8 @@ void AVaelOrdensmann::OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& 
 void AVaelOrdensmann::OnAttackLanded(const FVaelNightAttack& Attack)
 {
 	const UVaelOrdenData* Data = GetData<UVaelOrdenData>();
-	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern") || Attack.Clip == TEXT("Blutschnitt") ||
+	if (Attack.Clip == TEXT("Predigen") || Attack.Clip == TEXT("Zaubern") || Attack.Clip == TEXT("Blutschnitt") || Attack.Clip == TEXT("Nidgeschoss") ||
+		Attack.Clip == TEXT("Knochenruf") ||
 		Attack.Clip == TEXT("Stab_Beschwoeren"))
 	{
 		// The sewn book tears open and speaks for the preacher

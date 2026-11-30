@@ -460,10 +460,215 @@ def stab_tod(t):
     return p
 
 
+# ---------------------------------------------------------------- Character (Boris 2026-11-30)
+# "Der Wachsmund ist kraeftig und soll sich wie ein richtiger bulky Gegner bewegen; der Prediger aehnlich wie der
+# Magier, nur gruseliger mit seinen Zaubern."
+
+WUCHT_SCHRITT = 0.34
+WUCHT_DAUER = 1.5
+
+
+def wucht_koerper(p, t, s, atem=1.0):
+    """Heavy and broad: leaning into the world, the chest heaving, shoulders hunched up, the head low, glaring up"""
+    a = math.sin(2 * math.pi * t / s)
+    p.dazu("pelvis", beuge=6.0)
+    p.dazu("spine_02", beuge=4.0 - 2.0 * atem * a)
+    p.dazu("spine_03", beuge=7.0 - 3.0 * atem * a)
+    for n, sg_ in SEITEN:
+        p.dazu("clavicle_" + n, seite=sg_ * (4.0 + 3.0 * atem * a))
+    p.dazu("neck_01", beuge=12.0)
+    p.dazu("head", beuge=-14.0 + 2.0 * atem * a, seite=3.0 * unruhe(t, s, 5.0))
+
+
+def wucht_arme(p, t, s, schwung=0.0, stab=0.0):
+    """Arms held away from the bulk of the body; the staff hand carries the seal staff, the other a heavy fist"""
+    v, a, h = HALTEN["O_Wachsmund"]["r"]
+    p.dazu("middle_01_l", beuge=40.0)
+    return {"r": ziel("r", v + stab, a + 0.06, h), "l": ziel("l", 0.08 + schwung, 0.2, -0.8)}
+
+
+def wucht_idle(t):
+    p = Pose()
+    s = 4.0
+    wucht_koerper(p, t, s, atem=1.4)
+    # The weight rolls slowly from one foot to the other; now and then he cracks his neck
+    w = math.sin(2 * math.pi * t / s)
+    p.schieben("pelvis", y=0.03 * w, z=-0.01 * abs(w))
+    p.dazu("pelvis", seite=2.0 * w)
+    p.dazu("spine_03", seite=-2.5 * w)
+    knack = huegel(t, 2.4, 2.6, 2.75, 3.1)
+    p.dazu("head", seite=-16.0 * knack, wende=6.0 * knack)
+    fuss = {"l": Vector((0.04, 0.06, 0.0)), "r": Vector((-0.04, -0.06, 0.0))}
+    sg.glieder(p, 0.0, hand=wucht_arme(p, t, s), fuss=fuss, buckel=0.0)
+    return p
+
+
+def wucht_schreiten(t):
+    p = Pose()
+    d = WUCHT_DAUER
+    phase = (t / d) % 1.0
+    wucht_koerper(p, t, d, atem=0.4)
+    # Every footfall lands hard: the body drops onto the foot, then heaves itself up again
+    tritt = max(huegel((phase + 0.02) % 1.0, 0.0, 0.04, 0.1, 0.3), huegel((phase + 0.52) % 1.0, 0.0, 0.04, 0.1, 0.3))
+    w = math.sin(2 * math.pi * phase)
+    p.schieben("pelvis", z=-0.045 * tritt, y=0.04 * w)
+    p.dazu("pelvis", wende=8.0 * w, seite=3.0 * w)
+    # The shoulders roll against the hips, the head rides the swing
+    p.dazu("spine_03", wende=-12.0 * w, seite=-4.0 * w)
+    p.dazu("head", wende=6.0 * w, beuge=4.0 * tritt)
+    fuss = schritte(phase, WUCHT_SCHRITT, hub=0.06, breit=0.06)
+    sg.glieder(p, 0.0, hand=wucht_arme(p, t, d, schwung=-0.14 * w, stab=0.04 * w), fuss=fuss, buckel=0.0)
+    return p
+
+
+def wucht_hieb(t):
+    """Wachsmund (Schlag, hit at 0.6 s): winds up with the whole trunk, steps in and smashes the staff down,
+    dropping his weight into the blow"""
+    p = Pose()
+    auf = weich(rampe(t, 0.05, 0.45)) * (1 - rampe(t, 0.5, 0.6))
+    schlag = weich(rampe(t, 0.48, 0.62)) * (1 - weich(rampe(t, 0.9, 1.4)))
+    wucht_koerper(p, t, 1.4, atem=0.0)
+    p.schieben("pelvis", z=-0.08 * schlag, x=0.1 * schlag)
+    p.dazu("pelvis", wende=-12.0 * auf + 10.0 * schlag)
+    p.dazu("spine_02", beuge=-6.0 * auf + 7.0 * schlag)
+    p.dazu("spine_03", beuge=-10.0 * auf + 10.0 * schlag, wende=-24.0 * auf + 14.0 * schlag)
+    p.dazu("head", beuge=-8.0 * auf + 10.0 * schlag)
+    v, a, h = HALTEN["O_Wachsmund"]["r"]
+    ruhe_ = 1 - max(auf, schlag)
+    r = Vector((v, a + 0.06, h)) * ruhe_ + Vector((0.05, 0.1, 0.38)) * auf + Vector((1.0, -0.08, -0.62)) * schlag
+    hand = {"r": ziel("r", *r), "l": ziel("l", 0.08 + 0.3 * schlag, 0.2 - 0.1 * schlag, -0.8 + 0.2 * schlag)}
+    p.dazu("middle_01_l", beuge=40.0)
+    fuss = {"l": Vector((0.04 + 0.22 * schlag, 0.06, 0.05 * huegel(t, 0.42, 0.5, 0.55, 0.62))),
+            "r": Vector((-0.04 - 0.05 * schlag, -0.06, 0.0))}
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0, hand_winkel={"r": (-25.0 * auf + 100.0 * schlag, 0.0, 0.0)})
+    return p
+
+
+def wucht_stoss(t):
+    """Wachsmund (Kratzen, hit at 0.4 s): a shoulder barge, a short step and the whole bulk thrown forward"""
+    p = Pose()
+    zieh = huegel(t, 0.0, 0.2, 0.26, 0.32)
+    stoss = weich(rampe(t, 0.28, 0.42)) * (1 - weich(rampe(t, 0.55, 0.9)))
+    wucht_koerper(p, t, 0.9, atem=0.0)
+    p.schieben("pelvis", x=-0.05 * zieh + 0.16 * stoss, z=-0.04 * zieh)
+    p.dazu("pelvis", wende=10.0 * zieh - 14.0 * stoss)
+    p.dazu("spine_03", wende=14.0 * zieh - 22.0 * stoss, beuge=10.0 * stoss)
+    hand = wucht_arme(p, t, 0.9)
+    hand["l"] = hand["l"] + Vector((0.18 * stoss, -0.06 * stoss, 0.12 * stoss))
+    fuss = {"l": Vector((0.04 + 0.2 * stoss, 0.06, 0.04 * huegel(t, 0.26, 0.32, 0.36, 0.42))), "r": Vector((-0.04, -0.06, 0.0))}
+    sg.glieder(p, 0.0, hand=hand, fuss=fuss, buckel=0.0)
+    return p
+
+
+PREDIGER_SCHRITT = 0.32
+PREDIGER_DAUER = 1.3
+
+
+def prediger_kopf(p, t, s):
+    """The preacher's head never sits still: tilted, murmuring nods, a small twitch now and then"""
+    p.dazu("neck_01", beuge=4.0)
+    p.dazu("head", seite=12.0 + 3.0 * unruhe(t, s, 2.0), beuge=3.0 * math.sin(2 * math.pi * t * 1.7) + 5.0 * ruck(t, 0.37 * s, 0.14))
+
+
+def prediger_idle(t):
+    """Like the mage in his stance, hands before the chest, but the long fingers keep crawling as if counting
+    words, and the head tilts and murmurs"""
+    p = Pose()
+    s = 4.0
+    haltung(p, t, s, kopf_schief=0.0, atem_staerke=0.8)
+    prediger_kopf(p, t, s)
+    for n, sg_ in SEITEN:
+        p.dazu("middle_01_" + n, beuge=10.0 + 30.0 * (0.5 + 0.5 * math.sin(2 * math.pi * t * (1.3 if n == "l" else 1.1))))
+    hand = {"l": ziel("l", 0.32, -0.05, -0.55), "r": ziel("r", 0.3, -0.02, -0.58)}
+    hand["l"] += Vector((0.0, 0.0, 0.015 * math.sin(2 * math.pi * t / s)))
+    sg.glieder(p, 0.0, hand=hand, buckel=0.0)
+    return p
+
+
+def prediger_gehen(t):
+    """A human walk like the mage's, arms swinging, but the head stays tilted and the fingers keep crawling"""
+    p = Pose()
+    d = PREDIGER_DAUER
+    phase = (t / d) % 1.0
+    w = math.sin(2 * math.pi * phase)
+    haltung(p, t, d, kopf_schief=0.0, atem_staerke=0.2)
+    prediger_kopf(p, t, d)
+    p.schieben("pelvis", z=-0.015 * abs(math.cos(2 * math.pi * phase)), y=0.015 * w)
+    p.dazu("pelvis", wende=6.0 * w)
+    p.dazu("spine_03", wende=-7.0 * w, beuge=3.0)
+    for n, sg_ in SEITEN:
+        p.dazu("middle_01_" + n, beuge=15.0 + 20.0 * (0.5 + 0.5 * math.sin(2 * math.pi * t * 1.6 + sg_)))
+    # Arms swing against the legs (left leg forward at phase 0 -> right arm forward)
+    hand = {"l": ziel("l", 0.06 - 0.16 * w, 0.06, -0.86), "r": ziel("r", 0.06 + 0.16 * w, 0.06, -0.86)}
+    sg.glieder(p, 0.0, hand=hand, fuss=schritte(phase, PREDIGER_SCHRITT, hub=0.08), buckel=0.0)
+    return p
+
+
+def nidgeschoss(t):
+    """Prediger (Fire = Nid bolt, released at 0.5 s): like the mage's spark, two fingers drawn back to the shoulder,
+    the head jerking sideways, then a snap forward and a flick of the wrist; the other hand claws at the air"""
+    p = Pose()
+    zieh = weich(rampe(t, 0.05, 0.38)) * (1 - rampe(t, 0.4, 0.5))
+    schnapp = weich(rampe(t, 0.42, 0.52)) * (1 - weich(rampe(t, 0.75, 1.1)))
+    haltung(p, t, 1.1, kopf_schief=0.0, atem_staerke=0.0)
+    p.dazu("head", seite=18.0 * zieh - 10.0 * ruck(t, 0.48, 0.14), beuge=-8.0 * zieh + 8.0 * schnapp)
+    p.dazu("spine_03", wende=16.0 * zieh - 14.0 * schnapp, beuge=6.0 * schnapp)
+    rechts = Vector((0.3, 0.0, -0.58)) * (1 - max(zieh, schnapp)) + Vector((0.15, -0.25, -0.2)) * zieh + Vector((0.95, -0.05, -0.2)) * schnapp
+    links = Vector((0.25, 0.05, -0.6)) + Vector((0.1, 0.1, 0.1)) * zieh
+    p.dazu("middle_01_r", beuge=-15.0 * schnapp + 20.0 * zieh)
+    p.dazu("middle_01_l", beuge=45.0 * zieh + 20.0)
+    sg.glieder(p, 0.0, hand={"r": ziel("r", *rechts), "l": ziel("l", *links)}, buckel=0.0,
+               hand_winkel={"r": (-20.0 * zieh + 25.0 * ruck(t, 0.5, 0.2), 0.0, 0.0)})
+    return p
+
+
+def knochenruf(t):
+    """Prediger (Earth = line of bone spikes, released at 0.8 s): he stoops, the hand sweeps low over the ground as if
+    pulling something up by the roots, then tears it up into the air, the head thrown back"""
+    p = Pose()
+    buck = weich(rampe(t, 0.05, 0.55)) * (1 - rampe(t, 0.62, 0.82))
+    reiss = weich(rampe(t, 0.62, 0.8)) * (1 - weich(rampe(t, 1.05, 1.5)))
+    zittern = 0.01 * math.sin(2 * math.pi * t * 12.0) * huegel(t, 0.35, 0.45, 0.58, 0.62)
+    haltung(p, t, 1.5, kopf_schief=0.0, atem_staerke=0.0)
+    p.schieben("pelvis", z=-0.1 * buck)
+    p.dazu("pelvis", beuge=10.0 * buck - 4.0 * reiss)
+    p.dazu("spine_02", beuge=14.0 * buck - 8.0 * reiss)
+    p.dazu("spine_03", beuge=10.0 * buck - 10.0 * reiss)
+    p.dazu("head", beuge=10.0 * buck - 28.0 * reiss, seite=10.0 * reiss)
+    rechts = (Vector((0.3, 0.0, -0.58)) * (1 - max(buck, reiss)) + Vector((0.6, 0.0, -1.05)) * buck +
+              Vector((0.55, 0.0, 0.25)) * reiss + Vector((0.0, 0.0, zittern)))
+    links = Vector((0.25, 0.05, -0.6)) * (1 - max(buck, reiss)) + Vector((0.3, 0.2, -0.9)) * buck + Vector((0.2, 0.35, -0.3)) * reiss
+    p.dazu("middle_01_r", beuge=50.0 * buck - 20.0 * reiss)
+    p.dazu("middle_01_l", beuge=-15.0 * reiss + 25.0)
+    fuss = {"l": Vector((0.12 * buck, 0.04, 0.0)), "r": Vector((-0.06 * buck, -0.04, 0.0))}
+    sg.glieder(p, 0.0, hand={"r": ziel("r", *rechts, tief=0.1 * buck), "l": ziel("l", *links, tief=0.1 * buck)}, fuss=fuss,
+               buckel=0.0, hand_winkel={"r": (-30.0 * reiss, 0.0, 0.0)})
+    return p
+
+
+def krallenhieb(t):
+    """Prediger (melee, hit at 0.4 s): the long dirty nails raked down across the prey"""
+    p = Pose()
+    auf = weich(rampe(t, 0.0, 0.28)) * (1 - rampe(t, 0.3, 0.4))
+    hieb = weich(rampe(t, 0.3, 0.44)) * (1 - weich(rampe(t, 0.55, 0.9)))
+    haltung(p, t, 0.9, kopf_schief=10.0, atem_staerke=0.0)
+    p.dazu("spine_03", wende=14.0 * auf - 16.0 * hieb, beuge=-4.0 * auf + 10.0 * hieb)
+    p.dazu("head", beuge=-10.0 * auf + 12.0 * hieb)
+    rechts = Vector((0.3, 0.0, -0.58)) * (1 - max(auf, hieb)) + Vector((0.25, 0.25, 0.15)) * auf + Vector((0.8, -0.35, -0.55)) * hieb
+    p.dazu("middle_01_r", beuge=-10.0 * auf + 35.0 * hieb)
+    sg.glieder(p, 0.0, hand={"r": ziel("r", *rechts), "l": ziel("l", 0.25, 0.05, -0.6)}, buckel=0.0)
+    return p
+
+
 # Rank -> its own clips (new names: the Unreal Nachtrag skips clips that already exist)
 WAFFEN_AKTIONEN = {
     "O_Wachsmund": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
-                    "Hieb": (1.3, hieb, False)},
+                    "Hieb": (1.3, hieb, False), "Wucht_Idle": (4.0, wucht_idle, True),
+                    "Wucht_Schreiten": (WUCHT_DAUER, wucht_schreiten, True), "Wucht_Hieb": (1.4, wucht_hieb, False),
+                    "Wucht_Stoss": (0.9, wucht_stoss, False)},
+    "O_Prediger": {"Prediger_Idle": (4.0, prediger_idle, True), "Prediger_Gehen": (PREDIGER_DAUER, prediger_gehen, True),
+                   "Nidgeschoss": (1.1, nidgeschoss, False), "Knochenruf": (1.5, knochenruf, False),
+                   "Krallenhieb": (0.9, krallenhieb, False)},
     "O_Rauchtraeger": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
                        "Schwenken": (1.4, schwenken, False)},
     "O_Narbenschwester": {"Halten_Idle": (4.0, halten_idle, True), "Halten_Schreiten": (SCHREITEN_DAUER, halten_schreiten, True),
@@ -480,7 +685,7 @@ WAFFEN_AKTIONEN = {
 #    (x: palm side for the right hand is -x, for the left +x), reference clip)
 # held: "stab" haft upright, "haengt" hangs down from the fist, "schild" face forward, upright
 WAFFE = {
-    "O_Wachsmund": ("Siegelstab", "r", "stab", (0.0, 0.0, 0.08), (-0.25, 0.85, 0.0), "Halten_Idle"),
+    "O_Wachsmund": ("Siegelstab", "r", "stab", (0.0, 0.0, 0.08), (-0.25, 0.85, 0.0), "Wucht_Idle"),
     "O_Rauchtraeger": ("Weihrauchfass", "r", "haengt", (0.0, 0.0, 0.0), (-0.2, 0.9, 0.0), "Halten_Idle"),
     "O_Narbenschwester": ("Ritualsichel", "r", "vor", (0.0, 0.0, 0.0), (-0.25, 0.85, 0.0), "Halten_Idle"),
     "O_Siegelwaechter": ("Turmschild", "l", "schild", (0.0, 0.12, 0.22), (0.25, 0.85, 0.0), "Schild_Idle"),
@@ -625,8 +830,9 @@ def main():
         n = int(dauer * gemein.FPS)
         bau.clip_pruefen(name, arm, aktion, (0, n // 4, n // 2, 3 * n // 4), (0.15 * hoehe, 0.0, 0.55 * hoehe), 1.15 * hoehe,
                          ("seite", "vorne", "spiel"), 300)
-    gemein.log(name, "Orden-Clips fertig; Schreiten %.1f cm/s, Schild_Schreiten %.1f cm/s bei eigenem Tempo" % (
-        100.0 * 2 * SCHRITT / SCHREITEN_DAUER / k, 100.0 * 2 * SCHILD_SCHRITT / SCHILD_DAUER / k))
+    gemein.log(name, "Orden-Clips fertig; cm/s bei eigenem Tempo: Schreiten %.1f, Schild_Schreiten %.1f, Wucht_Schreiten %.1f, "
+               "Prediger_Gehen %.1f" % tuple(100.0 * 2 * a / b / k for a, b in ((SCHRITT, SCHREITEN_DAUER), (SCHILD_SCHRITT, SCHILD_DAUER),
+                                                                                 (WUCHT_SCHRITT, WUCHT_DAUER), (PREDIGER_SCHRITT, PREDIGER_DAUER))))
 
 
 main()
