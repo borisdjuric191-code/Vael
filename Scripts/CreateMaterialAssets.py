@@ -263,6 +263,26 @@ MATERIALS = [
         "region": unreal.Text("Aschenmark"),
         "color": color("ffe27a"),
     },
+    # Seeds of the Sturmzinnen seed plants (Herbarium, 01.12.2026): what picking the wild plant gives. Sowing them comes with
+    # their Floromant arms; until then Albrun has to raise them first.
+    *[{
+        "asset": "DA_Material_Samen_" + asset,
+        "display_name": unreal.Text(name + "-Samen"),
+        "description": unreal.Text(text + " Aus den Sturmzinnen; Albrun muss sie erst im Topf ziehen, bevor sie sich säen lassen."),
+        "region": unreal.Text("Sturmzinnen"),
+        "color": color(hex_code),
+    } for asset, name, text, hex_code in (
+        ("Raureifdorn", "Raureifdorn", "Ein rosa Korn in einer Hülle aus Eis, das in der Hand nicht schmilzt.", "f4a6c8"),
+        ("Blitzbart", "Blitzbart", "Ein grauer Flechtenknoten, der beim Reiben knistert und die Härchen am Arm aufstellt.", "bfe8ff"),
+        ("Kliffsegel", "Kliffsegel", "Ein goldener Samenschirm, leicht wie Flaum. Bei jedem Luftzug will er davon.", "f2cf5a"),
+        ("Glasurbluete", "Glasurblüte", "Glatt und rosa wie eine kleine Porzellanperle, mit einem goldenen Riss.", "f0a8b4"),
+        ("Orgelrohr", "Orgelrohr", "Ein spiralgerilltes Röhrchen, korallrot an der Spitze. Es summt leise, wenn man hineinbläst.", "ff7a66"),
+        ("Buecherschwamm", "Bücherschwamm", "Eine Sporenkapsel wie ein gefaltetes Blatt Papier, mit Goldschnitt. Riecht nach alten Büchern.", "3a4fa0"),
+        ("Firnlilie", "Firnlilie", "Ein dunkles Korn in einer Schale aus Eis, in dem ein Polarlicht schimmert.", "5ad0c0"),
+        ("Firnglut", "Firnglut", "Warm wie eine Hand, apricotfarben, mit einem glimmenden Kern.", "ffa060"),
+        ("Schweigedorn", "Schweigedorn", "Schwer wie Blei, aubergine, mit einer vernähten Naht.", "6a1a3a"),
+        ("Sturmauge", "Sturmauge", "Ein goldenes Korn mit einem Schlitz wie eine Pupille. Wer es hält, hört für einen Moment keinen Wind.", "e8c040"),
+    )],
     {
         "asset": "DA_Material_Kelchfleisch",
         "display_name": unreal.Text("Kelchfleisch"),

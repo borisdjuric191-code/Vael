@@ -893,14 +893,63 @@ def requisite(ordner):
     texturen_schreiben(ordner)
 
     os.makedirs(os.path.join(ordner, "04_export"), exist_ok=True)
-    ziel_fbx =os.path.join(ordner, "04_export", f"SM_{name}.fbx")
-    aktiv(obj)
-    bpy.ops.export_scene.fbx(
-        filepath=ziel_fbx, use_selection=True, object_types={"MESH"},
-        apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
-        bake_anim=False, path_mode="COPY", embed_textures=True, mesh_smooth_type="FACE",
-    )
-    log("exportiert:", ziel_fbx)
+
+    def exportieren(dateiname):
+        ziel_fbx = os.path.join(ordner, "04_export", dateiname)
+        aktiv(obj)
+        bpy.ops.export_scene.fbx(
+            filepath=ziel_fbx, use_selection=True, object_types={"MESH"},
+            apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL",
+            bake_anim=False, path_mode="COPY", embed_textures=True, mesh_smooth_type="FACE",
+        )
+        log("exportiert:", ziel_fbx)
+
+    # Tripo-Pflanzen mit Felssockel (Sturmzinnen, Boris 2026-12-01: Pflanzen ohne Fels, damit sie überall stehen können):
+    # "fels_schnitt_cm" schneidet alles unterhalb dieser Höhe ab. Die ganze Fassung bleibt als SM_<Name>_Fels für Klippen.
+    schnitt = sb.get("fels_schnitt_cm")
+    if schnitt:
+        exportieren(f"SM_{name}_Fels.fbx")
+        obj.name = obj.data.name = f"SM_{name}"
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        z = schnitt / 100.0
+        bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, z), plane_no=(0, 0, 1),
+                               clear_inner=True)
+        # lose Splitter, die nach dem Schnitt übrig sind (Flechtenreste am Fels), fallen weg: nur Teile mit Anschluss an
+        # die größte zusammenhängende Gruppe bleiben, solange sie unter 2 % der Punkte haben
+        # Tripo-Meshes sind an UV-Nähten aufgetrennt: Punkte an derselben Stelle zählen für die Gruppen als verbunden
+        bm.verts.ensure_lookup_table()
+        gleiche = {}
+        for v in bm.verts:
+            gleiche.setdefault(tuple(round(c, 4) for c in v.co), []).append(v)
+        gruppe = {}
+        teile = []
+        for v in bm.verts:
+            if v in gruppe:
+                continue
+            stapel, teil = [v], []
+            gruppe[v] = len(teile)
+            while stapel:
+                a = stapel.pop()
+                teil.append(a)
+                nachbarn = [e.other_vert(a) for e in a.link_edges] + gleiche[tuple(round(c, 4) for c in a.co)]
+                for b in nachbarn:
+                    if b not in gruppe:
+                        gruppe[b] = len(teile)
+                        stapel.append(b)
+            teile.append(teil)
+        winzig = [v for t in teile if len(t) < 30 for v in t]
+        bmesh.ops.delete(bm, geom=winzig, context="VERTS")
+        bm.to_mesh(obj.data)
+        bm.free()
+        obj.data.transform(Matrix.Translation((0, 0, -z)))
+        obj.data.update()
+        bpy.context.view_layer.update()
+        lo, hi = bbox_welt(obj)
+        obj.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
+        log(f"{name}: Fels unter {schnitt} cm abgeschnitten, {len(teile)} Teile, {len(winzig)} Splitterpunkte entfernt, "
+            f"jetzt {round((hi.z - lo.z) * 100)} cm hoch, {dreiecke(obj)} Dreiecke")
+    exportieren(f"SM_{name}.fbx")
 
 # ---------------------------------------------------------------- Einstieg
 if __name__ == "__main__":

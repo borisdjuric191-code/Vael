@@ -168,12 +168,16 @@ def snow_collection():
         mpc = unreal.load_asset(path)
     else:
         mpc = tools.create_asset("MPC_SZ_Wetter", ASSETS, unreal.MaterialParameterCollection, unreal.MaterialParameterCollectionFactoryNew())
-    param = unreal.CollectionScalarParameter()
-    param.set_editor_property("parameter_name", "SchneeAbsenkung")
-    param.set_editor_property("default_value", 0.0)
-    mpc.set_editor_property("scalar_parameters", [param])
-    assets.save_loaded_asset(mpc, False)
+    # Keep an existing parameter: a new one gets a new id, and the material node that points at the old id compiles
+    # with "CollectionParameter has invalid parameter None" (the Sturmzinnen ground showed the default checkerboard)
+    if not any(str(p.get_editor_property("parameter_name")) == "SchneeAbsenkung" for p in mpc.get_editor_property("scalar_parameters")):
+        param = unreal.CollectionScalarParameter()
+        param.set_editor_property("parameter_name", "SchneeAbsenkung")
+        param.set_editor_property("default_value", 0.0)
+        mpc.set_editor_property("scalar_parameters", [param])
+        assets.save_loaded_asset(mpc, False)
     return mpc
+
 
 
 def ground_material():
@@ -206,7 +210,8 @@ def ground_material():
     # Fels an Hängen, Ufer an der Wasserlinie, Schnee über der Schneegrenze (je flacher, desto mehr bleibt liegen)
     steep = g.saturate(g.op(unreal.MaterialExpressionMultiply, 9, g.op(unreal.MaterialExpressionSubtract, 10, g.const(0.86, 11), normal_z), g.const(6.0, 10)), 8)
     wet = g.saturate(g.op(unreal.MaterialExpressionMultiply, 9, g.op(unreal.MaterialExpressionSubtract, 10, g.const(3.0, 11), height_m), g.const(0.4, 10)), 8)
-    drop = g.node(unreal.MaterialExpressionCollectionParameter, 12, collection=snow_collection(), parameter_name="SchneeAbsenkung")
+    collection = snow_collection()
+    drop = g.node(unreal.MaterialExpressionCollectionParameter, 12, collection=collection, parameter_name="SchneeAbsenkung")
     line = g.op(unreal.MaterialExpressionSubtract, 10, g.scalar("Schneegrenze", 85.0, 11), drop)
     above = g.op(unreal.MaterialExpressionDivide, 9, g.op(unreal.MaterialExpressionSubtract, 10, height_m, line), g.const(30.0, 10))
     snow_amount = g.saturate(g.op(unreal.MaterialExpressionAdd, 8, above, g.op(unreal.MaterialExpressionMultiply, 9,

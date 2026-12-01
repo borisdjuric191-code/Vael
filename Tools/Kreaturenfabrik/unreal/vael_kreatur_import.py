@@ -154,6 +154,29 @@ def importiere_requisite(ordner):
     sm.set_editor_property("allow_cpu_access", True)
     eal.save_asset(sm.get_path_name(), only_if_is_dirty=False)
 
+    # Blender "fels_schnitt_cm": the whole model with its rock base comes along as SM_<Name>_Fels (cliff decoration)
+    fels = os.path.join(ordner, "04_export", f"SM_{name}_Fels.fbx")
+    if sb.get("fels_schnitt_cm") and os.path.exists(fels):
+        ui.set_editor_property("import_materials", False)
+        ui.set_editor_property("import_textures", False)
+        task = unreal.AssetImportTask()
+        task.set_editor_property("filename", fels)
+        task.set_editor_property("destination_path", ziel)
+        task.set_editor_property("destination_name", f"SM_{name}_Fels")
+        task.set_editor_property("replace_existing", True)
+        task.set_editor_property("automated", True)
+        task.set_editor_property("save", True)
+        task.set_editor_property("options", ui)
+        unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+        sm_fels = eal.load_asset(f"{ziel}/SM_{name}_Fels")
+        if sm_fels is not None:
+            mats = list(sm_fels.get_editor_property("static_materials"))
+            for slot in mats:
+                slot.set_editor_property("material_interface", eal.load_asset(f"{ziel}/MI_{name}"))
+            sm_fels.set_editor_property("static_materials", mats)
+            eal.save_asset(sm_fels.get_path_name(), only_if_is_dirty=False)
+            log(f"Fels-Fassung SM_{name}_Fels importiert")
+
     if sb.get("harvest_asset"):
         daten = eal.load_asset(f"/Game/Vael/Nature/{sb['harvest_asset']}")
         if daten is not None:

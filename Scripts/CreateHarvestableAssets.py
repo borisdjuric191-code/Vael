@@ -95,6 +95,27 @@ HARVESTABLES = [
      "loot": [loot("DA_Material_Kernerz", 1.0, 1, 1)], "regrow_seconds": 1200.0, "height": 120.0, "base_color": color("1a2a2a"), "glow_color": color("80fff0")},
 ]
 
+# Sturmzinnen (01.12.2026): the ten seed plants of the Herbarium with their Tripo models (Scripts/BuildSturmzinnenPflanzen.py
+# builds their material and places them). Picking gives the seeds; rarer ones give fewer and grow back slower.
+for asset, name, rarity, height, base, glow in (
+        ("Raureifdorn", "Raureifdorn", "haeufig", 140.0, "2a3448", "f4a6c8"),
+        ("Blitzbart", "Blitzbart", "haeufig", 100.0, "3a4a44", "bfe8ff"),
+        ("Kliffsegel", "Kliffsegel", "haeufig", 190.0, "4a5a58", "f2cf5a"),
+        ("Glasurbluete", "Glasurblüte", "haeufig", 120.0, "6a5a30", "f0a8b4"),
+        ("Orgelrohr", "Orgelrohr", "besonders", 170.0, "1a2a4a", "ff7a66"),
+        ("Buecherschwamm", "Bücherschwamm", "besonders", 90.0, "c8b088", "3a4fa0"),
+        ("Firnlilie", "Firnlilie", "besonders", 130.0, "1a3a30", "ff70b0"),
+        ("Firnglut", "Firnglut", "selten", 80.0, "c8ccc0", "ffa060"),
+        ("Schweigedorn", "Schweigedorn", "selten", 130.0, "3a1428", "c02040"),
+        ("Sturmauge", "Sturmauge", "legendaer", 180.0, "141a18", "e8c040")):
+    count, regrow = {"haeufig": ((1, 2), 150.0), "besonders": ((1, 1), 240.0), "selten": ((1, 1), 420.0), "legendaer": ((1, 1), 900.0)}[rarity]
+    HARVESTABLES.append({
+        "asset": "DA_Harvest_" + asset, "display_name": unreal.Text(name), "compendium_id": asset, "kind": Kind.PLANT,
+        "loot": [loot("DA_Material_Samen_" + asset, 1.0 if rarity != "legendaer" else 0.5, count[0], count[1])],
+        "regrow_seconds": regrow, "height": height, "base_color": color(base), "glow_color": color(glow), "mesh_glow": 1.0,
+        "mesh": unreal.load_asset("/Game/Vael/Requisiten/Sturmzinnen/{0}/SM_{0}".format(asset)),
+    })
+
 
 def plant_life(sway, period, rate, drip, glow, size):
     life = unreal.VaelPlantLife()
@@ -143,6 +164,10 @@ TRAITS = {
     "DA_Harvest_Russquarz": {"element_source": True, "source_element": Element.EARTH, "source_radius": 250.0,
                              "trait": Trait.PURITY_CLARITY, "trait_color": color("e4ecf4")},
     "DA_Harvest_Markdruse": {"trait": Trait.NEEDS_OPEN_SOURCE, "trait_radius": 700.0},
+    # Sturmzinnen (Herbarium 01.12.2026): Firnglut only while the region stays pure (wilts above 30 %) and warms like a fire;
+    # Schweigedorn only where it is badly corrupted (over 70 %)
+    "DA_Harvest_Firnglut": {"max_corruption": 30.0, "element_source": True, "source_element": Element.FIRE, "source_radius": 250.0},
+    "DA_Harvest_Schweigedorn": {"min_corruption": 70.0},
 }
 
 for definition in HARVESTABLES:
