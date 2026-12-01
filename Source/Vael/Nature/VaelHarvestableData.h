@@ -7,6 +7,7 @@
 #include "Engine/StaticMesh.h"
 #include "Nature/VaelSparkleComponent.h"
 #include "Nature/VaelPlantLifeComponent.h"
+#include "Nature/VaelPlantAmbienceComponent.h"
 #include "Items/VaelMaterial.h"
 #include "Magic/VaelElementTypes.h"
 #include "VaelHarvestableData.generated.h"
@@ -224,6 +225,24 @@ public:
 	/** How bright the hanging parts glow ("Leuchten" of their material) in a pure region; dimmer in a sick one */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look", meta = (ClampMin = 0))
 	float HangingGlow = 6.0f;
+
+	/** What the model gives off by itself (sparks, spores, seeds, small bolts), its own sound, and whether it turns to players */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	FVaelPlantAmbience Ambience;
+
+	/** A seed plant with a shadow form (Herbarium): between these corruptions (0-100) of its region it turns into it, through
+	 *  the parameter "Schatten" of its material (black-violet, red glow) and its motes; then it is called by ShadowName */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Shadow Form")
+	bool bHasShadowForm = false;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Shadow Form", meta = (EditCondition = "bHasShadowForm"))
+	FText ShadowName;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Shadow Form", meta = (EditCondition = "bHasShadowForm", ClampMin = 0, ClampMax = 100))
+	float ShadowStart = 55.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Shadow Form", meta = (EditCondition = "bHasShadowForm", ClampMin = 0, ClampMax = 100))
+	float ShadowEnd = 75.0f;
 
 	/** Trait PurityGlow: between these corruptions (0-100) the glow fades from the glow color to the trait color */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Trait", meta = (ClampMin = 0, ClampMax = 100))

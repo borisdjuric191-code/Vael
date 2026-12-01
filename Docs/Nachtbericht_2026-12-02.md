@@ -46,3 +46,25 @@ Alle zehn Saatpflanzen aus Tripo stehen jetzt in L_Vael, 150 Stück in ihren Zon
 ## Noch offen (Blender/Unreal-Liste aus dem Herbarium)
 
 Nicht gemacht heute Nacht: durchscheinendes Eis (Raureifdorn, Firnlilie), Haarstreifen am Blitzbart, Polarlicht auf den Firnlilien-Glocken (die Farbmaske fing auch die Blätter), Sturmauge-Auge als eigenes Teil, das dem Spieler folgt, Effekte (Funken, Sporen, Blitzbögen, Heulton), Schattenformen im Spiel, Floromant-Arme und Säen. Die Sturmzinnen-Pflanzen haben keine Kollision (wie die anderen Erntepflanzen).
+
+## Nachtrag 2. Dezember: Zielumriss und offene Punkte
+
+**Zielumriss (Boris):** Das Gelände folgt noch nicht der Form der gemalten Tripo-Karte (Umriss v9). Die Pflanzen stehen jetzt nur noch auf Land, das auch nach dem Umbau Land bleibt, mit mindestens ~20 m Abstand zur künftigen Küste. Das Kliffsegel steht an der künftigen Küste. Maske: `Tools/Welt/sturmzinnen_zielumriss.py` aus `Docs/Karte/vael_gelaendeplan.png` → `Scripts/Data/Welt/SZ_Zielumriss.json`. Vorher lagen u. a. ein Kliffsegel-Platz an der Südküste und Plätze am Eisfeld auf künftigem Meer. Jetzt 161 Pflanzen.
+
+**Erledigt aus der offenen Liste:**
+
+| Punkt | Wie |
+| --- | --- |
+| Schattenformen | ab 55 % Verderbnis der Region beginnt die Wandlung, ab 75 % ganz: schwarzviolett mit rotem Glühen, eigener Name beim Pflücken (Frostbiss, Aschbart, Sturzsegel, Scherbenblüte, Klagerohr, Tintenfäule, Firngrab, Nidauge). Bild `SZ_Pflanzen_Frostbiss_Vergleich.png`. |
+| durchscheinend | Eis des Raureifdorns, Firnlilien-Glocken, Kliffsegel-Häute (rosa gegen das Licht), Firnglut-Blüten, Orgelrohr-Knochen (Subsurface im Material) |
+| Polarlicht | Firnlilien-Glocken schimmern in wandernden Bändern türkis/violett; die Maske gilt nur oberhalb von 40 % der Höhe, die Blätter bleiben dunkel |
+| Haarfransen | Blitzbart: 2500 dünne Faserstreifen in Blender (`fransen` in `requisite.json`), auch an der Fels-Fassung. Bild `SZ_Pflanzen_Blitzbart_Fransen.png`. |
+| Effekte | Firnglut Funken, Bücherschwamm Goldsporen, Kliffsegel Samen im Wind, Raureifdorn Frosthauch, Blitzbögen am Blitzbart und Sturmauge (im Sturm öfter) |
+| Töne | selbst erzeugt, ohne Sounddateien: Orgelrohr heult (jede Pflanze in eigener Tonhöhe, im Sturm lauter), Firnlilie klingt wie Glasglocken, Raureifdorn klirrt leise, Schweigedorn summt gedämpft, Blitzbart knistert |
+| Auge folgt | das Sturmauge dreht seine Blüte zum nächsten Spieler (18 m Reichweite) |
+
+**Fehler behoben:** Tripo-Erntepflanzen, die schon im Level gespeichert waren, bekamen im Spiel keine eigene Materialkopie. Darum kamen Nachtleuchten und Schattenform nie an. Das betraf auch Saftperle/Eiterperle und die Erze. Außerdem eine Namenskollision `MakeAttack` (Orden/Kobold) beim Kompilieren.
+
+**Bitte prüfen:** Ob das Auge des Sturmauges wirklich zu dir schaut (aus der Spielkamera nicht sicher zu erkennen; sonst ist `face` in `BEHAVIOUR` um 180° zu drehen). Die Firnlilien-Glocken wirken nachts noch recht hell. Töne anhören: `VaelTeleport 3276 4898` (Orgelrohr), `VaelTeleport 4265 5086` (Firnlilie). Schattenformen: `VaelCorruption 80`.
+
+**Noch offen:** Floromant-Arme und Säen der zehn Pflanzen (die Arme stehen im Herbarium nur als Vorschlag), Pupille des Sturmauges nach Verderbnis, Schneeschmelz-Kreis der Firnglut.

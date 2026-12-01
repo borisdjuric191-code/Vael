@@ -848,6 +848,77 @@ def rm_teilen(im, texturen, stamm):
         karte.save()
         log("Textur geschrieben:", karte.filepath_raw)
 
+def fransen(obj, cfg):
+    """Haarstreifen: cfg = {anzahl, laenge_cm [min, max], breite_cm, ab_hoehe (Anteil), hell_min, blau_max, seed}"""
+    import random
+    rnd = random.Random(cfg.get("seed", 7))
+    me = obj.data
+    bilder = [i for i in bpy.data.images if i.size[0] > 0 and "basecolor" in i.name.lower()] or [i for i in bpy.data.images if i.size[0] > 0]
+    if not bilder or not me.uv_layers:
+        log("Fransen: keine Textur oder UVs, übersprungen")
+        return
+    bild = bilder[0]
+    w, h = bild.size
+    px = np.empty(w * h * 4, dtype=np.float32)
+    bild.pixels.foreach_get(px)
+    px = px.reshape(h, w, 4)
+    uv = np.empty(len(me.loops) * 2, dtype=np.float32)
+    me.uv_layers.active.data.foreach_get("uv", uv)
+    uv = uv.reshape(-1, 2)
+    vi = np.empty(len(me.loops), dtype=np.int64)
+    me.loops.foreach_get("vertex_index", vi)
+    vert_uv = np.zeros((len(me.vertices), 2), dtype=np.float32)
+    vert_uv[vi] = uv
+    xs = np.clip((vert_uv[:, 0] % 1) * (w - 1), 0, w - 1).astype(int)
+    ys = np.clip((vert_uv[:, 1] % 1) * (h - 1), 0, h - 1).astype(int)
+    farbe = px[ys, xs, :3]
+    co = np.empty(len(me.vertices) * 3, dtype=np.float32)
+    me.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+    hoehe = co[:, 2].max()
+    hell = farbe.mean(1)
+    wahl = np.where((co[:, 2] > cfg.get("ab_hoehe", 0.3) * hoehe) & (hell > cfg.get("hell_min", 0.3))
+                    & ((farbe[:, 2] - farbe[:, 0]) < cfg.get("blau_max", 0.12)))[0]
+    if len(wahl) == 0:
+        log("Fransen: keine passenden Stellen")
+        return
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    alte = list(bm.verts)
+    uvl = bm.loops.layers.uv.active
+    mitte = Vector((0.0, 0.0, hoehe * 0.4))
+    breite = cfg.get("breite_cm", 0.5) / 100.0
+    lmin, lmax = cfg.get("laenge_cm", [3, 8])
+    anzahl = 0
+    for _ in range(cfg.get("anzahl", 1500)):
+        i = int(wahl[rnd.randrange(len(wahl))])
+        v = alte[i]
+        fuss = v.co.copy()
+        raus = (fuss - mitte)
+        raus.z = 0
+        richtung = (v.normal * 0.5 + raus.normalized() * 0.3 + Vector((0, 0, 0.8))
+                    + Vector((rnd.uniform(-.3, .3), rnd.uniform(-.3, .3), rnd.uniform(-.1, .2)))).normalized()
+        laenge = rnd.uniform(lmin, lmax) / 100.0
+        quer = richtung.cross(Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))).normalized())
+        if quer.length < 1e-4:
+            continue
+        quer = quer.normalized() * breite * 0.5
+        spitze = fuss + richtung * laenge + Vector((rnd.uniform(-.2, .2), rnd.uniform(-.2, .2), 0)) * laenge
+        punkte = [bm.verts.new(p) for p in (fuss - quer, fuss + quer, spitze + quer * 0.3, spitze - quer * 0.3)]
+        try:
+            f = bm.faces.new(punkte)
+        except ValueError:
+            continue
+        for loop in f.loops:
+            loop[uvl].uv = tuple(vert_uv[i])
+        anzahl += 1
+    bm.to_mesh(me)
+    bm.free()
+    me.update()
+    log(f"Fransen: {anzahl} Streifen auf {len(wahl)} möglichen Stellen")
+
+
 def requisite(ordner):
     """Pflanzen, Pilze, Gesteine und andere Requisiten: ohne Skelett, in einem Schritt.
     Liest requisite.json (name, hoehe_cm), vereint die Teile, skaliert auf die Höhe, Ursprung unten mittig,
@@ -904,11 +975,23 @@ def requisite(ordner):
         )
         log("exportiert:", ziel_fbx)
 
+    # Feine Fasern, die Tripo zu Klumpen verschmilzt (Blitzbart-Flechte): "fransen" setzt dünne Streifen auf helle,
+    # nicht blaue Stellen oberhalb einer Höhe, nach außen und oben gerichtet, in der Farbe der Textur an ihrem Fuß
     # Tripo-Pflanzen mit Felssockel (Sturmzinnen, Boris 2026-12-01: Pflanzen ohne Fels, damit sie überall stehen können):
     # "fels_schnitt_cm" schneidet alles unterhalb dieser Höhe ab. Die ganze Fassung bleibt als SM_<Name>_Fels für Klippen.
     schnitt = sb.get("fels_schnitt_cm")
     if schnitt:
+        ganz = obj
+        if sb.get("fransen"):
+            # the fringes go on a copy for the rock version; the cut below would take tiny pieces like them away
+            obj = ganz.copy()
+            obj.data = ganz.data.copy()
+            bpy.context.collection.objects.link(obj)
+            fransen(obj, sb["fransen"])
         exportieren(f"SM_{name}_Fels.fbx")
+        if obj is not ganz:
+            bpy.data.objects.remove(obj, do_unlink=True)
+            obj = ganz
         obj.name = obj.data.name = f"SM_{name}"
         bm = bmesh.new()
         bm.from_mesh(obj.data)
@@ -949,6 +1032,8 @@ def requisite(ordner):
         obj.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
         log(f"{name}: Fels unter {schnitt} cm abgeschnitten, {len(teile)} Teile, {len(winzig)} Splitterpunkte entfernt, "
             f"jetzt {round((hi.z - lo.z) * 100)} cm hoch, {dreiecke(obj)} Dreiecke")
+    if sb.get("fransen"):
+        fransen(obj, sb["fransen"])
     exportieren(f"SM_{name}.fbx")
 
 # ---------------------------------------------------------------- Einstieg

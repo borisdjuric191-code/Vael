@@ -14,6 +14,8 @@
 #   auf ihrem Fels (Variante SM_<Name>_Fels). Der Schweigedorn steht am Seherpfad hinauf zum Seherturm des Ordens (die
 #   Pilgerstiege ist noch kein Ort der Karte; meine Deutung) und ist nur bei Verderbnis über 70 % da, die Firnglut welkt
 #   über 30 %. Das Sturmauge wächst einmal, am Tränenkanal.
+# Zielumriss: nur wo das Land auch nach dem Umbau auf die Form der gemalten Karte bleibt, mindestens ~20 m von der künftigen
+# Küste (Scripts/Data/Welt/SZ_Zielumriss.json); das Kliffsegel steht an dieser künftigen Küste.
 # Alles trägt den Tag "VaelSZPflanzen" (Ordner "Sturmzinnen/Pflanzen/<Name>"); ein neuer Lauf ersetzt nur das.
 #
 # Mit geschlossenem Editor, nach dem Import (Tools/Kreaturenfabrik/unreal/vael_kreatur_import.py für jede Pflanze),
@@ -63,26 +65,34 @@ def lin(hex_code, strength=1.0):
 PLANTS = {
     "Raureifdorn": {"zone": "hoerner", "places": 11, "group": (2, 4), "spread": 6.0,
                     "a": ((1, 0, -1), 0.05, 0.15), "glow_a": ("ffb0c8", 6.0), "pulse": (0.12, 0.3),
-                    "b": ((0.333, 0.333, 0.333), 0.75, 0.15), "glow_b": ("cfe8ff", 0.25), "gloss_a": 0.0, "sway": 0.8},
+                    "b": ((0.333, 0.333, 0.333), 0.75, 0.15), "glow_b": ("cfe8ff", 0.25), "gloss_a": 0.0, "sway": 0.8,
+                    # the ice: blue far above red; milky light comes through it
+                    "c": ((-1, 0, 1), 0.3, 0.15), "glow_c": ("9ad8ff", 0.15), "glow_c2": "c8e8ff", "through_c": 0.8,
+                    "through_colour": "bfe6ff"},
     "Blitzbart": {"zone": "kiefer", "places": 11, "group": (2, 4), "spread": 6.0, "rock": True,
                   "a": ((0.333, 0.333, 0.333), 0.82, 0.1), "glow_a": ("d8f0ff", 5.0), "flicker": 0.6, "pulse": (0.3, 0.2),
                   "b": ((-0.5, 0.2, 0.6), 0.25, 0.2), "glow_b": ("9ad8ff", 0.6), "sway": 1.6},
     "Kliffsegel": {"zone": "kueste", "places": 9, "group": (1, 3), "spread": 5.0, "rock": True,
-                   "a": ((1, 0, -1), 0.3, 0.2), "glow_a": ("ffd060", 1.0), "pulse": (0.1, 0.25), "sway": 5.0, "sway_speed": 0.55},
+                   "a": ((1, 0, -1), 0.3, 0.2), "glow_a": ("ffd060", 1.0), "pulse": (0.1, 0.25), "sway": 5.0, "sway_speed": 0.55,
+                   "through": 0.6, "through_colour": "ffc0c8"},   # the skins glow rose against the light
     "Glasurbluete": {"zone": "akademie", "places": 9, "group": (2, 4), "spread": 4.0,
                      "a": ((1, -1, 0), 0.15, 0.2), "glow_a": ("ffb0b8", 0.12), "gloss_a": 0.12, "gloss_share": 0.85,
                      "b": ((0, 1, -1), 0.3, 0.2), "glow_b": ("ffd070", 1.5), "tint": "fff0f0", "sway": 1.2},
     "Orgelrohr": {"zone": "kiefer", "places": 6, "group": (1, 3), "spread": 5.0,
-                  "a": ((1, 0, -1), 0.15, 0.2), "glow_a": ("ff5a48", 4.0), "pulse": (0.18, 0.35), "sway": 1.4},
+                  "a": ((1, 0, -1), 0.15, 0.2), "glow_a": ("ff5a48", 4.0), "pulse": (0.18, 0.35), "sway": 1.4,
+                  "through": 0.35, "through_colour": "e8f0ff"},   # bone pipes a little translucent
     "Buecherschwamm": {"zone": "akademie", "places": 7, "group": (1, 3), "spread": 3.0,
                        "a": ((0.5, 0.5, -1), 0.36, 0.1), "glow_a": ("ffcc66", 0.08), "metal_a": 0.6, "gloss_a": 0.35,
                        "gloss_share": 0.5, "pulse": (0.08, 0.4), "sway": 0.3},
     "Firnlilie": {"zone": "hoerner", "places": 6, "group": (1, 3), "spread": 5.0,
                   "a": ((1, -1, 0), 0.08, 0.12), "glow_a": ("ff6ab4", 8.0), "pulse": (0.1, 0.35),
-                  "sway": 2.2, "sway_speed": 0.4},   # aurora on the bells: a mask for it caught the leaves too (later)
+                  "sway": 2.2, "sway_speed": 0.4,
+                  # the bells (only above 40 % of the height, the leaves stay dark): dark ice with a wandering aurora
+                  "c": ((-1, 0, 1), 0.06, 0.08), "c_from": 0.4, "glow_c": ("40e8c0", 0.6), "glow_c2": "b060ff",
+                  "through_c": 0.45, "through_colour": "3a5aa0"},
     "Firnglut": {"zone": "hoerner", "places": 4, "group": (1, 1), "spread": 0.0,
                  "a": ((1, 0, -1), 0.4, 0.3), "glow_a": ("ff7a30", 1.2), "flicker": 0.35, "pulse": (0.25, 0.2),
-                 "b": ((0, 1, -1), 0.45, 0.2), "glow_b": ("ffd060", 2.5), "sway": 0.6},
+                 "b": ((0, 1, -1), 0.45, 0.2), "glow_b": ("ffd060", 2.5), "sway": 0.6, "through_a": 0.9, "through_colour": "ffa070"},
     "Schweigedorn": {"zone": "pilger", "places": 4, "group": (1, 2), "spread": 3.0,
                      "a": ((1, -0.5, -0.5), 0.18, 0.15), "glow_a": ("c01030", 1.2), "pulse": (0.07, 0.5),
                      "tint": "c8a0c8", "sway": 0.9, "sway_speed": 0.25},
@@ -90,6 +100,55 @@ PLANTS = {
                   "a": ((1, 0, -1), 0.25, 0.15), "glow_a": ("ffc830", 10.0), "pulse": (0.2, 0.25),
                   "b": ((0.333, 0.333, 0.333), 0.72, 0.1), "glow_b": ("c8e4ff", 6.0), "flicker": 0.8, "sway": 1.2},
 }
+
+
+# Shadow names (Herbarium) and what each plant gives off by itself (C++ FVaelPlantAmbience): motes (kind, colour hex, glow,
+# rate, size cm, from height share), sound (kind, seconds between, volume), facing (yaw of its face in the model frame)
+BEHAVIOUR = {
+    "Raureifdorn": {"shadow": "Frostbiss", "motes": ("SPORES", "cfe8ff", 3.0, 0.6, 1.2, 0.4), "sound": ("CHIME", 16.0, 0.12)},
+    "Blitzbart": {"shadow": "Aschbart", "motes": ("ARCS", "a8dcff", 4.0, 2.5, 1.0, 0.55), "sound": ("CRACKLE", 6.0, 0.35)},
+    "Kliffsegel": {"shadow": "Sturzsegel", "motes": ("SEEDS", "ffd060", 2.0, 0.8, 2.6, 0.7)},
+    "Glasurbluete": {"shadow": "Scherbenblüte"},
+    "Orgelrohr": {"shadow": "Klagerohr", "sound": ("HOWL", 9.0, 0.45)},
+    "Buecherschwamm": {"shadow": "Tintenfäule", "motes": ("SPORES", "ffc050", 4.0, 1.5, 1.2, 0.3)},
+    "Firnlilie": {"shadow": "Firngrab", "sound": ("CHIME", 11.0, 0.3)},
+    "Firnglut": {"motes": ("SPARKS", "ff7a2a", 8.0, 2.5, 1.6, 0.3)},
+    "Schweigedorn": {"sound": ("HUM", 10.0, 0.35)},
+    "Sturmauge": {"shadow": "Nidauge", "motes": ("ARCS", "c0d8ff", 5.0, 3.0, 1.0, 0.5), "face": 90.0},
+}
+
+
+def set_behaviour():
+    """Shadow form and ambience into the harvest data of every plant (overwrites: this script owns these values)"""
+    for name, plan in BEHAVIOUR.items():
+        data = unreal.load_asset("/Game/Vael/Nature/DA_Harvest_" + name)
+        if data is None:
+            notes.append("DA_Harvest_{} missing".format(name))
+            continue
+        data.set_editor_property("has_shadow_form", "shadow" in plan)
+        if "shadow" in plan:
+            data.set_editor_property("shadow_name", unreal.Text(plan["shadow"]))
+            data.set_editor_property("shadow_start", 55.0)
+            data.set_editor_property("shadow_end", 75.0)
+        ambience = unreal.VaelPlantAmbience()
+        if "motes" in plan:
+            kind, colour, glow, rate, size, height = plan["motes"]
+            ambience.set_editor_property("motes", getattr(unreal.VaelPlantMotes, kind))
+            ambience.set_editor_property("mote_color", lin(colour))
+            ambience.set_editor_property("mote_glow", glow)
+            ambience.set_editor_property("mote_rate", rate)
+            ambience.set_editor_property("mote_size", size)
+            ambience.set_editor_property("mote_from_height", height)
+        if "sound" in plan:
+            kind, interval, volume = plan["sound"]
+            ambience.set_editor_property("sound", getattr(unreal.VaelPlantSound, kind))
+            ambience.set_editor_property("sound_interval", interval)
+            ambience.set_editor_property("sound_volume", volume)
+        if "face" in plan:
+            ambience.set_editor_property("face_player", True)
+            ambience.set_editor_property("face_yaw", plan["face"])
+        data.set_editor_property("ambience", ambience)
+        assets.save_loaded_asset(data, False)
 
 
 # ---------------------------------------------------------------- Material
@@ -205,6 +264,8 @@ def fresh_material(path):
 def build_master():
     material = fresh_material(MASTER)
     material.set_editor_property("two_sided", True)
+    # Subsurface: ice, sail skins, flame petals and bone pipes let light through ("Durchschein*")
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_SUBSURFACE)
     g = Graph(material)
 
     picture = g.texture("BaseColor", 12, S.SAMPLERTYPE_COLOR)
@@ -220,6 +281,13 @@ def build_master():
     mask_a = colour_mask("A", 8)
     mask_b = colour_mask("B", 8)
 
+    # Height share in the model (0 foot, 1 top): sway, and mask C only above "HoeheC" (the Firnlilie's bells, not its leaves)
+    local = g.node(unreal.MaterialExpressionLocalPosition, 10)
+    local_z = g.mask(local, 9, r=False, g=False)
+    share = g.saturate(g.div(8, local_z, g.scalar("Hoehe", 150.0, 9)), 7)
+    above = g.saturate(g.div(6, g.sub(7, share, g.scalar("HoeheC", 0.0, 8)), g.const(0.05, 8)), 5)
+    mask_c = g.mul(4, colour_mask("C", 8), above)
+
     # Shadow form: black-violet body, red glow
     shadow = g.scalar("Schatten", 0.0, 9)
     tone_a = g.lerp(7, tint, g.mul(8, tint, g.vector("TonA", unreal.LinearColor(1, 1, 1, 1), 9)), mask_a)
@@ -234,6 +302,13 @@ def build_master():
     metal_map = g.mask(g.texture("Metallic", 5, S.SAMPLERTYPE_LINEAR_COLOR), 4, g=False, b=False)
     metal = g.maxi(3, metal_map, g.mul(4, mask_a, g.scalar("MetallA", 0.0, 5)))
     library.connect_material_property(metal, "", unreal.MaterialProperty.MP_METALLIC)
+
+    # How much light comes through: a base for the whole plant, more on masks A and C
+    through = g.saturate(g.add(3, g.scalar("DurchscheinBasis", 0.0, 5),
+                               g.add(4, g.mul(5, mask_a, g.scalar("DurchscheinA", 0.0, 6)), g.mul(5, mask_c, g.scalar("DurchscheinC", 0.0, 6)))), 2)
+    library.connect_material_property(through, "", unreal.MaterialProperty.MP_OPACITY)
+    library.connect_material_property(g.mul(2, g.vector("DurchscheinFarbe", lin("ffffff"), 3), base), "",
+                                      unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
 
     # Pulse and flicker, every plant in its own rhythm (Sine counts whole turns)
     place = g.node(unreal.MaterialExpressionObjectPositionWS, 10)
@@ -251,12 +326,16 @@ def build_master():
     colour_b = g.lerp(4, g.vector("GlutfarbeB", lin("ffffff"), 5), red, shadow)
     glow_a = g.mul(3, g.mul(4, colour_a, mask_a), g.scalar("GlutA", 0.0, 5))
     glow_b = g.mul(3, g.mul(4, colour_b, mask_b), g.scalar("GlutB", 0.0, 5))
-    emissive = g.mul(1, g.add(2, glow_a, glow_b), life)
+    # Mask C shimmers like a small aurora: two colours in bands that wander up and around the plant
+    bands = g.add(5, g.mul(6, time, g.scalar("SchimmerTempo", 0.25, 7)),
+                  g.add(6, g.mul(7, local_z, g.const(0.02, 8)), g.mul(7, g.mask(local, 9, g=False, b=False), g.const(0.013, 8))))
+    swing = g.add(4, g.const(0.5, 5), g.mul(5, g.sine(bands, 5), g.const(0.5, 6)))
+    colour_c = g.lerp(4, g.lerp(5, g.vector("GlutfarbeC", lin("50e0c0"), 6), g.vector("GlutfarbeC2", lin("c070ff"), 6), swing), red, shadow)
+    glow_c = g.mul(3, g.mul(4, colour_c, mask_c), g.scalar("GlutC", 0.0, 5))
+    emissive = g.mul(1, g.add(2, g.add(3, glow_a, glow_b), glow_c), life)
     library.connect_material_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
 
     # Sway: more the higher up (share of the model height), two slow sines
-    local_z = g.mask(g.node(unreal.MaterialExpressionLocalPosition, 9), 8, r=False, g=False)
-    share = g.saturate(g.div(7, local_z, g.scalar("Hoehe", 150.0, 8)), 6)
     amount = g.mul(4, g.mul(5, share, share), g.scalar("Schwanken", 1.0, 5))
     sway_phase = g.add(5, g.mul(6, time, g.scalar("SchwankTempo", 0.35, 7)), seed)
     sway = g.append(2, g.append(3, g.sine(sway_phase, 4), g.sine(g.mul(5, sway_phase, g.const(0.7, 6)), 4)), g.const(0.0, 3))
@@ -285,7 +364,16 @@ def plant_instance(name, plan, master, height):
     if "pulse" in plan:
         scalars["PulsTempo"], scalars["PulsAnteil"] = plan["pulse"]
     vectors = {"Toenung": lin(plan.get("tint", "ffffff")), "TonA": lin(plan.get("tone_a", "ffffff"))}
-    for letter in ("a", "b"):
+    for key in ("through", "through_a", "through_c"):
+        if key in plan:
+            scalars[{"through": "DurchscheinBasis", "through_a": "DurchscheinA", "through_c": "DurchscheinC"}[key]] = plan[key]
+    if "through_colour" in plan:
+        vectors["DurchscheinFarbe"] = lin(plan["through_colour"])
+    if "c" in plan:
+        scalars["HoeheC"] = plan.get("c_from", 0.0)
+        if "glow_c2" in plan:
+            vectors["GlutfarbeC2"] = lin(plan["glow_c2"])
+    for letter in ("a", "b", "c"):
         if letter not in plan:
             scalars["Glut" + letter.upper()] = 0.0
             continue
@@ -416,6 +504,32 @@ def path_distance(x, y):
     return best
 
 
+# Target outline (Boris 02.12.2026): the terrain does not follow the painted Tripo map yet (Umriss v9). Nothing is placed
+# where today's land will become sea, and the coast plants stand at the future coast. Scripts/Data/Welt/SZ_Zielumriss.json
+# from Tools/Welt/sturmzinnen_zielumriss.py: '#' stays land, 'x' becomes sea, '+' new land (no terrain yet), '.' sea.
+TARGET = json.load(open(os.path.join(DATA, "SZ_Zielumriss.json"), encoding="utf-8"))
+TARGET_MARGIN = 3        # map pixels (6.9 m each) a plant keeps from the future sea
+
+
+def target_state(x, y):
+    w, size = TARGET["map_px"], TARGET["world_size_cm"]
+    px = (x * 100 - TARGET["world_min_cm"][0]) / size * w - 0.5
+    py = (y * 100 - TARGET["world_min_cm"][1]) / size * w - 0.5
+    col, row = int(round(py)) - TARGET["col0"], int(round(w - 1 - px)) - TARGET["row0"]
+    if row < 0 or row >= len(TARGET["rows"]) or col < 0 or col >= len(TARGET["rows"][0]):
+        return "."
+    return TARGET["rows"][row][col]
+
+
+def future_sea_within(x, y, pixels):
+    step = TARGET["world_size_cm"] / TARGET["map_px"] / 100.0
+    for i in range(-pixels, pixels + 1):
+        for j in range(-pixels, pixels + 1):
+            if i * i + j * j <= pixels * pixels and target_state(x + i * step, y + j * step) in ".x":
+                return True
+    return False
+
+
 def place_named(fragment):
     return next(p for k, p in PLACES.items() if fragment in k)
 
@@ -426,10 +540,8 @@ def in_zone(zone, x, y):
         return x > 4180.0 and y > 4880.0 and ground_at(x, y) < 160.0
     if zone == "kiefer":        # high cliffs in the south and west: Kliffhütte, Zahnreihe, Blitzfeld, Wetterwarte
         return x < 3620.0 and 4150.0 < y < 5450.0
-    if zone == "kueste":        # the same cliffs, but right at their edge where the wind comes off the sea
-        if not in_zone("kiefer", x, y):
-            return False
-        return min(ground_at(x + dx, y + dy) for dx, dy in ((-60, 0), (0, -60), (0, 60), (-45, -45), (-45, 45))) < 2.0
+    if zone == "kueste":        # the same cliffs, but right at the future coast (target outline) where the wind comes off the sea
+        return in_zone("kiefer", x, y) and future_sea_within(x, y, TARGET_MARGIN + 3)
     if zone == "akademie":      # crater rim of the Auge and the Akademie, down to the Archiv im Fels
         ex, ey, r = EYE
         d = math.hypot(x - ex, y - ey)
@@ -447,6 +559,8 @@ def in_zone(zone, x, y):
 
 def free(x, y, taken, spacing):
     if ground_at(x, y) < 3.0 or slope(x, y) > 0.55:
+        return False
+    if target_state(x, y) != "#" or future_sea_within(x, y, TARGET_MARGIN):
         return False
     ex, ey, r = EYE
     if math.hypot(x - ex, y - ey) < r + 12.0:
@@ -552,6 +666,7 @@ def place_all():
 def main():
     meshes = build_materials()
     set_rock_variants(meshes)
+    set_behaviour()
     if os.environ.get("VAEL_NUR_MATERIAL") != "1":
         place_all()
     for note in notes:

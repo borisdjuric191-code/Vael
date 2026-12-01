@@ -23,6 +23,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Nature/VaelHarvestableData.h"
+#include "Nature/VaelPlantAmbienceComponent.h"
 #include "Player/VaelCharacter.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFloromantSettings.h"
@@ -202,6 +203,8 @@ AVaelHarvestable::AVaelHarvestable()
 
 	PlantLife = CreateDefaultSubobject<UVaelPlantLifeComponent>(TEXT("PlantLife"));
 	PlantLife->SetupAttachment(RootComponent);
+	Ambience = CreateDefaultSubobject<UVaelPlantAmbienceComponent>(TEXT("Ambience"));
+	Ambience->SetupAttachment(RootComponent);
 
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
 	Glow->SetupAttachment(RootComponent);
@@ -313,11 +316,13 @@ FText AVaelHarvestable::GetInteractPrompt() const
 		return FText::GetEmpty();
 	}
 
+	// In its shadow form a seed plant goes by its other name (Frostbiss, Aschbart ...)
+	const FText Name = Data->bHasShadowForm && !Data->ShadowName.IsEmpty() && ShadowShare() > 0.5f ? Data->ShadowName : Data->DisplayName;
 	switch (Data->Kind)
 	{
-	case EVaelHarvestKind::Stone:	return FText::Format(LOCTEXT("Mine", "{0} abbauen"), Data->DisplayName);
-	case EVaelHarvestKind::Fungus:	return FText::Format(LOCTEXT("Gather", "{0} sammeln"), Data->DisplayName);
-	default:						return FText::Format(LOCTEXT("Pick", "{0} pflücken"), Data->DisplayName);
+	case EVaelHarvestKind::Stone:	return FText::Format(LOCTEXT("Mine", "{0} abbauen"), Name);
+	case EVaelHarvestKind::Fungus:	return FText::Format(LOCTEXT("Gather", "{0} sammeln"), Name);
+	default:						return FText::Format(LOCTEXT("Pick", "{0} pflücken"), Name);
 	}
 }
 
@@ -645,7 +650,8 @@ void AVaelHarvestable::UpdateSurroundings()
 	}
 
 	const bool bFollowsPurity = Data->Trait == EVaelHarvestTrait::PurityGlow || Data->Trait == EVaelHarvestTrait::PurityClarity;
-	if (bAbsent != bWasAbsent || bWilted != bWasWilted || bSoaked != bWasSoaked || bSprouted != bWasSprouted || bSeeded != bWasSeeded || IsCooled() != bShownCooled
+	const bool bShadowMoved = Data->bHasShadowForm && !FMath::IsNearlyEqual(ShadowShare(), ShownShadow, 0.02f);
+	if (bShadowMoved || bAbsent != bWasAbsent || bWilted != bWasWilted || bSoaked != bWasSoaked || bSprouted != bWasSprouted || bSeeded != bWasSeeded || IsCooled() != bShownCooled
 		|| (bFollowsPurity && !FMath::IsNearlyEqual(Purity, OldPurity, 0.01f)))
 	{
 		RefreshLook();
@@ -1139,13 +1145,24 @@ void AVaelHarvestable::RefreshLook()
 
 	if (Model->GetStaticMesh() != ModelMesh)
 	{
-		// The rocking holds on to the rest pose of the old model
+		// The rocking holds on to the rest pose of the old model, the motes to its corners
 		RefreshPlantLife(false);
+		if (bAmbienceShown)
+		{
+			Ambience->Stop();
+			bAmbienceShown = false;
+		}
 		Model->SetStaticMesh(ModelMesh);
 		ModelMaterial = Model->CreateAndSetMaterialInstanceDynamic(0);
 		// Hanging parts can't follow the wind of a foliage material, so the leaves they hang from stand still; the parts swing themselves
 		Model->SetEvaluateWorldPositionOffset(!bHangs);
 		VaryModel();
+	}
+	// A plant saved in a level already carries its model from the editor: it still needs its own material instance in the game,
+	// or glow, night and shadow form never reach it
+	if (ModelMaterial == nullptr)
+	{
+		ModelMaterial = Model->CreateAndSetMaterialInstanceDynamic(0);
 	}
 
 	Base->SetVisibility(false);
@@ -1169,10 +1186,20 @@ void AVaelHarvestable::RefreshLook()
 		ModelGlow = 0.1f;
 	}
 
+	const float NewShadow = ShadowShare();
+	if ((NewShadow > 0.5f) != (ShownShadow > 0.5f))
+	{
+		UE_LOG(LogVael, Log, TEXT("%s: shadow form %.2f (material %s)"), *GetName(), NewShadow, ModelMaterial != nullptr ? *ModelMaterial->GetName() : TEXT("none"));
+	}
+	ShownShadow = NewShadow;
 	if (ModelMaterial != nullptr)
 	{
 		// Whatever glows shines brighter in the night
 		ModelMaterial->SetScalarParameterValue(TEXT("GlutStaerke"), ModelGlow * NightGlowScale());
+		if (Data->bHasShadowForm)
+		{
+			ModelMaterial->SetScalarParameterValue(TEXT("Schatten"), ShownShadow);
+		}
 	}
 
 	// Ores and crystals glint while there is something to take; the star count can follow the purity of the region
@@ -1183,6 +1210,33 @@ void AVaelHarvestable::RefreshLook()
 
 	// Pearl plants rock in the wind and drip while there is something to pick; a picked stub stands still
 	RefreshPlantLife(Data->bLivingModel && !bBare && !bAbsent);
+
+	// Sparks, spores, bolts and sounds only while it grows untouched; the eye of the Sturmauge keeps watching while it stands
+	const bool bLives = !Data->Ambience.IsEmpty() && !bBare && !bAbsent;
+	if (bLives && !bAmbienceShown)
+	{
+		Ambience->Show(Model, Data->Ambience, ShownShadow);
+		SetActorTickEnabled(true);
+	}
+	else if (!bLives && bAmbienceShown)
+	{
+		Ambience->Stop();
+	}
+	else if (bLives)
+	{
+		Ambience->SetShadow(ShownShadow);
+	}
+	bAmbienceShown = bLives;
+}
+
+float AVaelHarvestable::ShadowShare() const
+{
+	if (Data == nullptr || !Data->bHasShadowForm)
+	{
+		return 0.0f;
+	}
+	const float Corruption = (1.0f - Purity) * 100.0f;
+	return FMath::GetMappedRangeValueClamped(FVector2f(Data->ShadowStart, FMath::Max(Data->ShadowEnd, Data->ShadowStart + 1.0f)), FVector2f(0.0f, 1.0f), Corruption);
 }
 
 void AVaelHarvestable::RefreshPlantLife(bool bLives)

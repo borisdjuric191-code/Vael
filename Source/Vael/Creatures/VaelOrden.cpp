@@ -73,7 +73,7 @@ namespace
 		return Grip;
 	}
 
-	FVaelNightAttack MakeAttack(FName Clip, FVector2D Range, float HitTime, float Reach, float HitRadius, float Damage, float Cooldown,
+	FVaelNightAttack MakeOrdenAttack(FName Clip, FVector2D Range, float HitTime, float Reach, float HitRadius, float Damage, float Cooldown,
 		float Lunge = 0.0f, EVaelElement Element = EVaelElement::Mark, float Stun = 0.0f)
 	{
 		FVaelNightAttack Attack;
@@ -159,10 +159,10 @@ UVaelOrdenWachsmundData::UVaelOrdenWachsmundData()
 	KeepDistance = 90.0f;
 	KnockbackMultiplier = 0.45f;
 	// The seal mace: a hot wax seal on the prey stuns it for a moment
-	Attacks.Add(MakeAttack(TEXT("Wucht_Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
-	Attacks.Add(MakeAttack(TEXT("Wucht_Stoss"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeOrdenAttack(TEXT("Wucht_Hieb"), FVector2D(0.0f, 150.0f), 0.6f, 85.0f, 100.0f, 22.0f, 2.8f, 70.0f, EVaelElement::Earth, 0.9f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Wucht_Stoss"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 11.0f, 1.7f, 0.0f, EVaelElement::Earth));
 	// The brand: only on a sealed prey - a burning mark, the Orden strikes the branded harder (Boris 2026-11-30)
-	FVaelNightAttack Brand = MakeAttack(TEXT("Brandmal"), FVector2D(0.0f, 150.0f), 0.45f, 75.0f, 85.0f, 8.0f, 6.0f, 30.0f, EVaelElement::Fire);
+	FVaelNightAttack Brand = MakeOrdenAttack(TEXT("Brandmal"), FVector2D(0.0f, 150.0f), 0.45f, 75.0f, 85.0f, 8.0f, 6.0f, 30.0f, EVaelElement::Fire);
 	Brand.bOnlyStunnedPrey = true;
 	Attacks.Insert(Brand, 0);
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelstab");
@@ -191,9 +191,9 @@ UVaelOrdenPredigerData::UVaelOrdenPredigerData()
 	CollisionHalfHeight = 99.0f;
 	KeepDistance = 560.0f;
 	// Fire = Nid bolt, Earth = a line of bone spikes
-	Attacks.Add(MakeAttack(TEXT("Nidgeschoss"), FVector2D(250.0f, 1300.0f), 0.5f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Knochenruf"), FVector2D(200.0f, 900.0f), 0.8f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Krallenhieb"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Nidgeschoss"), FVector2D(250.0f, 1300.0f), 0.5f, 0.0f, 0.0f, 0.0f, 2.6f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeOrdenAttack(TEXT("Knochenruf"), FVector2D(200.0f, 900.0f), 0.8f, 0.0f, 0.0f, 0.0f, 8.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeOrdenAttack(TEXT("Krallenhieb"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	FocusMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Predigtbuch");
 }
 
@@ -211,8 +211,8 @@ UVaelOrdenRauchtraegerData::UVaelOrdenRauchtraegerData()
 	CollisionHalfHeight = 97.0f;
 	KeepDistance = 380.0f;
 	// Swinging the censer: the cloud lands among his brothers in front of him
-	Attacks.Add(MakeAttack(TEXT("Schwenken"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
-	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Schwenken"), FVector2D(150.0f, 1000.0f), 0.6f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Air));
+	Attacks.Add(MakeOrdenAttack(TEXT("Kratzen"), FVector2D(0.0f, 110.0f), 0.4f, 60.0f, 80.0f, 8.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Weihrauchfass");
 	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.2883f, 0.9576f), FVector::ZeroVector, FVector(-0.068f, -0.411f, 0.134f), 1.51f);
 	IdleClip = TEXT("Halten_Idle");
@@ -237,8 +237,8 @@ UVaelOrdenNarbenschwesterData::UVaelOrdenNarbenschwesterData()
 	BloodCost = 0.05f;
 	SpikeCount = 8;
 	SpikeDamage = 20.0f;
-	Attacks.Add(MakeAttack(TEXT("Blutschnitt"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Schnitt"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Blutschnitt"), FVector2D(200.0f, 1100.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.4f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeOrdenAttack(TEXT("Schnitt"), FVector2D(0.0f, 120.0f), 0.4f, 70.0f, 85.0f, 12.0f, 1.8f, 40.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Ritualsichel");
 	WeaponGrip = MakeGrip(FQuat(0.0665f, 0.3499f, -0.2376f, 0.9037f), FVector::ZeroVector, FVector(-0.079f, -0.386f, 0.061f), 1.34f);
 	IdleClip = TEXT("Halten_Idle");
@@ -262,8 +262,8 @@ UVaelOrdenSiegelwaechterData::UVaelOrdenSiegelwaechterData()
 	KnockbackMultiplier = 0.25f;
 	AggroRange = 2200.0f;
 	// Sealing: a heavy blow that holds its prey; no magic
-	Attacks.Add(MakeAttack(TEXT("Schildstoss"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
-	Attacks.Add(MakeAttack(TEXT("Packen"), FVector2D(0.0f, 130.0f), 0.7f, 80.0f, 90.0f, 14.0f, 4.0f, 0.0f, EVaelElement::Earth, 0.8f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Schildstoss"), FVector2D(0.0f, 170.0f), 0.6f, 95.0f, 115.0f, 30.0f, 3.2f, 60.0f, EVaelElement::Earth, 1.6f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Packen"), FVector2D(0.0f, 130.0f), 0.7f, 80.0f, 90.0f, 14.0f, 4.0f, 0.0f, EVaelElement::Earth, 0.8f));
 	OffhandMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Turmschild");
 	OffhandGrip = MakeGrip(FQuat(0.0f, 0.0f, -0.6293f, 0.7771f), FVector(0.0f, -12.0f, 22.0f), FVector(0.358f, -0.407f, -0.471f), 1.67f);
 	IdleClip = TEXT("Schild_Idle");
@@ -291,9 +291,9 @@ UVaelOrdenBeichtvaterData::UVaelOrdenBeichtvaterData()
 	DeathClip = TEXT("Stab_Tod");
 	MoveClip = TEXT("Stab_Gleiten");
 	BoltDamage = 16.0f;
-	Attacks.Add(MakeAttack(TEXT("Stab_Beschwoeren"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Stab_Beschwoeren"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
-	Attacks.Add(MakeAttack(TEXT("Stabstoss"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
+	Attacks.Add(MakeOrdenAttack(TEXT("Stab_Beschwoeren"), FVector2D(200.0f, 1200.0f), 0.9f, 0.0f, 0.0f, 0.0f, 9.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeOrdenAttack(TEXT("Stab_Beschwoeren"), FVector2D(250.0f, 1300.0f), 0.9f, 0.0f, 0.0f, 0.0f, 3.0f, 0.0f, EVaelElement::Fire));
+	Attacks.Add(MakeOrdenAttack(TEXT("Stabstoss"), FVector2D(0.0f, 140.0f), 0.4f, 90.0f, 100.0f, 16.0f, 2.0f));
 	WeaponMesh = TEXT("/Game/Vael/Requisiten/Orden/SM_Orden_Siegelkreisstab");
 	WeaponGrip = MakeGrip(FQuat(0.0f, 0.0f, 0.1479f, 0.9890f), FVector::ZeroVector, FVector(-0.185f, -0.421f, -0.232f), 1.13f);
 }

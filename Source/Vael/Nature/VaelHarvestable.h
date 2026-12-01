@@ -58,6 +58,15 @@ class AVaelHarvestable : public AActor, public IVaelInteractable
 
 	bool bPlantLifeShown = false;
 
+	/** Motes, bolts, sounds and facing of the plant (UVaelHarvestableData::Ambience) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UVaelPlantAmbienceComponent> Ambience;
+	bool bAmbienceShown = false;
+
+	/** How far it has turned into its shadow form (0-1), from the corruption of its region */
+	float ShadowShare() const;
+	float ShownShadow = 0.0f;
+
 	/** Starts or stops the wind and the drops of the model */
 	void RefreshPlantLife(bool bLives);
 
