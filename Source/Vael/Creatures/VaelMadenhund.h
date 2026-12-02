@@ -90,8 +90,23 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> HeadRoot;
 
+	/** The creeping flood it moves as: a low mound whose maggots roll forward over its top like a breaking wave */
 	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> Torso;
+	TObjectPtr<UInstancedStaticMeshComponent> Mound;
+
+	/** The column of maggots that streams up out of the flood into the head when it rises */
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> Neck;
+
+	/** Solid cores of the mass (no gaps): the mound, the skull, the two jaws and the column */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Cores;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> MoundCore;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> NeckCores;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> Head;
@@ -102,8 +117,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> LowerJaw;
 
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Legs;
 
 	/** The mesh of worms that binds it and its prey together */
 	UPROPERTY(Transient)
@@ -115,21 +128,22 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Eyes;
 
-	/** Every part of the body made of maggots, with each maggot's place in it: they pour together out of a heap when it forms,
-	 *  pour half over the prey when it holds it and flow back into the four legs after the shove (Boris 02.12.2026: fast) */
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UInstancedStaticMeshComponent>> FlowParts;
+	/** Each maggot of the flood and of the column: its place along the roll, across, and its layer */
+	TArray<FVector> MoundSeeds;
+	TArray<FVector> NeckSeeds;
 
-	TArray<TArray<FTransform>> FlowFull;
-	FVector FlowSource = FVector::ZeroVector;
+	/** It forms out of nothing when it appears (0-1); the head rises out of the flood (0-1) and breaks over the prey (0-1) */
 	float Formed = 0.0f;
+	float Rise = 0.0f;
+	float Break = 0.0f;
+	float Roll = 0.0f;
+	float Stream = 0.0f;
 
 	TWeakObjectPtr<AActor> Prey;
 	EMaw Maw = EMaw::Prowl;
 	float MawTime = 0.0f;
 	float MawReady = 0.0f;
 	float Open = 0.0f;
-	float Gait = 0.0f;
 	float Crouch = 0.0f;
 	FVector LeapDirection = FVector::ForwardVector;
 	FVector LastLocation = FVector::ZeroVector;

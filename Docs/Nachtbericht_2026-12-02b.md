@@ -107,6 +107,40 @@ Technik:
 
 Zum Ausprobieren: `VaelKlasse Floromant Frau`, `VaelTeleport 40 -10` (im Lager feuern die Hände nicht), `VaelSpawn Glutkriecher 3`, `VaelHand beide Sturmauge`, `VaelFeuern beide 1.5`. `VaelHand` findet jetzt auch Assetnamen, etwa `VaelHand beide Buecher`.
 
+## Nachtrag 2: Madenfontäne, Schwappen und Wellenhund
+
+**Zentrum ist das Herz.** Es sitzt in der Brust am Schwerpunkt des Körpers. Von dort fließt die Fontäne natürlich über die Schultern den ganzen Körper hinab. Aus dem Kopf müsste alles erst über das Gesicht laufen und der Kopf würde zum Wasserspeier.
+
+**Der Kreislauf der Maden am Wirt.** Jede Made läuft in 2,6 bis 3,8 s einmal herum:
+
+1. Sie schießt aus dem Herzen in einem Bogen zur Schulter.
+2. Sie fließt am Körper hinab.
+3. Sie fällt zu Boden.
+4. Sie kriecht zurück zum Wirt.
+5. Sie klettert an den Füßen wieder hinein.
+
+Je mehr er sammelt, desto höher und schwerer steigt die Fontäne und desto schneller läuft der Kreislauf.
+
+**Schwappen und Schwanken.**
+- Die Masse hängt wie an einer gedämpften Feder an den Knochen. Bei jeder Bewegung schwappt sie nach, oben stärker als unten.
+- Bei jedem Schritt schaukelt der Wirt zur Seite und neigt sich nach vorn.
+- Jeder Fußtritt gibt der Masse einen Stoß.
+
+**Keine Lücken mehr.**
+- In jedem Glied sitzt ein voller Kern unter den kriechenden Maden, und die Kruste ist geschlossen, solange die Masse heil ist. Das Skelett sieht man erst, wenn die Rüstung zerrissen oder abgewaschen ist.
+- Das Schild ist eine geschlossene Kuppel mit Kern.
+- Bei der Keule füllt ein Kern Schaft und Knoten.
+
+**Ausholen.** Vor dem Schlag steigen die Maden von den Füßen durch das Herz in die Hand. Dort türmen sie sich zu einer Kugel, dann schlägt die gestreckte Keule zu.
+
+**Madenhund, nur noch der Kopf.** Die Beine sind weg. Ein kriechender Madenhügel rollt auf den Feind zu. Dann steigt ein Hals aus Maden auf, der Kopf bricht wie eine Welle über ihm herein und schnappt zu. Danach sinkt er in den Hügel zurück.
+
+![Fontäne](Bilder/Maden_Fontaene_Wirt.png) ![Sammeln](Bilder/Maden_Sammeln_vor_Schlag.png)
+![Keule](Bilder/Maden_Keule.png) ![Schild](Bilder/Maden_Schild_geschlossen.png)
+![Welle kriecht](Bilder/Maden_Welle_kriecht.png) ![Welle bricht](Bilder/Maden_Welle_bricht.png)
+
+Offen: Sollen die kleinen roten Augen, der rote Schlund des Hundes und das rote Nestlicht bleiben?
+
 ## Offen, für Boris
 
 - **Schattenformen** der zehn Pflanzen: Die Arme zeigen bisher nur die violette Tönung. Die richtigen Formen machen wir wie besprochen gemeinsam über Tripo.

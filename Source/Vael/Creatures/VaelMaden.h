@@ -300,6 +300,25 @@ public:
 	/** Glowing eyes of the mass, at the head */
 	FVector GetHeadLocation() const;
 
+	/** The heart of the mass, in the chest: the maggots spring from it like a fountain, run down the body, drop off, crawl
+	 *  back over the ground and climb in at the feet (Boris 02.12.2026) */
+	FVector GetHeartLocation() const;
+
+	/** The ground under the body */
+	FVector GetGroundLocation() const;
+
+	/** The maggots gather for a blow (0-1): the fountain springs higher and heavier, the cycle runs faster */
+	void SetGather(float InGather) { Gather = FMath::Clamp(InGather, 0.0f, 1.0f); }
+
+	/** A step or a blow shakes the mass; it sloshes after it (cm/s) */
+	void Jolt(const FVector& Impulse) { SloshVelocity += Impulse; }
+
+	/** How far the mass lags behind the body right now (cm, world) */
+	FVector GetSlosh() const { return Slosh; }
+
+	/** A solid core of the mass (a sphere with the crawling crust) that closes the gaps between the maggots of a shape */
+	static UStaticMeshComponent* MakeCore(AActor* Owner, USceneComponent* Parent, bool bAbsolute);
+
 	USkinnedMeshComponent* GetBody() const { return Body; }
 
 	/** Adds an instanced swarm of maggots of the mass to the owner (for clubs, shields, maws) */
@@ -316,6 +335,31 @@ private:
 
 	void ShowShare(float Share);
 	void Shed(int32 Count);
+	void TickSlosh(float DeltaTime);
+	void TickCycle(float DeltaTime);
+
+	/** The maggots of the cycle from the heart down and back again */
+	UPROPERTY(Transient)
+	TObjectPtr<UInstancedStaticMeshComponent> Cycle;
+
+	/** A solid core inside each sleeve (an ellipsoid along the bone with the crawling crust): the body is one full mass,
+	 *  no bones or ribs show through; and its full scale */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> BoneCores;
+
+	TArray<FVector> BoneCoreScales;
+
+	/** The bone each sleeve hangs on (they slosh around it) */
+	TArray<FName> SleeveBones;
+	FName HeartBone;
+	FVector Slosh = FVector::ZeroVector;
+	FVector SloshVelocity = FVector::ZeroVector;
+	FVector LastLocation = FVector::ZeroVector;
+	FVector LastVelocity = FVector::ZeroVector;
+	bool bHasLast = false;
+	float Gather = 0.0f;
+	float CycleTime = 0.0f;
+	float BodyRadius = 25.0f;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USkinnedMeshComponent> Body;

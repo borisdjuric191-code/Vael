@@ -16,8 +16,13 @@ namespace
 {
 	/** Ground below the actor (the capsule centre) */
 	constexpr float HoundHalfHeight = 60.0f;
-	/** Hips of the four legs: front left/right, back left/right (cm from the centre) */
-	const FVector HoundHips[] = { FVector(48.0f, -30.0f, -5.0f), FVector(48.0f, 30.0f, -5.0f), FVector(-48.0f, -30.0f, -5.0f), FVector(-48.0f, 30.0f, -5.0f) };
+	/** The flood it creeps as: centre on the ground and its half axes (cm, before the actor's scale) */
+	const FVector MoundCentre(-10.0f, 0.0f, -HoundHalfHeight);
+	const FVector MoundRadii(88.0f, 56.0f, 46.0f);
+	/** Where the head sits: sunk into the front of the flood, risen high like a wave, broken forward over its prey */
+	const FVector HeadLow(58.0f, 0.0f, -26.0f);
+	const FVector HeadHigh(30.0f, 0.0f, 130.0f);
+	const FVector HeadBroken(125.0f, 0.0f, 40.0f);
 	/** Leaps at its prey, how fast and for how long */
 	constexpr float LeapSpeed = 1500.0f;
 	constexpr float LeapSeconds = 0.38f;
@@ -96,7 +101,7 @@ void AVaelMadenhund::FillEllipsoid(UInstancedStaticMeshComponent* Worms, const F
 
 void AVaelMadenhund::BuildBody()
 {
-	// The placeholder sphere of a creature without a model stays hidden: the whole beast is worms
+	// The placeholder sphere of a creature without a model stays hidden: the whole beast is maggots
 	TArray<UStaticMeshComponent*> Shapes;
 	GetComponents<UStaticMeshComponent>(Shapes);
 	for (UStaticMeshComponent* Shape : Shapes)
@@ -110,22 +115,57 @@ void AVaelMadenhund::BuildBody()
 	BodyRoot->SetupAttachment(GetRootComponent());
 	BodyRoot->RegisterComponent();
 
-	Torso = UVaelMadenHuelle::MakeWorms(this, BodyRoot, NAME_None, 0, false);
-	FillEllipsoid(Torso, FVector(-5.0f, 0.0f, 18.0f), FVector(82.0f, 44.0f, 40.0f), 620, 0.6f, 1.0f);
-	// a second layer underneath, so the body is one closed mass and not a basket of maggots
-	FillEllipsoid(Torso, FVector(-5.0f, 0.0f, 18.0f), FVector(64.0f, 33.0f, 30.0f), 360, 0.0f, 0.9f);
-	// the tail: strands trailing off the back
-	FillEllipsoid(Torso, FVector(-95.0f, 0.0f, 12.0f), FVector(25.0f, 12.0f, 12.0f), 70, 0.0f, 0.85f);
+	// Boris 02.12.2026: of the dog only the head is wanted. It creeps as a low flood of maggots that rolls forward over its
+	// own top; to bite, the head rises out of it like a wave, breaks in over the prey and snaps shut
+	FRandomStream Random(GetTypeHash(GetName()));
+	Mound = UVaelMadenHuelle::MakeWorms(this, BodyRoot, NAME_None, 0, false);
+	for (int32 Index = 0; Index < 760; ++Index)
+	{
+		// roll place, across (-1..1), layer (1 outside, 0.78 inside)
+		MoundSeeds.Add(FVector(Random.FRand(), Random.FRandRange(-0.97f, 0.97f), Index < 520 ? Random.FRandRange(0.96f, 1.04f) : Random.FRandRange(0.72f, 0.84f)));
+	}
+	if (Mound != nullptr)
+	{
+		for (int32 Index = 0; Index < MoundSeeds.Num(); ++Index)
+		{
+			Mound->AddInstance(FTransform(FQuat::Identity, MoundCentre, FVector::ZeroVector), false);
+		}
+	}
+	MoundCore = UVaelMadenHuelle::MakeCore(this, BodyRoot, false);
+
+	Neck = UVaelMadenHuelle::MakeWorms(this, BodyRoot, NAME_None, 0, false);
+	for (int32 Index = 0; Index < 260; ++Index)
+	{
+		// along the column, around it, how far out
+		NeckSeeds.Add(FVector(Random.FRand(), Random.FRandRange(0.0f, 360.0f), Random.FRandRange(0.8f, 1.02f)));
+	}
+	if (Neck != nullptr)
+	{
+		for (int32 Index = 0; Index < NeckSeeds.Num(); ++Index)
+		{
+			Neck->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), false);
+		}
+	}
+	for (int32 Index = 0; Index < 8; ++Index)
+	{
+		NeckCores.Add(UVaelMadenHuelle::MakeCore(this, BodyRoot, false));
+	}
 
 	HeadRoot = NewObject<USceneComponent>(this, TEXT("Kopf"));
 	HeadRoot->SetupAttachment(BodyRoot);
-	HeadRoot->SetRelativeLocation(FVector(78.0f, 0.0f, 28.0f));
+	HeadRoot->SetRelativeLocation(HeadLow);
 	HeadRoot->RegisterComponent();
 	Head = UVaelMadenHuelle::MakeWorms(this, HeadRoot, NAME_None, 0, false);
-	FillEllipsoid(Head, FVector(-5.0f, 0.0f, 0.0f), FVector(30.0f, 28.0f, 26.0f), 200, 0.3f, 0.8f);
+	FillEllipsoid(Head, FVector(-5.0f, 0.0f, 0.0f), FVector(30.0f, 28.0f, 26.0f), 220, 0.3f, 0.8f);
 	FillEllipsoid(Head, FVector(-5.0f, 0.0f, 0.0f), FVector(21.0f, 19.0f, 18.0f), 90, 0.0f, 0.75f);
+	if (UStaticMeshComponent* Skull = UVaelMadenHuelle::MakeCore(this, HeadRoot, false))
+	{
+		Skull->SetRelativeLocation(FVector(-5.0f, 0.0f, 0.0f));
+		Skull->SetRelativeScale3D(FVector(0.5f, 0.47f, 0.43f));
+		Cores.Add(Skull);
+	}
 
-	// The jaws: two cones of strands hinged at the back of the head that open wide
+	// The jaws: two cones of maggots hinged at the back of the head that open wide, each filled by a flat core
 	const auto MakeJaw = [this](float Side)
 	{
 		UInstancedStaticMeshComponent* Jaw = UVaelMadenHuelle::MakeWorms(this, HeadRoot, NAME_None, 0, false);
@@ -134,19 +174,25 @@ void AVaelMadenhund::BuildBody()
 			return Jaw;
 		}
 		Jaw->SetRelativeLocation(FVector(5.0f, 0.0f, 0.0f));
-		FRandomStream Random(Side > 0.0f ? 11 : 12);
+		FRandomStream JawRandom(Side > 0.0f ? 11 : 12);
 		TArray<FTransform> Strands;
-		for (int32 Index = 0; Index < 170; ++Index)
+		for (int32 Index = 0; Index < 190; ++Index)
 		{
-			const float Along = Random.FRandRange(0.0f, 1.0f);
-			const float Angle = Random.FRandRange(-80.0f, 80.0f);
+			const float Along = JawRandom.FRandRange(0.0f, 1.0f);
+			const float Angle = JawRandom.FRandRange(-80.0f, 80.0f);
 			const float Width = FMath::Lerp(26.0f, 10.0f, Along);
 			const FVector Place(Along * 62.0f, Width * FMath::Sin(FMath::DegreesToRadians(Angle)), Side * Width * FMath::Cos(FMath::DegreesToRadians(Angle)) * 0.7f + Side * 4.0f);
 			// along the jaw, the front edge curls in like teeth
-			FVector Heading = FVector(1.0f, 0.0f, Along > 0.8f ? -Side * 1.2f : 0.0f).GetSafeNormal().RotateAngleAxis(Random.FRandRange(-25.0f, 25.0f), FVector::UpVector);
-			Strands.Add(FTransform(Heading.Rotation(), Place, FVector(Random.FRandRange(0.65f, 0.95f))));
+			FVector Heading = FVector(1.0f, 0.0f, Along > 0.8f ? -Side * 1.2f : 0.0f).GetSafeNormal().RotateAngleAxis(JawRandom.FRandRange(-25.0f, 25.0f), FVector::UpVector);
+			Strands.Add(FTransform(Heading.Rotation(), Place, FVector(JawRandom.FRandRange(0.65f, 0.95f))));
 		}
 		Jaw->AddInstances(Strands, false);
+		if (UStaticMeshComponent* Core = UVaelMadenHuelle::MakeCore(this, Jaw, false))
+		{
+			Core->SetRelativeLocation(FVector(28.0f, 0.0f, Side * 10.0f));
+			Core->SetRelativeScale3D(FVector(0.62f, 0.36f, 0.16f));
+			Cores.Add(Core);
+		}
 		return Jaw;
 	};
 	UpperJaw = MakeJaw(1.0f);
@@ -162,35 +208,12 @@ void AVaelMadenhund::BuildBody()
 	Throat->SetRelativeScale3D(FVector(0.28f, 0.34f, 0.22f));
 	for (const float Sign : { -1.0f, 1.0f })
 	{
-		UStaticMeshComponent* Eye = VaelEffects::AddLookShape(this, Glow, FLinearColor(1.0f, 0.05f, 0.02f), 4.0f);
+		UStaticMeshComponent* Eye = VaelEffects::AddLookShape(this, Glow, FLinearColor(1.0f, 0.05f, 0.02f), 1.2f);
 		Eye->AttachToComponent(HeadRoot, FAttachmentTransformRules::KeepRelativeTransform);
 		Eye->SetRelativeLocation(FVector(22.0f, Sign * 15.0f, 16.0f));
-		Eye->SetRelativeScale3D(FVector(0.075f));
+		Eye->SetRelativeScale3D(FVector(0.05f));
 		Eye->SetVisibility(true);
 		Eyes.Add(Eye);
-	}
-
-	// Four legs: columns of strands from the hip to the ground
-	for (const FVector& Hip : HoundHips)
-	{
-		UInstancedStaticMeshComponent* Leg = UVaelMadenHuelle::MakeWorms(this, BodyRoot, NAME_None, 0, false);
-		if (Leg == nullptr)
-		{
-			continue;
-		}
-		Leg->SetRelativeLocation(Hip);
-		FRandomStream Random(GetTypeHash(Hip));
-		TArray<FTransform> Strands;
-		for (int32 Index = 0; Index < 70; ++Index)
-		{
-			const float Down = Random.FRandRange(0.0f, HoundHalfHeight + Hip.Z * -1.0f + 2.0f);
-			const float Thick = FMath::Lerp(15.0f, 7.0f, Down / 60.0f);
-			const FVector Out = FVector(0.0f, 1.0f, 0.0f).RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), FVector::UpVector);
-			const FVector Heading = FVector(Random.FRandRange(-0.3f, 0.3f), Random.FRandRange(-0.3f, 0.3f), -1.0f).GetSafeNormal();
-			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), FVector(0.0f, 0.0f, -Down) + Out * Thick, FVector(Random.FRandRange(0.65f, 0.9f))));
-		}
-		Leg->AddInstances(Strands, false);
-		Legs.Add(Leg);
 	}
 
 	// The mesh that binds it to its prey, hidden until then
@@ -199,34 +222,7 @@ void AVaelMadenhund::BuildBody()
 	{
 		Net->SetVisibility(false);
 	}
-
-	// Every part remembers where its maggots belong; it forms out of a heap on the ground
-	for (UInstancedStaticMeshComponent* Part : { Torso.Get(), Head.Get(), UpperJaw.Get(), LowerJaw.Get() })
-	{
-		if (Part != nullptr)
-		{
-			FlowParts.Add(Part);
-		}
-	}
-	for (UInstancedStaticMeshComponent* Leg : Legs)
-	{
-		if (Leg != nullptr)
-		{
-			FlowParts.Add(Leg);
-		}
-	}
-	for (UInstancedStaticMeshComponent* Part : FlowParts)
-	{
-		TArray<FTransform>& Full = FlowFull.AddDefaulted_GetRef();
-		for (int32 Index = 0; Index < Part->GetInstanceCount(); ++Index)
-		{
-			FTransform Place;
-			Part->GetInstanceTransform(Index, Place, false);
-			Full.Add(Place);
-		}
-	}
 	Formed = 0.0f;
-	FlowSource = GetActorLocation() - FVector(0.0f, 0.0f, HoundHalfHeight * GetActorScale3D().Z - 10.0f);
 }
 
 FVector AVaelMadenhund::GetMawPoint() const
@@ -361,65 +357,119 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 	const float Now = GetWorld()->GetTimeSeconds();
 	const float Speed = (GetActorLocation() - LastLocation).Size2D() / FMath::Max(DeltaSeconds, 0.001f);
 	LastLocation = GetActorLocation();
+	Formed = FMath::Min(1.0f, Formed + DeltaSeconds * 2.2f);
 
-	// The maw: wide open before and during the leap, half shut on the prey, shut otherwise
-	const float WantOpen = Maw == EMaw::Open || Maw == EMaw::Leap ? 1.0f : Maw == EMaw::Hold ? 0.35f : 0.0f;
-	Open = FMath::FInterpTo(Open, WantOpen, DeltaSeconds, Maw == EMaw::Hold ? 14.0f : 7.0f);
-	const float WantCrouch = Maw == EMaw::Open ? 1.0f : Maw == EMaw::Shove ? 0.5f : 0.0f;
+	// The wave: it rises out of the flood while the maw tears open, breaks forward over the prey in the leap, stays bent
+	// over it while it holds it and sinks back into the flood after the shove
+	const float WantRise = Maw == EMaw::Open || Maw == EMaw::Leap ? 1.0f : Maw == EMaw::Hold ? 0.75f : 0.0f;
+	const float WantBreak = Maw == EMaw::Leap ? 1.0f : Maw == EMaw::Hold ? 0.85f : 0.0f;
+	Rise = FMath::FInterpTo(Rise, WantRise, DeltaSeconds, WantRise > Rise ? 7.0f : 4.5f);
+	Break = FMath::FInterpTo(Break, WantBreak, DeltaSeconds, 9.0f);
+	const float WantOpen = Maw == EMaw::Open || Maw == EMaw::Leap ? 1.0f : Maw == EMaw::Hold ? 0.12f : 0.05f;
+	Open = FMath::FInterpTo(Open, WantOpen, DeltaSeconds, Maw == EMaw::Hold ? 16.0f : 7.0f);
+	const float WantCrouch = Maw == EMaw::Shove ? 1.0f : 0.0f;
 	Crouch = FMath::FInterpTo(Crouch, WantCrouch, DeltaSeconds, 6.0f);
+
+	// The head
+	const float HeadScale = FMath::Lerp(FMath::Lerp(0.9f, 1.75f, Rise), 1.75f, Break) * Formed;
+	const FVector HeadAt = FMath::Lerp(FMath::Lerp(HeadLow, HeadHigh, Rise), HeadBroken, Break)
+		+ FVector(35.0f * Crouch, 0.0f, 3.0f * FMath::Sin(Now * 2.3f));
+	const float HeadPitch = FMath::Lerp(FMath::Lerp(0.0f, 24.0f, Rise), -52.0f, Break) + 3.0f * FMath::Sin(Now * 1.7f);
+	if (HeadRoot != nullptr)
+	{
+		HeadRoot->SetRelativeLocationAndRotation(HeadAt, FRotator(HeadPitch, 0.0f, 4.0f * FMath::Sin(Now * 1.3f)));
+		HeadRoot->SetRelativeScale3D(FVector(FMath::Max(HeadScale, 0.01f)));
+	}
 	if (UpperJaw != nullptr && LowerJaw != nullptr)
 	{
-		UpperJaw->SetRelativeRotation(FRotator(42.0f * Open, 0.0f, 0.0f));
-		LowerJaw->SetRelativeRotation(FRotator(-30.0f * Open, 0.0f, 0.0f));
-		// the jaws swell: the dog of maggots grows big as it bites
-		const float Grow = 1.0f + 0.9f * Open;
+		UpperJaw->SetRelativeRotation(FRotator(55.0f * Open, 0.0f, 0.0f));
+		LowerJaw->SetRelativeRotation(FRotator(-35.0f * Open, 0.0f, 0.0f));
+		const float Grow = 1.0f + 0.5f * Open;
 		UpperJaw->SetRelativeScale3D(FVector(Grow));
 		LowerJaw->SetRelativeScale3D(FVector(Grow));
 	}
 	if (Throat != nullptr)
 	{
 		Throat->SetVisibility(Open > 0.15f);
-		VaelEffects::SetLookGlow(Throat, 3.0f + 4.0f * Open);
-	}
-	if (HeadRoot != nullptr)
-	{
-		HeadRoot->SetRelativeScale3D(FVector(1.0f + 0.35f * Open));
-		HeadRoot->SetRelativeLocation(FVector(78.0f + 20.0f * Open, 0.0f, 28.0f - 10.0f * Crouch));
+		VaelEffects::SetLookGlow(Throat, 2.0f + 3.0f * Open);
 	}
 
-	// The body heaves and writhes, lower when it crouches; the shove thrusts it forward
+	// The flood: low and wide while it creeps, smaller when its mass has gone up into the wave; its maggots roll forward
+	// over its top and tumble down its front, faster the faster it goes
+	Roll += DeltaSeconds * (0.35f + Speed / 700.0f + 0.6f * Rise);
+	const float Size = FMath::Lerp(1.0f, 0.72f, Rise) * FMath::Max(Formed, 0.05f);
+	const FVector Radii = MoundRadii * Size;
+	if (Mound != nullptr)
+	{
+		TArray<FTransform> Maggots;
+		Maggots.Reserve(MoundSeeds.Num());
+		for (const FVector& Seed : MoundSeeds)
+		{
+			const float Alpha = UE_PI * FMath::Fractional(Seed.X - Roll);
+			const float Across = FMath::Sqrt(FMath::Max(1.0f - Seed.Y * Seed.Y, 0.0f));
+			// a crest near the front, like a wave about to break
+			const float Crest = 1.0f + 0.4f * FMath::Exp(-FMath::Square((Alpha - 0.55f) / 0.35f));
+			const FVector Place = MoundCentre + FVector(Radii.X * FMath::Cos(Alpha) * Across, Radii.Y * Seed.Y, Radii.Z * FMath::Sin(Alpha) * Across * Crest) * Seed.Z;
+			// moving toward smaller Alpha: forward over the top
+			const FVector Heading = FVector(Radii.X * FMath::Sin(Alpha), 0.0f, -Radii.Z * FMath::Cos(Alpha) * Crest);
+			const FVector Normal = FVector(FMath::Cos(Alpha) * Across / Radii.X, Seed.Y / Radii.Y, FMath::Sin(Alpha) * Across / Radii.Z).GetSafeNormal();
+			Maggots.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading.GetSafeNormal(), Normal).Rotator(), Place, FVector(0.85f * FMath::Max(Formed, 0.05f))));
+		}
+		Mound->BatchUpdateInstancesTransforms(0, Maggots, false, true, true);
+	}
+	if (MoundCore != nullptr)
+	{
+		MoundCore->SetRelativeLocation(MoundCentre);
+		MoundCore->SetRelativeScale3D(FVector(Radii.X, Radii.Y, Radii.Z * 1.15f) * (2.0f * 0.9f / 100.0f));
+	}
+
+	// The column: maggots streaming up out of the flood into the risen head
+	const float Column = FMath::Clamp(Rise * 1.6f - 0.15f, 0.0f, 1.0f);
+	Stream += DeltaSeconds * (0.9f + 0.8f * Rise);
+	const FVector ColumnFrom = MoundCentre + FVector(0.0f, 0.0f, Radii.Z * 0.85f);
+	const FVector HeadForward = FRotator(HeadPitch, 0.0f, 0.0f).Vector();
+	const FVector ColumnTo = HeadAt - HeadForward * 22.0f * HeadScale;
+	const FVector Bend = FVector(FMath::Min(ColumnFrom.X, ColumnTo.X) - 25.0f, 0.0f, (ColumnFrom.Z + ColumnTo.Z) * 0.5f + 30.0f);
+	const auto Curve = [&](float U) { return FMath::Lerp(FMath::Lerp(ColumnFrom, Bend, U), FMath::Lerp(Bend, ColumnTo, U), U); };
+	const auto Thick = [&](float U) { return FMath::Lerp(46.0f * Size, 24.0f * HeadScale, U); };
+	if (Neck != nullptr)
+	{
+		Neck->SetVisibility(Column > 0.01f);
+		if (Column > 0.01f)
+		{
+			TArray<FTransform> Maggots;
+			Maggots.Reserve(NeckSeeds.Num());
+			for (const FVector& Seed : NeckSeeds)
+			{
+				const float U = FMath::Fractional(Seed.X + Stream);
+				const FVector Here = Curve(U);
+				const FVector Tangent = (Curve(FMath::Min(U + 0.02f, 1.0f)) - Curve(FMath::Max(U - 0.02f, 0.0f))).GetSafeNormal();
+				const FVector Side = FVector::RightVector;
+				const FVector Other = FVector::CrossProduct(Tangent, Side).GetSafeNormal();
+				const float Angle = FMath::DegreesToRadians(Seed.Y);
+				const FVector Out = Side * FMath::Cos(Angle) + Other * FMath::Sin(Angle);
+				Maggots.Add(FTransform(FRotationMatrix::MakeFromXZ(Tangent, Out).Rotator(), Here + Out * Thick(U) * Seed.Z, FVector(0.85f * Column)));
+			}
+			Neck->BatchUpdateInstancesTransforms(0, Maggots, false, true, true);
+		}
+	}
+	for (int32 Index = 0; Index < NeckCores.Num(); ++Index)
+	{
+		if (UStaticMeshComponent* Core = NeckCores[Index])
+		{
+			const float U = (Index + 0.5f) / NeckCores.Num();
+			Core->SetVisibility(Column > 0.05f);
+			Core->SetRelativeLocation(Curve(U));
+			Core->SetRelativeScale3D(FVector(Thick(U) * 2.0f * 0.82f / 100.0f * Column));
+		}
+	}
+
+	// The body heaves; the shove thrusts it forward
 	if (BodyRoot != nullptr)
 	{
-		const float Heave = 4.0f * FMath::Sin(Now * 2.3f) + 3.0f * FMath::Sin(Gait * 2.0f);
+		const float Heave = 3.0f * FMath::Sin(Now * 2.3f);
 		const float Thrust = Maw == EMaw::Shove ? 35.0f * FMath::Sin(UE_PI * FMath::Clamp(MawTime / ShoveSeconds, 0.0f, 1.0f)) : 0.0f;
-		BodyRoot->SetRelativeLocation(FVector(Thrust, 0.0f, Heave - 14.0f * Crouch));
-		BodyRoot->SetRelativeRotation(FRotator(-6.0f * Crouch + 2.0f * FMath::Sin(Now * 1.7f), 0.0f, 3.0f * FMath::Sin(Now * 1.3f)));
-	}
-
-	// Four legs swing in a trot, the faster it goes the wider
-	Gait += DeltaSeconds * FMath::Clamp(Speed / 55.0f, 0.0f, 22.0f);
-	const float Stride = FMath::Clamp(Speed / 450.0f, 0.0f, 1.0f) * 32.0f;
-	for (int32 Index = 0; Index < Legs.Num(); ++Index)
-	{
-		if (Legs[Index] != nullptr)
-		{
-			const float Phase = Gait + ((Index == 0 || Index == 3) ? 0.0f : UE_PI);
-			Legs[Index]->SetRelativeRotation(FRotator(Stride * FMath::Sin(Phase), 0.0f, 0.0f));
-		}
-	}
-
-	// The mass pours: out of the heap it formed from, half over the prey while it holds it, quickly back into its shape after
-	const AActor* Holding = Maw == EMaw::Hold ? Prey.Get() : nullptr;
-	const float WantFormed = Holding != nullptr ? 0.45f : 1.0f;
-	const FVector Ground = GetActorLocation() - FVector(0.0f, 0.0f, HoundHalfHeight * GetActorScale3D().Z - 10.0f);
-	FlowSource = Holding != nullptr ? Holding->GetActorLocation() : (Formed >= 0.999f ? Ground : FMath::VInterpTo(FlowSource, Ground, DeltaSeconds, 6.0f));
-	if (Formed < 0.999f || WantFormed < 0.999f)
-	{
-		Formed = FMath::FInterpConstantTo(Formed, WantFormed, DeltaSeconds, Holding != nullptr ? 3.0f : 2.2f);
-		for (int32 Index = 0; Index < FlowParts.Num() && Index < FlowFull.Num(); ++Index)
-		{
-			UVaelMadenHuelle::Flow(FlowParts[Index], FlowFull[Index], FlowSource, Formed, Holding != nullptr ? 35.0f : 45.0f);
-		}
+		BodyRoot->SetRelativeLocation(FVector(Thrust, 0.0f, Heave));
 	}
 
 	// The mesh: maggots stream between the maw and the prey and wrap around it
@@ -473,9 +523,9 @@ void AVaelMadenhund::Die()
 	}
 	for (UActorComponent* Part : GetComponents())
 	{
-		if (UInstancedStaticMeshComponent* Worms = Cast<UInstancedStaticMeshComponent>(Part))
+		if (UStaticMeshComponent* Shape = Cast<UStaticMeshComponent>(Part))
 		{
-			Worms->SetVisibility(false);
+			Shape->SetVisibility(false);
 		}
 	}
 	for (UStaticMeshComponent* Eye : Eyes)

@@ -622,7 +622,19 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 			Strands.Add(World.GetRelativeTransform(Space));
 		}
 		Sleeve->SetMaterial(0, Strand->GetMaterial(0));
+		// the core that fills the limb, so the mass is full and the bones never show
+		if (UStaticMeshComponent* Core = MakeCore(Owner, Sleeve, false))
+		{
+			const FTransform Along(FRotationMatrix::MakeFromX(Axis).Rotator(), (From + To) * 0.5f);
+			const FTransform Relative = Along.GetRelativeTransform(Space);
+			Core->SetRelativeLocationAndRotation(Relative.GetLocation(), Relative.GetRotation());
+			const FVector Scale(FMath::Max(Length * 1.2f, Radius * 1.6f) / 100.0f, Radius * 1.75f / 100.0f, Radius * 1.75f / 100.0f);
+			Core->SetRelativeScale3D(FVector::ZeroVector);
+			BoneCores.Add(Core);
+			BoneCoreScales.Add(Scale / Space.GetScale3D());
+		}
 		Sleeves.Add(Sleeve);
+		SleeveBones.Add(Parent);
 		Full.Add(Strands);
 	}
 	if (HeadBone == NAME_None)
@@ -637,6 +649,29 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		Crust->SetScalarParameterValue(TEXT("Sichtbar"), 0.0f);
 		Body->SetOverlayMaterial(Crust);
 	}
+
+	// The heart of the mass: the bone closest to the middle of the chest (on a lying ant: the middle of its body)
+	{
+		const FVector Chest = Body->Bounds.Origin + FVector(0.0f, 0.0f, Body->Bounds.BoxExtent.Z * 0.45f);
+		float Best = UE_BIG_NUMBER;
+		for (int32 BoneIndex = 0; BoneIndex < Body->GetNumBones(); ++BoneIndex)
+		{
+			const FName Bone = Body->GetBoneName(BoneIndex);
+			if (SkipBone(Bone.ToString()))
+			{
+				continue;
+			}
+			const float Distance = FVector::DistSquared(Body->GetBoneLocation(Bone), Chest);
+			if (Distance < Best)
+			{
+				Best = Distance;
+				HeartBone = Bone;
+			}
+		}
+		BodyRadius = FMath::Clamp(FMath::Min(Body->Bounds.BoxExtent.X, Body->Bounds.BoxExtent.Y) * 0.55f, 15.0f, 90.0f);
+	}
+	// The cycle: maggots that spring from the heart, run down, drop off and crawl back (world space, moved every frame)
+	Cycle = MakeWorms(Owner, Owner->GetRootComponent(), NAME_None, FMath::RoundToInt(150 * DensityScale), true);
 
 	// Two small red eyes smouldering out of the mass at the front of the head
 	UMaterialInterface* Core = nullptr;
@@ -706,6 +741,16 @@ void UVaelMadenHuelle::ShowShare(float Share)
 	{
 		Crust->SetScalarParameterValue(TEXT("Sichtbar"), FMath::Clamp(Share, 0.0f, 1.0f) * Grown);
 	}
+	// the cores shrink as the mass is torn and are gone when it is washed off
+	const float CoreShare = Share > 0.05f ? FMath::Lerp(0.55f, 1.0f, FMath::Clamp(Share, 0.0f, 1.0f)) * FMath::Clamp(Grown * 1.4f - 0.4f, 0.0f, 1.0f) : 0.0f;
+	for (int32 Index = 0; Index < BoneCores.Num() && Index < BoneCoreScales.Num(); ++Index)
+	{
+		if (BoneCores[Index] != nullptr)
+		{
+			BoneCores[Index]->SetVisibility(CoreShare > 0.01f);
+			BoneCores[Index]->SetRelativeScale3D(BoneCoreScales[Index] * CoreShare);
+		}
+	}
 	for (UStaticMeshComponent* Eye : Eyes)
 	{
 		if (Eye != nullptr)
@@ -725,6 +770,8 @@ void UVaelMadenHuelle::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 		Shown = -1.0f;
 	}
 	ShowShare(Wanted);
+	TickSlosh(DeltaTime);
+	TickCycle(DeltaTime);
 	// The eyes smoulder
 	const float Time = GetWorld()->GetTimeSeconds();
 	for (int32 Index = 0; Index < Eyes.Num(); ++Index)
@@ -734,6 +781,169 @@ void UVaelMadenHuelle::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 			VaelEffects::SetLookGlow(Eyes[Index], 0.9f + 0.3f * FMath::Sin(Time * 2.3f + Index));
 		}
 	}
+}
+
+FVector UVaelMadenHuelle::GetHeartLocation() const
+{
+	return Body != nullptr && HeartBone != NAME_None ? Body->GetBoneLocation(HeartBone) : GetHeadLocation();
+}
+
+FVector UVaelMadenHuelle::GetGroundLocation() const
+{
+	// the model's origin is at its feet (it only turns about them when it sways)
+	return Body != nullptr ? Body->GetComponentLocation() : (GetOwner() != nullptr ? GetOwner()->GetActorLocation() : FVector::ZeroVector);
+}
+
+UStaticMeshComponent* UVaelMadenHuelle::MakeCore(AActor* Owner, USceneComponent* Parent, bool bAbsolute)
+{
+	static TSoftObjectPtr<UStaticMesh> SphereMesh(FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+	UStaticMesh* Sphere = SphereMesh.LoadSynchronous();
+	UMaterialInterface* CrustBase = UVaelMadenSettings::Get()->CrustMaterial.LoadSynchronous();
+	if (Owner == nullptr || Parent == nullptr || Sphere == nullptr)
+	{
+		return nullptr;
+	}
+	UStaticMeshComponent* Core = NewObject<UStaticMeshComponent>(Owner);
+	Core->SetupAttachment(Parent);
+	Core->SetStaticMesh(Sphere);
+	Core->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Core->SetCastShadow(false);
+	Core->bReceivesDecals = false;
+	Core->SetCanEverAffectNavigation(false);
+	if (bAbsolute)
+	{
+		Core->SetUsingAbsoluteLocation(true);
+		Core->SetUsingAbsoluteRotation(true);
+		Core->SetUsingAbsoluteScale(true);
+	}
+	if (CrustBase != nullptr)
+	{
+		UMaterialInstanceDynamic* Look = UMaterialInstanceDynamic::Create(CrustBase, Core);
+		Look->SetScalarParameterValue(TEXT("Sichtbar"), 1.0f);
+		Core->SetMaterial(0, Look);
+	}
+	Core->RegisterComponent();
+	return Core;
+}
+
+void UVaelMadenHuelle::TickSlosh(float DeltaTime)
+{
+	const AActor* Owner = GetOwner();
+	if (Owner == nullptr || Body == nullptr || DeltaTime <= 0.0f)
+	{
+		return;
+	}
+	// The mass is heavy and loose on the body: when the body speeds up, stops or turns it swings behind it like water in a
+	// bucket and settles again (a damped spring driven by the body's acceleration)
+	const FVector Location = Owner->GetActorLocation();
+	const FVector Velocity = bHasLast ? (Location - LastLocation) / DeltaTime : FVector::ZeroVector;
+	const FVector Accel = bHasLast ? ((Velocity - LastVelocity) / DeltaTime).GetClampedToMaxSize(2500.0f) : FVector::ZeroVector;
+	LastLocation = Location;
+	LastVelocity = Velocity;
+	bHasLast = true;
+	const float Step = FMath::Min(DeltaTime, 0.05f);
+	SloshVelocity += (-Accel * 0.9f - Slosh * 55.0f - SloshVelocity * 4.5f) * Step;
+	Slosh = (Slosh + SloshVelocity * Step).GetClampedToMaxSize(30.0f);
+
+	// The sleeves swing with it, the more the higher they hang
+	const float Ground = GetGroundLocation().Z;
+	const float Height = FMath::Max(GetHeartLocation().Z - Ground, 30.0f);
+	for (int32 Index = 0; Index < Sleeves.Num() && Index < SleeveBones.Num(); ++Index)
+	{
+		if (Sleeves[Index] != nullptr)
+		{
+			const FVector Socket = Body->GetSocketLocation(SleeveBones[Index]);
+			const float Share = FMath::Clamp((Socket.Z - Ground) / Height, 0.0f, 1.3f);
+			Sleeves[Index]->SetWorldLocation(Socket + Slosh * Share);
+		}
+	}
+	if (Crust != nullptr)
+	{
+		Crust->SetVectorParameterValue(TEXT("Schwappen"), FLinearColor(Slosh));
+	}
+}
+
+void UVaelMadenHuelle::TickCycle(float DeltaTime)
+{
+	const AActor* Owner = GetOwner();
+	if (Cycle == nullptr || Owner == nullptr || Body == nullptr)
+	{
+		return;
+	}
+	// Gathered for a blow it runs faster and the fountain springs higher and heavier
+	CycleTime += DeltaTime * (1.0f + 1.4f * Gather);
+	const float Heavy = 1.0f + 1.6f * Gather;
+	const float Running = Wanted * FMath::Clamp(Grown * 1.5f - 0.5f, 0.0f, 1.0f);
+	const FVector Heart = GetHeartLocation();
+	const FVector Ground = GetGroundLocation();
+	const float HeartHeight = FMath::Max(Heart.Z - Ground.Z, 25.0f);
+	const float Yaw = Owner->GetActorRotation().Yaw;
+	const float Radius = BodyRadius;
+	const float Rise = 26.0f + 34.0f * Heavy;
+	const FVector Up = FVector::UpVector;
+
+	// One maggot's place along the cycle at T (0-1)
+	const auto Out = [Yaw](float Degrees) { return FRotator(0.0f, Yaw + Degrees, 0.0f).Vector(); };
+	const auto Place = [&](float T, float Angle, float Seed) -> FVector
+	{
+		const float DropReach = Radius * (1.7f + 0.9f * Seed);
+		const float Low = HeartHeight * 0.3f;
+		if (T < 0.16f)
+		{
+			// out of the heart, up and over like a fountain onto the shoulders
+			const float S = T / 0.16f;
+			const FVector From = Heart + Out(Angle) * Radius * 0.2f + Up * 6.0f;
+			const FVector To = Ground + Out(Angle) * Radius * 1.05f + Up * (HeartHeight + 10.0f);
+			const float Arc = 4.0f * S * (1.0f - S);
+			return FMath::Lerp(From, To, S) + Up * Rise * Arc + Out(Angle) * Radius * 0.45f * (Heavy - 1.0f) * Arc;
+		}
+		if (T < 0.42f)
+		{
+			// running down over the body, winding a little
+			const float S = (T - 0.16f) / 0.26f;
+			return Ground + Out(Angle + 40.0f * S) * Radius * 1.05f + Up * FMath::Lerp(HeartHeight + 10.0f, Low, FMath::InterpEaseIn(0.0f, 1.0f, S, 1.4f));
+		}
+		if (T < 0.5f)
+		{
+			// dropping off, out and down to the ground
+			const float S = (T - 0.42f) / 0.08f;
+			return Ground + Out(Angle + 40.0f) * FMath::Lerp(Radius * 1.05f, DropReach, S) + Up * (2.0f + Low * (1.0f - S * S));
+		}
+		if (T < 0.86f)
+		{
+			// crawling back over the ground in little wriggles
+			const float S = (T - 0.5f) / 0.36f;
+			const float Wriggle = 18.0f * FMath::Sin(S * 9.0f + Seed * 6.0f);
+			return Ground + Out(Angle + 40.0f + Wriggle * (1.0f - S)) * FMath::Lerp(DropReach, Radius * 0.6f, S) + Up * 2.5f;
+		}
+		// climbing in at the feet, back up to the heart inside
+		const float S = (T - 0.86f) / 0.14f;
+		return Ground + Out(Angle + 40.0f) * Radius * 0.6f * (1.0f - S) + Up * (2.5f + 30.0f * S);
+	};
+
+	const int32 Count = Cycle->GetInstanceCount();
+	TArray<FTransform> Now;
+	Now.Reserve(Count);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const uint32 Hash = ::GetTypeHash(static_cast<uint32>(Index) * 2654435761u + 77u);
+		const float Seed = static_cast<float>(Hash % 1000) / 1000.0f;
+		const float Period = 2.6f + 1.2f * static_cast<float>((Hash >> 10) % 1000) / 1000.0f;
+		const float Angle = static_cast<float>((Hash >> 4) % 360);
+		const float T = FMath::Fractional(CycleTime / Period + Seed);
+		const float Next = FMath::Fractional(T + 0.004f);
+		FVector Here = Place(T, Angle, Seed);
+		FVector Ahead = Place(Next, Angle, Seed);
+		// the higher on the body, the more it swings with the mass
+		Here += Slosh * FMath::Clamp((Here.Z - Ground.Z) / HeartHeight, 0.0f, 1.3f);
+		Ahead += Slosh * FMath::Clamp((Ahead.Z - Ground.Z) / HeartHeight, 0.0f, 1.3f);
+		const float Climb = T >= 0.86f ? 1.0f - (T - 0.86f) / 0.14f : 1.0f;
+		// as many run as the armour still holds
+		const bool bOn = Seed < Running;
+		const FVector Heading = (Ahead - Here).GetSafeNormal();
+		Now.Add(FTransform(Heading.IsNearlyZero() ? FRotator::ZeroRotator : Heading.Rotation(), Here, FVector((bOn ? 0.85f : 0.0f) * Climb)));
+	}
+	Cycle->BatchUpdateInstancesTransforms(0, Now, true, true, true);
 }
 
 float UVaelMadenHuelle::GetAbsorbedShare() const
@@ -813,6 +1023,19 @@ void UVaelMadenHuelle::OnUnregister()
 		}
 	}
 	Sleeves.Reset();
+	for (UStaticMeshComponent* Core : BoneCores)
+	{
+		if (Core != nullptr)
+		{
+			Core->DestroyComponent();
+		}
+	}
+	BoneCores.Reset();
+	if (Cycle != nullptr)
+	{
+		Cycle->DestroyComponent();
+		Cycle = nullptr;
+	}
 	for (UStaticMeshComponent* Eye : Eyes)
 	{
 		if (Eye != nullptr)

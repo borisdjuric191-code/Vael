@@ -265,6 +265,13 @@ void AVaelSchleimgaenger::BuildMaden()
 				Place, FVector(FMath::FRandRange(0.9f, 1.35f))));
 		}
 		Shield->AddInstances(ShieldFull, false);
+		// a solid core fills the dome, so no shot and no eye finds a gap between the maggots
+		ShieldCore = UVaelMadenHuelle::MakeCore(this, Shield, false);
+		if (ShieldCore != nullptr)
+		{
+			ShieldCore->SetRelativeLocation(FVector(-2.0f, 0.0f, 0.0f));
+			ShieldCore->SetVisibility(false);
+		}
 		Shield->SetVisibility(false);
 		// The shield stops the players' shots (like the tower shield of the Orden): a block shots run into
 		ShieldBlock = NewObject<UBoxComponent>(this);
@@ -278,11 +285,21 @@ void AVaelSchleimgaenger::BuildMaden()
 		ShieldBlock->RegisterComponent();
 	}
 
-	// The club: with a blow the mass streams out of the arm into a long, heavy club or a stretched fist
-	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 140, true);
+	// The club: before a blow the maggots well up from below through the body into the arm and ball at the hand; with the
+	// blow the mass streams out into a long, heavy club or a stretched fist, filled by a solid shaft and knot
+	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 320, true);
 	if (Strand != nullptr)
 	{
 		Strand->SetVisibility(false);
+	}
+	ClubShaft = UVaelMadenHuelle::MakeCore(this, GetRootComponent(), true);
+	ClubKnot = UVaelMadenHuelle::MakeCore(this, GetRootComponent(), true);
+	for (UStaticMeshComponent* Core : { ClubShaft.Get(), ClubKnot.Get() })
+	{
+		if (Core != nullptr)
+		{
+			Core->SetVisibility(false);
+		}
 	}
 }
 
@@ -330,8 +347,6 @@ void AVaelSchleimgaenger::OnAttackLanded(const FVaelNightAttack& Attack)
 	if (GetReachBonus() > 0.0f && Attack.Reach > 0.0f)
 	{
 		StrandUntil = GetWorld()->GetTimeSeconds() + 0.55f;
-		// a heavy swung club or a straight stretched fist
-		bThrust = FMath::RandBool();
 	}
 }
 
@@ -349,6 +364,10 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 	{
 		Shield->SetVisibility(bShield);
 		ShieldBlock->SetCollisionEnabled(bShield ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
+		if (ShieldCore != nullptr)
+		{
+			ShieldCore->SetVisibility(bShield);
+		}
 	}
 	if (bShield)
 	{
@@ -356,41 +375,152 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 		const float Swell = FMath::Clamp((Now - (ShieldUntil - UVaelMadenSettings::Get()->ShieldSeconds)) / 0.25f, 0.0f, 1.0f)
 			* FMath::Clamp((ShieldUntil - Now) / 0.3f, 0.0f, 1.0f);
 		Shield->SetRelativeRotation(FRotator(0.0f, 0.0f, Now * 35.0f));
-		const FVector Chest = GetActorLocation() + GetActorForwardVector() * 15.0f + FVector(0.0f, 0.0f, 30.0f);
+		const FVector Chest = Huelle->GetHeartLocation() + GetActorForwardVector() * 10.0f;
 		UVaelMadenHuelle::Flow(Shield, ShieldFull, Chest, Swell, 18.0f);
+		if (ShieldCore != nullptr)
+		{
+			const float Fill = FMath::Clamp(Swell * 1.3f - 0.2f, 0.02f, 1.0f);
+			ShieldCore->SetRelativeScale3D(FVector(0.22f, 0.92f, 1.15f) * Fill);
+		}
 	}
 
-	// The club grows out of the right hand, swings (or thrusts) and flows back into the arm
+	// The attack it winds up: until its moment the maggots gather, then the blow streams out
+	const FName Clip = IsDead() ? NAME_None : GetCurrentAttackClip();
+	float HitTime = 0.0f;
+	if (Clip != NAME_None)
+	{
+		for (const FVaelNightAttack& Attack : GetData<UVaelNightCreatureData>()->Attacks)
+		{
+			if (Attack.Clip == Clip && Attack.Reach > 0.0f)
+			{
+				HitTime = Attack.HitTime;
+			}
+		}
+		if (Clip != WindClip || GetAttackTime() < WindTime)
+		{
+			// a heavy swung club or a straight stretched fist
+			bThrust = FMath::RandBool();
+		}
+	}
+	WindClip = Clip;
+	WindTime = GetAttackTime();
+	const float Wind = bArmour && HitTime > 0.0f && GetAttackTime() < HitTime ? FMath::Clamp(GetAttackTime() / HitTime, 0.0f, 1.0f) : 0.0f;
+	if (Huelle != nullptr)
+	{
+		Huelle->SetGather(Wind);
+	}
+
 	if (Strand != nullptr)
 	{
 		const bool bClub = Now < StrandUntil && !IsDead();
-		Strand->SetVisibility(bClub);
-		if (bClub)
+		const bool bShown = (bClub || Wind > 0.0f) && !IsDead();
+		Strand->SetVisibility(bShown);
+		const FVector Hand = GetMesh()->GetBoneIndex(TEXT("hand_r")) != INDEX_NONE ? GetMesh()->GetBoneLocation(TEXT("hand_r")) : GetActorLocation();
+		const int32 Count = Strand->GetInstanceCount();
+		TArray<FTransform> Links;
+		Links.Reserve(Count);
+		FVector ShaftFrom = Hand;
+		FVector ShaftTo = Hand;
+		float ShaftThick = 0.0f;
+		float KnotSize = 0.0f;
+		if (bShown && !bClub)
 		{
+			// Gathering: the maggots well up from below, inside the body, through the heart into the arm and pile up in a
+			// growing ball at the hand, one after another
+			const FVector Ground = Huelle != nullptr ? Huelle->GetGroundLocation() : GetActorLocation();
+			const FVector Core = Huelle != nullptr ? Huelle->GetHeartLocation() : GetActorLocation();
+			const float Knot = 8.0f + 20.0f * Wind;
+			FRandomStream Random(11);
+			for (int32 Index = 0; Index < Count; ++Index)
+			{
+				const float Moment = Random.FRand();
+				const FVector Unit = Random.GetUnitVector();
+				const FVector2D Disc = FVector2D(Random.FRandRange(-1.0f, 1.0f), Random.FRandRange(-1.0f, 1.0f)) * 30.0f;
+				const float P = FMath::Clamp(Wind * 1.6f - Moment * 0.6f, 0.0f, 1.0f);
+				const FVector Feet = Ground + FVector(Disc.X, Disc.Y, 5.0f);
+				const FVector Ball = Hand + Unit * Knot * Random.FRandRange(0.45f, 1.0f);
+				// along a curve from the feet through the heart to the ball
+				const FVector Place = FMath::Lerp(FMath::Lerp(Feet, Core, P), FMath::Lerp(Core, Ball, P), P);
+				const FVector Toward = FMath::Lerp(FMath::Lerp(Feet, Core, P + 0.02f), FMath::Lerp(Core, Ball, P + 0.02f), P + 0.02f) - Place;
+				Links.Add(FTransform(Toward.IsNearlyZero() ? FRotator::ZeroRotator : Toward.Rotation(), Place + FVector(0.0f, 0.0f, 3.0f * FMath::Sin(Now * 14.0f + Index)),
+					FVector(P > 0.0f ? FMath::Lerp(0.5f, 1.0f, P) : 0.0f)));
+			}
+			KnotSize = Knot * 1.5f * Wind;
+			ShaftTo = Hand;
+		}
+		else if (bClub)
+		{
+			// The club comes over from the side and smashes down; the fist shoots straight ahead
 			const float Share = FMath::Clamp(1.0f - (StrandUntil - Now) / 0.55f, 0.0f, 1.0f);
 			const float Out = FMath::Sin(UE_PI * FMath::Min(Share * 1.25f, 1.0f));
-			const FVector Hand = GetMesh()->GetBoneIndex(TEXT("hand_r")) != INDEX_NONE ? GetMesh()->GetBoneLocation(TEXT("hand_r")) : GetActorLocation();
-			// The club comes over from the side and smashes down; the fist shoots straight ahead
 			const float Yaw = bThrust ? 0.0f : FMath::Lerp(-80.0f, 35.0f, FMath::InterpEaseInOut(0.0f, 1.0f, Share, 2.0f));
 			const float Pitch = bThrust ? -5.0f : FMath::Lerp(35.0f, -25.0f, Share);
 			const FVector Along = GetActorRotation().RotateVector(FRotator(Pitch, Yaw, 0.0f).Vector());
 			const float Length = (UVaelMadenSettings::Get()->HostReachBonus + 70.0f) * Out;
 			const FVector Side = FVector::CrossProduct(Along, FVector::UpVector).GetSafeNormal();
-			TArray<FTransform> Links;
-			const int32 Count = Strand->GetInstanceCount();
 			FRandomStream Random(7);
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
 				const float T = Random.FRand();
 				// thin at the wrist, a heavy knot at the end (the fist is a ball, the club a long swelling)
 				const float Radius = bThrust ? FMath::Lerp(7.0f, 34.0f, FMath::Pow(T, 4.0f)) : FMath::Lerp(8.0f, 30.0f, FMath::Pow(T, 1.6f));
-				const FVector Ring = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along) * Radius * Random.FRandRange(0.4f, 1.0f);
+				const FVector Ring = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along) * Radius * Random.FRandRange(0.75f, 1.0f);
 				const FVector Place = Hand + Along * Length * T + Ring + FVector(0.0f, 0.0f, 4.0f * FMath::Sin(Now * 18.0f + Index));
 				const FVector Heading = Along.RotateAngleAxis(Random.FRandRange(-35.0f, 35.0f), Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along));
 				Links.Add(FTransform(Heading.Rotation(), Place, FVector(FMath::Lerp(0.9f, 1.4f, T) * FMath::Max(Out, 0.1f))));
 			}
+			ShaftFrom = Hand;
+			ShaftTo = Hand + Along * Length * (bThrust ? 0.9f : 0.95f);
+			ShaftThick = (bThrust ? 10.0f : 16.0f) * Out;
+			KnotSize = (bThrust ? 62.0f : 50.0f) * Out;
+		}
+		if (bShown && Links.Num() == Count)
+		{
 			Strand->BatchUpdateInstancesTransforms(0, Links, true, true, true);
 		}
+		// the cores close it: a shaft along the club and the knot at its end (while gathering: the ball at the hand)
+		if (ClubShaft != nullptr)
+		{
+			const float Length = FVector::Dist(ShaftFrom, ShaftTo);
+			ClubShaft->SetVisibility(bShown && Length > 5.0f);
+			if (Length > 5.0f)
+			{
+				ClubShaft->SetWorldLocationAndRotation((ShaftFrom + ShaftTo) * 0.5f, (ShaftTo - ShaftFrom).Rotation());
+				ClubShaft->SetWorldScale3D(FVector(Length / 100.0f, ShaftThick / 50.0f, ShaftThick / 50.0f));
+			}
+		}
+		if (ClubKnot != nullptr)
+		{
+			ClubKnot->SetVisibility(bShown && KnotSize > 2.0f);
+			ClubKnot->SetWorldLocation(ShaftTo);
+			ClubKnot->SetWorldScale3D(FVector(KnotSize / 100.0f));
+		}
+	}
+
+	if (!IsDead())
+	{
+		TickSway(DeltaSeconds);
+	}
+}
+
+void AVaelSchleimgaenger::TickSway(float DeltaSeconds)
+{
+	// Heavy with the mass it rocks from foot to foot and leans into its steps; every step jolts the mass, which sloshes on
+	const FVector Location = GetActorLocation();
+	const float Speed = DeltaSeconds > 0.0f ? FVector::Dist2D(Location, SwayLast) / DeltaSeconds : 0.0f;
+	SwayLast = Location;
+	Walk = FMath::FInterpTo(Walk, FMath::Clamp(Speed / 160.0f, 0.0f, 1.0f), DeltaSeconds, 5.0f);
+	const float Before = FMath::Sin(StepPhase);
+	StepPhase += DeltaSeconds * FMath::Max(Speed, 0.0f) / 75.0f * UE_PI;
+	const float After = FMath::Sin(StepPhase);
+	const float Now = GetWorld()->GetTimeSeconds();
+	const float Roll = 7.5f * After * Walk + 1.8f * FMath::Sin(Now * 1.1f);
+	const float Lean = 5.0f * Walk * (0.6f + 0.4f * FMath::Cos(2.0f * StepPhase)) + 1.2f * FMath::Sin(Now * 0.8f + 1.0f);
+	GetMesh()->SetRelativeRotation(FRotator(-Lean, 0.0f, Roll));
+	if (Huelle != nullptr && Walk > 0.1f && FMath::Sign(Before) != FMath::Sign(After))
+	{
+		// the foot comes down: the mass is thrown to the other side and down
+		Huelle->Jolt(GetActorRightVector() * (After > 0.0f ? 110.0f : -110.0f) * Walk + FVector(0.0f, 0.0f, -140.0f * Walk));
 	}
 }
 
@@ -431,6 +561,11 @@ void AVaelSchleimgaenger::Die()
 			Huelle->WashOff();
 		}
 		Huelle->ReleaseOnDeath();
+	}
+	// it stops rocking when it falls
+	if (bMaden)
+	{
+		GetMesh()->SetRelativeRotation(FRotator::ZeroRotator);
 	}
 	Super::Die();
 

@@ -215,7 +215,8 @@ def mass_material():
 
 def hull_material():
     """M_Madenhuelle: overlay over the whole body of an engulfed creature. A crust of cream maggots that crawl fast over it
-    in fine bands (masked between them), standing off the skin; Sichtbar (0-1) grows it and washes it off"""
+    in bands, closed while the mass is whole (gaps open as Sichtbar falls when it is torn or washed), standing off the skin;
+    it sloshes behind the body by Schwappen (also on the spheres that fill shields, clubs and the hound)"""
     material = fresh("M_Madenhuelle")
     material.set_editor_property("used_with_skeletal_mesh", True)
     material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -235,7 +236,7 @@ def hull_material():
     breakup = g.node(unreal.MaterialExpressionNoise, 6, scale=0.09, levels=2, output_min=0.0, output_max=1.0, quality=1)
     shown = g.scalar("Sichtbar", 1.0, 5)
     mask = g.op(unreal.MaterialExpressionSubtract, 3, g.op(unreal.MaterialExpressionAdd, 4, worms01, g.op(unreal.MaterialExpressionMultiply, 5, breakup, g.const(0.45, 5))),
-                g.op(unreal.MaterialExpressionSubtract, 4, g.const(1.05, 5), shown))
+                g.op(unreal.MaterialExpressionSubtract, 4, g.const(0.55, 5), shown))
     library.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     dark = g.colour("Farbe", (0.40, 0.31, 0.19), 5)
     light = g.colour("Grat", (0.80, 0.70, 0.48), 5)
@@ -244,14 +245,18 @@ def hull_material():
     g.link(light, base, "B")
     g.link(worms01, base, "Alpha")
     library.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    library.connect_material_property(g.const(0.25, 3), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(g.const(0.5, 3), "", unreal.MaterialProperty.MP_ROUGHNESS)
     furrow = g.one(unreal.MaterialExpressionSaturate, 4, g.op(unreal.MaterialExpressionSubtract, 5, g.const(0.35, 6), worms01))
     library.connect_material_property(g.op(unreal.MaterialExpressionMultiply, 2, g.colour("Glutfarbe", (0.9, 0.03, 0.02), 3),
                                            g.op(unreal.MaterialExpressionMultiply, 3, furrow, g.scalar("Glut", 0.0, 4))), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     normal = g.node(unreal.MaterialExpressionVertexNormalWS, 4)
     lift = g.op(unreal.MaterialExpressionMultiply, 2, normal, g.op(unreal.MaterialExpressionMultiply, 3, g.op(unreal.MaterialExpressionAdd, 4,
                 g.op(unreal.MaterialExpressionMultiply, 5, worms01, g.const(1.5, 5)), g.const(1.0, 5)), g.scalar("Dicke", 1.6, 4)))
-    library.connect_material_property(lift, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
+    # the mass sloshes behind the body (the game sets Schwappen, cm in world space): the higher, the more
+    height = g.one(unreal.MaterialExpressionSaturate, 3, g.op(unreal.MaterialExpressionDivide, 4,
+                   g.op(unreal.MaterialExpressionAdd, 5, g.mask(rel, 6, b=True), g.const(90.0, 6)), g.const(180.0, 5)))
+    slosh = g.op(unreal.MaterialExpressionMultiply, 2, g.mask(g.colour("Schwappen", (0.0, 0.0, 0.0), 4), 3, r=True, g=True, b=True), height)
+    library.connect_material_property(g.op(unreal.MaterialExpressionAdd, 1, lift, slosh), "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     library.recompile_material(material)
     assets.save_loaded_asset(material, False)
     return material
