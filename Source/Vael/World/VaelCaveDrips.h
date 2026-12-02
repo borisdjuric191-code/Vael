@@ -60,7 +60,7 @@ private:
 		FVector Velocity = FVector::ZeroVector;
 		float Age = 0.0f;
 		float Size = 1.0f;
-		/** 0 swelling at the tip, 1 falling, 2 a droplet of the splash */
+		/** 0 swelling at the tip, 1 falling, 2 a droplet of the splash, 3 a jelly blob lying on the floor */
 		uint8 Phase = 0;
 	};
 
@@ -77,4 +77,8 @@ private:
 	TArray<FDrop> Drops;
 	float ActiveClock = 0.0f;
 	bool bShown = false;
+
+	/** Glowing slime drips as living jelly (night goal 02.12.2026): they swell slowly, hang on a thread that snaps, and land
+	 *  as a wobbling blob instead of splashing */
+	bool bJelly = false;
 };

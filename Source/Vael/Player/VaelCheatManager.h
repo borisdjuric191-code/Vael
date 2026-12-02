@@ -312,6 +312,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelMadenwirt(int32 Count = 1, const FString& Koerper = TEXT("Skelett"));
 
+	/** A slime icicle of living jelly with its drips, hanging 2 m before the player (to look at it); colour Gruen, Rot, Violett, Bernstein, Tuerkis */
+	UFUNCTION(Exec)
+	void VaelGallert(const FString& Farbe = TEXT("Gruen"));
+
 	/** A maggot nest in a severed ant head on the closest wall near the player */
 	UFUNCTION(Exec)
 	void VaelMadennest();

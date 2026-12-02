@@ -25,6 +25,12 @@ namespace
 	constexpr float DropletLife = 0.32f;
 	/** Most drops in the air at once */
 	constexpr int32 MaxDrops = 96;
+	/** Jelly: a bigger drop that swells longer, hangs on a thread for a moment, and lies as a blob */
+	constexpr float JellySize = 9.0f;
+	constexpr float JellySwell = 2.2f;
+	constexpr float ThreadTime = 0.22f;
+	constexpr float BlobLife = 3.2f;
+	const TCHAR* JellyMaterialPath = TEXT("/Game/Vael/Welt/Hoehlen/Gallert/M_Gallert.M_Gallert");
 }
 
 AVaelCaveDrips::AVaelCaveDrips()
@@ -50,7 +56,17 @@ void AVaelCaveDrips::BeginPlay()
 {
 	Super::BeginPlay();
 	Mesh->SetWorldTransform(FTransform::Identity);
-	if (UMaterialInterface* Ice = VaelAssets::LoadOptional(UVaelMagicSettings::Get()->HailIceMaterial))
+	// Glowing drips come from the slime icicles: they are jelly
+	bJelly = Glow > 0.3f;
+	UMaterialInterface* Jelly = bJelly ? LoadObject<UMaterialInterface>(nullptr, JellyMaterialPath) : nullptr;
+	if (Jelly != nullptr)
+	{
+		Material = UMaterialInstanceDynamic::Create(Jelly, this);
+		Material->SetVectorParameterValue(TEXT("Farbe"), Color);
+		Material->SetScalarParameterValue(TEXT("Leuchten"), 0.35f);
+		Mesh->SetMaterial(0, Material);
+	}
+	else if (UMaterialInterface* Ice = VaelAssets::LoadOptional(UVaelMagicSettings::Get()->HailIceMaterial))
 	{
 		Material = UMaterialInstanceDynamic::Create(Ice, this);
 		Material->SetVectorParameterValue(TEXT("Farbe"), Color);
@@ -130,7 +146,7 @@ void AVaelCaveDrips::Tick(float DeltaSeconds)
 			FDrop& Drop = Drops.AddDefaulted_GetRef();
 			Drop.Tip = Tip;
 			Drop.Location = Tips[Tip];
-			Drop.Size = DropSize * FMath::FRandRange(0.75f, 1.25f);
+			Drop.Size = (bJelly ? JellySize : DropSize) * FMath::FRandRange(0.75f, 1.25f);
 		}
 	}
 
@@ -138,9 +154,17 @@ void AVaelCaveDrips::Tick(float DeltaSeconds)
 	{
 		FDrop& Drop = Drops[Index];
 		Drop.Age += DeltaSeconds;
+		if (Drop.Phase == 3)
+		{
+			if (Drop.Age >= BlobLife)
+			{
+				Drops.RemoveAtSwap(Index);
+			}
+			continue;
+		}
 		if (Drop.Phase == 0)
 		{
-			if (Drop.Age >= SwellTime)
+			if (Drop.Age >= (bJelly ? JellySwell : SwellTime))
 			{
 				Drop.Phase = 1;
 				Drop.Age = 0.0f;
@@ -150,6 +174,15 @@ void AVaelCaveDrips::Tick(float DeltaSeconds)
 		Drop.Velocity.Z -= DropGravity * DeltaSeconds * (Drop.Phase == 2 ? 0.8f : 1.0f);
 		Drop.Location += Drop.Velocity * DeltaSeconds;
 		const float Floor = FloorHeights.IsValidIndex(Drop.Tip) ? FloorHeights[Drop.Tip] : 0.0f;
+		if (Drop.Phase == 1 && Drop.Location.Z <= Floor + 1.0f && bJelly)
+		{
+			// jelly does not splash: it lands with a smack and lies there wobbling, then sinks in
+			Drop.Phase = 3;
+			Drop.Age = 0.0f;
+			Drop.Location.Z = Floor + 1.0f;
+			Drop.Velocity = FVector::ZeroVector;
+			continue;
+		}
 		if (Drop.Phase == 1 && Drop.Location.Z <= Floor + 1.0f)
 		{
 			// bursts on the floor: a few droplets jump up and out
@@ -177,15 +210,29 @@ void AVaelCaveDrips::Tick(float DeltaSeconds)
 
 	// the instances: one per drop, a swelling drop grows, a falling one is stretched by its speed
 	TArray<FTransform> Transforms;
-	Transforms.Reserve(Drops.Num());
+	Transforms.Reserve(Drops.Num() * 2);
+	const float Swell = bJelly ? JellySwell : SwellTime;
 	for (const FDrop& Drop : Drops)
 	{
 		float Scale = Drop.Size / SphereSize;
 		FVector Stretch(1.0f);
+		if (Drop.Phase == 3)
+		{
+			// a blob: flat, wobbling as it settles, then sinking away
+			const float Wobble = FMath::Sin(Drop.Age * 13.0f) * FMath::Exp(-Drop.Age * 2.2f);
+			const float Sink = FMath::Clamp((BlobLife - Drop.Age) / 1.0f, 0.0f, 1.0f);
+			Transforms.Add(FTransform(FQuat::Identity, Drop.Location, FVector(1.7f + 0.35f * Wobble, 1.7f + 0.35f * Wobble, 0.38f - 0.15f * Wobble) * Scale * Sink));
+			continue;
+		}
 		if (Drop.Phase == 0)
 		{
-			Scale *= FMath::Clamp(Drop.Age / SwellTime, 0.2f, 1.0f);
-			Stretch.Z = 1.0f + 0.4f * Drop.Age / SwellTime;
+			Scale *= FMath::Clamp(Drop.Age / Swell, 0.2f, 1.0f);
+			Stretch.Z = 1.0f + (bJelly ? 1.3f : 0.4f) * Drop.Age / Swell;
+			if (bJelly)
+			{
+				// it bulges and sags as it grows heavy
+				Stretch.X = Stretch.Y = 1.0f + 0.08f * FMath::Sin(Drop.Age * 7.0f);
+			}
 		}
 		else if (Drop.Phase == 1)
 		{
@@ -196,7 +243,18 @@ void AVaelCaveDrips::Tick(float DeltaSeconds)
 		{
 			Scale *= 1.0f - Drop.Age / DropletLife * 0.6f;
 		}
-		Transforms.Add(FTransform(FQuat::Identity, Drop.Location - FVector(0.0f, 0.0f, Drop.Phase == 0 ? Drop.Size * 0.4f : 0.0f), Stretch * Scale));
+		// a jelly drop hangs below the tip, its top 4 cm under it, joined by the thread
+		const FVector Shown = Drop.Location - FVector(0.0f, 0.0f, Drop.Phase == 0 ? (bJelly ? Scale * SphereSize * Stretch.Z * 0.5f + 4.0f : Drop.Size * 0.4f * Stretch.Z * 0.5f) : 0.0f);
+		Transforms.Add(FTransform(FQuat::Identity, Shown, Stretch * Scale));
+		// the thread of jelly between the tip and the drop: while it hangs, and for a moment after it lets go
+		if (bJelly && Drops.Num() * 2 < MaxDrops && (Drop.Phase == 0 || (Drop.Phase == 1 && Drop.Age < ThreadTime)) && Tips.IsValidIndex(Drop.Tip))
+		{
+			const FVector Top = Tips[Drop.Tip];
+			const float Length = FMath::Max(Top.Z - Shown.Z, 1.0f);
+			const float Thin = Drop.Phase == 1 ? 1.0f - Drop.Age / ThreadTime : 1.0f;
+			Transforms.Add(FTransform(FQuat::Identity, FVector(Top.X, Top.Y, (Top.Z + Shown.Z) * 0.5f),
+				FVector(Drop.Size * 0.22f * Thin / SphereSize, Drop.Size * 0.22f * Thin / SphereSize, Length / SphereSize)));
+		}
 	}
 	const FTransform Nothing(FQuat::Identity, GetActorLocation(), FVector::ZeroVector);
 	while (Transforms.Num() < Mesh->GetInstanceCount())

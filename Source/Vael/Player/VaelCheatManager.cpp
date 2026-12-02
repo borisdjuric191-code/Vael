@@ -5481,6 +5481,51 @@ void UVaelCheatManager::VaelMadenwirt(int32 Count, const FString& Koerper)
 	UE_LOG(LogVael, Log, TEXT("VaelMadenwirt: %d"), Spawned);
 }
 
+void UVaelCheatManager::VaelGallert(const FString& Farbe)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	// the floor under the feet of the player, 3 m ahead (a trace may find a floor beneath the camp)
+	const FVector Ground = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 300.0f - FVector(0.0f, 0.0f, PlayerPawn->GetSimpleCollisionHalfHeight());
+	static const TMap<FString, FLinearColor> Colours = { { TEXT("Gruen"), FLinearColor(0.35f, 1.0f, 0.2f) }, { TEXT("Rot"), FLinearColor(1.0f, 0.12f, 0.08f) },
+		{ TEXT("Violett"), FLinearColor(0.6f, 0.2f, 1.0f) }, { TEXT("Bernstein"), FLinearColor(1.0f, 0.6f, 0.1f) }, { TEXT("Tuerkis"), FLinearColor(0.1f, 0.9f, 0.8f) } };
+	const FLinearColor* Colour = Colours.Find(Farbe);
+	const FString Name = Colour != nullptr ? Farbe : TEXT("Gruen");
+	UStaticMesh* Icicle = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Maps/Hoehlen/Teile/SM_HK_Schleimzapfen_A.SM_HK_Schleimzapfen_A"));
+	UMaterialInterface* Jelly = LoadObject<UMaterialInterface>(nullptr, *FString::Printf(TEXT("/Game/Vael/Welt/Hoehlen/Gallert/MI_Gallert_%s.MI_Gallert_%s"), *Name, *Name));
+	const float Length = 160.0f;
+	const FVector Top = Ground + FVector(0.0f, 0.0f, 340.0f);
+	if (Icicle != nullptr)
+	{
+		// as Scripts/BuildHoehle.py places them: scale (h*0.4, h*0.4, h), the tip h*100 cm below the top
+		AStaticMeshActor* Zapfen = GetWorld()->SpawnActor<AStaticMeshActor>(Top, FRotator::ZeroRotator);
+		Zapfen->SetMobility(EComponentMobility::Movable);
+		Zapfen->GetStaticMeshComponent()->SetStaticMesh(Icicle);
+		Zapfen->SetActorScale3D(FVector(Length / 100.0f * 0.4f, Length / 100.0f * 0.4f, Length / 100.0f));
+		if (Jelly != nullptr)
+		{
+			Zapfen->GetStaticMeshComponent()->SetMaterialByName(TEXT("Schleim"), Jelly);
+		}
+	}
+	FActorSpawnParameters Parameters;
+	Parameters.bDeferConstruction = true;
+	AVaelCaveDrips* Drips = GetWorld()->SpawnActor<AVaelCaveDrips>(AVaelCaveDrips::StaticClass(), FTransform::Identity, Parameters);
+	if (Drips != nullptr)
+	{
+		Drips->Tips = { Top - FVector(0.0f, 0.0f, Length) };
+		Drips->FloorHeights = { static_cast<float>(Ground.Z) };
+		Drips->Color = Colour != nullptr ? *Colour : FLinearColor(0.35f, 1.0f, 0.2f);
+		Drips->Glow = 1.0f;
+		Drips->Interval = FVector2D(1.5f, 2.5f);
+		Drips->FinishSpawning(FTransform::Identity);
+	}
+	UE_LOG(LogVael, Log, TEXT("VaelGallert: %s icicle (%s)"), *Name, Icicle != nullptr ? TEXT("model found") : TEXT("no model"));
+}
+
 void UVaelCheatManager::VaelMadennest()
 {
 	APlayerController* PlayerController = GetOuterAPlayerController();
