@@ -20,6 +20,13 @@ Spieltest bei Tag am Teich (`VaelTeleport 40 -10`, `VaelMadenameise 1`, `VaelMad
 
 ![Spieltest Madenhund und Madenameise](Bilder/Maden_Spieltest_Hund_Ameise.png)
 
+Spieltest Madenwirt (`VaelMadenwirt 1 Skelett`, dann `VaelTreffen 60 0`):
+- Das Skelett wird umhüllt (117 Stränge auf 21 Knochen, Rüstung 101) und erhebt sich als Madenwirt.
+- Ein Treffer reißt 4 Madenhaufen ab (Rüstung 62 von 101).
+- Seine Schläge setzen der Spielerin Maden auf (6, dann 8, dann 10) und stecken sie mit der Tropfseuche an.
+
+![Spieltest Madenwirt](Bilder/Maden_Spieltest_Madenwirt.png)
+
 ## 2. Madennest im abgetrennten Ameisenkopf
 
 - Ein abgetrennter Ameisenkopf hat sich in eine Höhlenwand gebissen (Blender-Modell `Tools/Maden/ameisenkopf.py`, Material der Schürfameise).
