@@ -14,6 +14,12 @@ Vorbild war das Bild von Boris: eine dunkle, wimmelnde Wurmmasse mit roten Augen
 
 ![Madenwirt](Bilder/Maden_Madenwirt_Skelett.png) ![Madenameise](Bilder/Maden_Madenameise.png) ![Madenhund](Bilder/Maden_Madenhund_Geflecht.png)
 
+Spieltest bei Tag am Teich (`VaelTeleport 40 -10`, `VaelMadenameise 1`, `VaelMadenhund 1`):
+- Der Madenhund packte die Spielerin zweimal (Log: „seizes“).
+- Die Maden auf ihr stiegen von 2 auf 6 auf 10, und ihre Gesundheit fiel auf 53.
+
+![Spieltest Madenhund und Madenameise](Bilder/Maden_Spieltest_Hund_Ameise.png)
+
 ## 2. Madennest im abgetrennten Ameisenkopf
 
 - Ein abgetrennter Ameisenkopf hat sich in eine Höhlenwand gebissen (Blender-Modell `Tools/Maden/ameisenkopf.py`, Material der Schürfameise).
@@ -76,6 +82,6 @@ Zum Ausprobieren: `VaelKlasse Floromant Frau`, `VaelTeleport 40 -10` (im Lager f
 
 - **Schattenformen** der zehn Pflanzen: Die Arme zeigen bisher nur die violette Tönung. Die richtigen Formen machen wir wie besprochen gemeinsam über Tripo.
 - **Arm-Look:** Die Halme sind die des Windhalms mit der Textur der Pflanze, die Pflanze selbst sitzt verkleinert an der Fingerspitze. Eigene Arm-Teile (wie bei Taublatt oder Schnappwurz) wären der nächste Schritt, wenn dir die Fähigkeiten gefallen.
-- **Erbanlagen und Tafeln im Keimgeflecht:** Die zehn nutzen die Platzhalter-Erbanlagen. Lateinische Namen und Figuren fehlen noch.
+- **Keimgeflecht:** Jede der zehn hat jetzt ihre Tafel mit lateinischem Namen und drei Figuren (meine Vorschläge, etwa *Oculus tempestatis* für das Sturmauge). Die Erbanlagen sind noch die gemeinsamen Platzhalter.
 - **Symbiosen** (Kreuzungen) mit den neuen Pflanzen gibt es noch keine. Jede Hand feuert für sich.
 - **Werte** (Schaden, Saft, Abklingzeiten) sind erste Vorschläge.

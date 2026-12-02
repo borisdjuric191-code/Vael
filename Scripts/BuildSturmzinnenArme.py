@@ -71,6 +71,21 @@ ARMS = {
 }
 
 
+# The plate in her Keimgeflecht: a made-up Latin name and three labelled figures (proposals, like the older plates)
+PLATES = {
+    "Raureifdorn": ("Spina pruinosa", [("Fig. 1 Reifnadel", "wächst in einer Nacht, bricht bei Wärme"), ("Fig. 2 Eiskapsel", "hält den Frost im Dorn"), ("Fig. 3 Wurzelstock", "kriecht unter Firn")]),
+    "Blitzbart": ("Barba fulminis", [("Fig. 1 Bartfäden", "sammeln die Ladung des Sturms"), ("Fig. 2 Funkenknoten", "springen zum nächsten Wasser"), ("Fig. 3 Felsfuß", "erdet die Pflanze")]),
+    "Kliffsegel": ("Velum rupestre", [("Fig. 1 Segelhaut", "fängt den Aufwind an der Klippe"), ("Fig. 2 Samenschirm", "trägt den Samen meilenweit"), ("Fig. 3 Haftscheibe", "hält im Sturm am Fels")]),
+    "Glasurbluete": ("Flos vitreatus", [("Fig. 1 Porzellanblatt", "glasiert sich im Mondlicht"), ("Fig. 2 Scherbenrand", "springt bei Erschütterung"), ("Fig. 3 Goldader", "zieht Glanz aus dem Stein")]),
+    "Orgelrohr": ("Tubus organalis", [("Fig. 1 Pfeife", "jede in ihrer eigenen Tonhöhe"), ("Fig. 2 Resonanzkammer", "schwingt mit allem, was sie trifft"), ("Fig. 3 Knochenwand", "leicht durchscheinend")]),
+    "Buecherschwamm": ("Fungus librarius", [("Fig. 1 Blätterlamellen", "wie Seiten eines Buches"), ("Fig. 2 Sporenstaub", "zeigt Schwächen, wo er sich setzt"), ("Fig. 3 Tintenmyzel", "nährt sich von altem Papier")]),
+    "Firnlilie": ("Lilium nivale", [("Fig. 1 Eisglocke", "dunkles Eis mit wanderndem Polarlicht"), ("Fig. 2 Säulenstempel", "wächst zur Eissäule"), ("Fig. 3 Firnblatt", "bleibt dunkel")]),
+    "Firnglut": ("Pruna nivis", [("Fig. 1 Glutkern", "brennt unter dem Schnee"), ("Fig. 2 Wärmehof", "taut den Firn um die Pflanze"), ("Fig. 3 Funkenhaar", "sprüht beim Berühren")]),
+    "Schweigedorn": ("Spina silentii", [("Fig. 1 Schweigedorn", "nimmt dem Getroffenen die Stimme"), ("Fig. 2 Summblatt", "brummt leise im Wind"), ("Fig. 3 Pilgerknoten", "wächst an Wegkreuzen")]),
+    "Sturmauge": ("Oculus tempestatis", [("Fig. 1 Auge", "sieht dem Sturm entgegen"), ("Fig. 2 Windkranz", "hält den Wirbel auf dem Ring"), ("Fig. 3 Stiller Kern", "kein Lüftchen in der Mitte")]),
+}
+
+
 def load_or_create(path, cls, factory):
     if assets.does_asset_exist(path):
         return unreal.load_asset(path)
@@ -155,6 +170,15 @@ def main():
         data.set_editor_property("special", getattr(unreal.VaelArmSpecial, special))
         for key, value in values.items():
             data.set_editor_property(key, value)
+        latin, figures = PLATES[name]
+        data.set_editor_property("latin_name", latin)
+        plate = []
+        for title, note in figures:
+            figure = unreal.VaelPlateFigure()
+            figure.set_editor_property("title", title)
+            figure.set_editor_property("note", note)
+            plate.append(figure)
+        data.set_editor_property("figures", plate)
         assets.save_loaded_asset(data, False)
         made += 1
     log("{} arms of the Sturmzinnen".format(made))
