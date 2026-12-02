@@ -34,6 +34,10 @@ Spieltest Madenwirt (`VaelMadenwirt 1 Skelett`, dann `VaelTreffen 60 0`):
 - Das Nest schickt Madenhaufen zu den Spielern. Wasser verdoppelt den Schaden gegen es.
 - Es steht bei 30 % der Schleimgänger-Plätze im Eisenschlund an der nächsten Wand (`NestChance`).
 - Cheat: `VaelMadennest`
+- Spieltest ohne Cheat in L_Vael (Gebeinkammer, `VaelTeleport -1905 3168`), mit der Chance nur für den Test auf 1 (`-ini:Game:[/Script/Vael.VaelMadenSettings]:NestChance=1.0`):
+  - Beim Betreten entstehen die Schleimgänger an 2 Plätzen.
+  - Dazu je ein Nest an der nächsten Wand (Log: „Madennest on the wall“ bei X −187550 und X −190815).
+  - Mit der normalen Chance von 30 % gab es in einem früheren Lauf kein Nest, es ist also wirklich Zufall.
 
 ![Madennest](Bilder/Maden_Nest_Ameisenkopf.png)
 
