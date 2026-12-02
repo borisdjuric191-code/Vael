@@ -10,7 +10,7 @@
 class UInstancedStaticMeshComponent;
 class UStaticMeshComponent;
 
-/** The Madenhund: values of the four-legged beast made only of maggots */
+/** The Madenhund: values of the snapping head made only of maggots */
 UCLASS(BlueprintType)
 class UVaelMadenhundData : public UVaelCreatureData
 {
@@ -20,7 +20,7 @@ public:
 
 	UVaelMadenhundData();
 
-	/** How far it opens its maw and leaps, how long it holds its prey in the mesh, and how long it needs before the next */
+	/** How far off it opens its maw and snaps, how long it holds its prey in the mesh, and how long it needs before the next */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Madenhund", meta = (ClampMin = 0))
 	float MawRange = 480.0f;
 
@@ -46,10 +46,10 @@ public:
 };
 
 /**
- *  A beast of four legs made only of maggots (night goal 02.12.2026, Boris' vision after the Tatarigami): a heavy writhing
- *  body on four worm columns, faster than the six-legged Madenameise. It tears open a huge maw like a dog of maggots,
- *  leaps, closes on its prey and binds itself together with it in a mesh of worms, then shoves the prey away covered in
- *  maggots and flows back into its four-legged form. Water is its weakness. When it dies it falls apart into heaps.
+ *  The Madenhund (Boris 02.12.2026): of the dog only the head, made only of single maggots. It creeps as a low closed head
+ *  over the ground. To bite, its lower jaw slides along the ground under the prey while the upper jaw rises like a wave,
+ *  curls over and breaks in on it: the maw snaps shut, holds the prey in a mesh of worms, and then the maggots fall
+ *  together into a heap that flows back into the head. Water is its weakness. When it dies it falls apart into heaps.
  */
 UCLASS()
 class AVaelMadenhund : public AVaelCreature
@@ -74,49 +74,23 @@ protected:
 
 private:
 
-	enum class EMaw : uint8 { Prowl, Open, Leap, Hold, Shove };
+	enum class EMaw : uint8 { Prowl, Open, Leap, Hold, Collapse };
 
 	void BuildBody();
 	void Pose(float DeltaSeconds);
 	void Release(bool bShove);
 	FVector GetMawPoint() const;
 
-	/** Strands scattered on an ellipsoid, flowing along X; Hang adds strands hanging from its underside */
-	void FillEllipsoid(UInstancedStaticMeshComponent* Worms, const FVector& Centre, const FVector& Radii, int32 Count, float Hang, float Size);
-
 	UPROPERTY(Transient)
 	TObjectPtr<USceneComponent> BodyRoot;
 
-	UPROPERTY(Transient)
-	TObjectPtr<USceneComponent> HeadRoot;
-
-	/** The creeping flood it moves as: a low mound whose maggots roll forward over its top like a breaking wave */
-	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> Mound;
-
-	/** The column of maggots that streams up out of the flood into the head when it rises */
-	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> Neck;
-
-	/** Solid cores of the mass (no gaps): the mound, the skull, the two jaws and the column */
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> Cores;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> MoundCore;
-
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> NeckCores;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UInstancedStaticMeshComponent> Head;
-
+	/** The upper jaw, the wave: a hood of maggots several deep that towers up and curls over */
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> UpperJaw;
 
+	/** The lower jaw: a flat tongue of maggots sliding along the ground */
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> LowerJaw;
-
 
 	/** The mesh of worms that binds it and its prey together */
 	UPROPERTY(Transient)
@@ -128,23 +102,22 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Eyes;
 
-	/** Each maggot of the flood and of the column: its place along the roll, across, and its layer */
-	TArray<FVector> MoundSeeds;
-	TArray<FVector> NeckSeeds;
+	/** Each maggot of a jaw: along it (0 hinge .. 1 tip), across (-1..1), through it (upper -1..1, lower 0..1) */
+	TArray<FVector> UpperSeeds;
+	TArray<FVector> LowerSeeds;
 
-	/** It forms out of nothing when it appears (0-1); the head rises out of the flood (0-1) and breaks over the prey (0-1) */
+	/** It forms out of a heap when it appears (0-1); how far the wave stands up (0-1); how far the lower jaw reaches (0-1);
+	 *  how far the maggots have fallen together (0-1); the crawl of the maggots over the jaws */
 	float Formed = 0.0f;
-	float Rise = 0.0f;
-	float Break = 0.0f;
-	float Roll = 0.0f;
-	float Stream = 0.0f;
+	float Gape = 0.0f;
+	float Reach = 0.0f;
+	float Slump = 0.0f;
+	float Crawl = 0.0f;
 
 	TWeakObjectPtr<AActor> Prey;
 	EMaw Maw = EMaw::Prowl;
 	float MawTime = 0.0f;
 	float MawReady = 0.0f;
-	float Open = 0.0f;
-	float Crouch = 0.0f;
 	FVector LeapDirection = FVector::ForwardVector;
 	FVector LastLocation = FVector::ZeroVector;
 };

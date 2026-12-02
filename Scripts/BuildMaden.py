@@ -285,6 +285,7 @@ def main():
         for slot in slots:
             slot.set_editor_property("material_interface", mass)
         strand.set_editor_property("static_materials", slots)
+        # the coarser steps for the distance (LOD 1 and 2) need the full editor: Scripts/BuildMadenLOD.py
         assets.save_loaded_asset(strand, False)
         log("SM_Madenstrang with M_Madenmasse")
     # the severed ant head of the maggot nest wears the ant's own material (same UVs)

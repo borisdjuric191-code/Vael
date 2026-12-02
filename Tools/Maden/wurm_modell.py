@@ -4,7 +4,7 @@
 # (U > 0.93, das Material färbt ihn). Ursprung in der Mitte.
 # Vertex-Farbe R = Lage entlang des Leibs (0 hinten .. 1 vorn) für das Schlängeln im Material.
 #
-#   blender -b --factory-startup -P Tools/Maden/wurm_modell.py -- <ausgabe.fbx>
+#   blender -b --factory-startup -P Tools/Maden/wurm_modell.py -- <ausgabe.fbx> [Segmente längs] [Segmente rundum]
 
 import math
 import sys
@@ -18,8 +18,11 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 LENGTH = 0.16
 RINGS = 12
-SEG_U = 48
-SEG_V = 10
+# light enough for thousands of them (Boris 02.12.2026: the body is only single maggots): 24 x 8, two per ring; the
+# coarser steps seen from afar are made with "-- <out> <segments along> <around>" (LOD 1: 12 x 6, LOD 2: 6 x 4)
+args = sys.argv[sys.argv.index("--") + 1:]
+SEG_U = int(args[1]) if len(args) > 1 else 24
+SEG_V = int(args[2]) if len(args) > 2 else 8
 bm = bmesh.new()
 colour = bm.loops.layers.color.new("Lage")
 

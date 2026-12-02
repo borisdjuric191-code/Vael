@@ -141,6 +141,39 @@ Je mehr er sammelt, desto höher und schwerer steigt die Fontäne und desto schn
 
 Offen: Sollen die kleinen roten Augen, der rote Schlund des Hundes und das rote Nestlicht bleiben?
 
+## Nachtrag 3: Nur noch einzelne Maden, der Hund als Schnappkiefer
+
+**Keine Klumpen mehr.** Die Kerne in Gliedern, Schild und Keule sind weg, ebenso die Kruste über dem Skelett. Alles besteht jetzt aus einzelnen Maden, die sich überlappen:
+
+- **Der Wirt:** Jedes Glied bekommt so viele Maden, dass sie seine Haut gut zweieinhalbmal bedecken (Einstellung `Coverage`, 2,6). Dazu kommt eine innere Lage dickerer Maden längs des Glieds. Kopf und Hände sind mit eigenen Madenkappen bedeckt. Ein Wirt hat jetzt rund 4500 Maden statt etwa 1000.
+- **Das Skelett ist unsichtbar,** solange die Masse heil ist. Es bewegt die Maden weiter und kommt erst zum Vorschein, wenn die Hälfte der Rüstung abgerissen oder abgewaschen ist.
+- **Das Schild** besteht aus 1300 Maden, vier bis fünf Lagen tief. **Die Keule** und die Sammelkugel an der Hand bestehen aus 950 Maden und sind bis in die Mitte gefüllt.
+
+**Leistung.** Eine einzelne Made hat jetzt 24 × 8 statt 48 × 10 Segmenten, ihre Ringe malt das Material. Dazu kommen zwei gröbere Stufen für die Entfernung (`Scripts/BuildMadenLOD.py`, braucht den vollen Editor). Die Maden am Körper hängen fest an den Knochen und werden nicht jedes Bild neu gesetzt.
+
+Gemessen im Spiel mit Hund und Wirt gleichzeitig (rund 90 Bilder pro Sekunde):
+
+| Was | Zeit pro Bild |
+| --- | --- |
+| Hund | 0,8 ms |
+| Madenhülle des Wirts | 0,1 bis 0,4 ms |
+| Grafikkarte, mit Wirt im Bild | etwa 2 ms mehr |
+
+**Der Hund ist nur noch ein Kopf.**
+- Beim Kriechen ist er ein flacher, geschlossener Kopf am Boden.
+- Zum Angriff gleitet der **Unterkiefer** flach am Boden nach vorn unter die Beute. Gleichzeitig steigt der **Oberkiefer** als Welle auf und rollt sich vorn über.
+- Im Sprung bricht die Welle herein und der Kiefer **schnappt zu**.
+- Danach **fallen die Maden zusammen** zu einem flachen Haufen und fließen in gut einer Sekunde wieder zum Kopf.
+- Hals und Hügel gibt es nicht mehr. Die Kiefer bestehen aus 1800 und 900 Maden. An den Vorderkanten stehen Maden wie Zähne.
+
+![Wirt](Bilder/Maden_Wirt_Einzelmaden.png) ![Schild](Bilder/Maden_Schild_Einzelmaden.png)
+![Keule](Bilder/Maden_Keule.png) ![Welle](Bilder/Maden_Hund_Welle.png)
+![Zugeschnappt](Bilder/Maden_Hund_zu.png) ![Zerfallen](Bilder/Maden_Hund_zerfallen.png)
+
+Offen:
+- Das Material `M_Madenhuelle` wird nicht mehr benutzt. Es bleibt liegen, bis du entscheidest, ob es weg kann.
+- Die roten Augen, der rote Schlund und das rote Nestlicht sind noch drin, bis du dich entschieden hast.
+
 ## Offen, für Boris
 
 - **Schattenformen** der zehn Pflanzen: Die Arme zeigen bisher nur die violette Tönung. Die richtigen Formen machen wir wie besprochen gemeinsam über Tripo.

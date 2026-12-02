@@ -42,17 +42,14 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Look")
 	TSoftObjectPtr<UStaticMesh> MaggotMesh;
 
-	/** A maggot of the engulfing mass, 16 cm long along +X (Tools/Maden/wurm_modell.py: the maggot drawn out, white-yellow), and
-	 *  the crawling crust over the body */
+	/** A maggot of the engulfing mass, 16 cm long along +X (Tools/Maden/wurm_modell.py: the maggot drawn out, white-yellow) */
 	UPROPERTY(config, EditAnywhere, Category="Look")
 	TSoftObjectPtr<UStaticMesh> StrandMesh;
 
-	UPROPERTY(config, EditAnywhere, Category="Look")
-	TSoftObjectPtr<UMaterialInterface> CrustMaterial;
-
-	/** Strands per bone sleeve for each metre of bone and each 10 cm of its radius */
-	UPROPERTY(config, EditAnywhere, Category="Look", meta = (ClampMin = 1))
-	float StrandDensity = 62.0f;
+	/** How many times over the maggots cover the skin of a limb (Boris 02.12.2026: no lumps, only single maggots that
+	 *  overlap until no gap is left); an inner layer of a third as many fills the limb below them */
+	UPROPERTY(config, EditAnywhere, Category="Look", meta = (ClampMin = 0.5))
+	float Coverage = 2.6f;
 
 	/** Most maggots on one player, so it never gets hopeless */
 	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 1))
@@ -280,7 +277,7 @@ public:
 	UVaelMadenHuelle();
 
 	/** Covers the body; Thickness scales the strands, ArmourHealth is the armour in health points */
-	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.12f, float DensityScale = 1.0f);
+	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.05f, float DensityScale = 1.0f);
 
 	bool HasArmour() const { return Armour > 0.0f; }
 	float GetArmourShare() const { return MaxArmour > 0.0f ? Armour / MaxArmour : 0.0f; }
@@ -316,9 +313,6 @@ public:
 	/** How far the mass lags behind the body right now (cm, world) */
 	FVector GetSlosh() const { return Slosh; }
 
-	/** A solid core of the mass (a sphere with the crawling crust) that closes the gaps between the maggots of a shape */
-	static UStaticMeshComponent* MakeCore(AActor* Owner, USceneComponent* Parent, bool bAbsolute);
-
 	USkinnedMeshComponent* GetBody() const { return Body; }
 
 	/** Adds an instanced swarm of maggots of the mass to the owner (for clubs, shields, maws) */
@@ -342,13 +336,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UInstancedStaticMeshComponent> Cycle;
 
-	/** A solid core inside each sleeve (an ellipsoid along the bone with the crawling crust): the body is one full mass,
-	 *  no bones or ribs show through; and its full scale */
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> BoneCores;
-
-	TArray<FVector> BoneCoreScales;
-
 	/** The bone each sleeve hangs on (they slosh around it) */
 	TArray<FName> SleeveBones;
 	FName HeartBone;
@@ -370,9 +357,6 @@ private:
 
 	/** Each sleeve's strands in full, and the scale they show at */
 	TArray<TArray<FTransform>> Full;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UMaterialInstanceDynamic> Crust;
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Eyes;

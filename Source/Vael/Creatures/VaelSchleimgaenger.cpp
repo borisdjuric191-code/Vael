@@ -254,24 +254,18 @@ void AVaelSchleimgaenger::BuildMaden()
 	if (Shield != nullptr)
 	{
 		Shield->SetRelativeLocation(FVector(60.0f, 0.0f, 30.0f));
-		// dense, several maggots deep, so it reads as one churning mass and not as single worms
-		for (int32 Index = 0; Index < 480; ++Index)
+		// Boris 02.12.2026: no lump inside, only maggots: so many, four or five deep and overlapping, that no shot and no eye
+		// finds a gap
+		for (int32 Index = 0; Index < 1300; ++Index)
 		{
 			const float Ring = FMath::Sqrt(FMath::FRand()) * 54.0f;
 			const float Angle = FMath::FRandRange(0.0f, UE_TWO_PI);
-			const FVector Place(18.0f * (1.0f - FMath::Square(Ring / 54.0f)) + FMath::FRandRange(-9.0f, 6.0f), Ring * FMath::Cos(Angle), Ring * FMath::Sin(Angle) * 1.25f);
+			const FVector Place(18.0f * (1.0f - FMath::Square(Ring / 54.0f)) + FMath::FRandRange(-14.0f, 7.0f), Ring * FMath::Cos(Angle), Ring * FMath::Sin(Angle) * 1.25f);
 			const FVector Around = FVector(0.0f, -FMath::Sin(Angle), FMath::Cos(Angle));
 			ShieldFull.Add(FTransform(FRotationMatrix::MakeFromXZ(Around.RotateAngleAxis(FMath::FRandRange(-50.0f, 50.0f), FVector::ForwardVector), FVector::ForwardVector).Rotator(),
 				Place, FVector(FMath::FRandRange(0.9f, 1.35f))));
 		}
 		Shield->AddInstances(ShieldFull, false);
-		// a solid core fills the dome, so no shot and no eye finds a gap between the maggots
-		ShieldCore = UVaelMadenHuelle::MakeCore(this, Shield, false);
-		if (ShieldCore != nullptr)
-		{
-			ShieldCore->SetRelativeLocation(FVector(-2.0f, 0.0f, 0.0f));
-			ShieldCore->SetVisibility(false);
-		}
 		Shield->SetVisibility(false);
 		// The shield stops the players' shots (like the tower shield of the Orden): a block shots run into
 		ShieldBlock = NewObject<UBoxComponent>(this);
@@ -286,20 +280,11 @@ void AVaelSchleimgaenger::BuildMaden()
 	}
 
 	// The club: before a blow the maggots well up from below through the body into the arm and ball at the hand; with the
-	// blow the mass streams out into a long, heavy club or a stretched fist, filled by a solid shaft and knot
-	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 320, true);
+	// blow the mass streams out into a long, heavy club or a stretched fist, full of maggots through and through
+	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 950, true);
 	if (Strand != nullptr)
 	{
 		Strand->SetVisibility(false);
-	}
-	ClubShaft = UVaelMadenHuelle::MakeCore(this, GetRootComponent(), true);
-	ClubKnot = UVaelMadenHuelle::MakeCore(this, GetRootComponent(), true);
-	for (UStaticMeshComponent* Core : { ClubShaft.Get(), ClubKnot.Get() })
-	{
-		if (Core != nullptr)
-		{
-			Core->SetVisibility(false);
-		}
 	}
 }
 
@@ -364,10 +349,6 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 	{
 		Shield->SetVisibility(bShield);
 		ShieldBlock->SetCollisionEnabled(bShield ? ECollisionEnabled::QueryOnly : ECollisionEnabled::NoCollision);
-		if (ShieldCore != nullptr)
-		{
-			ShieldCore->SetVisibility(bShield);
-		}
 	}
 	if (bShield)
 	{
@@ -377,11 +358,6 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 		Shield->SetRelativeRotation(FRotator(0.0f, 0.0f, Now * 35.0f));
 		const FVector Chest = Huelle->GetHeartLocation() + GetActorForwardVector() * 10.0f;
 		UVaelMadenHuelle::Flow(Shield, ShieldFull, Chest, Swell, 18.0f);
-		if (ShieldCore != nullptr)
-		{
-			const float Fill = FMath::Clamp(Swell * 1.3f - 0.2f, 0.02f, 1.0f);
-			ShieldCore->SetRelativeScale3D(FVector(0.22f, 0.92f, 1.15f) * Fill);
-		}
 	}
 
 	// The attack it winds up: until its moment the maggots gather, then the blow streams out
@@ -419,10 +395,6 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 		const int32 Count = Strand->GetInstanceCount();
 		TArray<FTransform> Links;
 		Links.Reserve(Count);
-		FVector ShaftFrom = Hand;
-		FVector ShaftTo = Hand;
-		float ShaftThick = 0.0f;
-		float KnotSize = 0.0f;
 		if (bShown && !bClub)
 		{
 			// Gathering: the maggots well up from below, inside the body, through the heart into the arm and pile up in a
@@ -438,15 +410,14 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 				const FVector2D Disc = FVector2D(Random.FRandRange(-1.0f, 1.0f), Random.FRandRange(-1.0f, 1.0f)) * 30.0f;
 				const float P = FMath::Clamp(Wind * 1.6f - Moment * 0.6f, 0.0f, 1.0f);
 				const FVector Feet = Ground + FVector(Disc.X, Disc.Y, 5.0f);
-				const FVector Ball = Hand + Unit * Knot * Random.FRandRange(0.45f, 1.0f);
+				// the ball is full: maggots all the way to its middle
+				const FVector Ball = Hand + Unit * Knot * FMath::Pow(Random.FRand(), 0.4f);
 				// along a curve from the feet through the heart to the ball
 				const FVector Place = FMath::Lerp(FMath::Lerp(Feet, Core, P), FMath::Lerp(Core, Ball, P), P);
 				const FVector Toward = FMath::Lerp(FMath::Lerp(Feet, Core, P + 0.02f), FMath::Lerp(Core, Ball, P + 0.02f), P + 0.02f) - Place;
 				Links.Add(FTransform(Toward.IsNearlyZero() ? FRotator::ZeroRotator : Toward.Rotation(), Place + FVector(0.0f, 0.0f, 3.0f * FMath::Sin(Now * 14.0f + Index)),
 					FVector(P > 0.0f ? FMath::Lerp(0.5f, 1.0f, P) : 0.0f)));
 			}
-			KnotSize = Knot * 1.5f * Wind;
-			ShaftTo = Hand;
 		}
 		else if (bClub)
 		{
@@ -464,36 +435,16 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 				const float T = Random.FRand();
 				// thin at the wrist, a heavy knot at the end (the fist is a ball, the club a long swelling)
 				const float Radius = bThrust ? FMath::Lerp(7.0f, 34.0f, FMath::Pow(T, 4.0f)) : FMath::Lerp(8.0f, 30.0f, FMath::Pow(T, 1.6f));
-				const FVector Ring = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along) * Radius * Random.FRandRange(0.75f, 1.0f);
+				// filled through to the middle, most of them near the skin
+				const FVector Ring = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along) * Radius * FMath::Pow(Random.FRand(), 0.35f);
 				const FVector Place = Hand + Along * Length * T + Ring + FVector(0.0f, 0.0f, 4.0f * FMath::Sin(Now * 18.0f + Index));
 				const FVector Heading = Along.RotateAngleAxis(Random.FRandRange(-35.0f, 35.0f), Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along));
 				Links.Add(FTransform(Heading.Rotation(), Place, FVector(FMath::Lerp(0.9f, 1.4f, T) * FMath::Max(Out, 0.1f))));
 			}
-			ShaftFrom = Hand;
-			ShaftTo = Hand + Along * Length * (bThrust ? 0.9f : 0.95f);
-			ShaftThick = (bThrust ? 10.0f : 16.0f) * Out;
-			KnotSize = (bThrust ? 62.0f : 50.0f) * Out;
 		}
 		if (bShown && Links.Num() == Count)
 		{
 			Strand->BatchUpdateInstancesTransforms(0, Links, true, true, true);
-		}
-		// the cores close it: a shaft along the club and the knot at its end (while gathering: the ball at the hand)
-		if (ClubShaft != nullptr)
-		{
-			const float Length = FVector::Dist(ShaftFrom, ShaftTo);
-			ClubShaft->SetVisibility(bShown && Length > 5.0f);
-			if (Length > 5.0f)
-			{
-				ClubShaft->SetWorldLocationAndRotation((ShaftFrom + ShaftTo) * 0.5f, (ShaftTo - ShaftFrom).Rotation());
-				ClubShaft->SetWorldScale3D(FVector(Length / 100.0f, ShaftThick / 50.0f, ShaftThick / 50.0f));
-			}
-		}
-		if (ClubKnot != nullptr)
-		{
-			ClubKnot->SetVisibility(bShown && KnotSize > 2.0f);
-			ClubKnot->SetWorldLocation(ShaftTo);
-			ClubKnot->SetWorldScale3D(FVector(KnotSize / 100.0f));
 		}
 	}
 

@@ -176,16 +176,6 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class UInstancedStaticMeshComponent> Strand;
 
-	/** Solid cores of the mass that close the gaps in the shield and in the club (shaft and knot) */
-	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> ShieldCore;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> ClubShaft;
-
-	UPROPERTY(Transient)
-	TObjectPtr<UStaticMeshComponent> ClubKnot;
-
 	/** The heavy gait of a Madenwirt: it rocks and sways with every step, the mass sloshes after it */
 	void TickSway(float DeltaSeconds);
 	FVector SwayLast = FVector::ZeroVector;

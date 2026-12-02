@@ -26,7 +26,6 @@ UVaelMadenSettings::UVaelMadenSettings()
 {
 	MaggotMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Vael/Kreaturen/Eisenschlund/Maden/SM_Made.SM_Made")));
 	StrandMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Vael/Kreaturen/Eisenschlund/Maden/SM_Madenstrang.SM_Madenstrang")));
-	CrustMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Kreaturen/Eisenschlund/Maden/M_Madenhuelle.M_Madenhuelle")));
 }
 
 // ---------------------------------------------------------------- On a player
@@ -560,8 +559,10 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 	}
 	MaxArmour = ArmourHealth;
 	Armour = ArmourHealth;
+	// hidden under the mass the skeleton must keep moving, or the maggots would stand still
+	Body->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
 	const float BodySize = FMath::Max(Body->Bounds.SphereRadius, 30.0f);
-	const float Density = UVaelMadenSettings::Get()->StrandDensity * DensityScale;
+	const float Coverage = UVaelMadenSettings::Get()->Coverage * DensityScale;
 	FRandomStream Random(GetTypeHash(Owner->GetName()));
 	float BestHeadZ = -UE_BIG_NUMBER;
 
@@ -580,15 +581,34 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 			HeadBone = Bone;
 		}
 		const FVector From = Body->GetBoneLocation(Parent);
-		const FVector To = Body->GetBoneLocation(Bone);
-		const float Length = FVector::Dist(From, To);
-		if (Length < 4.0f)
+		FVector To = Body->GetBoneLocation(Bone);
+		if (FVector::Dist(From, To) < 4.0f)
 		{
 			continue;
 		}
 		const bool bTrunk = IsTrunk(Parent.ToString()) || IsTrunk(Name);
-		const float Radius = FMath::Clamp(Length * (bTrunk ? 0.42f : 0.28f), 3.0f, BodySize * (bTrunk ? 0.26f : 0.16f)) * Thickness;
-		const int32 Count = FMath::Clamp(FMath::RoundToInt(Density * (Length / 100.0f) * (Radius / 10.0f) * (bTrunk ? 1.4f : 1.0f)), 3, FMath::RoundToInt(150 * DensityScale));
+		float Radius = FMath::Clamp(FVector::Dist(From, To) * (bTrunk ? 0.42f : 0.28f), 3.0f, BodySize * (bTrunk ? 0.26f : 0.16f)) * Thickness;
+		// the head and the hands end past their bone: the mass reaches on over the skull and the fist
+		const FString Lower = Name.ToLower();
+		if (Lower.Contains(TEXT("head")))
+		{
+			const float Skull = FMath::Clamp(BodySize * 0.2f, 10.0f, 40.0f) * Thickness;
+			To += (To - From).GetSafeNormal() * Skull;
+			Radius = FMath::Max(Radius, Skull * 0.6f);
+		}
+		else if (Lower.Contains(TEXT("hand")))
+		{
+			To += (To - From).GetSafeNormal() * FVector::Dist(From, To) * 0.45f;
+		}
+		const float Length = FVector::Dist(From, To);
+		// maggot-sized: short and plump, never the long worms of before (Boris 02.12.2026)
+		const float BaseScale = FMath::Clamp(Radius / 10.0f, 0.6f, 1.35f);
+		// Boris 02.12.2026: no lumps, only single maggots. As many as it takes to lie over the whole skin of the limb
+		// several times over, so they overlap and no gap is left; a third as many again fill it from inside
+		const float Skin = 2.0f * UE_PI * Radius * (Length + Radius);
+		const float Patch = StrandMeshLength * 2.3f * BaseScale * BaseScale;
+		const int32 Outer = FMath::Clamp(FMath::RoundToInt(Skin / Patch * Coverage), 6, FMath::RoundToInt(700 * DensityScale));
+		const int32 Count = Outer + Outer / 3;
 
 		UInstancedStaticMeshComponent* Sleeve = MakeWorms(Owner, Body, Parent, 0, false);
 		if (Sleeve == nullptr)
@@ -602,37 +622,35 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		for (int32 Index = 0; Index < Count; ++Index)
 		{
 			const FVector Out = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Axis);
-			const FVector Place = FMath::Lerp(From, To, Random.FRandRange(-0.05f, 1.05f)) + Out * Radius * Random.FRandRange(0.75f, 1.08f);
+			if (Index >= Outer)
+			{
+				// the fill: thicker maggots lying along the limb deep inside, seen only through a gap of the skin above
+				const FVector Deep = FMath::Lerp(From, To, Random.FRandRange(-0.1f, 1.1f)) + Out * Radius * Random.FRandRange(0.2f, 0.65f);
+				const FVector Along = Axis.RotateAngleAxis(Random.FRandRange(-35.0f, 35.0f), Out);
+				const float Thick = BaseScale * Random.FRandRange(1.1f, 1.4f);
+				Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Along, Out).Rotator(), Deep, FVector(Thick, Thick * 1.3f, Thick * 1.3f)).GetRelativeTransform(Space));
+				continue;
+			}
+			// the skin: two layers deep, the ends of the limb closed by maggots reaching over the joint
+			const FVector Place = FMath::Lerp(From, To, Random.FRandRange(-0.12f, 1.12f)) + Out * Radius * Random.FRandRange(0.72f, 1.05f);
 			// Wrapped around the limb at a slant; some hang down, some reach out and writhe like the strands of the Tatarigami
 			FVector Heading = Axis.RotateAngleAxis(Random.FRandRange(-75.0f, 75.0f), Out);
 			FVector Lift = FVector::ZeroVector;
 			const float Kind = Random.FRand();
-			if (Kind < 0.1f)
+			if (Kind < 0.03f)
 			{
 				Heading = (FVector::DownVector * 1.5f + Out).GetSafeNormal();
 			}
-			else if (Kind < 0.1f + ReachShare)
+			else if (Kind < 0.03f + ReachShare)
 			{
 				Heading = (Out * 1.4f + Axis * Random.FRandRange(-0.6f, 0.6f) + FVector(0.0f, 0.0f, Random.FRandRange(-0.3f, 0.5f))).GetSafeNormal();
 				Lift = Heading * StrandMeshLength * 0.35f;
 			}
-			// maggot-sized: short and plump, never the long worms of before (Boris 02.12.2026)
-			const float Scale = FMath::Clamp(Radius / 10.0f, 0.6f, 1.35f) * Random.FRandRange(0.8f, 1.2f);
+			const float Scale = BaseScale * Random.FRandRange(0.8f, 1.2f);
 			const FTransform World(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place + Lift * Scale, FVector(Scale, Scale * 1.15f, Scale * 1.15f));
 			Strands.Add(World.GetRelativeTransform(Space));
 		}
 		Sleeve->SetMaterial(0, Strand->GetMaterial(0));
-		// the core that fills the limb, so the mass is full and the bones never show
-		if (UStaticMeshComponent* Core = MakeCore(Owner, Sleeve, false))
-		{
-			const FTransform Along(FRotationMatrix::MakeFromX(Axis).Rotator(), (From + To) * 0.5f);
-			const FTransform Relative = Along.GetRelativeTransform(Space);
-			Core->SetRelativeLocationAndRotation(Relative.GetLocation(), Relative.GetRotation());
-			const FVector Scale(FMath::Max(Length * 1.2f, Radius * 1.6f) / 100.0f, Radius * 1.75f / 100.0f, Radius * 1.75f / 100.0f);
-			Core->SetRelativeScale3D(FVector::ZeroVector);
-			BoneCores.Add(Core);
-			BoneCoreScales.Add(Scale / Space.GetScale3D());
-		}
 		Sleeves.Add(Sleeve);
 		SleeveBones.Add(Parent);
 		Full.Add(Strands);
@@ -640,14 +658,6 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 	if (HeadBone == NAME_None)
 	{
 		HeadBone = Body->GetBoneName(FMath::Min(1, Body->GetNumBones() - 1));
-	}
-
-	// The crawling crust over the whole body
-	if (UMaterialInterface* CrustBase = UVaelMadenSettings::Get()->CrustMaterial.LoadSynchronous())
-	{
-		Crust = UMaterialInstanceDynamic::Create(CrustBase, this);
-		Crust->SetScalarParameterValue(TEXT("Sichtbar"), 0.0f);
-		Body->SetOverlayMaterial(Crust);
 	}
 
 	// The heart of the mass: the bone closest to the middle of the chest (on a lying ant: the middle of its body)
@@ -708,6 +718,12 @@ void UVaelMadenHuelle::ShowShare(float Share)
 		return;
 	}
 	Shown = Share;
+	// Whole, the mass is the body: the skeleton inside is hidden (it still moves the mass). It shows while the maggots pour
+	// over it and once they are torn half away or washed off
+	if (Body != nullptr)
+	{
+		Body->SetVisibility(Share < 0.5f || Grown < 0.7f, false);
+	}
 	for (int32 Index = 0; Index < Sleeves.Num(); ++Index)
 	{
 		UInstancedStaticMeshComponent* Sleeve = Sleeves[Index];
@@ -735,20 +751,6 @@ void UVaelMadenHuelle::ShowShare(float Share)
 		else
 		{
 			Sleeve->BatchUpdateInstancesTransforms(0, Now, false, true, true);
-		}
-	}
-	if (Crust != nullptr)
-	{
-		Crust->SetScalarParameterValue(TEXT("Sichtbar"), FMath::Clamp(Share, 0.0f, 1.0f) * Grown);
-	}
-	// the cores shrink as the mass is torn and are gone when it is washed off
-	const float CoreShare = Share > 0.05f ? FMath::Lerp(0.55f, 1.0f, FMath::Clamp(Share, 0.0f, 1.0f)) * FMath::Clamp(Grown * 1.4f - 0.4f, 0.0f, 1.0f) : 0.0f;
-	for (int32 Index = 0; Index < BoneCores.Num() && Index < BoneCoreScales.Num(); ++Index)
-	{
-		if (BoneCores[Index] != nullptr)
-		{
-			BoneCores[Index]->SetVisibility(CoreShare > 0.01f);
-			BoneCores[Index]->SetRelativeScale3D(BoneCoreScales[Index] * CoreShare);
 		}
 	}
 	for (UStaticMeshComponent* Eye : Eyes)
@@ -794,38 +796,6 @@ FVector UVaelMadenHuelle::GetGroundLocation() const
 	return Body != nullptr ? Body->GetComponentLocation() : (GetOwner() != nullptr ? GetOwner()->GetActorLocation() : FVector::ZeroVector);
 }
 
-UStaticMeshComponent* UVaelMadenHuelle::MakeCore(AActor* Owner, USceneComponent* Parent, bool bAbsolute)
-{
-	static TSoftObjectPtr<UStaticMesh> SphereMesh(FSoftObjectPath(TEXT("/Engine/BasicShapes/Sphere.Sphere")));
-	UStaticMesh* Sphere = SphereMesh.LoadSynchronous();
-	UMaterialInterface* CrustBase = UVaelMadenSettings::Get()->CrustMaterial.LoadSynchronous();
-	if (Owner == nullptr || Parent == nullptr || Sphere == nullptr)
-	{
-		return nullptr;
-	}
-	UStaticMeshComponent* Core = NewObject<UStaticMeshComponent>(Owner);
-	Core->SetupAttachment(Parent);
-	Core->SetStaticMesh(Sphere);
-	Core->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	Core->SetCastShadow(false);
-	Core->bReceivesDecals = false;
-	Core->SetCanEverAffectNavigation(false);
-	if (bAbsolute)
-	{
-		Core->SetUsingAbsoluteLocation(true);
-		Core->SetUsingAbsoluteRotation(true);
-		Core->SetUsingAbsoluteScale(true);
-	}
-	if (CrustBase != nullptr)
-	{
-		UMaterialInstanceDynamic* Look = UMaterialInstanceDynamic::Create(CrustBase, Core);
-		Look->SetScalarParameterValue(TEXT("Sichtbar"), 1.0f);
-		Core->SetMaterial(0, Look);
-	}
-	Core->RegisterComponent();
-	return Core;
-}
-
 void UVaelMadenHuelle::TickSlosh(float DeltaTime)
 {
 	const AActor* Owner = GetOwner();
@@ -856,10 +826,6 @@ void UVaelMadenHuelle::TickSlosh(float DeltaTime)
 			const float Share = FMath::Clamp((Socket.Z - Ground) / Height, 0.0f, 1.3f);
 			Sleeves[Index]->SetWorldLocation(Socket + Slosh * Share);
 		}
-	}
-	if (Crust != nullptr)
-	{
-		Crust->SetVectorParameterValue(TEXT("Schwappen"), FLinearColor(Slosh));
 	}
 }
 
@@ -1023,14 +989,10 @@ void UVaelMadenHuelle::OnUnregister()
 		}
 	}
 	Sleeves.Reset();
-	for (UStaticMeshComponent* Core : BoneCores)
+	if (Body != nullptr)
 	{
-		if (Core != nullptr)
-		{
-			Core->DestroyComponent();
-		}
+		Body->SetVisibility(true, false);
 	}
-	BoneCores.Reset();
 	if (Cycle != nullptr)
 	{
 		Cycle->DestroyComponent();
