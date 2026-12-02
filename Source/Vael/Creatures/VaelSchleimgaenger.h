@@ -169,6 +169,9 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class UBoxComponent> ShieldBlock;
 
+	/** Each maggot's place in the full shield: they stream there from the chest */
+	TArray<FTransform> ShieldFull;
+
 	/** A strand of maggots shooting out of the hand with a blow */
 	UPROPERTY(Transient)
 	TObjectPtr<class UInstancedStaticMeshComponent> Strand;

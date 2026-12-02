@@ -472,8 +472,8 @@ namespace
 		return false;
 	}
 
-	/** The strand model is 30 cm long and 1.7 cm thick */
-	constexpr float StrandMeshLength = 30.0f;
+	/** The maggot of the mass is 16 cm long and 2.3 cm thick */
+	constexpr float StrandMeshLength = 16.0f;
 }
 
 UVaelMadenHuelle::UVaelMadenHuelle()
@@ -512,6 +512,41 @@ UInstancedStaticMeshComponent* UVaelMadenHuelle::MakeWorms(AActor* Owner, UScene
 		Worms->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), true);
 	}
 	return Worms;
+}
+
+void UVaelMadenHuelle::Flow(UInstancedStaticMeshComponent* Worms, const TArray<FTransform>& Full, const FVector& Source, float Share, float Spread)
+{
+	if (Worms == nullptr || Full.IsEmpty())
+	{
+		return;
+	}
+	const FTransform Space = Worms->GetComponentTransform();
+	const FVector From = Space.InverseTransformPosition(Source);
+	const float Inverse = 1.0f / FMath::Max(Space.GetScale3D().GetMax(), 0.01f);
+	TArray<FTransform> Now;
+	Now.Reserve(Full.Num());
+	for (int32 Index = 0; Index < Full.Num(); ++Index)
+	{
+		// each maggot in its own moment (a fixed scatter by its number), so the mass pours instead of jumping
+		const uint32 Hash = ::GetTypeHash(Index * 7919 + 13);
+		const float Moment = static_cast<float>(Hash % 1000) / 1000.0f;
+		const float T = FMath::InterpEaseOut(0.0f, 1.0f, FMath::Clamp(Share * 1.7f - Moment * 0.7f, 0.0f, 1.0f), 2.0f);
+		const FVector Scatter = FVector(static_cast<float>((Hash >> 3) % 200) - 100.0f, static_cast<float>((Hash >> 11) % 200) - 100.0f,
+			static_cast<float>((Hash >> 19) % 200) - 100.0f) * 0.01f * Spread * Inverse;
+		FTransform Place = Full[Index];
+		Place.SetLocation(FMath::Lerp(From + Scatter, Full[Index].GetLocation(), T));
+		Place.SetScale3D(Full[Index].GetScale3D() * FMath::Lerp(0.6f, 1.0f, T));
+		Now.Add(Place);
+	}
+	if (Worms->GetInstanceCount() != Now.Num())
+	{
+		Worms->ClearInstances();
+		Worms->AddInstances(Now, false);
+	}
+	else
+	{
+		Worms->BatchUpdateInstancesTransforms(0, Now, false, true, true);
+	}
 }
 
 void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare, float DensityScale)
@@ -553,7 +588,7 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		}
 		const bool bTrunk = IsTrunk(Parent.ToString()) || IsTrunk(Name);
 		const float Radius = FMath::Clamp(Length * (bTrunk ? 0.42f : 0.28f), 3.0f, BodySize * (bTrunk ? 0.26f : 0.16f)) * Thickness;
-		const int32 Count = FMath::Clamp(FMath::RoundToInt(Density * (Length / 100.0f) * (Radius / 10.0f) * (bTrunk ? 1.4f : 1.0f)), 3, FMath::RoundToInt(60 * DensityScale));
+		const int32 Count = FMath::Clamp(FMath::RoundToInt(Density * (Length / 100.0f) * (Radius / 10.0f) * (bTrunk ? 1.4f : 1.0f)), 3, FMath::RoundToInt(150 * DensityScale));
 
 		UInstancedStaticMeshComponent* Sleeve = MakeWorms(Owner, Body, Parent, 0, false);
 		if (Sleeve == nullptr)
@@ -568,21 +603,21 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		{
 			const FVector Out = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Axis);
 			const FVector Place = FMath::Lerp(From, To, Random.FRandRange(-0.05f, 1.05f)) + Out * Radius * Random.FRandRange(0.75f, 1.08f);
-			// Wrapped around the limb at a slant; on the trunk every fourth hangs down like the strands of the Tatarigami
 			// Wrapped around the limb at a slant; some hang down, some reach out and writhe like the strands of the Tatarigami
 			FVector Heading = Axis.RotateAngleAxis(Random.FRandRange(-75.0f, 75.0f), Out);
 			FVector Lift = FVector::ZeroVector;
 			const float Kind = Random.FRand();
-			if (Kind < 0.22f)
+			if (Kind < 0.1f)
 			{
 				Heading = (FVector::DownVector * 1.5f + Out).GetSafeNormal();
 			}
-			else if (Kind < 0.22f + ReachShare)
+			else if (Kind < 0.1f + ReachShare)
 			{
 				Heading = (Out * 1.4f + Axis * Random.FRandRange(-0.6f, 0.6f) + FVector(0.0f, 0.0f, Random.FRandRange(-0.3f, 0.5f))).GetSafeNormal();
 				Lift = Heading * StrandMeshLength * 0.35f;
 			}
-			const float Scale = FMath::Clamp(Radius / 8.0f, 0.55f, 2.6f) * Random.FRandRange(0.75f, 1.25f);
+			// maggot-sized: short and plump, never the long worms of before (Boris 02.12.2026)
+			const float Scale = FMath::Clamp(Radius / 10.0f, 0.6f, 1.35f) * Random.FRandRange(0.8f, 1.2f);
 			const FTransform World(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place + Lift * Scale, FVector(Scale, Scale * 1.15f, Scale * 1.15f));
 			Strands.Add(World.GetRelativeTransform(Space));
 		}
@@ -603,7 +638,7 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		Body->SetOverlayMaterial(Crust);
 	}
 
-	// Two red eyes glowing out of the mass at the front of the head
+	// Two small red eyes smouldering out of the mass at the front of the head
 	UMaterialInterface* Core = nullptr;
 	UMaterialInterface* Glow = nullptr;
 	VaelEffects::LoadLookMaterials(Core, Glow);
@@ -611,12 +646,12 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 	const float HeadSize = FMath::Clamp(BodySize * 0.09f, 5.0f, 30.0f);
 	for (const float Sign : { -1.0f, 1.0f })
 	{
-		UStaticMeshComponent* Eye = VaelEffects::AddLookShape(Owner, Glow, FLinearColor(1.0f, 0.05f, 0.02f), 4.0f);
+		UStaticMeshComponent* Eye = VaelEffects::AddLookShape(Owner, Glow, FLinearColor(1.0f, 0.05f, 0.02f), 1.2f);
 		Eye->SetUsingAbsoluteScale(true);
 		Eye->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform, HeadBone);
 		Eye->SetWorldLocation(Head + Owner->GetActorForwardVector() * HeadSize * 1.1f + Owner->GetActorRightVector() * Sign * HeadSize * 0.55f
 			+ FVector(0.0f, 0.0f, HeadSize * 0.2f));
-		Eye->SetWorldScale3D(FVector(HeadSize * 0.0045f));
+		Eye->SetWorldScale3D(FVector(HeadSize * 0.0025f));
 		Eye->SetVisibility(true);
 		Eyes.Add(Eye);
 	}
@@ -652,8 +687,9 @@ void UVaelMadenHuelle::ShowShare(float Share)
 		for (int32 Strand = 0; Strand < Strands.Num(); ++Strand)
 		{
 			FTransform Shown3 = Strands[Strand];
-			// Growing in, the strands swell from nothing; torn off, they are gone
-			Shown3.SetScale3D(Strand < Keep ? Strands[Strand].GetScale3D() * FMath::Clamp(Grown * 1.3f - Strand * 0.004f, 0.0f, 1.0f) : FVector::ZeroVector);
+			// Growing in, the maggots pour over the limb one after another; torn off, they are gone
+			const float Moment = static_cast<float>(Strand) / FMath::Max(Strands.Num(), 1);
+			Shown3.SetScale3D(Strand < Keep ? Strands[Strand].GetScale3D() * FMath::Clamp(Grown * 1.6f - Moment * 0.6f, 0.0f, 1.0f) : FVector::ZeroVector);
 			Now.Add(Shown3);
 		}
 		if (Sleeve->GetInstanceCount() != Now.Num())
@@ -682,10 +718,10 @@ void UVaelMadenHuelle::ShowShare(float Share)
 void UVaelMadenHuelle::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-	// Grows in over two seconds like a flood
+	// Floods over the body in well under a second: the mass is quick
 	if (Grown < 1.0f)
 	{
-		Grown = FMath::Min(1.0f, Grown + DeltaTime * 0.5f);
+		Grown = FMath::Min(1.0f, Grown + DeltaTime * 1.6f);
 		Shown = -1.0f;
 	}
 	ShowShare(Wanted);
@@ -695,7 +731,7 @@ void UVaelMadenHuelle::TickComponent(float DeltaTime, ELevelTick TickType, FActo
 	{
 		if (Eyes[Index] != nullptr)
 		{
-			VaelEffects::SetLookGlow(Eyes[Index], 3.5f + 1.5f * FMath::Sin(Time * 2.3f + Index));
+			VaelEffects::SetLookGlow(Eyes[Index], 0.9f + 0.3f * FMath::Sin(Time * 2.3f + Index));
 		}
 	}
 }

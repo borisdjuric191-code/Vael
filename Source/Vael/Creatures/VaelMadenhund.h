@@ -115,6 +115,15 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Eyes;
 
+	/** Every part of the body made of maggots, with each maggot's place in it: they pour together out of a heap when it forms,
+	 *  pour half over the prey when it holds it and flow back into the four legs after the shove (Boris 02.12.2026: fast) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> FlowParts;
+
+	TArray<TArray<FTransform>> FlowFull;
+	FVector FlowSource = FVector::ZeroVector;
+	float Formed = 0.0f;
+
 	TWeakObjectPtr<AActor> Prey;
 	EMaw Maw = EMaw::Prowl;
 	float MawTime = 0.0f;

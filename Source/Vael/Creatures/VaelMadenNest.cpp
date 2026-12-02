@@ -141,28 +141,28 @@ void AVaelMadenNest::Build()
 		TArray<FTransform> Strands;
 		const FVector Neck(-14.0f, 0.0f, -4.0f);
 		// a swelling clump spilling out of the torn neck
-		for (int32 Index = 0; Index < 110; ++Index)
+		for (int32 Index = 0; Index < 240; ++Index)
 		{
 			const FVector Out = Random.GetUnitVector() * FVector(1.0f, 1.0f, 0.8f);
 			const FVector Place = Neck + FVector(-28.0f, 0.0f, -6.0f) * FMath::Max(0.0f, -Out.X) + Out * Random.FRandRange(18.0f, 42.0f);
 			const FVector Heading = (Out + FVector(-0.6f, 0.0f, -0.4f)).GetSafeNormal().RotateAngleAxis(Random.FRandRange(-40.0f, 40.0f), Out);
-			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place, FVector(Random.FRandRange(1.1f, 1.9f))));
+			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place, FVector(Random.FRandRange(1.0f, 1.4f))));
 		}
-		// strands hanging from it down to the floor like a slow waterfall of worms
+		// strands hanging from it down to the floor like a slow waterfall of maggots
 		const float Drop = FMath::Max(GetActorLocation().Z - Floor, 60.0f);
-		for (int32 Index = 0; Index < 70; ++Index)
+		for (int32 Index = 0; Index < 150; ++Index)
 		{
 			const float Down = Random.FRandRange(10.0f, Drop);
 			const FVector Place = Neck + FVector(-35.0f + Random.FRandRange(-18.0f, 18.0f), Random.FRandRange(-26.0f, 26.0f), -Down);
 			const FVector Heading = FVector(Random.FRandRange(-0.25f, 0.25f), Random.FRandRange(-0.25f, 0.25f), -1.0f).GetSafeNormal();
-			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, FVector(-1.0f, 0.0f, 0.0f)).Rotator(), Place, FVector(Random.FRandRange(1.0f, 1.6f))));
+			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, FVector(-1.0f, 0.0f, 0.0f)).Rotator(), Place, FVector(Random.FRandRange(0.9f, 1.3f))));
 		}
 		// and a heap of them on the floor below
-		for (int32 Index = 0; Index < 60; ++Index)
+		for (int32 Index = 0; Index < 130; ++Index)
 		{
 			const FVector2D Disc = FMath::RandPointInCircle(85.0f);
 			const FVector Place = FVector(-45.0f + Disc.X, Disc.Y, -Drop + Random.FRandRange(2.0f, 12.0f));
-			Strands.Add(FTransform(FRotator(Random.FRandRange(-15.0f, 15.0f), Random.FRandRange(0.0f, 360.0f), 0.0f), Place, FVector(Random.FRandRange(1.0f, 1.7f))));
+			Strands.Add(FTransform(FRotator(Random.FRandRange(-15.0f, 15.0f), Random.FRandRange(0.0f, 360.0f), 0.0f), Place, FVector(Random.FRandRange(0.9f, 1.35f))));
 		}
 		Mass->AddInstances(Strands, false);
 	}

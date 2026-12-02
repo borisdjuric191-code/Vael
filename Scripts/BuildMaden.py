@@ -157,54 +157,52 @@ def import_mesh(fbx=FBX, name="SM_Made"):
     return unreal.load_asset(FOLDER + "/" + name)
 
 
-# ---- The engulfing mass (night goal 02.12.2026, after the reference picture: a dark writhing worm mass covers a body
-# completely, flows like a liquid, red glowing tips and eyes)
+# ---- The engulfing mass (night goal 02.12.2026: it covers a body completely and flows like a liquid, after the reference
+# picture only in how it moves; Boris 02.12.2026: the maggots stay white-yellow, a little drawn out, and move fast)
 
 def mass_material():
-    """M_Madenmasse: one strand of the mass. Dark wine-black and wet, the tips glow red (vertex colour G); it writhes in
-    two directions and slides back and forth along itself, every strand in its own rhythm"""
+    """M_Madenmasse: one maggot of the mass (Boris 02.12.2026: white-yellow like the first maggot, a little drawn out).
+    Cream with darker grooves between the rings, a small dark head (U > 0.93), wet and glossy. It wriggles fast sideways
+    and up and slides back and forth along itself, every maggot in its own rhythm: together they flow like a liquid"""
     material = fresh("M_Madenmasse")
     material.set_editor_property("used_with_skeletal_mesh", True)
     g = Graph(material)
-    # place along the strand from its UV (U = 0 tail .. 1 head); the tips are the last 12 % at both ends
     strand_uv = g.node(unreal.MaterialExpressionTextureCoordinate, 11)
     along = g.mask(strand_uv, 10, r=True)
-    tip = g.one(unreal.MaterialExpressionSaturate, 8, g.op(unreal.MaterialExpressionSubtract, 9, g.const(1.0, 10), g.op(unreal.MaterialExpressionDivide, 9,
-          g.op(unreal.MaterialExpressionMin, 10, along, g.op(unreal.MaterialExpressionSubtract, 10, g.const(1.0, 11), along)), g.const(0.12, 10))))
     time = g.node(unreal.MaterialExpressionTime, 10)
     rnd = g.op(unreal.MaterialExpressionMultiply, 9, g.node(unreal.MaterialExpressionPerInstanceRandom, 10), g.const(7.0, 10))
     place = g.node(unreal.MaterialExpressionObjectPositionWS, 10)
     seed = g.op(unreal.MaterialExpressionAdd, 8, rnd, g.op(unreal.MaterialExpressionMultiply, 9, g.mask(place, 9, r=True), g.const(0.031, 9)))
-    # colour: almost black wine, a little lighter on the ridges of its rings, deep red at the tips
-    uv = g.node(unreal.MaterialExpressionTextureCoordinate, 10)
-    rings = g.one(unreal.MaterialExpressionSine, 7, g.op(unreal.MaterialExpressionMultiply, 8, g.mask(uv, 9, r=True), g.const(17.0, 9)))
-    ridge = g.one(unreal.MaterialExpressionSaturate, 6, rings)
-    dark = g.colour("Farbe", (0.012, 0.0035, 0.005), 7)
-    light = g.colour("Grat", (0.05, 0.011, 0.013), 7)
-    base = g.node(unreal.MaterialExpressionLinearInterpolate, 5)
-    g.link(dark, base, "A")
-    g.link(light, base, "B")
-    g.link(ridge, base, "Alpha")
+    # colour: cream body, darker grooves between the 12 rings, a dark head at the front
+    rings = g.one(unreal.MaterialExpressionSine, 7, g.op(unreal.MaterialExpressionMultiply, 8, along, g.const(12.0, 9)))
+    groove = g.one(unreal.MaterialExpressionSaturate, 6, g.op(unreal.MaterialExpressionMultiply, 7, rings, rings))
+    cream = g.colour("Farbe", (0.80, 0.70, 0.48), 7)
+    dark = g.colour("Rillen", (0.45, 0.35, 0.21), 7)
+    body = g.node(unreal.MaterialExpressionLinearInterpolate, 5)
+    g.link(dark, body, "A")
+    g.link(cream, body, "B")
+    g.link(groove, body, "Alpha")
+    head = g.one(unreal.MaterialExpressionSaturate, 5, g.op(unreal.MaterialExpressionMultiply, 6, g.op(unreal.MaterialExpressionSubtract, 7, along, g.const(0.93, 8)), g.const(40.0, 7)))
+    base = g.node(unreal.MaterialExpressionLinearInterpolate, 4)
+    g.link(body, base, "A")
+    g.link(g.colour("Kopf", (0.08, 0.05, 0.035), 5), base, "B")
+    g.link(head, base, "Alpha")
     library.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    library.connect_material_property(g.scalar("Nass", 0.45, 4), "", unreal.MaterialProperty.MP_ROUGHNESS)
-    library.connect_material_property(g.const(0.3, 4), "", unreal.MaterialProperty.MP_SPECULAR)
-    flicker = g.op(unreal.MaterialExpressionAdd, 5, g.const(0.6, 6), g.op(unreal.MaterialExpressionMultiply, 6, g.one(unreal.MaterialExpressionSine, 7,
-                   g.op(unreal.MaterialExpressionAdd, 8, g.op(unreal.MaterialExpressionMultiply, 9, time, g.const(0.7, 9)), seed)), g.const(0.4, 7)))
-    # only about every fifth strand has a smouldering tip (the mass stays dark, the red shows here and there)
-    chosen = g.one(unreal.MaterialExpressionSaturate, 6, g.op(unreal.MaterialExpressionMultiply, 7, g.op(unreal.MaterialExpressionSubtract, 8,
-             g.node(unreal.MaterialExpressionPerInstanceRandom, 9), g.scalar("Anteil", 0.8, 9)), g.const(40.0, 8)))
-    glow = g.op(unreal.MaterialExpressionMultiply, 3, g.op(unreal.MaterialExpressionMultiply, 4, g.colour("Glutfarbe", (1.0, 0.04, 0.02), 5),
-                g.op(unreal.MaterialExpressionMultiply, 5, g.op(unreal.MaterialExpressionMultiply, 6, tip, tip), chosen)),
-                g.op(unreal.MaterialExpressionMultiply, 4, flicker, g.scalar("Glut", 0.9, 5)))
-    library.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
-    # writhing: a wave sideways (Y) and up (Z) along the strand, plus a slow slide along it (X): the mass flows
-    phase = g.op(unreal.MaterialExpressionAdd, 7, g.op(unreal.MaterialExpressionSubtract, 8, g.op(unreal.MaterialExpressionMultiply, 9, along, g.const(1.6, 9)),
-                 g.op(unreal.MaterialExpressionMultiply, 9, time, g.scalar("Tempo", 0.8, 9))), seed)
-    side = g.op(unreal.MaterialExpressionMultiply, 5, g.one(unreal.MaterialExpressionSine, 6, phase), g.scalar("Winden", 1.6, 6))
+    rough = g.node(unreal.MaterialExpressionLinearInterpolate, 3)
+    g.link(g.const(0.55, 4), rough, "A")
+    g.link(g.scalar("Nass", 0.22, 4), rough, "B")
+    g.link(groove, rough, "Alpha")
+    library.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(g.scalar("Glanz", 0.6, 4), "", unreal.MaterialProperty.MP_SPECULAR)
+    # wriggling fast: half a wave runs sideways (Y) and up (Z) along the body, plus a quick slide along it (X): the mass
+    # flows. The Sine node counts in periods: 0.5 along the body is half a wave, Tempo is waves per second
+    phase = g.op(unreal.MaterialExpressionAdd, 7, g.op(unreal.MaterialExpressionSubtract, 8, g.op(unreal.MaterialExpressionMultiply, 9, along, g.const(0.5, 9)),
+                 g.op(unreal.MaterialExpressionMultiply, 9, time, g.scalar("Tempo", 1.6, 9))), seed)
+    side = g.op(unreal.MaterialExpressionMultiply, 5, g.one(unreal.MaterialExpressionSine, 6, phase), g.scalar("Winden", 1.0, 6))
     up = g.op(unreal.MaterialExpressionMultiply, 5, g.one(unreal.MaterialExpressionCosine, 6, g.op(unreal.MaterialExpressionMultiply, 7, phase, g.const(1.3, 7))),
-              g.op(unreal.MaterialExpressionMultiply, 6, g.scalar("Winden", 1.6, 7), g.const(0.6, 7)))
+              g.op(unreal.MaterialExpressionMultiply, 6, g.scalar("Winden", 1.0, 7), g.const(0.5, 7)))
     slide = g.op(unreal.MaterialExpressionMultiply, 5, g.one(unreal.MaterialExpressionSine, 6, g.op(unreal.MaterialExpressionAdd, 7,
-                 g.op(unreal.MaterialExpressionMultiply, 8, time, g.const(0.23, 8)), seed)), g.scalar("Gleiten", 4.0, 6))
+                 g.op(unreal.MaterialExpressionMultiply, 8, time, g.scalar("Fliessen", 0.7, 8)), seed)), g.scalar("Gleiten", 3.0, 6))
     offset = g.op(unreal.MaterialExpressionAppendVector, 3, g.op(unreal.MaterialExpressionAppendVector, 4, slide, side), up)
     world = g.node(unreal.MaterialExpressionTransform, 2, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                    transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
@@ -216,8 +214,8 @@ def mass_material():
 
 
 def hull_material():
-    """M_Madenhuelle: overlay over the whole body of an engulfed creature. A thick crust of worms that crawl over it in
-    bands (masked between them), standing off the skin, red glints in the furrows; Sichtbar (0-1) grows it and washes it off"""
+    """M_Madenhuelle: overlay over the whole body of an engulfed creature. A crust of cream maggots that crawl fast over it
+    in fine bands (masked between them), standing off the skin; Sichtbar (0-1) grows it and washes it off"""
     material = fresh("M_Madenhuelle")
     material.set_editor_property("used_with_skeletal_mesh", True)
     material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
@@ -227,32 +225,32 @@ def hull_material():
     actor = g.node(unreal.MaterialExpressionActorPositionWS, 12)
     rel = g.op(unreal.MaterialExpressionSubtract, 11, world, actor)
     drift = g.op(unreal.MaterialExpressionAppendVector, 10, g.op(unreal.MaterialExpressionAppendVector, 11, g.const(0.0, 12),
-                 g.op(unreal.MaterialExpressionMultiply, 12, time, g.scalar("Kriechen", 5.0, 12))), g.op(unreal.MaterialExpressionMultiply, 11, time, g.const(-3.0, 12)))
+                 g.op(unreal.MaterialExpressionMultiply, 12, time, g.scalar("Kriechen", 16.0, 12))), g.op(unreal.MaterialExpressionMultiply, 11, time, g.const(-9.0, 12)))
     flowing = g.op(unreal.MaterialExpressionAdd, 9, rel, drift)
     warp = g.node(unreal.MaterialExpressionNoise, 8, scale=0.035, levels=2, output_min=-1.0, output_max=1.0, quality=1)
     coord = g.op(unreal.MaterialExpressionAdd, 7, g.op(unreal.MaterialExpressionMultiply, 8, g.op(unreal.MaterialExpressionAdd, 9,
-                 g.mask(flowing, 9, r=True), g.mask(flowing, 9, b=True)), g.const(0.55, 9)), g.op(unreal.MaterialExpressionMultiply, 8, warp, g.const(9.0, 9)))
+                 g.mask(flowing, 9, r=True), g.mask(flowing, 9, b=True)), g.const(0.45, 9)), g.op(unreal.MaterialExpressionMultiply, 8, warp, g.const(9.0, 9)))
     worms = g.one(unreal.MaterialExpressionSine, 6, coord)
     worms01 = g.op(unreal.MaterialExpressionAdd, 5, g.op(unreal.MaterialExpressionMultiply, 6, worms, g.const(0.5, 6)), g.const(0.5, 6))
     breakup = g.node(unreal.MaterialExpressionNoise, 6, scale=0.09, levels=2, output_min=0.0, output_max=1.0, quality=1)
     shown = g.scalar("Sichtbar", 1.0, 5)
     mask = g.op(unreal.MaterialExpressionSubtract, 3, g.op(unreal.MaterialExpressionAdd, 4, worms01, g.op(unreal.MaterialExpressionMultiply, 5, breakup, g.const(0.45, 5))),
-                g.op(unreal.MaterialExpressionSubtract, 4, g.const(1.25, 5), shown))
+                g.op(unreal.MaterialExpressionSubtract, 4, g.const(1.05, 5), shown))
     library.connect_material_property(mask, "", unreal.MaterialProperty.MP_OPACITY_MASK)
-    dark = g.colour("Farbe", (0.01, 0.003, 0.004), 5)
-    light = g.colour("Grat", (0.045, 0.01, 0.012), 5)
+    dark = g.colour("Farbe", (0.40, 0.31, 0.19), 5)
+    light = g.colour("Grat", (0.80, 0.70, 0.48), 5)
     base = g.node(unreal.MaterialExpressionLinearInterpolate, 3)
     g.link(dark, base, "A")
     g.link(light, base, "B")
     g.link(worms01, base, "Alpha")
     library.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    library.connect_material_property(g.const(0.2, 3), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(g.const(0.25, 3), "", unreal.MaterialProperty.MP_ROUGHNESS)
     furrow = g.one(unreal.MaterialExpressionSaturate, 4, g.op(unreal.MaterialExpressionSubtract, 5, g.const(0.35, 6), worms01))
     library.connect_material_property(g.op(unreal.MaterialExpressionMultiply, 2, g.colour("Glutfarbe", (0.9, 0.03, 0.02), 3),
-                                           g.op(unreal.MaterialExpressionMultiply, 3, furrow, g.scalar("Glut", 0.25, 4))), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+                                           g.op(unreal.MaterialExpressionMultiply, 3, furrow, g.scalar("Glut", 0.0, 4))), "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     normal = g.node(unreal.MaterialExpressionVertexNormalWS, 4)
     lift = g.op(unreal.MaterialExpressionMultiply, 2, normal, g.op(unreal.MaterialExpressionMultiply, 3, g.op(unreal.MaterialExpressionAdd, 4,
-                g.op(unreal.MaterialExpressionMultiply, 5, worms01, g.const(1.5, 5)), g.const(1.0, 5)), g.scalar("Dicke", 2.2, 4)))
+                g.op(unreal.MaterialExpressionMultiply, 5, worms01, g.const(1.5, 5)), g.const(1.0, 5)), g.scalar("Dicke", 1.6, 4)))
     library.connect_material_property(lift, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     library.recompile_material(material)
     assets.save_loaded_asset(material, False)

@@ -75,10 +75,16 @@ void AVaelMadenhund::FillEllipsoid(UInstancedStaticMeshComponent* Worms, const F
 	for (int32 Index = 0; Index < Count; ++Index)
 	{
 		const FVector Direction = Random.GetUnitVector();
-		const FVector Place = Centre + Direction * Radii * Random.FRandRange(0.7f, 1.05f);
-		// Mostly flowing back along the body, a little curled; some hang from the underside like wet fur
-		FVector Heading = (FVector(-1.0f, 0.0f, 0.0f) + Random.GetUnitVector() * 0.8f).GetSafeNormal();
-		if (Direction.Z < -0.2f && Random.FRand() < Hang)
+		const FVector Place = Centre + Direction * Radii * Random.FRandRange(0.82f, 1.02f);
+		// Lying flat on the surface and flowing back along the body like a liquid skin (Boris 02.12.2026: one even mass, not
+		// fur); a few drip from the underside
+		const FVector Flow = (FVector(-1.0f, 0.0f, 0.0f) + Random.GetUnitVector() * 0.9f).GetSafeNormal();
+		FVector Heading = (Flow - Direction * FVector::DotProduct(Flow, Direction)).GetSafeNormal();
+		if (Heading.IsNearlyZero())
+		{
+			Heading = FVector::CrossProduct(Direction, FVector::UpVector).GetSafeNormal();
+		}
+		if (Direction.Z < -0.2f && Random.FRand() < Hang * 0.35f)
 		{
 			Heading = (FVector::DownVector * 2.0f + Random.GetUnitVector() * 0.5f).GetSafeNormal();
 		}
@@ -105,16 +111,19 @@ void AVaelMadenhund::BuildBody()
 	BodyRoot->RegisterComponent();
 
 	Torso = UVaelMadenHuelle::MakeWorms(this, BodyRoot, NAME_None, 0, false);
-	FillEllipsoid(Torso, FVector(-5.0f, 0.0f, 18.0f), FVector(82.0f, 44.0f, 40.0f), 190, 0.6f, 2.0f);
+	FillEllipsoid(Torso, FVector(-5.0f, 0.0f, 18.0f), FVector(82.0f, 44.0f, 40.0f), 620, 0.6f, 1.0f);
+	// a second layer underneath, so the body is one closed mass and not a basket of maggots
+	FillEllipsoid(Torso, FVector(-5.0f, 0.0f, 18.0f), FVector(64.0f, 33.0f, 30.0f), 360, 0.0f, 0.9f);
 	// the tail: strands trailing off the back
-	FillEllipsoid(Torso, FVector(-95.0f, 0.0f, 12.0f), FVector(25.0f, 12.0f, 12.0f), 24, 0.0f, 1.6f);
+	FillEllipsoid(Torso, FVector(-95.0f, 0.0f, 12.0f), FVector(25.0f, 12.0f, 12.0f), 70, 0.0f, 0.85f);
 
 	HeadRoot = NewObject<USceneComponent>(this, TEXT("Kopf"));
 	HeadRoot->SetupAttachment(BodyRoot);
 	HeadRoot->SetRelativeLocation(FVector(78.0f, 0.0f, 28.0f));
 	HeadRoot->RegisterComponent();
 	Head = UVaelMadenHuelle::MakeWorms(this, HeadRoot, NAME_None, 0, false);
-	FillEllipsoid(Head, FVector(-5.0f, 0.0f, 0.0f), FVector(30.0f, 28.0f, 26.0f), 60, 0.3f, 1.5f);
+	FillEllipsoid(Head, FVector(-5.0f, 0.0f, 0.0f), FVector(30.0f, 28.0f, 26.0f), 200, 0.3f, 0.8f);
+	FillEllipsoid(Head, FVector(-5.0f, 0.0f, 0.0f), FVector(21.0f, 19.0f, 18.0f), 90, 0.0f, 0.75f);
 
 	// The jaws: two cones of strands hinged at the back of the head that open wide
 	const auto MakeJaw = [this](float Side)
@@ -127,7 +136,7 @@ void AVaelMadenhund::BuildBody()
 		Jaw->SetRelativeLocation(FVector(5.0f, 0.0f, 0.0f));
 		FRandomStream Random(Side > 0.0f ? 11 : 12);
 		TArray<FTransform> Strands;
-		for (int32 Index = 0; Index < 55; ++Index)
+		for (int32 Index = 0; Index < 170; ++Index)
 		{
 			const float Along = Random.FRandRange(0.0f, 1.0f);
 			const float Angle = Random.FRandRange(-80.0f, 80.0f);
@@ -135,7 +144,7 @@ void AVaelMadenhund::BuildBody()
 			const FVector Place(Along * 62.0f, Width * FMath::Sin(FMath::DegreesToRadians(Angle)), Side * Width * FMath::Cos(FMath::DegreesToRadians(Angle)) * 0.7f + Side * 4.0f);
 			// along the jaw, the front edge curls in like teeth
 			FVector Heading = FVector(1.0f, 0.0f, Along > 0.8f ? -Side * 1.2f : 0.0f).GetSafeNormal().RotateAngleAxis(Random.FRandRange(-25.0f, 25.0f), FVector::UpVector);
-			Strands.Add(FTransform(Heading.Rotation(), Place, FVector(Random.FRandRange(1.0f, 1.6f))));
+			Strands.Add(FTransform(Heading.Rotation(), Place, FVector(Random.FRandRange(0.65f, 0.95f))));
 		}
 		Jaw->AddInstances(Strands, false);
 		return Jaw;
@@ -172,24 +181,52 @@ void AVaelMadenhund::BuildBody()
 		Leg->SetRelativeLocation(Hip);
 		FRandomStream Random(GetTypeHash(Hip));
 		TArray<FTransform> Strands;
-		for (int32 Index = 0; Index < 22; ++Index)
+		for (int32 Index = 0; Index < 70; ++Index)
 		{
 			const float Down = Random.FRandRange(0.0f, HoundHalfHeight + Hip.Z * -1.0f + 2.0f);
 			const float Thick = FMath::Lerp(15.0f, 7.0f, Down / 60.0f);
 			const FVector Out = FVector(0.0f, 1.0f, 0.0f).RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), FVector::UpVector);
 			const FVector Heading = FVector(Random.FRandRange(-0.3f, 0.3f), Random.FRandRange(-0.3f, 0.3f), -1.0f).GetSafeNormal();
-			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), FVector(0.0f, 0.0f, -Down) + Out * Thick, FVector(Random.FRandRange(1.0f, 1.5f))));
+			Strands.Add(FTransform(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), FVector(0.0f, 0.0f, -Down) + Out * Thick, FVector(Random.FRandRange(0.65f, 0.9f))));
 		}
 		Leg->AddInstances(Strands, false);
 		Legs.Add(Leg);
 	}
 
 	// The mesh that binds it to its prey, hidden until then
-	Net = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 70, true);
+	Net = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 220, true);
 	if (Net != nullptr)
 	{
 		Net->SetVisibility(false);
 	}
+
+	// Every part remembers where its maggots belong; it forms out of a heap on the ground
+	for (UInstancedStaticMeshComponent* Part : { Torso.Get(), Head.Get(), UpperJaw.Get(), LowerJaw.Get() })
+	{
+		if (Part != nullptr)
+		{
+			FlowParts.Add(Part);
+		}
+	}
+	for (UInstancedStaticMeshComponent* Leg : Legs)
+	{
+		if (Leg != nullptr)
+		{
+			FlowParts.Add(Leg);
+		}
+	}
+	for (UInstancedStaticMeshComponent* Part : FlowParts)
+	{
+		TArray<FTransform>& Full = FlowFull.AddDefaulted_GetRef();
+		for (int32 Index = 0; Index < Part->GetInstanceCount(); ++Index)
+		{
+			FTransform Place;
+			Part->GetInstanceTransform(Index, Place, false);
+			Full.Add(Place);
+		}
+	}
+	Formed = 0.0f;
+	FlowSource = GetActorLocation() - FVector(0.0f, 0.0f, HoundHalfHeight * GetActorScale3D().Z - 10.0f);
 }
 
 FVector AVaelMadenhund::GetMawPoint() const
@@ -371,7 +408,21 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 		}
 	}
 
-	// The mesh: strands stream between the maw and the prey and wrap around it
+	// The mass pours: out of the heap it formed from, half over the prey while it holds it, quickly back into its shape after
+	const AActor* Holding = Maw == EMaw::Hold ? Prey.Get() : nullptr;
+	const float WantFormed = Holding != nullptr ? 0.45f : 1.0f;
+	const FVector Ground = GetActorLocation() - FVector(0.0f, 0.0f, HoundHalfHeight * GetActorScale3D().Z - 10.0f);
+	FlowSource = Holding != nullptr ? Holding->GetActorLocation() : (Formed >= 0.999f ? Ground : FMath::VInterpTo(FlowSource, Ground, DeltaSeconds, 6.0f));
+	if (Formed < 0.999f || WantFormed < 0.999f)
+	{
+		Formed = FMath::FInterpConstantTo(Formed, WantFormed, DeltaSeconds, Holding != nullptr ? 3.0f : 2.2f);
+		for (int32 Index = 0; Index < FlowParts.Num() && Index < FlowFull.Num(); ++Index)
+		{
+			UVaelMadenHuelle::Flow(FlowParts[Index], FlowFull[Index], FlowSource, Formed, Holding != nullptr ? 35.0f : 45.0f);
+		}
+	}
+
+	// The mesh: maggots stream between the maw and the prey and wrap around it
 	if (Net != nullptr)
 	{
 		const AActor* Held = Maw == EMaw::Hold ? Prey.Get() : nullptr;
@@ -403,7 +454,7 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 					Heading = FVector::CrossProduct(Out, FVector::UpVector).RotateAngleAxis(Random.FRandRange(-40.0f, 40.0f), Out);
 				}
 				Place += FVector(0.0f, 0.0f, 4.0f * FMath::Sin(Now * 9.0f + Index));
-				Strands.Add(FTransform(Heading.Rotation(), Place, FVector(1.4f * Grow)));
+				Strands.Add(FTransform(Heading.Rotation(), Place, FVector(1.0f * Grow)));
 			}
 			Net->BatchUpdateInstancesTransforms(0, Strands, true, true, true);
 		}

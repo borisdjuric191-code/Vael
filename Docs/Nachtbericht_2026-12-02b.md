@@ -27,6 +27,24 @@ Spieltest Madenwirt (`VaelMadenwirt 1 Skelett`, dann `VaelTreffen 60 0`):
 
 ![Spieltest Madenwirt](Bilder/Maden_Spieltest_Madenwirt.png)
 
+### Nachtrag (Boris, 02.12. vormittags): Maden weiß-gelblich
+
+Das Bild aus Prinzessin Mononoke war nur ein Vorbild dafür, wie sich die Masse bewegt und verteilt. Die Maden selbst bleiben, wie ursprünglich besprochen, weiß-gelblich.
+
+- **Made:** Jede Made der Masse ist jetzt die ursprüngliche cremefarbene Made, etwas länger gezogen (16 cm, 12 Ringe, kleiner dunkler Kopf; `Tools/Maden/wurm_modell.py`). Die langen dunkelroten Würmer mit glühenden Spitzen gibt es nicht mehr.
+- **Einheitliche, flüssige Masse:** Es sind mehr und kürzere Maden als vorher, die flach auf dem Körper liegen. Ein Wirt trägt rund 250, der Hund rund 1500 in zwei Schichten. Sie winden sich schnell und gleiten an sich entlang. Die Kruste darüber ist cremefarben und kriecht schneller.
+- **Schnell:**
+  - Die Masse überflutet einen Körper in gut einer halben Sekunde.
+  - Der Schild strömt in einer Viertelsekunde aus der Brust zu einer dichten, kreisenden Kuppel.
+  - Der Hund formt sich aus einem Haufen am Boden.
+  - Beim Packen fließt die halbe Masse über die Beute, nach dem Stoß ist er in etwa 0,4 s wieder ein Vierbeiner.
+- **Leuchten:**
+  - Unter der Masse leuchten Schleim und Herzlicht nicht mehr, sonst färben sie die hellen Maden orange.
+  - Die roten Augen sind klein und schwach.
+
+![Madenwirt weiß](Bilder/Maden_Weiss_Madenwirt.png) ![Schild](Bilder/Maden_Weiss_Schild.png)
+![Madenhund](Bilder/Maden_Weiss_Madenhund.png) ![Madenhund packt](Bilder/Maden_Weiss_Madenhund_Geflecht.png)
+
 ## 2. Madennest im abgetrennten Ameisenkopf
 
 - Ein abgetrennter Ameisenkopf hat sich in eine Höhlenwand gebissen (Blender-Modell `Tools/Maden/ameisenkopf.py`, Material der Schürfameise).

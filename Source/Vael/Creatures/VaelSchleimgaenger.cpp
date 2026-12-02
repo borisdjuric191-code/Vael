@@ -233,35 +233,38 @@ void AVaelSchleimgaenger::BuildMaden()
 	Huelle = NewObject<UVaelMadenHuelle>(this);
 	Huelle->RegisterComponent();
 	Huelle->Engulf(GetMesh(), 1.0f, GetMaxHealth() * Maden->HostArmourShare);
-	// Under the mass the slime of the body barely shows: the dark worms rule the look, not the strain colour
+	// Under the mass the slime of the body barely shows: the maggots rule the look, not the strain colour
 	for (UMaterialInstanceDynamic* Look : { Slime.Get(), Heart.Get() })
 	{
 		if (Look != nullptr)
 		{
 			Look->SetScalarParameterValue(TEXT("Sichtbar"), 0.12f);
+			// and its glow stays buried: only the pale maggots show
+			Look->SetScalarParameterValue(TEXT("Staerke"), 0.0f);
 		}
 	}
 	if (HeartLight != nullptr)
 	{
-		// buried under the mass the heart only shows as a faint red glow
-		HeartLight->SetLightColor(FLinearColor(1.0f, 0.05f, 0.02f));
-		HeartLight->SetAttenuationRadius(40.0f);
+		// buried under the mass the heart gives no light: it would paint the pale maggots orange
+		HeartLight->SetVisibility(false);
 	}
 
-	// The shield: the mass bulges out before the chest into a thick churning dome of strands
+	// The shield: the mass pours out of the chest into a thick churning dome of maggots
 	Shield = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 0, false);
 	if (Shield != nullptr)
 	{
 		Shield->SetRelativeLocation(FVector(60.0f, 0.0f, 30.0f));
-		for (int32 Index = 0; Index < 90; ++Index)
+		// dense, several maggots deep, so it reads as one churning mass and not as single worms
+		for (int32 Index = 0; Index < 480; ++Index)
 		{
-			const float Ring = FMath::Sqrt(FMath::FRand()) * 58.0f;
+			const float Ring = FMath::Sqrt(FMath::FRand()) * 54.0f;
 			const float Angle = FMath::FRandRange(0.0f, UE_TWO_PI);
-			const FVector Place(18.0f * (1.0f - FMath::Square(Ring / 58.0f)) + FMath::FRandRange(-4.0f, 4.0f), Ring * FMath::Cos(Angle), Ring * FMath::Sin(Angle) * 1.25f);
+			const FVector Place(18.0f * (1.0f - FMath::Square(Ring / 54.0f)) + FMath::FRandRange(-9.0f, 6.0f), Ring * FMath::Cos(Angle), Ring * FMath::Sin(Angle) * 1.25f);
 			const FVector Around = FVector(0.0f, -FMath::Sin(Angle), FMath::Cos(Angle));
-			Shield->AddInstance(FTransform(FRotationMatrix::MakeFromXZ(Around.RotateAngleAxis(FMath::FRandRange(-50.0f, 50.0f), FVector::ForwardVector), FVector::ForwardVector).Rotator(),
-				Place, FVector(FMath::FRandRange(0.9f, 1.6f))));
+			ShieldFull.Add(FTransform(FRotationMatrix::MakeFromXZ(Around.RotateAngleAxis(FMath::FRandRange(-50.0f, 50.0f), FVector::ForwardVector), FVector::ForwardVector).Rotator(),
+				Place, FVector(FMath::FRandRange(0.9f, 1.35f))));
 		}
+		Shield->AddInstances(ShieldFull, false);
 		Shield->SetVisibility(false);
 		// The shield stops the players' shots (like the tower shield of the Orden): a block shots run into
 		ShieldBlock = NewObject<UBoxComponent>(this);
@@ -276,7 +279,7 @@ void AVaelSchleimgaenger::BuildMaden()
 	}
 
 	// The club: with a blow the mass streams out of the arm into a long, heavy club or a stretched fist
-	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 56, true);
+	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 140, true);
 	if (Strand != nullptr)
 	{
 		Strand->SetVisibility(false);
@@ -349,11 +352,12 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 	}
 	if (bShield)
 	{
-		// The dome swells out and churns
+		// The maggots pour out of the chest into the dome in a quarter second, churn, and flow back in at the end
 		const float Swell = FMath::Clamp((Now - (ShieldUntil - UVaelMadenSettings::Get()->ShieldSeconds)) / 0.25f, 0.0f, 1.0f)
 			* FMath::Clamp((ShieldUntil - Now) / 0.3f, 0.0f, 1.0f);
-		Shield->SetRelativeScale3D(FVector(FMath::Max(Swell, 0.05f)));
 		Shield->SetRelativeRotation(FRotator(0.0f, 0.0f, Now * 35.0f));
+		const FVector Chest = GetActorLocation() + GetActorForwardVector() * 15.0f + FVector(0.0f, 0.0f, 30.0f);
+		UVaelMadenHuelle::Flow(Shield, ShieldFull, Chest, Swell, 18.0f);
 	}
 
 	// The club grows out of the right hand, swings (or thrusts) and flows back into the arm
@@ -383,7 +387,7 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 				const FVector Ring = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along) * Radius * Random.FRandRange(0.4f, 1.0f);
 				const FVector Place = Hand + Along * Length * T + Ring + FVector(0.0f, 0.0f, 4.0f * FMath::Sin(Now * 18.0f + Index));
 				const FVector Heading = Along.RotateAngleAxis(Random.FRandRange(-35.0f, 35.0f), Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along));
-				Links.Add(FTransform(Heading.Rotation(), Place, FVector(FMath::Lerp(0.9f, 1.7f, T) * FMath::Max(Out, 0.1f))));
+				Links.Add(FTransform(Heading.Rotation(), Place, FVector(FMath::Lerp(0.9f, 1.4f, T) * FMath::Max(Out, 0.1f))));
 			}
 			Strand->BatchUpdateInstancesTransforms(0, Links, true, true, true);
 		}

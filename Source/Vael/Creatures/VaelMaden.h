@@ -42,7 +42,8 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Look")
 	TSoftObjectPtr<UStaticMesh> MaggotMesh;
 
-	/** A strand of the engulfing mass, 30 cm long along +X (Tools/Maden/wurm_modell.py), and the crawling crust over the body */
+	/** A maggot of the engulfing mass, 16 cm long along +X (Tools/Maden/wurm_modell.py: the maggot drawn out, white-yellow), and
+	 *  the crawling crust over the body */
 	UPROPERTY(config, EditAnywhere, Category="Look")
 	TSoftObjectPtr<UStaticMesh> StrandMesh;
 
@@ -51,7 +52,7 @@ public:
 
 	/** Strands per bone sleeve for each metre of bone and each 10 cm of its radius */
 	UPROPERTY(config, EditAnywhere, Category="Look", meta = (ClampMin = 1))
-	float StrandDensity = 26.0f;
+	float StrandDensity = 62.0f;
 
 	/** Most maggots on one player, so it never gets hopeless */
 	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 1))
@@ -263,10 +264,10 @@ private:
 };
 
 /**
- *  The maggot mass that engulfs a whole body (night goal 02.12.2026 after Boris' reference: a writhing worm mass covers
- *  the body completely, flows like a liquid, red glowing eyes). Works on any skinned body from its skeleton: every bone
- *  gets a sleeve of worm strands around it (thicker on the trunk, some hanging down), an overlay crust of crawling worms
- *  fills the gaps, two red eyes glow at the head. It grows in, thins out as its armour is torn and is washed off by water.
+ *  The maggot mass that engulfs a whole body (night goal 02.12.2026 after Boris' reference for how it moves: it covers the
+ *  body completely and flows like a liquid; Boris 02.12.2026: the maggots stay white-yellow, a little drawn out, and the mass
+ *  moves fast). Works on any skinned body from its skeleton: every bone gets a sleeve of maggots around it (thicker on the
+ *  trunk, some hanging down), an overlay crust of crawling maggots fills the gaps, two red eyes glow at the head. It grows in, thins out as its armour is torn and is washed off by water.
  *  The armour is the maggots' own: it takes part of every hit; every share of it torn off falls as a crawling heap.
  */
 UCLASS()
@@ -279,7 +280,7 @@ public:
 	UVaelMadenHuelle();
 
 	/** Covers the body; Thickness scales the strands, ArmourHealth is the armour in health points */
-	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.28f, float DensityScale = 1.0f);
+	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.12f, float DensityScale = 1.0f);
 
 	bool HasArmour() const { return Armour > 0.0f; }
 	float GetArmourShare() const { return MaxArmour > 0.0f ? Armour / MaxArmour : 0.0f; }
@@ -301,8 +302,12 @@ public:
 
 	USkinnedMeshComponent* GetBody() const { return Body; }
 
-	/** Adds an instanced swarm of worm strands to the owner (for clubs, shields, maws) */
+	/** Adds an instanced swarm of maggots of the mass to the owner (for clubs, shields, maws) */
 	static UInstancedStaticMeshComponent* MakeWorms(AActor* Owner, USceneComponent* Parent, FName Socket, int32 Count, bool bAbsolute);
+
+	/** The mass pours like a liquid: every maggot of Worms streams from Source (world, scattered by Spread cm) to its place in
+	 *  Full as Share goes from 0 to 1, each a little earlier or later than the others; at 0 they lie heaped at Source */
+	static void Flow(UInstancedStaticMeshComponent* Worms, const TArray<FTransform>& Full, const FVector& Source, float Share, float Spread);
 
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	virtual void OnUnregister() override;
