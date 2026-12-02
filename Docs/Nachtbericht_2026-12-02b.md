@@ -1,0 +1,81 @@
+# Nachtbericht 02.12.2026 (zweite Liste): Maden, Madennest, Gallert, zehn neue Arme
+
+Alles aus der Liste ist gebaut, getestet, committet und gepusht. Smoke-Test: 0 Fehler, 0 Warnungen. Tripo wurde nicht benutzt.
+
+## 1. Maden befallen ihre Wirte (wie der Tatarigami)
+
+Vorbild war das Bild von Boris: eine dunkle, wimmelnde Wurmmasse mit roten Augen, die über den Körper fließt.
+
+- **Madenhülle (`UVaelMadenHuelle`):** Jeder Knochen bekommt einen Ärmel aus Wurmsträngen. Dazu kommen eine Kruste und zwei rote Augen. Einzelne Stränge hängen herab oder greifen nach außen. Die Hülle ist Rüstung: Treffer reißen Maden ab, und Wasser wäscht sie herunter.
+- **Madenwirt (Menschenform, Skelett):** Er kämpft mit Keule oder Faust aus Strängen, die er aus der Masse formt (große Reichweite). Er hebt einen Schild aus einer Wurmkuppel, die Schüsse wirklich abblockt.
+- **Madenameise (6 Beine):** Ihr schwerer Körper hängt tief und wird von den Beinen über den Boden geschleift. Ihre Bisse setzen Maden auf den Spieler und stoßen ihn weg. Sie ist langsam und eine Elite.
+- **Madenhund (4 Beine, neu):** Er ist schnell, sein Leib besteht nur aus Maden. Er reißt ein riesiges Maul auf und springt den Spieler an. Dann hält er ihn in einem Geflecht fest, zieht ihn heran und stößt ihn weg, bedeckt mit Maden. Danach wird er wieder zum Vierbeiner. Stirbt er, zerfällt er in drei Madenhaufen.
+- Cheats: `VaelMadenwirt`, `VaelMadenameise`, `VaelMadenhund`, `VaelMaden`, `VaelMadenSchwarm`
+
+![Madenwirt](Bilder/Maden_Madenwirt_Skelett.png) ![Madenameise](Bilder/Maden_Madenameise.png) ![Madenhund](Bilder/Maden_Madenhund_Geflecht.png)
+
+## 2. Madennest im abgetrennten Ameisenkopf
+
+- Ein abgetrennter Ameisenkopf hat sich in eine Höhlenwand gebissen (Blender-Modell `Tools/Maden/ameisenkopf.py`, Material der Schürfameise).
+- Aus dem Halsstumpf quillt ein Klumpen Maden, ein Vorhang hängt herab und am Boden liegt ein Haufen. Ein rotes Licht pulsiert.
+- Das Nest schickt Madenhaufen zu den Spielern. Wasser verdoppelt den Schaden gegen es.
+- Es steht bei 30 % der Schleimgänger-Plätze im Eisenschlund an der nächsten Wand (`NestChance`).
+- Cheat: `VaelMadennest`
+
+![Madennest](Bilder/Maden_Nest_Ameisenkopf.png)
+
+## 3. Tropfstein als lebendiger Gallert
+
+- Alle 43 Schleimzapfen in L_Vael tragen jetzt `M_Gallert` (`Scripts/BuildGallert.py`).
+  - Der Gallert ist nicht durchsichtig, aber Licht dringt ein.
+  - Im dunklen Kern wandern Adern langsam nach unten, Bläschen steigen auf und blitzen.
+  - Hellere und dunklere Wolken treiben darin, der Rand glänzt nass, und der Zapfen atmet träge.
+  - Es gibt eine Instanz je Schleimfarbe.
+- Die Tropfen der leuchtenden Zapfen sind jetzt Gallert:
+  - Sie schwellen langsam unter der Spitze an und hängen schwer durch.
+  - Sie reißen an einem Faden ab.
+  - Unten landen sie als zitternder Klumpen, der versinkt, statt zu spritzen.
+- Cheat zum Anschauen: `VaelGallert Gruen` (auch `Rot`, `Violett`, `Bernstein`, `Tuerkis`)
+
+![Gallert-Tropfen](Bilder/Gallert_Tropfen.png) ![Gallert-Faden](Bilder/Gallert_Faden.png)
+
+## 4. Die zehn Sturmzinnen-Pflanzen als Arme der Floromantin
+
+Jede Pflanze kämpft auf ihre eigene Art. Keine davon nimmt einem der zwölf bisherigen Arme etwas weg (Windhalm, Glutdistel, Taublatt, Harzkolben, Feenragwurz, Glimmklee, Rußrose, Funkenmohn, Schlotwinde, Mondtraufe, Wachbeere, Schnappwurz).
+
+| Pflanze | Lichtform | Schattenform |
+| --- | --- | --- |
+| Raureifdorn | Reifnadeln in einer Linie. Der dritte Treffer innerhalb von 4 s friert ein (neu: Frost stapelt sich) | Frostbiss: schon der zweite |
+| Blitzbart | Blitz auf den Feind vorn, springt auf 3 weitere. Jeder **nasse** Feind in der Nähe bekommt einen eigenen Blitz (passt zum Taublatt) | Aschbart: springt weiter, setzt in Brand |
+| Kliffsegel | Böe wirft Feinde weit zurück. Der Aufwind hebt sie hoch, und sie **gleitet** langsam herab (neu: Beweglichkeit) | Sturzsegel: wirft die Feinde hoch und betäubt sie |
+| Glasurblüte | Porzellanglasur auf dem Verbündeten, der sie am nötigsten hat. Sie schluckt Schaden und zerspringt am Ende in Scherben, die Feinde schneiden und betäuben | Scherbenblüte: glasiert einen Feind, verlangsamt ihn und lässt ihn zerspringen |
+| Orgelrohr | Tiefer Ton in einem langen Kegel. Er **bricht jeden Angriff ab**, und je mehr Feinde er trifft, desto härter trifft er jeden (Resonanz) | Klagerohr: Furcht statt Betäubung |
+| Bücherschwamm | Sporenwolke. Alle darin sind **markiert** und nehmen mehr Schaden von allem | Tintenfäule: die Sporen faulen zusätzlich |
+| Firnlilie | **Eiswand** aus 5 Säulen quer über den Weg. Sie hält Gegner wirklich auf, wer sie berührt, wird langsam | Firngrab: Eis bricht unter bis zu 5 Feinden hervor und friert sie ein |
+| Firnglut | Glut im Schnee. Verbündete in ihrer Wärme tauen auf und gehen frei. Feinde brennen, gefrorene **zerspringen** für dreifachen Schaden (passt zu Raureifdorn und Firngrab) | nur Lichtform |
+| Schweigedorn | Dorn bringt einen Feind zum **Verstummen**: Sein Hieb bricht ab, und 4 s lang machen seine Schläge nur 30 % Schaden | nur Lichtform |
+| Sturmauge | Sturmauge am Zielort. Der Wind hält die Feinde auf dem Ring, aus dem stillen Kern heraus und von außen herein. Auf dem Ring schlagen Blitze ein | Nidauge: Blitze schlagen doppelt so oft ein |
+
+Technik:
+
+- `EVaelArmSpecial` und Werte im Arm-Datenasset (`SpecialRange`, `SpecialRadius`, `SpecialSeconds`, `SpecialCount`, `SpecialDamage`).
+- Der Code liegt in `Source/Vael/Floromant/VaelArmSpecial.*`.
+- Es geht über `VaelSymbiosis::FireShot`, also wirkt jede Fähigkeit auch aus einem gepflanzten Turm (die Gleitböe nur aus der Hand).
+- Neu an Kreaturen: `Silence()`. Neu am Spieler: `GetHeartShieldLeft()`.
+- Assets erzeugt `Scripts/BuildSturmzinnenArme.py`:
+  - je Pflanze `DA_Pflanze_*`, `DA_Pflanzenarm_*` und `MI_Halm_*`;
+  - die Halme des Windhalms mit der Textur der Pflanze, an jeder Fingerspitze die Pflanze selbst in klein.
+- Alle zehn liegen im Gürtel der Hände (`HandBelt`).
+
+![Sturmauge](Bilder/Arm_Sturmauge.png) ![Firnlilie](Bilder/Arm_Firnlilie.png)
+![Bücherschwamm](Bilder/Arm_Buecherschwamm.png) ![Firnglut](Bilder/Arm_Firnglut.png)
+
+Zum Ausprobieren: `VaelKlasse Floromant Frau`, `VaelTeleport 40 -10` (im Lager feuern die Hände nicht), `VaelSpawn Glutkriecher 3`, `VaelHand beide Sturmauge`, `VaelFeuern beide 1.5`. `VaelHand` findet jetzt auch Assetnamen, etwa `VaelHand beide Buecher`.
+
+## Offen, für Boris
+
+- **Schattenformen** der zehn Pflanzen: Die Arme zeigen bisher nur die violette Tönung. Die richtigen Formen machen wir wie besprochen gemeinsam über Tripo.
+- **Arm-Look:** Die Halme sind die des Windhalms mit der Textur der Pflanze, die Pflanze selbst sitzt verkleinert an der Fingerspitze. Eigene Arm-Teile (wie bei Taublatt oder Schnappwurz) wären der nächste Schritt, wenn dir die Fähigkeiten gefallen.
+- **Erbanlagen und Tafeln im Keimgeflecht:** Die zehn nutzen die Platzhalter-Erbanlagen. Lateinische Namen und Figuren fehlen noch.
+- **Symbiosen** (Kreuzungen) mit den neuen Pflanzen gibt es noch keine. Jede Hand feuert für sich.
+- **Werte** (Schaden, Saft, Abklingzeiten) sind erste Vorschläge.

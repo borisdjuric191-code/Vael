@@ -400,3 +400,19 @@ Nach dem entschiedenen Design oben („Maden“, „Madenwirt“, „Maden-Rüst
 **Testen:** `VaelMadenwirt 1 Waechter` (oder Skelett, Kratzer, Aeltester), `VaelMaden 8` (auf dich, `VaelMaden 0` wäscht ab), `VaelMadenSchwarm 4`, `VaelTreffen 60 0` schlägt auf alles in 30 m. Bilder: `Docs/Bilder/Maden_Madenwirt_Skelett.png`, `Docs/Bilder/Maden_Spieler_befallen.png`.
 
 **Offen:** Kompendium-Einträge (Made, Madenwirt), Geräusch des Gewimmels, Maden auch an Kobold-Wirten genauer an die Kleidung anpassen, verwesende Tote der Gilde als eigene Wirte, Schleimgänger aus Elite-Gegnern früherer Regionen, Salz, Schleimkern als Beute. Bei Spielern in weiten Roben sitzen die Maden über einer groben Körperform; wenn sie irgendwo schweben oder versinken, ist `PlayerSurface` der Regler.
+
+## Gebaut 2026-12-02 (später): Madenhund, Madennest, Gallert-Tropfstein
+
+- **Madenhund** (`AVaelMadenhund`, Elite):
+  - Vier Beine, der ganze Leib aus Maden.
+  - Er reißt das Maul auf, springt, hält den Spieler im Geflecht, zieht ihn heran und stößt ihn mit Maden bedeckt weg.
+  - Wasser macht doppelten Schaden. Er erscheint bei 6 % der Schleimgänger-Plätze (`HoundChance`).
+- **Madennest** (`AVaelMadenNest`):
+  - Ein abgetrennter Ameisenkopf (`SM_Ameisenkopf`) hat sich in die Höhlenwand gebissen.
+  - Aus dem Hals quellen Maden. Das Nest schickt Madenhaufen zu den Spielern.
+  - Es erscheint bei 30 % der Plätze an der nächsten Wand (`NestChance`).
+- **Gallert-Tropfstein:**
+  - Die Schleimzapfen tragen `M_Gallert` (`Scripts/BuildGallert.py`): undurchsichtig mit Lichteinfall, wandernde Adern, aufsteigende Bläschen, Wolken, nasser Glanz, träges Atmen.
+  - Die leuchtenden Tropfen (`AVaelCaveDrips`) schwellen unter der Spitze an, reißen an einem Faden ab und landen als zitternder Klumpen.
+  - Cheat: `VaelGallert <Farbe>`
+- Bericht mit Bildern: `Docs/Nachtbericht_2026-12-02b.md`
