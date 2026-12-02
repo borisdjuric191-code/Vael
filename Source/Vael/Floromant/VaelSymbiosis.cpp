@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Floromant/VaelSymbiosis.h"
+#include "Floromant/VaelArmSpecial.h"
 #include "AbilitySystemComponent.h"
 #include "Combat/VaelAttributeSet.h"
 #include "Combat/VaelCharacterBase.h"
@@ -1805,6 +1806,12 @@ namespace VaelSymbiosis
 		if (Instigator == nullptr || Plant == nullptr)
 		{
 			return false;
+		}
+
+		// The plants of the Sturmzinnen fight in their own way (VaelArmSpecial), from the hand and from the tower
+		if (Plant->Special != EVaelArmSpecial::None)
+		{
+			return VaelArmSpecial::Fire(Instigator, Plant, Muzzle, Direction, Power * DamageScale, bShadow, Reach);
 		}
 
 		// The Feenragwurz shoots nothing, her fairies do the work (no tower of her yet)

@@ -29,6 +29,34 @@ enum class EVaelGeneEffect : uint8
 	NidPrice
 };
 
+/** The own way of a plant of the Sturmzinnen to fight (night goal 02.12.2026, Floromant arms of the ten Tripo plants); each
+ *  is unlike every arm she had before (Floromant/VaelArmSpecial.cpp says how they work) */
+UENUM(BlueprintType)
+enum class EVaelArmSpecial : uint8
+{
+	None,
+	/** Raureifdorn: ice needles in a line; the third hit within a few seconds freezes (shadow Frostbiss: the second) */
+	FrostNeedles,
+	/** Blitzbart: a bolt to the enemy ahead that leaps on, and to every wet one near (shadow Aschbart: further, burning) */
+	ChainLightning,
+	/** Kliffsegel: a gust throws enemies back and lifts her on an updraft to glide (shadow Sturzsegel: throws them up) */
+	Gust,
+	/** Glasurbluete: porcelain glaze on an ally that swallows hits and bursts into shards (shadow Scherbenbluete: on an enemy) */
+	Glaze,
+	/** Orgelrohr: a deep tone in a long cone that breaks off every attack, the harder the more it hits (shadow Klagerohr: fear) */
+	Resonance,
+	/** Buecherschwamm: a cloud of spores that marks everyone in it, they take more damage (shadow Tintenfaeule: it rots them) */
+	Spores,
+	/** Firnlilie: a wall of ice across the way that holds back whoever walks (shadow Firngrab: ice bursts up under enemies) */
+	IceWall,
+	/** Firnglut: an ember in the snow; allies in its warmth thaw and walk freely, enemies burn, frozen ones crack (light only) */
+	Ember,
+	/** Schweigedorn: a thorn that silences an enemy, its blows go dull and its attack breaks off (light only) */
+	Silence,
+	/** Sturmauge: a storm eye: wind keeps enemies out of the calm core and pulls them onto the ring, where lightning strikes (shadow Nidauge) */
+	StormEye
+};
+
 /** One Erbanlage: its name on the plate, what it does in words, and its effect */
 USTRUCT(BlueprintType)
 struct FVaelGene
@@ -868,6 +896,24 @@ public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Jet", meta = (ClampMin = 0))
 	float JetSpiralTurns = 0.8f;
+
+	// --- Special (the plants of the Sturmzinnen)
+
+	/** Her own way to fight instead of plain shots; None for the older plants */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special")
+	EVaelArmSpecial Special = EVaelArmSpecial::None;
+
+	/** Reach in cm, radius of what it makes in cm, seconds it lasts, how many it catches or makes, and its damage */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
+	float SpecialRange = 900.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
+	float SpecialRadius = 300.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
+	float SpecialSeconds = 5.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
+	int32 SpecialCount = 3;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
+	float SpecialDamage = 8.0f;
 
 	// --- Shots
 

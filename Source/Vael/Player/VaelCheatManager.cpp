@@ -2359,9 +2359,10 @@ void UVaelCheatManager::VaelHand(const FString& Hands, const FString& Plant)
 	for (int32 Index = 0; !Plant.IsEmpty() && Index < Floromant->GetCatalogSize(); ++Index)
 	{
 		const UVaelPlantArmData* Data = Floromant->GetCatalogPlant(Index);
-		if (Data != nullptr && Data->GetDisplayName(false).ToString().StartsWith(Plant, ESearchCase::IgnoreCase))
+		if (Data != nullptr && (Data->GetDisplayName(false).ToString().StartsWith(Plant, ESearchCase::IgnoreCase) || Data->GetName().Contains(TEXT("_") + Plant, ESearchCase::IgnoreCase)))
 		{
 			Floromant->PickPlant(Data);
+			UE_LOG(LogVael, Log, TEXT("VaelHand: %s"), *Data->GetDisplayName(false).ToString());
 			break;
 		}
 	}

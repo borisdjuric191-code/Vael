@@ -449,7 +449,7 @@ void UVaelPlantArmComponent::BuildStalks()
 			UStaticMeshComponent* Tip = NewObject<UStaticMeshComponent>(GetOwner());
 			Tip->SetMobility(EComponentMobility::Movable);
 			Tip->SetStaticMesh(TipMesh);
-			Tip->SetMaterial(0, Plant->bEyeBerry && !Plant->PartMaterial.IsNull() ? VaelAssets::LoadOptional(Plant->PartMaterial) : static_cast<UMaterialInterface*>(Material));
+			Tip->SetMaterial(0, (Plant->bEyeBerry || Plant->Special != EVaelArmSpecial::None) && !Plant->PartMaterial.IsNull() ? VaelAssets::LoadOptional(Plant->PartMaterial) : static_cast<UMaterialInterface*>(Material));
 			Tip->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Tip->SetupAttachment(GetBody());
 			Tip->RegisterComponent();

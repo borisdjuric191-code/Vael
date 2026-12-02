@@ -307,7 +307,20 @@ void AVaelCreature::SetStrength(float InStrength)
 
 float AVaelCreature::GetOutgoingDamageMultiplier() const
 {
-	return Strength * (bMarked ? UVaelWorldSettings::Get()->MarkedDamageMultiplier : 1.0f) * (bElite ? UVaelWorldSettings::Get()->EliteDamageMultiplier : 1.0f) * BrokenAttackScale;
+	return Strength * (bMarked ? UVaelWorldSettings::Get()->MarkedDamageMultiplier : 1.0f) * (bElite ? UVaelWorldSettings::Get()->EliteDamageMultiplier : 1.0f) * BrokenAttackScale
+		* (IsSilenced() ? SilenceScale : 1.0f);
+}
+
+void AVaelCreature::Silence(float Seconds, float Scale)
+{
+	SilenceEndTime = FMath::Max(SilenceEndTime, GetWorld()->GetTimeSeconds() + Seconds);
+	SilenceScale = FMath::Clamp(Scale, 0.0f, 1.0f);
+}
+
+bool AVaelCreature::IsSilenced() const
+{
+	const UWorld* World = GetWorld();
+	return World != nullptr && World->GetTimeSeconds() < SilenceEndTime;
 }
 
 void AVaelCreature::TickActor(float DeltaTime, ELevelTick TickType, FActorTickFunction& ThisTickFunction)

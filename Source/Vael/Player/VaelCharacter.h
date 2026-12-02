@@ -350,6 +350,9 @@ public:
 	/** A heart shield of the Rußrose: swallows this much damage within the seconds (Glashaus) */
 	void AddHeartShield(float Amount, float Seconds);
 
+	/** What the heart shield still swallows, 0 once it is used up or over */
+	float GetHeartShieldLeft() const;
+
 	/** Takes damage off the heart shield first; returns what is left for the health */
 	float AbsorbIncoming(float Damage, AActor* From = nullptr, bool bFire = false);
 

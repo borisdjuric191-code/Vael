@@ -43,6 +43,10 @@ protected:
 
 	float BrokenAttackScale = 1.0f;
 
+	/** Until when it is silenced (world seconds), and the share of its damage meanwhile */
+	float SilenceEndTime = -1.0f;
+	float SilenceScale = 1.0f;
+
 	/** Debug help: shows name, health and conditions as text above the creature once it is hurt */
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	bool bShowStatusText = false;
@@ -176,6 +180,10 @@ public:
 
 	/** A broken head (the engineer's part breaking): the creature hits weaker from then on */
 	void BreakAttack(float Scale) { BrokenAttackScale = FMath::Min(BrokenAttackScale, Scale); }
+
+	/** Silenced by a Schweigedorn: its blows deal only the share for the seconds */
+	void Silence(float Seconds, float Scale);
+	bool IsSilenced() const;
 
 	/** Height above the actor at which the HUD shows the health bar */
 	float GetHealthBarHeight() const { return GetStatusTextHeight(); }

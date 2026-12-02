@@ -1309,6 +1309,11 @@ void AVaelCharacter::AddHeartShield(float Amount, float Seconds)
 	HeartShieldEndTime = GetWorld()->GetTimeSeconds() + Seconds;
 }
 
+float AVaelCharacter::GetHeartShieldLeft() const
+{
+	return GetWorld() != nullptr && GetWorld()->GetTimeSeconds() <= HeartShieldEndTime ? HeartShieldLeft : 0.0f;
+}
+
 float AVaelCharacter::AbsorbIncoming(float Damage, AActor* From, bool bFire)
 {
 	// The engineer's own armour takes its share first
