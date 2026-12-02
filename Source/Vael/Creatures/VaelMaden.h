@@ -271,7 +271,7 @@ public:
 	UVaelMadenHuelle();
 
 	/** Covers the body; Thickness scales the strands, ArmourHealth is the armour in health points */
-	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth);
+	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.28f, float DensityScale = 1.0f);
 
 	bool HasArmour() const { return Armour > 0.0f; }
 	float GetArmourShare() const { return MaxArmour > 0.0f ? Armour / MaxArmour : 0.0f; }

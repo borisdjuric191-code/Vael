@@ -343,7 +343,8 @@ void AVaelSchuerfameise::MakeMadenameise()
 	}
 	Huelle = NewObject<UVaelMadenHuelle>(this);
 	Huelle->RegisterComponent();
-	Huelle->Engulf(GetFactoryMesh(), 1.35f, GetMaxHealth() * UVaelMadenSettings::Get()->HostArmourShare * 1.2f);
+	// Thick and closed like a heavy sack of worms, only a few strands reach out
+	Huelle->Engulf(GetFactoryMesh(), 1.5f, GetMaxHealth() * UVaelMadenSettings::Get()->HostArmourShare * 1.2f, 0.06f, 1.8f);
 	// Heavy: the body hangs low between the legs and is dragged along
 	const float Height = GetFactoryMesh()->Bounds.BoxExtent.Z;
 	SetFactoryMeshOffset(FVector(0.0f, 0.0f, -Height * 0.35f));

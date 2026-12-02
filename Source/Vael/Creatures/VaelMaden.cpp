@@ -514,7 +514,7 @@ UInstancedStaticMeshComponent* UVaelMadenHuelle::MakeWorms(AActor* Owner, UScene
 	return Worms;
 }
 
-void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth)
+void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare, float DensityScale)
 {
 	Body = InBody;
 	AActor* Owner = GetOwner();
@@ -526,7 +526,7 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 	MaxArmour = ArmourHealth;
 	Armour = ArmourHealth;
 	const float BodySize = FMath::Max(Body->Bounds.SphereRadius, 30.0f);
-	const float Density = UVaelMadenSettings::Get()->StrandDensity;
+	const float Density = UVaelMadenSettings::Get()->StrandDensity * DensityScale;
 	FRandomStream Random(GetTypeHash(Owner->GetName()));
 	float BestHeadZ = -UE_BIG_NUMBER;
 
@@ -553,7 +553,7 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		}
 		const bool bTrunk = IsTrunk(Parent.ToString()) || IsTrunk(Name);
 		const float Radius = FMath::Clamp(Length * (bTrunk ? 0.42f : 0.28f), 3.0f, BodySize * (bTrunk ? 0.26f : 0.16f)) * Thickness;
-		const int32 Count = FMath::Clamp(FMath::RoundToInt(Density * (Length / 100.0f) * (Radius / 10.0f) * (bTrunk ? 1.4f : 1.0f)), 3, 60);
+		const int32 Count = FMath::Clamp(FMath::RoundToInt(Density * (Length / 100.0f) * (Radius / 10.0f) * (bTrunk ? 1.4f : 1.0f)), 3, FMath::RoundToInt(60 * DensityScale));
 
 		UInstancedStaticMeshComponent* Sleeve = MakeWorms(Owner, Body, Parent, 0, false);
 		if (Sleeve == nullptr)
@@ -577,7 +577,7 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 			{
 				Heading = (FVector::DownVector * 1.5f + Out).GetSafeNormal();
 			}
-			else if (Kind < 0.5f)
+			else if (Kind < 0.22f + ReachShare)
 			{
 				Heading = (Out * 1.4f + Axis * Random.FRandRange(-0.6f, 0.6f) + FVector(0.0f, 0.0f, Random.FRandRange(-0.3f, 0.5f))).GetSafeNormal();
 				Lift = Heading * StrandMeshLength * 0.35f;
