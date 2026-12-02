@@ -34,6 +34,7 @@
 #include "Creatures/VaelCreature.h"
 #include "Creatures/VaelMaden.h"
 #include "Creatures/VaelMadenhund.h"
+#include "Creatures/VaelMadenNest.h"
 #include "Creatures/VaelDeathMotion.h"
 #include "Creatures/VaelAshRoller.h"
 #include "Combat/VaelCravingComponent.h"
@@ -5478,6 +5479,27 @@ void UVaelCheatManager::VaelMadenwirt(int32 Count, const FString& Koerper)
 		}
 	}
 	UE_LOG(LogVael, Log, TEXT("VaelMadenwirt: %d"), Spawned);
+}
+
+void UVaelCheatManager::VaelMadennest()
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	FVector Ground;
+	if (PlayerPawn != nullptr && AVaelCreature::FindGround(GetWorld(), PlayerPawn->GetActorLocation() + FVector(0.0f, 0.0f, 60.0f), Ground))
+	{
+		AVaelMadenNest* Nest = AVaelMadenNest::SpawnOnWall(GetWorld(), Ground);
+		UE_LOG(LogVael, Log, TEXT("VaelMadennest: %s"), Nest != nullptr ? TEXT("on a wall") : TEXT("no wall within 9 m"));
+		if (Nest != nullptr)
+		{
+			// the player steps back from it and looks at it, for a look at the nest
+			APawn* Mover = PlayerController->GetPawn();
+			const FVector Back = -Nest->GetActorForwardVector() * 420.0f;
+			Mover->SetActorLocation(FVector(Nest->GetActorLocation().X + Back.X, Nest->GetActorLocation().Y + Back.Y, Mover->GetActorLocation().Z), false, nullptr, ETeleportType::TeleportPhysics);
+			Mover->SetActorRotation(FRotator(0.0f, Nest->GetActorRotation().Yaw, 0.0f));
+			PlayerController->SetControlRotation(Mover->GetActorRotation());
+		}
+	}
 }
 
 void UVaelCheatManager::VaelMadenhund(int32 Count)

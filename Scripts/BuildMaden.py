@@ -284,6 +284,16 @@ def main():
         strand.set_editor_property("static_materials", slots)
         assets.save_loaded_asset(strand, False)
         log("SM_Madenstrang with M_Madenmasse")
+    # the severed ant head of the maggot nest wears the ant's own material (same UVs)
+    head = import_mesh("C:/Projekte/Vael_Quellen/Ameisenkopf/04_export/SM_Ameisenkopf.fbx", "SM_Ameisenkopf")
+    ant = unreal.load_asset("/Game/Vael/Kreaturen/Eisenschlund/Schuerfameise/MI_Schuerfameise")
+    if head is not None and ant is not None:
+        slots = list(head.get_editor_property("static_materials"))
+        for slot in slots:
+            slot.set_editor_property("material_interface", ant)
+        head.set_editor_property("static_materials", slots)
+        assets.save_loaded_asset(head, False)
+        log("SM_Ameisenkopf with MI_Schuerfameise")
     for note in notes:
         log("NOTE " + note)
 

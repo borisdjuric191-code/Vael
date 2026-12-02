@@ -3,6 +3,7 @@
 #include "Creatures/VaelTropfseuche.h"
 #include "Creatures/VaelMaden.h"
 #include "Creatures/VaelMadenhund.h"
+#include "Creatures/VaelMadenNest.h"
 #include "World/VaelIndoorLevel.h"
 #include "Creatures/VaelKobold.h"
 #include "Combat/VaelCombatStatics.h"
@@ -645,6 +646,21 @@ void UVaelTropfseuche::SpawnHosts(UWorld* World, TFunctionRef<bool(const ATarget
 		if (FMath::FRand() > Settings->PlaceChance)
 		{
 			continue;
+		}
+		// Now and then a severed ant head has bitten itself fast in a wall nearby and become a nest of maggots
+		if (FMath::FRand() < UVaelMadenSettings::Get()->NestChance)
+		{
+			FVector NestGround;
+			if (AVaelCreature::FindGround(World, It->GetActorLocation() + FVector(0.0f, 0.0f, 200.0f), NestGround))
+			{
+				if (AVaelMadenNest* Nest = AVaelMadenNest::SpawnOnWall(World, NestGround))
+				{
+					if (Born != nullptr)
+					{
+						Born->Add(Nest);
+					}
+				}
+			}
 		}
 		// Now and then a beast made only of maggots prowls there as well
 		if (FMath::FRand() < UVaelMadenSettings::Get()->HoundChance)
