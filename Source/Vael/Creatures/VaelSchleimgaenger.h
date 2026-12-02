@@ -153,16 +153,14 @@ private:
 	void ShedMaden(int32 Count, bool bWashedOff);
 
 	bool bMaden = false;
-	float Armour = 0.0f;
-	float MaxArmour = 0.0f;
-	float ArmourSinceShed = 0.0f;
+	bool bThrust = false;
+
+	/** The maggot mass engulfing the body, with its armour */
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelMadenHuelle> Huelle;
 	float ShieldUntil = 0.0f;
 	float ShieldReady = 0.0f;
 	float StrandUntil = 0.0f;
-
-	/** The maggots crawling all over the body: the more armour, the more of them */
-	UPROPERTY(Transient)
-	TArray<TObjectPtr<UStaticMeshComponent>> Coat;
 
 	/** The shield of maggots balled before the chest, and its block for shots */
 	UPROPERTY(Transient)

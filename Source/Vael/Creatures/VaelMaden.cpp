@@ -6,6 +6,9 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Components/SkinnedMeshComponent.h"
+#include "Magic/VaelSpellEffects.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Player/VaelCharacter.h"
@@ -22,6 +25,8 @@ namespace
 UVaelMadenSettings::UVaelMadenSettings()
 {
 	MaggotMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Vael/Kreaturen/Eisenschlund/Maden/SM_Made.SM_Made")));
+	StrandMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Vael/Kreaturen/Eisenschlund/Maden/SM_Madenstrang.SM_Madenstrang")));
+	CrustMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Kreaturen/Eisenschlund/Maden/M_Madenhuelle.M_Madenhuelle")));
 }
 
 // ---------------------------------------------------------------- On a player
@@ -429,4 +434,356 @@ void AVaelMadenSchwarm::NotifySpellImpact(const UWorld* World, const FVector& Lo
 		UE_LOG(LogVael, Log, TEXT("Maden: a heap of %d is %s"), Swarm->Count, Element == EVaelElement::Water ? TEXT("washed away") : TEXT("squashed"));
 		Swarm->Destroy();
 	}
+}
+
+// ---------------------------------------------------------------- The engulfing mass
+
+namespace
+{
+	/** Bones a sleeve is not worth on: fingers, helpers, attachments */
+	bool SkipBone(const FString& Name)
+	{
+		static const TCHAR* Skip[] = { TEXT("ik_"), TEXT("twist"), TEXT("weapon"), TEXT("root"), TEXT("attach"), TEXT("socket"), TEXT("camera"),
+			TEXT("index"), TEXT("middle"), TEXT("ring_"), TEXT("pinky"), TEXT("thumb"), TEXT("laterne"), TEXT("prop"), TEXT("eye"), TEXT("jaw_end") };
+		const FString Lower = Name.ToLower();
+		for (const TCHAR* Part : Skip)
+		{
+			if (Lower.Contains(Part))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The trunk carries the most mass */
+	bool IsTrunk(const FString& Name)
+	{
+		static const TCHAR* Trunk[] = { TEXT("spine"), TEXT("pelvis"), TEXT("body"), TEXT("abdomen"), TEXT("thorax"), TEXT("chest"), TEXT("neck"),
+			TEXT("head"), TEXT("hip"), TEXT("torso"), TEXT("rumpf"), TEXT("brust"), TEXT("bauch") };
+		const FString Lower = Name.ToLower();
+		for (const TCHAR* Part : Trunk)
+		{
+			if (Lower.Contains(Part))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/** The strand model is 30 cm long and 1.7 cm thick */
+	constexpr float StrandMeshLength = 30.0f;
+}
+
+UVaelMadenHuelle::UVaelMadenHuelle()
+{
+	PrimaryComponentTick.bCanEverTick = true;
+}
+
+UInstancedStaticMeshComponent* UVaelMadenHuelle::MakeWorms(AActor* Owner, USceneComponent* Parent, FName Socket, int32 Count, bool bAbsolute)
+{
+	UStaticMesh* Strand = UVaelMadenSettings::Get()->StrandMesh.LoadSynchronous();
+	if (Owner == nullptr || Parent == nullptr || Strand == nullptr)
+	{
+		return nullptr;
+	}
+	UInstancedStaticMeshComponent* Worms = NewObject<UInstancedStaticMeshComponent>(Owner);
+	Worms->SetupAttachment(Parent, Socket);
+	Worms->SetStaticMesh(Strand);
+	Worms->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Worms->SetCastShadow(false);
+	Worms->bReceivesDecals = false;
+	Worms->SetCanEverAffectNavigation(false);
+	Worms->NumCustomDataFloats = 0;
+	if (bAbsolute)
+	{
+		Worms->SetUsingAbsoluteLocation(true);
+		Worms->SetUsingAbsoluteRotation(true);
+		Worms->SetUsingAbsoluteScale(true);
+	}
+	Worms->RegisterComponent();
+	if (bAbsolute)
+	{
+		Worms->SetWorldTransform(FTransform::Identity);
+	}
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		Worms->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector), true);
+	}
+	return Worms;
+}
+
+void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth)
+{
+	Body = InBody;
+	AActor* Owner = GetOwner();
+	UStaticMesh* Strand = UVaelMadenSettings::Get()->StrandMesh.LoadSynchronous();
+	if (Body == nullptr || Owner == nullptr || Strand == nullptr)
+	{
+		return;
+	}
+	MaxArmour = ArmourHealth;
+	Armour = ArmourHealth;
+	const float BodySize = FMath::Max(Body->Bounds.SphereRadius, 30.0f);
+	const float Density = UVaelMadenSettings::Get()->StrandDensity;
+	FRandomStream Random(GetTypeHash(Owner->GetName()));
+	float BestHeadZ = -UE_BIG_NUMBER;
+
+	for (int32 BoneIndex = 0; BoneIndex < Body->GetNumBones(); ++BoneIndex)
+	{
+		const FName Bone = Body->GetBoneName(BoneIndex);
+		const FName Parent = Body->GetParentBone(Bone);
+		const FString Name = Bone.ToString();
+		if (Parent == NAME_None || SkipBone(Name) || SkipBone(Parent.ToString()))
+		{
+			continue;
+		}
+		if (Name.ToLower().Contains(TEXT("head")) && Body->GetBoneLocation(Bone).Z > BestHeadZ)
+		{
+			BestHeadZ = Body->GetBoneLocation(Bone).Z;
+			HeadBone = Bone;
+		}
+		const FVector From = Body->GetBoneLocation(Parent);
+		const FVector To = Body->GetBoneLocation(Bone);
+		const float Length = FVector::Dist(From, To);
+		if (Length < 4.0f)
+		{
+			continue;
+		}
+		const bool bTrunk = IsTrunk(Parent.ToString()) || IsTrunk(Name);
+		const float Radius = FMath::Clamp(Length * (bTrunk ? 0.42f : 0.28f), 3.0f, BodySize * (bTrunk ? 0.26f : 0.16f)) * Thickness;
+		const int32 Count = FMath::Clamp(FMath::RoundToInt(Density * (Length / 100.0f) * (Radius / 10.0f) * (bTrunk ? 1.4f : 1.0f)), 3, 60);
+
+		UInstancedStaticMeshComponent* Sleeve = MakeWorms(Owner, Body, Parent, 0, false);
+		if (Sleeve == nullptr)
+		{
+			continue;
+		}
+		const FTransform Space = Sleeve->GetComponentTransform();
+		const FVector Axis = (To - From).GetSafeNormal();
+		const FVector Side = FMath::Abs(Axis.Z) > 0.9f ? FVector::ForwardVector : FVector::CrossProduct(Axis, FVector::UpVector).GetSafeNormal();
+		TArray<FTransform> Strands;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			const FVector Out = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Axis);
+			const FVector Place = FMath::Lerp(From, To, Random.FRandRange(-0.05f, 1.05f)) + Out * Radius * Random.FRandRange(0.75f, 1.08f);
+			// Wrapped around the limb at a slant; on the trunk every fourth hangs down like the strands of the Tatarigami
+			// Wrapped around the limb at a slant; some hang down, some reach out and writhe like the strands of the Tatarigami
+			FVector Heading = Axis.RotateAngleAxis(Random.FRandRange(-75.0f, 75.0f), Out);
+			FVector Lift = FVector::ZeroVector;
+			const float Kind = Random.FRand();
+			if (Kind < 0.22f)
+			{
+				Heading = (FVector::DownVector * 1.5f + Out).GetSafeNormal();
+			}
+			else if (Kind < 0.5f)
+			{
+				Heading = (Out * 1.4f + Axis * Random.FRandRange(-0.6f, 0.6f) + FVector(0.0f, 0.0f, Random.FRandRange(-0.3f, 0.5f))).GetSafeNormal();
+				Lift = Heading * StrandMeshLength * 0.35f;
+			}
+			const float Scale = FMath::Clamp(Radius / 8.0f, 0.55f, 2.6f) * Random.FRandRange(0.75f, 1.25f);
+			const FTransform World(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place + Lift * Scale, FVector(Scale, Scale * 1.15f, Scale * 1.15f));
+			Strands.Add(World.GetRelativeTransform(Space));
+		}
+		Sleeve->SetMaterial(0, Strand->GetMaterial(0));
+		Sleeves.Add(Sleeve);
+		Full.Add(Strands);
+	}
+	if (HeadBone == NAME_None)
+	{
+		HeadBone = Body->GetBoneName(FMath::Min(1, Body->GetNumBones() - 1));
+	}
+
+	// The crawling crust over the whole body
+	if (UMaterialInterface* CrustBase = UVaelMadenSettings::Get()->CrustMaterial.LoadSynchronous())
+	{
+		Crust = UMaterialInstanceDynamic::Create(CrustBase, this);
+		Crust->SetScalarParameterValue(TEXT("Sichtbar"), 0.0f);
+		Body->SetOverlayMaterial(Crust);
+	}
+
+	// Two red eyes glowing out of the mass at the front of the head
+	UMaterialInterface* Core = nullptr;
+	UMaterialInterface* Glow = nullptr;
+	VaelEffects::LoadLookMaterials(Core, Glow);
+	const FVector Head = Body->GetBoneLocation(HeadBone);
+	const float HeadSize = FMath::Clamp(BodySize * 0.09f, 5.0f, 30.0f);
+	for (const float Sign : { -1.0f, 1.0f })
+	{
+		UStaticMeshComponent* Eye = VaelEffects::AddLookShape(Owner, Glow, FLinearColor(1.0f, 0.05f, 0.02f), 4.0f);
+		Eye->SetUsingAbsoluteScale(true);
+		Eye->AttachToComponent(Body, FAttachmentTransformRules::KeepWorldTransform, HeadBone);
+		Eye->SetWorldLocation(Head + Owner->GetActorForwardVector() * HeadSize * 1.1f + Owner->GetActorRightVector() * Sign * HeadSize * 0.55f
+			+ FVector(0.0f, 0.0f, HeadSize * 0.2f));
+		Eye->SetWorldScale3D(FVector(HeadSize * 0.0045f));
+		Eye->SetVisibility(true);
+		Eyes.Add(Eye);
+	}
+	Grown = 0.0f;
+	Wanted = 1.0f;
+	SetComponentTickEnabled(true);
+	int32 Total = 0;
+	for (const TArray<FTransform>& Strands : Full)
+	{
+		Total += Strands.Num();
+	}
+	UE_LOG(LogVael, Log, TEXT("Maden: '%s' is engulfed: %d strands on %d bones, armour %.0f"), *Owner->GetName(), Total, Sleeves.Num(), MaxArmour);
+}
+
+void UVaelMadenHuelle::ShowShare(float Share)
+{
+	if (FMath::IsNearlyEqual(Share, Shown, 0.01f))
+	{
+		return;
+	}
+	Shown = Share;
+	for (int32 Index = 0; Index < Sleeves.Num(); ++Index)
+	{
+		UInstancedStaticMeshComponent* Sleeve = Sleeves[Index];
+		if (Sleeve == nullptr)
+		{
+			continue;
+		}
+		const TArray<FTransform>& Strands = Full[Index];
+		const int32 Keep = FMath::RoundToInt(Strands.Num() * Share);
+		TArray<FTransform> Now;
+		Now.Reserve(Strands.Num());
+		for (int32 Strand = 0; Strand < Strands.Num(); ++Strand)
+		{
+			FTransform Shown3 = Strands[Strand];
+			// Growing in, the strands swell from nothing; torn off, they are gone
+			Shown3.SetScale3D(Strand < Keep ? Strands[Strand].GetScale3D() * FMath::Clamp(Grown * 1.3f - Strand * 0.004f, 0.0f, 1.0f) : FVector::ZeroVector);
+			Now.Add(Shown3);
+		}
+		if (Sleeve->GetInstanceCount() != Now.Num())
+		{
+			Sleeve->ClearInstances();
+			Sleeve->AddInstances(Now, false);
+		}
+		else
+		{
+			Sleeve->BatchUpdateInstancesTransforms(0, Now, false, true, true);
+		}
+	}
+	if (Crust != nullptr)
+	{
+		Crust->SetScalarParameterValue(TEXT("Sichtbar"), FMath::Clamp(Share, 0.0f, 1.0f) * Grown);
+	}
+	for (UStaticMeshComponent* Eye : Eyes)
+	{
+		if (Eye != nullptr)
+		{
+			Eye->SetVisibility(Share > 0.2f);
+		}
+	}
+}
+
+void UVaelMadenHuelle::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
+{
+	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
+	// Grows in over two seconds like a flood
+	if (Grown < 1.0f)
+	{
+		Grown = FMath::Min(1.0f, Grown + DeltaTime * 0.5f);
+		Shown = -1.0f;
+	}
+	ShowShare(Wanted);
+	// The eyes smoulder
+	const float Time = GetWorld()->GetTimeSeconds();
+	for (int32 Index = 0; Index < Eyes.Num(); ++Index)
+	{
+		if (Eyes[Index] != nullptr)
+		{
+			VaelEffects::SetLookGlow(Eyes[Index], 3.5f + 1.5f * FMath::Sin(Time * 2.3f + Index));
+		}
+	}
+}
+
+float UVaelMadenHuelle::GetAbsorbedShare() const
+{
+	return Armour > 0.0f ? UVaelMadenSettings::Get()->HostArmourTakes : 0.0f;
+}
+
+void UVaelMadenHuelle::TakeHit(float DamageThrough)
+{
+	if (Armour <= 0.0f)
+	{
+		return;
+	}
+	const UVaelMadenSettings* Settings = UVaelMadenSettings::Get();
+	const float Takes = Settings->HostArmourTakes;
+	const float Taken = DamageThrough * Takes / FMath::Max(1.0f - Takes, 0.05f);
+	Armour = FMath::Max(0.0f, Armour - Taken);
+	ArmourSinceShed += Taken;
+	const float Step = MaxArmour * Settings->ShedEveryShare;
+	while (Step > 0.0f && ArmourSinceShed >= Step)
+	{
+		ArmourSinceShed -= Step;
+		Shed(Settings->MaggotsPerShed);
+	}
+	// Never quite bare while it lives: the last of the mass clings on
+	Wanted = 0.25f + 0.75f * GetArmourShare();
+}
+
+void UVaelMadenHuelle::Shed(int32 Count)
+{
+	AActor* Owner = GetOwner();
+	if (Owner == nullptr || Count <= 0)
+	{
+		return;
+	}
+	const FVector Out = FVector(FMath::FRandRange(-1.0f, 1.0f), FMath::FRandRange(-1.0f, 1.0f), 0.0f).GetSafeNormal() * 220.0f;
+	FVector Origin;
+	FVector Extent;
+	Owner->GetActorBounds(true, Origin, Extent);
+	UVaelMaden::SpawnSwarm(GetWorld(), FVector(Origin.X, Origin.Y, Origin.Z - Extent.Z) + Out * 0.3f, Count, Out);
+	UE_LOG(LogVael, Log, TEXT("Maden: %d fall off '%s', armour %.0f of %.0f"), Count, *Owner->GetName(), Armour, MaxArmour);
+}
+
+void UVaelMadenHuelle::WashOff()
+{
+	if (Armour <= 0.0f && Wanted <= 0.05f)
+	{
+		return;
+	}
+	Armour = 0.0f;
+	Wanted = 0.0f;
+	UE_LOG(LogVael, Log, TEXT("Maden: water washes the mass off '%s'"), *GetNameSafe(GetOwner()));
+}
+
+void UVaelMadenHuelle::ReleaseOnDeath()
+{
+	if (Wanted > 0.05f)
+	{
+		Shed(FMath::Max(2, FMath::RoundToInt(UVaelMadenSettings::Get()->MaggotsPerShed * 1.5f * Wanted)));
+	}
+	Armour = 0.0f;
+	Wanted = 0.0f;
+}
+
+FVector UVaelMadenHuelle::GetHeadLocation() const
+{
+	return Body != nullptr && HeadBone != NAME_None ? Body->GetBoneLocation(HeadBone) : (GetOwner() != nullptr ? GetOwner()->GetActorLocation() : FVector::ZeroVector);
+}
+
+void UVaelMadenHuelle::OnUnregister()
+{
+	for (UInstancedStaticMeshComponent* Sleeve : Sleeves)
+	{
+		if (Sleeve != nullptr)
+		{
+			Sleeve->DestroyComponent();
+		}
+	}
+	Sleeves.Reset();
+	for (UStaticMeshComponent* Eye : Eyes)
+	{
+		if (Eye != nullptr)
+		{
+			Eye->DestroyComponent();
+		}
+	}
+	Eyes.Reset();
+	Super::OnUnregister();
 }

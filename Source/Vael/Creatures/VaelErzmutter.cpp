@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Creatures/VaelErzmutter.h"
+#include "Creatures/VaelMaden.h"
 
 #include "Combat/VaelCombatStatics.h"
 #include "Combat/VaelGroundStrike.h"
@@ -1171,6 +1172,11 @@ void FVaelAmeisenKolonie::SpawnInCaves(UWorld* World, TFunctionRef<bool(const AT
 			if (AVaelSchuerfameise* Ant = Cast<AVaelSchuerfameise>(Spawn(GetMutableDefault<UVaelSchuerfameiseData>(), At, 450.0f)))
 			{
 				Ant->SetupAnt(GroupOre, FMath::FRand() < 0.15f, false);
+				// The Tropfseuche brought the maggots into the colony: now and then one is taken over by the mass
+				if (FMath::FRand() < UVaelMadenSettings::Get()->AntChance)
+				{
+					Ant->MakeMadenameise();
+				}
 			}
 		}
 		if (Index % 3 == 1 && PairOf(GroupOre) > 0)

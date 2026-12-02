@@ -229,122 +229,96 @@ void AVaelSchleimgaenger::BeginPlay()
 void AVaelSchleimgaenger::BuildMaden()
 {
 	const UVaelMadenSettings* Maden = UVaelMadenSettings::Get();
-	UStaticMesh* Maggot = Maden->MaggotMesh.LoadSynchronous();
-	MaxArmour = GetMaxHealth() * Maden->HostArmourShare;
-	Armour = MaxArmour;
-	UVaelMaden::AttachMaggots(GetMesh(), Maden->HostCoatMaggots, Maden->HostMaggotLength, Coat);
-
-	const auto MakeSwarm = [this, Maggot](const TCHAR* Name)
+	// The maggot mass engulfs the whole body (night goal 02.12.2026, after Boris' reference picture): a humanoid fighter of worms
+	Huelle = NewObject<UVaelMadenHuelle>(this);
+	Huelle->RegisterComponent();
+	Huelle->Engulf(GetMesh(), 1.0f, GetMaxHealth() * Maden->HostArmourShare);
+	// Under the mass the slime of the body barely shows: the dark worms rule the look, not the strain colour
+	for (UMaterialInstanceDynamic* Look : { Slime.Get(), Heart.Get() })
 	{
-		UInstancedStaticMeshComponent* Swarm = NewObject<UInstancedStaticMeshComponent>(this, Name);
-		Swarm->SetupAttachment(GetRootComponent());
-		Swarm->SetStaticMesh(Maggot);
-		Swarm->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-		Swarm->SetCastShadow(false);
-		Swarm->SetCanEverAffectNavigation(false);
-		Swarm->RegisterComponent();
-		Swarm->SetVisibility(false);
-		return Swarm;
-	};
-	// A disc of balled maggots before the chest
-	Shield = MakeSwarm(TEXT("MadenSchild"));
-	Shield->SetRelativeLocation(FVector(55.0f, 0.0f, 25.0f));
-	for (int32 Index = 0; Index < 46; ++Index)
-	{
-		const float Ring = FMath::Sqrt(FMath::FRand()) * 42.0f;
-		const float Angle = FMath::FRandRange(0.0f, UE_TWO_PI);
-		const FVector Place(FMath::FRandRange(-5.0f, 5.0f), Ring * FMath::Cos(Angle), Ring * FMath::Sin(Angle) * 1.2f);
-		Shield->AddInstance(FTransform(FRotator(FMath::FRandRange(-90.0f, 90.0f), FMath::FRandRange(0.0f, 360.0f), 0.0f), Place, FVector(0.5f)));
+		if (Look != nullptr)
+		{
+			Look->SetScalarParameterValue(TEXT("Sichtbar"), 0.12f);
+		}
 	}
-	// The shield stops the players' shots (like the tower shield of the Orden): a block shots run into
-	ShieldBlock = NewObject<UBoxComponent>(this);
-	ShieldBlock->SetupAttachment(Shield);
-	ShieldBlock->SetBoxExtent(FVector(12.0f, 46.0f, 55.0f));
-	ShieldBlock->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-	ShieldBlock->SetCollisionObjectType(ECC_PhysicsBody);
-	ShieldBlock->SetCollisionResponseToAllChannels(ECR_Ignore);
-	ShieldBlock->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
-	ShieldBlock->SetCanEverAffectNavigation(false);
-	ShieldBlock->RegisterComponent();
-
-	Strand = MakeSwarm(TEXT("MadenStrang"));
-	Strand->SetUsingAbsoluteLocation(true);
-	Strand->SetUsingAbsoluteRotation(true);
-	Strand->SetUsingAbsoluteScale(true);
-	for (int32 Index = 0; Index < 18; ++Index)
+	if (HeartLight != nullptr)
 	{
-		Strand->AddInstance(FTransform(FVector::ZeroVector), true);
+		// buried under the mass the heart only shows as a faint red glow
+		HeartLight->SetLightColor(FLinearColor(1.0f, 0.05f, 0.02f));
+		HeartLight->SetAttenuationRadius(40.0f);
 	}
 
-	// Slime and maggots together: the film thins out in patches so the maggots show
-	if (Film != nullptr)
+	// The shield: the mass bulges out before the chest into a thick churning dome of strands
+	Shield = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 0, false);
+	if (Shield != nullptr)
 	{
-		Film->SetScalarParameterValue(TEXT("Flecken"), 0.7f);
+		Shield->SetRelativeLocation(FVector(60.0f, 0.0f, 30.0f));
+		for (int32 Index = 0; Index < 90; ++Index)
+		{
+			const float Ring = FMath::Sqrt(FMath::FRand()) * 58.0f;
+			const float Angle = FMath::FRandRange(0.0f, UE_TWO_PI);
+			const FVector Place(18.0f * (1.0f - FMath::Square(Ring / 58.0f)) + FMath::FRandRange(-4.0f, 4.0f), Ring * FMath::Cos(Angle), Ring * FMath::Sin(Angle) * 1.25f);
+			const FVector Around = FVector(0.0f, -FMath::Sin(Angle), FMath::Cos(Angle));
+			Shield->AddInstance(FTransform(FRotationMatrix::MakeFromXZ(Around.RotateAngleAxis(FMath::FRandRange(-50.0f, 50.0f), FVector::ForwardVector), FVector::ForwardVector).Rotator(),
+				Place, FVector(FMath::FRandRange(0.9f, 1.6f))));
+		}
+		Shield->SetVisibility(false);
+		// The shield stops the players' shots (like the tower shield of the Orden): a block shots run into
+		ShieldBlock = NewObject<UBoxComponent>(this);
+		ShieldBlock->SetupAttachment(Shield);
+		ShieldBlock->SetBoxExtent(FVector(16.0f, 60.0f, 72.0f));
+		ShieldBlock->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		ShieldBlock->SetCollisionObjectType(ECC_PhysicsBody);
+		ShieldBlock->SetCollisionResponseToAllChannels(ECR_Ignore);
+		ShieldBlock->SetCollisionResponseToChannel(ECC_WorldDynamic, ECR_Block);
+		ShieldBlock->SetCanEverAffectNavigation(false);
+		ShieldBlock->RegisterComponent();
+	}
+
+	// The club: with a blow the mass streams out of the arm into a long, heavy club or a stretched fist
+	Strand = UVaelMadenHuelle::MakeWorms(this, GetRootComponent(), NAME_None, 56, true);
+	if (Strand != nullptr)
+	{
+		Strand->SetVisibility(false);
 	}
 }
 
 float AVaelSchleimgaenger::GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const
 {
-	// The maggot armour takes part of every hit while it holds
+	// The mass takes part of every hit while it holds
 	const float Base = Super::GetIncomingDamageMultiplier(DamageTags);
-	return bMaden && Armour > 0.0f ? Base * (1.0f - UVaelMadenSettings::Get()->HostArmourTakes) : Base;
+	return Huelle != nullptr ? Base * (1.0f - Huelle->GetAbsorbedShare()) : Base;
 }
 
 void AVaelSchleimgaenger::OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags)
 {
 	Super::OnDamageTaken(Damage, DamageTags);
-	if (!bMaden || IsDead())
+	if (Huelle == nullptr || IsDead())
 	{
 		return;
 	}
 	const UVaelMadenSettings* Maden = UVaelMadenSettings::Get();
 	const float Now = GetWorld()->GetTimeSeconds();
-	// Attacked, the maggots ball into a shield: they protect their food
-	if (Armour > 0.0f && Now >= ShieldReady)
+	// Attacked, the mass bulges into a shield: the maggots protect their food
+	if (Huelle->HasArmour() && Now >= ShieldReady)
 	{
 		ShieldUntil = Now + Maden->ShieldSeconds;
 		ShieldReady = ShieldUntil + Maden->ShieldCooldown;
 	}
-	if (Armour <= 0.0f)
-	{
-		return;
-	}
-	// What the armour took off the hit tears maggots away; every share of it lets a heap fall
-	const float Takes = Maden->HostArmourTakes;
-	const float Taken = Damage * Takes / FMath::Max(1.0f - Takes, 0.05f);
-	Armour = FMath::Max(0.0f, Armour - Taken);
-	ArmourSinceShed += Taken;
-	const float Step = MaxArmour * Maden->ShedEveryShare;
-	while (Step > 0.0f && ArmourSinceShed >= Step)
-	{
-		ArmourSinceShed -= Step;
-		ShedMaden(Maden->MaggotsPerShed, false);
-	}
+	Huelle->TakeHit(Damage);
 }
 
 void AVaelSchleimgaenger::ShedMaden(int32 Count, bool bWashedOff)
 {
-	// Fewer on the body, the less armour is left
-	const int32 Keep = MaxArmour > 0.0f ? FMath::RoundToInt(UVaelMadenSettings::Get()->HostCoatMaggots * Armour / MaxArmour) : 0;
-	while (Coat.Num() > Keep)
+	if (Huelle != nullptr && bWashedOff)
 	{
-		if (UStaticMeshComponent* Maggot = Coat.Pop())
-		{
-			Maggot->DestroyComponent();
-		}
+		Huelle->WashOff();
 	}
-	if (!bWashedOff && Count > 0)
-	{
-		const FVector Out = FVector(FMath::FRandRange(-1.0f, 1.0f), FMath::FRandRange(-1.0f, 1.0f), 0.0f).GetSafeNormal() * 220.0f;
-		const FVector Foot = GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-		UVaelMaden::SpawnSwarm(GetWorld(), Foot + Out * 0.3f, Count, Out);
-	}
-	UE_LOG(LogVael, Log, TEXT("Madenwirt '%s': %d maggots %s, armour %.0f of %.0f"), *GetName(), Count, bWashedOff ? TEXT("washed off") : TEXT("fall off"), Armour, MaxArmour);
 }
 
 float AVaelSchleimgaenger::GetReachBonus() const
 {
-	return bMaden && Armour > 0.0f ? UVaelMadenSettings::Get()->HostReachBonus : 0.0f;
+	return Huelle != nullptr && Huelle->HasArmour() ? UVaelMadenSettings::Get()->HostReachBonus : 0.0f;
 }
 
 void AVaelSchleimgaenger::OnAttackLanded(const FVaelNightAttack& Attack)
@@ -352,20 +326,22 @@ void AVaelSchleimgaenger::OnAttackLanded(const FVaelNightAttack& Attack)
 	Super::OnAttackLanded(Attack);
 	if (GetReachBonus() > 0.0f && Attack.Reach > 0.0f)
 	{
-		StrandUntil = GetWorld()->GetTimeSeconds() + 0.45f;
+		StrandUntil = GetWorld()->GetTimeSeconds() + 0.55f;
+		// a heavy swung club or a straight stretched fist
+		bThrust = FMath::RandBool();
 	}
 }
 
 void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 {
 	const float Now = GetWorld()->GetTimeSeconds();
-	// Water is their weakness: wet, the maggots are washed off and the armour is gone
-	if (Armour > 0.0f && (UVaelCombatStatics::HasStatus(this, EVaelStatus::Wet) || UVaelTropfseuche::IsWaterAt(GetWorld(), GetActorLocation())))
+	const bool bArmour = Huelle != nullptr && Huelle->HasArmour();
+	// Water is their weakness: wet, the mass is washed off and the armour is gone
+	if (bArmour && (UVaelCombatStatics::HasStatus(this, EVaelStatus::Wet) || UVaelTropfseuche::IsWaterAt(GetWorld(), GetActorLocation())))
 	{
-		Armour = 0.0f;
 		ShedMaden(0, true);
 	}
-	const bool bShield = !IsDead() && Armour > 0.0f && Now < ShieldUntil;
+	const bool bShield = !IsDead() && bArmour && Now < ShieldUntil;
 	if (Shield != nullptr && Shield->IsVisible() != bShield)
 	{
 		Shield->SetVisibility(bShield);
@@ -373,27 +349,41 @@ void AVaelSchleimgaenger::TickMaden(float DeltaSeconds)
 	}
 	if (bShield)
 	{
-		// The ball churns
-		Shield->SetRelativeRotation(FRotator(0.0f, 0.0f, Now * 40.0f));
+		// The dome swells out and churns
+		const float Swell = FMath::Clamp((Now - (ShieldUntil - UVaelMadenSettings::Get()->ShieldSeconds)) / 0.25f, 0.0f, 1.0f)
+			* FMath::Clamp((ShieldUntil - Now) / 0.3f, 0.0f, 1.0f);
+		Shield->SetRelativeScale3D(FVector(FMath::Max(Swell, 0.05f)));
+		Shield->SetRelativeRotation(FRotator(0.0f, 0.0f, Now * 35.0f));
 	}
 
-	// The strand shoots out of the right hand along the blow and snaps back
+	// The club grows out of the right hand, swings (or thrusts) and flows back into the arm
 	if (Strand != nullptr)
 	{
-		const bool bStrand = Now < StrandUntil && !IsDead();
-		Strand->SetVisibility(bStrand);
-		if (bStrand)
+		const bool bClub = Now < StrandUntil && !IsDead();
+		Strand->SetVisibility(bClub);
+		if (bClub)
 		{
-			const float Out = FMath::Sin(UE_PI * FMath::Clamp(1.0f - (StrandUntil - Now) / 0.45f, 0.0f, 1.0f));
+			const float Share = FMath::Clamp(1.0f - (StrandUntil - Now) / 0.55f, 0.0f, 1.0f);
+			const float Out = FMath::Sin(UE_PI * FMath::Min(Share * 1.25f, 1.0f));
 			const FVector Hand = GetMesh()->GetBoneIndex(TEXT("hand_r")) != INDEX_NONE ? GetMesh()->GetBoneLocation(TEXT("hand_r")) : GetActorLocation();
-			const FVector Tip = Hand + GetActorForwardVector() * (UVaelMadenSettings::Get()->HostReachBonus + 60.0f) * Out;
+			// The club comes over from the side and smashes down; the fist shoots straight ahead
+			const float Yaw = bThrust ? 0.0f : FMath::Lerp(-80.0f, 35.0f, FMath::InterpEaseInOut(0.0f, 1.0f, Share, 2.0f));
+			const float Pitch = bThrust ? -5.0f : FMath::Lerp(35.0f, -25.0f, Share);
+			const FVector Along = GetActorRotation().RotateVector(FRotator(Pitch, Yaw, 0.0f).Vector());
+			const float Length = (UVaelMadenSettings::Get()->HostReachBonus + 70.0f) * Out;
+			const FVector Side = FVector::CrossProduct(Along, FVector::UpVector).GetSafeNormal();
 			TArray<FTransform> Links;
 			const int32 Count = Strand->GetInstanceCount();
+			FRandomStream Random(7);
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
-				const float Share = static_cast<float>(Index) / FMath::Max(Count - 1, 1);
-				const FVector Place = FMath::Lerp(Hand, Tip, Share) + FVector(0.0f, 0.0f, 6.0f * FMath::Sin(Share * 9.0f + Now * 20.0f));
-				Links.Add(FTransform((Tip - Hand).Rotation() + FRotator(0.0f, 40.0f * FMath::Sin(Index * 2.1f), 0.0f), Place, FVector(0.55f)));
+				const float T = Random.FRand();
+				// thin at the wrist, a heavy knot at the end (the fist is a ball, the club a long swelling)
+				const float Radius = bThrust ? FMath::Lerp(7.0f, 34.0f, FMath::Pow(T, 4.0f)) : FMath::Lerp(8.0f, 30.0f, FMath::Pow(T, 1.6f));
+				const FVector Ring = Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along) * Radius * Random.FRandRange(0.4f, 1.0f);
+				const FVector Place = Hand + Along * Length * T + Ring + FVector(0.0f, 0.0f, 4.0f * FMath::Sin(Now * 18.0f + Index));
+				const FVector Heading = Along.RotateAngleAxis(Random.FRandRange(-35.0f, 35.0f), Side.RotateAngleAxis(Random.FRandRange(0.0f, 360.0f), Along));
+				Links.Add(FTransform(Heading.Rotation(), Place, FVector(FMath::Lerp(0.9f, 1.7f, T) * FMath::Max(Out, 0.1f))));
 			}
 			Strand->BatchUpdateInstancesTransforms(0, Links, true, true, true);
 		}
@@ -410,7 +400,7 @@ void AVaelSchleimgaenger::OnPreyHit(AVaelCharacter* Player, const FVaelNightAtta
 	const FVaelSeuchenStamm& Settings = UVaelTropfseucheSettings::Get()->GetStrain(Strain);
 	UVaelTropfseuche::Infest(this, Player, Strain);
 	// A Madenwirt leaves maggots on whoever it hits
-	if (bMaden && Armour > 0.0f)
+	if (Huelle != nullptr && Huelle->HasArmour())
 	{
 		UVaelMaden::Infest(this, Player, UVaelMadenSettings::Get()->MaggotsPerBlow);
 	}
@@ -430,11 +420,13 @@ void AVaelSchleimgaenger::Die()
 {
 	const bool bWet = UVaelCombatStatics::HasStatus(this, EVaelStatus::Wet);
 	// The maggots don't die with their food: what is left crawls off to the next one
-	if (bMaden && Coat.Num() > 0)
+	if (Huelle != nullptr)
 	{
-		const int32 Left = FMath::Max(1, FMath::RoundToInt(Coat.Num() / 8.0f));
-		Armour = 0.0f;
-		ShedMaden(bWet ? 0 : Left, bWet);
+		if (bWet)
+		{
+			Huelle->WashOff();
+		}
+		Huelle->ReleaseOnDeath();
 	}
 	Super::Die();
 
@@ -468,7 +460,7 @@ void AVaelSchleimgaenger::Tick(float DeltaSeconds)
 		const float Period = FMath::Lerp(Settings.Pulse * 0.55f, 0.25f, FMath::Clamp(1.0f - Left / 4.0f, 0.0f, 1.0f));
 		HeartBeat += DeltaSeconds / FMath::Max(Period, 0.1f);
 		const float Beat = FMath::Pow(0.5f + 0.5f * FMath::Sin(HeartBeat * UE_TWO_PI), 3.0f);
-		HeartLight->SetIntensity(6.0f * (0.45f + 0.9f * Beat) * (bWashed ? FilmShown : 1.0f));
+		HeartLight->SetIntensity((Huelle != nullptr ? 1.2f : 6.0f) * (0.45f + 0.9f * Beat) * (bWashed ? FilmShown : 1.0f));
 	}
 	if (Film == nullptr || !IsDead())
 	{

@@ -12,7 +12,9 @@
 class AVaelCharacter;
 class UInstancedStaticMeshComponent;
 class UMaterialInstanceDynamic;
+class UMaterialInterface;
 class USkeletalMeshComponent;
+class USkinnedMeshComponent;
 class UStaticMesh;
 class UStaticMeshComponent;
 
@@ -39,6 +41,17 @@ public:
 	/** One maggot, 10 cm long along +X (Tools/Maden/made_modell.py, Scripts/BuildMaden.py) */
 	UPROPERTY(config, EditAnywhere, Category="Look")
 	TSoftObjectPtr<UStaticMesh> MaggotMesh;
+
+	/** A strand of the engulfing mass, 30 cm long along +X (Tools/Maden/wurm_modell.py), and the crawling crust over the body */
+	UPROPERTY(config, EditAnywhere, Category="Look")
+	TSoftObjectPtr<UStaticMesh> StrandMesh;
+
+	UPROPERTY(config, EditAnywhere, Category="Look")
+	TSoftObjectPtr<UMaterialInterface> CrustMaterial;
+
+	/** Strands per bone sleeve for each metre of bone and each 10 cm of its radius */
+	UPROPERTY(config, EditAnywhere, Category="Look", meta = (ClampMin = 1))
+	float StrandDensity = 26.0f;
 
 	/** Most maggots on one player, so it never gets hopeless */
 	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 1))
@@ -122,6 +135,10 @@ public:
 
 	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
 	float ShieldCooldown = 7.0f;
+
+	/** Chance that a worker ant of a colony is taken over by the mass (Madenameise) */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0, ClampMax = 1))
+	float AntChance = 0.1f;
 
 	/** Chance that a Schleimgaenger in the caves is a Madenwirt */
 	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0, ClampMax = 1))
@@ -235,4 +252,79 @@ private:
 	int32 Count = 4;
 	float Age = 0.0f;
 	FVector Velocity = FVector::ZeroVector;
+};
+
+/**
+ *  The maggot mass that engulfs a whole body (night goal 02.12.2026 after Boris' reference: a writhing worm mass covers
+ *  the body completely, flows like a liquid, red glowing eyes). Works on any skinned body from its skeleton: every bone
+ *  gets a sleeve of worm strands around it (thicker on the trunk, some hanging down), an overlay crust of crawling worms
+ *  fills the gaps, two red eyes glow at the head. It grows in, thins out as its armour is torn and is washed off by water.
+ *  The armour is the maggots' own: it takes part of every hit; every share of it torn off falls as a crawling heap.
+ */
+UCLASS()
+class UVaelMadenHuelle : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+
+	UVaelMadenHuelle();
+
+	/** Covers the body; Thickness scales the strands, ArmourHealth is the armour in health points */
+	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth);
+
+	bool HasArmour() const { return Armour > 0.0f; }
+	float GetArmourShare() const { return MaxArmour > 0.0f ? Armour / MaxArmour : 0.0f; }
+
+	/** Share of a hit the armour takes while it holds */
+	float GetAbsorbedShare() const;
+
+	/** A hit that got through (after the armour took its share): tears the armour, heaps fall */
+	void TakeHit(float DamageThrough);
+
+	/** Water: the mass is washed off */
+	void WashOff();
+
+	/** The rest crawls away when the body dies */
+	void ReleaseOnDeath();
+
+	/** Glowing eyes of the mass, at the head */
+	FVector GetHeadLocation() const;
+
+	USkinnedMeshComponent* GetBody() const { return Body; }
+
+	/** Adds an instanced swarm of worm strands to the owner (for clubs, shields, maws) */
+	static UInstancedStaticMeshComponent* MakeWorms(AActor* Owner, USceneComponent* Parent, FName Socket, int32 Count, bool bAbsolute);
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void OnUnregister() override;
+
+private:
+
+	void ShowShare(float Share);
+	void Shed(int32 Count);
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkinnedMeshComponent> Body;
+
+	/** One sleeve of strands per bone */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UInstancedStaticMeshComponent>> Sleeves;
+
+	/** Each sleeve's strands in full, and the scale they show at */
+	TArray<TArray<FTransform>> Full;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> Crust;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Eyes;
+
+	FName HeadBone;
+	float Armour = 0.0f;
+	float MaxArmour = 0.0f;
+	float ArmourSinceShed = 0.0f;
+	float Grown = 0.0f;
+	float Shown = -1.0f;
+	float Wanted = 1.0f;
 };

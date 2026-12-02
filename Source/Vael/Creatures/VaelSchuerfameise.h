@@ -168,9 +168,17 @@ public:
 	bool IsAngry() const { return AngerTime > 0.0f; }
 	int32 GetCrystalCount() const { return CrystalCount; }
 
+	/** The maggot mass takes the ant over completely (night goal 02.12.2026, after Boris' reference picture): a heavy worm
+	 *  body dragged over the ground by its six legs, slow, always hostile; its bites leave maggots and shove the prey back */
+	void MakeMadenameise();
+	bool IsMadenameise() const { return Huelle != nullptr; }
+
+	virtual float GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const override;
+
 protected:
 
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
+	virtual void Die() override;
 	virtual void TickBehavior(float DeltaSeconds) override;
 	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
 	virtual float GetStatusTextHeight() const override { return 90.0f * GetActorScale3D().Z; }
@@ -215,6 +223,10 @@ protected:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<UStaticMeshComponent>> Crystals;
+
+	/** The maggot mass of a Madenameise */
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelMadenHuelle> Huelle;
 
 	int32 CrystalCount = 0;
 

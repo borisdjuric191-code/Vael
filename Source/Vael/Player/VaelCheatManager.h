@@ -312,6 +312,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelMadenwirt(int32 Count = 1, const FString& Koerper = TEXT("Skelett"));
 
+	/** Ants taken over by the maggot mass (heavy, dragged by six legs) before the player */
+	UFUNCTION(Exec)
+	void VaelMadenameise(int32 Count = 1);
+
 	/** Puts maggots on the own player (0 washes them off) */
 	UFUNCTION(Exec)
 	void VaelMaden(int32 Count = 6);

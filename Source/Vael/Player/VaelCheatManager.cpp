@@ -5479,6 +5479,31 @@ void UVaelCheatManager::VaelMadenwirt(int32 Count, const FString& Koerper)
 	UE_LOG(LogVael, Log, TEXT("VaelMadenwirt: %d"), Spawned);
 }
 
+void UVaelCheatManager::VaelMadenameise(int32 Count)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	const FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 650.0f;
+	for (int32 Index = 0; Index < FMath::Max(Count, 1); ++Index)
+	{
+		FVector Ground;
+		if (!AVaelCreature::FindGround(GetWorld(), Center + FVector(FMath::FRandRange(-250.0f, 250.0f), FMath::FRandRange(-250.0f, 250.0f), 300.0f), Ground))
+		{
+			continue;
+		}
+		if (AVaelSchuerfameise* Ant = Cast<AVaelSchuerfameise>(AVaelCreature::SpawnCreature(GetWorld(), GetMutableDefault<UVaelSchuerfameiseData>(), Ground,
+			(PlayerPawn->GetActorLocation() - Ground).GetSafeNormal2D().Rotation())))
+		{
+			Ant->SetupAnt(TEXT("Rosteisen"), false, true);
+			Ant->MakeMadenameise();
+		}
+	}
+}
+
 void UVaelCheatManager::VaelMaden(int32 Count)
 {
 	APlayerController* PlayerController = GetOuterAPlayerController();

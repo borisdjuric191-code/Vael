@@ -7,6 +7,7 @@
 #include "Combat/VaelCombatStatics.h"
 #include "Creatures/VaelLegIKComponent.h"
 #include "Components/PoseableMeshComponent.h"
+#include "Creatures/VaelMaden.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -326,6 +327,45 @@ void AVaelSchuerfameise::BeginPlay()
 	}
 }
 
+void AVaelSchuerfameise::MakeMadenameise()
+{
+	if (Huelle != nullptr || GetFactoryMesh() == nullptr)
+	{
+		return;
+	}
+	// The mass covers the shell: the crystals are buried under it
+	for (UStaticMeshComponent* Crystal : Crystals)
+	{
+		if (Crystal != nullptr)
+		{
+			Crystal->SetVisibility(false);
+		}
+	}
+	Huelle = NewObject<UVaelMadenHuelle>(this);
+	Huelle->RegisterComponent();
+	Huelle->Engulf(GetFactoryMesh(), 1.35f, GetMaxHealth() * UVaelMadenSettings::Get()->HostArmourShare * 1.2f);
+	// Heavy: the body hangs low between the legs and is dragged along
+	const float Height = GetFactoryMesh()->Bounds.BoxExtent.Z;
+	SetFactoryMeshOffset(FVector(0.0f, 0.0f, -Height * 0.35f));
+	bEnslaved = true;
+	SetElite();
+}
+
+float AVaelSchuerfameise::GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const
+{
+	const float Base = Super::GetIncomingDamageMultiplier(DamageTags);
+	return Huelle != nullptr ? Base * (1.0f - Huelle->GetAbsorbedShare()) : Base;
+}
+
+void AVaelSchuerfameise::Die()
+{
+	if (Huelle != nullptr)
+	{
+		Huelle->ReleaseOnDeath();
+	}
+	Super::Die();
+}
+
 void AVaelSchuerfameise::SetupAnt(FName InOre, bool bInAncestor, bool bInEnslaved)
 {
 	const UVaelSchuerfameiseData* Data = GetData<UVaelSchuerfameiseData>();
@@ -605,6 +645,10 @@ void AVaelSchuerfameise::Anger()
 
 void AVaelSchuerfameise::OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags)
 {
+	if (Huelle != nullptr)
+	{
+		Huelle->TakeHit(Damage);
+	}
 	Super::OnDamageTaken(Damage, DamageTags);
 
 	// Crystals break out of the shell under hits; earth (and anything on a frozen shell) shatters them
@@ -637,6 +681,12 @@ void AVaelSchuerfameise::TickBehavior(float DeltaSeconds)
 	AngerTime = FMath::Max(0.0f, AngerTime - DeltaSeconds);
 	BiteCooldown = FMath::Max(0.0f, BiteCooldown - DeltaSeconds);
 
+	// A Madenameise drags its heavy body: slow, but it never stops coming; water washes the mass off
+	const float Pace = Huelle != nullptr ? 0.55f : 1.0f;
+	if (Huelle != nullptr && Huelle->HasArmour() && UVaelCombatStatics::HasStatus(this, EVaelStatus::Wet))
+	{
+		Huelle->WashOff();
+	}
 	if (bEnslaved || AngerTime > 0.0f)
 	{
 		float Distance = 0.0f;
@@ -645,7 +695,7 @@ void AVaelSchuerfameise::TickBehavior(float DeltaSeconds)
 			const float Reach = Data->CollisionRadius * GetActorScale3D().X + Data->BiteReach;
 			if (Distance > Reach)
 			{
-				MoveTowards(Target->GetActorLocation(), Data->MoveSpeed);
+				MoveTowards(Target->GetActorLocation(), Data->MoveSpeed * Pace);
 			}
 			else
 			{
@@ -655,6 +705,15 @@ void AVaelSchuerfameise::TickBehavior(float DeltaSeconds)
 					BiteCooldown = Data->BiteInterval;
 					HitPlayer(Target, Data->BiteDamage, EVaelElement::Earth);
 					BiteLunge();
+					// The mass lashes out with the bite: maggots on the prey, and it is shoved back
+					if (Huelle != nullptr && Huelle->HasArmour())
+					{
+						if (AVaelCharacter* Player = Cast<AVaelCharacter>(Target))
+						{
+							UVaelMaden::Infest(this, Player, UVaelMadenSettings::Get()->MaggotsPerBlow);
+							Player->ApplyKnockback((Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D(), 650.0f);
+						}
+					}
 				}
 			}
 			return;
@@ -674,7 +733,7 @@ void AVaelSchuerfameise::TickBehavior(float DeltaSeconds)
 		WanderGoal = HomeLocation + FVector(Offset, 0.0f);
 		return;
 	}
-	MoveTowards(WanderGoal, Data->MoveSpeed * 0.45f);
+	MoveTowards(WanderGoal, Data->MoveSpeed * 0.45f * Pace);
 }
 
 #undef LOCTEXT_NAMESPACE
