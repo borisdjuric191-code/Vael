@@ -383,3 +383,20 @@ Boris und Team: nur männliche Kobolde, unterschiedliche Größen, Kleidung pass
 - Mischung in Kobold-Stollen und Ameisenbau: Diebe am häufigsten, im Ameisenbau mehr Sklaventreiber.
 - Cheat: `VaelKobold Treiber|Sprengmeister|Laterne <Anzahl>`.
 - Offen: echte Schürfameisen, die der Sklaventreiber hetzt; ein leuchtender Kristall im Laternen-Material; Kompendium-Texte.
+
+## Gebaut 2026-12-02: Maden und Madenwirt
+
+Nach dem entschiedenen Design oben („Maden“, „Madenwirt“, „Maden-Rüstung auf jedem Modell“, Schwäche Wasser). Werte sind Vorschläge, einstellbar unter Projekteinstellungen → Game → Vael Maden.
+
+| Teil | Wie es im Spiel ist |
+| --- | --- |
+| Made | eigenes Modell aus Blender, keine Credits (`Tools/Maden/made_modell.py`, `Scripts/BuildMaden.py`): gegliedert, cremefarben und feucht, dunkler Kopf; sie schlängelt sich im Material |
+| Madenbefall auf Spielern | bis 12 Maden auf Schultern, Rücken und Armen. Je Made 2 % Chance, dass eine Aktion danebengeht (Körper zuckt, höchstens 25 %), Schritte driften zuckend, Heilung je Made 5 % schwächer (mindestens 40 %), 0,25 Schaden je Made und Sekunde |
+| Loswerden | Ausweichrolle schüttelt die Hälfte ab (die fallen als Haufen und kriechen zurück), Wasser (auch das eines Mitspielers, „nass“) und jeder Trank waschen alle ab |
+| Madenhaufen | kriechen in Schüben zum nächsten Spieler (bis 18 m) und klettern auf ihn; jeder Zauber, der neben ihnen einschlägt, zerdrückt oder spült sie weg; nach 45 s vergehen sie |
+| Madenwirt | Schleimgänger mit Madenpanzer (80 % seines Lebens als zusätzliche Leiste, nimmt 65 % jedes Treffers). Je Viertel Panzer fallen 4 Maden als Haufen ab, man sieht weniger Maden auf ihm. Seine Schläge reichen mit einem Madenstrang 1,7 m weiter und setzen 2 Maden auf. Angegriffen ballen sich die Maden 2,5 s zu einem Schild vor der Brust, der Geschosse von vorn aufhält (dann 7 s Pause). Wasser spült den ganzen Panzer ab. Stirbt er, kriechen die übrigen Maden weiter |
+| Vorkommen | etwa jeder achte Schleimgänger in den Höhlen ist ein Madenwirt (Elite sparsam, Maden kosten Leistung) |
+
+**Testen:** `VaelMadenwirt 1 Waechter` (oder Skelett, Kratzer, Aeltester), `VaelMaden 8` (auf dich, `VaelMaden 0` wäscht ab), `VaelMadenSchwarm 4`, `VaelTreffen 60 0` schlägt auf alles in 30 m. Bilder: `Docs/Bilder/Maden_Madenwirt_Skelett.png`, `Docs/Bilder/Maden_Spieler_befallen.png`.
+
+**Offen:** Kompendium-Einträge (Made, Madenwirt), Geräusch des Gewimmels, Maden auch an Kobold-Wirten genauer an die Kleidung anpassen, verwesende Tote der Gilde als eigene Wirte, Schleimgänger aus Elite-Gegnern früherer Regionen, Salz, Schleimkern als Beute. Bei Spielern in weiten Roben sitzen die Maden über einer groben Körperform; wenn sie irgendwo schweben oder versinken, ist `PlayerSurface` der Regler.

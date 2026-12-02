@@ -94,6 +94,12 @@ public:
 	/** How often the Seuche has raised this body already */
 	int32 Rises = 0;
 
+	/** Slime and maggots together: a Madenwirt, the elite of the Eisenschlund (set before it is born) */
+	void SetMaden(bool bInMaden) { bMaden = bInMaden; }
+	bool IsMadenwirt() const { return bMaden; }
+
+	virtual float GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const override;
+
 protected:
 
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
@@ -102,6 +108,9 @@ protected:
 	virtual bool WantsDeathMotion() const override { return false; }
 	virtual void OnPreyHit(AVaelCharacter* Player, const FVaelNightAttack& Attack) override;
 	virtual TArray<FVaelLootEntry> GetLoot() const override;
+	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
+	virtual void OnAttackLanded(const FVaelNightAttack& Attack) override;
+	virtual float GetReachBonus() const override;
 
 private:
 
@@ -135,4 +144,34 @@ private:
 	float FilmShown = 1.0f;
 	float HeartBeat = 0.0f;
 	FTimerHandle RiseTimer;
+
+	// ---- Madenwirt (Docs/Eisenschlund_Erze_Pflanzen_Wesen.md, "Madenwirt" and "Maden-Ruestung auf jedem Modell")
+
+	void BuildMaden();
+	void TickMaden(float DeltaSeconds);
+	/** Torn-off maggots fall as a crawling heap towards the closest player; washed off they are gone */
+	void ShedMaden(int32 Count, bool bWashedOff);
+
+	bool bMaden = false;
+	float Armour = 0.0f;
+	float MaxArmour = 0.0f;
+	float ArmourSinceShed = 0.0f;
+	float ShieldUntil = 0.0f;
+	float ShieldReady = 0.0f;
+	float StrandUntil = 0.0f;
+
+	/** The maggots crawling all over the body: the more armour, the more of them */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Coat;
+
+	/** The shield of maggots balled before the chest, and its block for shots */
+	UPROPERTY(Transient)
+	TObjectPtr<class UInstancedStaticMeshComponent> Shield;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UBoxComponent> ShieldBlock;
+
+	/** A strand of maggots shooting out of the hand with a blow */
+	UPROPERTY(Transient)
+	TObjectPtr<class UInstancedStaticMeshComponent> Strand;
 };

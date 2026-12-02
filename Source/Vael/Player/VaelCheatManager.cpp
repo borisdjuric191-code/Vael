@@ -32,6 +32,7 @@
 #include "Combat/VaelCharacterBase.h"
 #include "Combat/VaelCombatStatics.h"
 #include "Creatures/VaelCreature.h"
+#include "Creatures/VaelMaden.h"
 #include "Creatures/VaelDeathMotion.h"
 #include "Creatures/VaelAshRoller.h"
 #include "Combat/VaelCravingComponent.h"
@@ -5439,6 +5440,74 @@ void UVaelCheatManager::VaelSchleimgaenger(const FString& Stamm, int32 Count, co
 		}
 	}
 	UE_LOG(LogVael, Log, TEXT("VaelSchleimgaenger: %d x %s"), Spawned, bChosen ? *UVaelTropfseucheSettings::Get()->GetStrain(Strain).Name.ToString() : TEXT("Zufall"));
+}
+
+void UVaelCheatManager::VaelMadenwirt(int32 Count, const FString& Koerper)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	const FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 650.0f;
+	const FString Body = Koerper.ToLower();
+	UVaelSchleimgaengerData* Data = Body.StartsWith(TEXT("kr")) ? GetMutableDefault<UVaelKoboldSchleimkratzerData>()
+		: Body.StartsWith(TEXT("w")) || Body.StartsWith(TEXT("hort")) ? GetMutableDefault<UVaelKoboldHortwaechterData>()
+		: Body.StartsWith(TEXT("ae")) || Body.StartsWith(TEXT("kon")) ? GetMutableDefault<UVaelKoboldKontoraeltesterData>()
+		: GetMutableDefault<UVaelSchleimgaengerData>();
+	int32 Spawned = 0;
+	for (int32 Index = 0; Index < FMath::Max(Count, 1); ++Index)
+	{
+		FVector Ground;
+		if (!AVaelCreature::FindGround(GetWorld(), Center + FVector(FMath::FRandRange(-180.0f, 180.0f), FMath::FRandRange(-180.0f, 180.0f), 300.0f), Ground))
+		{
+			continue;
+		}
+		if (AVaelCreature::SpawnCreature(GetWorld(), Data, Ground, (PlayerPawn->GetActorLocation() - Ground).GetSafeNormal2D().Rotation(), nullptr,
+			[](AVaelCreature* Creature)
+			{
+				if (AVaelSchleimgaenger* Host = Cast<AVaelSchleimgaenger>(Creature))
+				{
+					Host->SetMaden(true);
+				}
+			}) != nullptr)
+		{
+			++Spawned;
+		}
+	}
+	UE_LOG(LogVael, Log, TEXT("VaelMadenwirt: %d"), Spawned);
+}
+
+void UVaelCheatManager::VaelMaden(int32 Count)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	AVaelCharacter* Player = PlayerController != nullptr ? PlayerController->GetPawn<AVaelCharacter>() : nullptr;
+	if (Player == nullptr)
+	{
+		return;
+	}
+	if (Count <= 0)
+	{
+		UE_LOG(LogVael, Log, TEXT("VaelMaden: washed off (%s)"), UVaelMaden::WashOff(Player) ? TEXT("had maggots") : TEXT("was clean"));
+		return;
+	}
+	UVaelMaden::Infest(nullptr, Player, Count);
+}
+
+void UVaelCheatManager::VaelMadenSchwarm(int32 Count)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	FVector Ground;
+	if (AVaelCreature::FindGround(GetWorld(), PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 450.0f + FVector(0.0f, 0.0f, 300.0f), Ground))
+	{
+		UVaelMaden::SpawnSwarm(GetWorld(), Ground, Count);
+	}
 }
 
 void UVaelCheatManager::VaelSeuche(const FString& Stamm)

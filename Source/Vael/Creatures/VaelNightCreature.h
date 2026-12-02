@@ -406,6 +406,9 @@ protected:
 	/** An attack has reached its moment, hit or not (the Kobolde cast their spells here) */
 	virtual void OnAttackLanded(const FVaelNightAttack& Attack) {}
 
+	/** cm added to the reach of every blow (a Madenwirt's strands of maggots) */
+	virtual float GetReachBonus() const { return 0.0f; }
+
 	UAnimSequence* FindClip(FName Clip);
 	void Play(FName Clip, bool bLoop, float BlendTime = 0.25f, float Rate = 1.0f, bool bRestart = false);
 

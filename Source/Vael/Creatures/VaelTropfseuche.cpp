@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Creatures/VaelTropfseuche.h"
+#include "Creatures/VaelMaden.h"
 #include "World/VaelIndoorLevel.h"
 #include "Creatures/VaelKobold.h"
 #include "Combat/VaelCombatStatics.h"
@@ -654,12 +655,15 @@ void UVaelTropfseuche::SpawnHosts(UWorld* World, TFunctionRef<bool(const ATarget
 				continue;
 			}
 			const EVaelSeuchenStamm Strain = PickStrain(World, Ground);
+			// Now and then slime and maggots together: a Madenwirt, the elite (used sparingly, maggots cost)
+			const bool bMaden = FMath::FRand() < UVaelMadenSettings::Get()->HostChance;
 			if (AVaelCreature* Host = AVaelCreature::SpawnCreature(World, PickBody(), Ground, FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f), nullptr,
-				[Strain](AVaelCreature* Creature)
+				[Strain, bMaden](AVaelCreature* Creature)
 				{
 					if (AVaelSchleimgaenger* Body = Cast<AVaelSchleimgaenger>(Creature))
 					{
 						Body->SetStrain(Strain);
+						Body->SetMaden(bMaden);
 					}
 				}))
 			{

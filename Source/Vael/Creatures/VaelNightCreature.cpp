@@ -658,7 +658,7 @@ bool AVaelNightCreature::StartAttack(AActor* Target, float Distance, bool bPrefe
 	for (int32 Index = 0; Index < Data->Attacks.Num(); ++Index)
 	{
 		const FVaelNightAttack& Attack = Data->Attacks[Index];
-		if (Now < AttackReadyTimes[Index] || Distance < Attack.Range.X || Distance > Attack.Range.Y || FindClip(Attack.Clip) == nullptr)
+		if (Now < AttackReadyTimes[Index] || Distance < Attack.Range.X || Distance > Attack.Range.Y + (Attack.Reach > 0.0f ? GetReachBonus() : 0.0f) || FindClip(Attack.Clip) == nullptr)
 		{
 			continue;
 		}
@@ -712,6 +712,9 @@ void AVaelNightCreature::LandAttack()
 	const UVaelNightCreatureData* Data = GetData<UVaelNightCreatureData>();
 	const FVaelNightAttack& Attack = Data->Attacks[AttackIndex];
 	const FVector Spot = GetActorLocation() + GetActorForwardVector() * (Attack.Reach * Size + (Attack.Reach > 0.0f ? GetCapsuleComponent()->GetScaledCapsuleRadius() : 0.0f));
+	// A strand (Madenwirt) reaches on from the spot of the blow, a narrow lane straight ahead
+	const float Bonus = Attack.Reach > 0.0f ? GetReachBonus() : 0.0f;
+	const FVector StrandEnd = Spot + GetActorForwardVector() * Bonus;
 	const float Power = FMath::Lerp(0.5f, 1.0f, SizeShare) * GetOutgoingDamageMultiplier();
 	const float Now = GetWorld()->GetTimeSeconds();
 	const bool bFar = Attack.bReach || Attack.bTongue;
@@ -719,7 +722,8 @@ void AVaelNightCreature::LandAttack()
 	{
 		// What is flung out (a trap on its stalk, a tongue) hits the one it was flung at
 		const bool bHit = bFar ? Player == Prey.Get() && GetDistanceTo2D(Player) <= Attack.Range.Y * 1.25f
-			: FVector::Dist2D(Player->GetActorLocation(), Spot) <= Attack.HitRadius + Player->GetSimpleCollisionRadius();
+			: FVector::Dist2D(Player->GetActorLocation(), Spot) <= Attack.HitRadius + Player->GetSimpleCollisionRadius()
+				|| (Bonus > 0.0f && FMath::PointDistToSegment(FVector(Player->GetActorLocation().X, Player->GetActorLocation().Y, Spot.Z), Spot, StrandEnd) <= 70.0f + Player->GetSimpleCollisionRadius());
 		if (bHit && HitPlayer(Player, Attack.Damage * Power, Attack.Element))
 		{
 			if (Attack.StunSeconds > 0.0f)

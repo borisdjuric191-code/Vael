@@ -307,6 +307,19 @@ public:
 	UFUNCTION(Exec)
 	void VaelSchleimgaenger(const FString& Stamm = TEXT("Zufall"), int32 Count = 1, const FString& Koerper = TEXT("Skelett"));
 
+	/** Madenwirte (slime and maggots: armour, strands, shield, maggots falling off) before the player; body as VaelSchleimgaenger.
+	 *  Example: VaelMadenwirt 1 Waechter */
+	UFUNCTION(Exec)
+	void VaelMadenwirt(int32 Count = 1, const FString& Koerper = TEXT("Skelett"));
+
+	/** Puts maggots on the own player (0 washes them off) */
+	UFUNCTION(Exec)
+	void VaelMaden(int32 Count = 6);
+
+	/** A crawling heap of maggots a few metres away */
+	UFUNCTION(Exec)
+	void VaelMadenSchwarm(int32 Count = 4);
+
 	/** Infests the own figure with a strain of the Tropfseuche (Gruen, Honig, Kaelte, Nid, Rot), "aus" washes it off */
 	UFUNCTION(Exec)
 	void VaelSeuche(const FString& Stamm = TEXT("Gruen"));

@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Combat/VaelCombatStatics.h"
+#include "Creatures/VaelMaden.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Combat/VaelAttributeSet.h"
@@ -101,6 +102,7 @@ int32 UVaelCombatStatics::ApplySpellHitInRadius(AActor* Attacker, const FVector&
 
 	// Plants that burst on a hit, like the Aschblase, are caught by blasts as well
 	AVaelHarvestable::NotifySpellImpact(World, Center, Radius, Hit.Element);
+	AVaelMadenSchwarm::NotifySpellImpact(World, Center, Radius, Hit.Element);
 	UVaelAtmosphere::NotifySpellImpact(World, Center, Radius, Hit.Element);
 	// Poison puddles of the Pfuhlnatter: water washes them away, ice freezes them, fire boils them off
 	AVaelPoisonPuddle::NotifySpellImpact(World, Center, Radius, Hit);
@@ -251,6 +253,12 @@ void UVaelCombatStatics::ApplyStatus(AActor* Attacker, AActor* Target, EVaelStat
 		return;
 	}
 
+	// Water washes the maggots off (also a friend's water)
+	if (Status == EVaelStatus::Wet)
+	{
+		UVaelMaden::WashOff(Target);
+	}
+
 	// Something freezing cools the air around it
 	if (Status == EVaelStatus::Frozen && !TargetAbilitySystem->HasMatchingGameplayTag(StatusTag))
 	{
@@ -318,5 +326,7 @@ void UVaelCombatStatics::Heal(AActor* Target, float Amount)
 		return;
 	}
 
+	// Maggots on the body make healing work worse
+	Amount *= UVaelMaden::GetHealShare(Target);
 	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), FMath::Min(Character->GetHealth() + Amount, Character->GetMaxHealth()));
 }

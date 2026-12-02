@@ -1,0 +1,238 @@
+// Copyright Epic Games, Inc. All Rights Reserved.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "Engine/DeveloperSettings.h"
+#include "GameFramework/Actor.h"
+#include "Magic/VaelElementTypes.h"
+#include "VaelMaden.generated.h"
+
+class AVaelCharacter;
+class UInstancedStaticMeshComponent;
+class UMaterialInstanceDynamic;
+class USkeletalMeshComponent;
+class UStaticMesh;
+class UStaticMeshComponent;
+
+/**
+ *  The maggots of the Eisenschlund (Docs/Eisenschlund_Erze_Pflanzen_Wesen.md, decided by Boris and team 13.11.2026):
+ *  they infest on their own, enemies and players alike; only slime and maggots together make an elite (the Madenwirt).
+ *  On a player: the body jerks and actions go wrong, aim drifts, healing works worse, and a small damage grows with
+ *  their number. A dodge shakes some off, water washes them all off (also a friend's water), a potion cleans.
+ *  Weakness: water.
+ */
+UCLASS(config = Game, defaultconfig, meta = (DisplayName = "Vael Maden"))
+class UVaelMadenSettings : public UDeveloperSettings
+{
+	GENERATED_BODY()
+
+public:
+
+	UVaelMadenSettings();
+
+	static const UVaelMadenSettings* Get() { return GetDefault<UVaelMadenSettings>(); }
+
+	virtual FName GetCategoryName() const override { return TEXT("Game"); }
+
+	/** One maggot, 10 cm long along +X (Tools/Maden/made_modell.py, Scripts/BuildMaden.py) */
+	UPROPERTY(config, EditAnywhere, Category="Look")
+	TSoftObjectPtr<UStaticMesh> MaggotMesh;
+
+	/** Most maggots on one player, so it never gets hopeless */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 1))
+	int32 MaxOnPlayer = 12;
+
+	/** Chance per maggot that an action goes wrong (the body jerks), and the most it can get */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0, ClampMax = 1))
+	float MisfirePerMaggot = 0.02f;
+
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0, ClampMax = 1))
+	float MaxMisfire = 0.25f;
+
+	/** Degrees the steps and aim drift per maggot */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0))
+	float DriftPerMaggot = 2.5f;
+
+	/** Healing lost per maggot, and the least share of healing that still works */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0, ClampMax = 1))
+	float HealLossPerMaggot = 0.05f;
+
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0, ClampMax = 1))
+	float MinHealShare = 0.4f;
+
+	/** Damage per second each maggot gnaws */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0))
+	float DamagePerMaggotPerSecond = 0.25f;
+
+	/** Share of the maggots a dodge shakes off */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0, ClampMax = 1))
+	float DodgeShedShare = 0.5f;
+
+	/** Length of a maggot on a player in cm, and how far out from the bare body they sit (1 = on the skin; players wear robes) */
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0.5))
+	float MaggotLength = 11.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Player", meta = (ClampMin = 0.5))
+	float PlayerSurface = 1.85f;
+
+	/** A crawling heap of maggots: speed, how close it must come to jump on, how far it smells a player, how long it lives */
+	UPROPERTY(config, EditAnywhere, Category="Swarm", meta = (ClampMin = 10))
+	float SwarmSpeed = 230.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Swarm", meta = (ClampMin = 10))
+	float SwarmReach = 80.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Swarm", meta = (ClampMin = 100))
+	float SwarmSmell = 1800.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Swarm", meta = (ClampMin = 1))
+	float SwarmLife = 45.0f;
+
+	/** Madenwirt: maggot armour as a share of its health, how much of a hit the armour takes, how much of the armour has
+	 *  to be torn off before a heap falls, and how many maggots fall then */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
+	float HostArmourShare = 0.8f;
+
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0, ClampMax = 1))
+	float HostArmourTakes = 0.65f;
+
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0.05, ClampMax = 1))
+	float ShedEveryShare = 0.25f;
+
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 1))
+	int32 MaggotsPerShed = 4;
+
+	/** cm a strand of maggots adds to its blows */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
+	float HostReachBonus = 170.0f;
+
+	/** Maggots on its body while the armour is whole, and their length in cm */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
+	int32 HostCoatMaggots = 90;
+
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0.5))
+	float HostMaggotLength = 9.0f;
+
+	/** Attacked, the maggots ball into a shield before its chest for some seconds (it blocks shots from the front); then
+	 *  they need a while */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
+	float ShieldSeconds = 2.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
+	float ShieldCooldown = 7.0f;
+
+	/** Chance that a Schleimgaenger in the caves is a Madenwirt */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0, ClampMax = 1))
+	float HostChance = 0.12f;
+
+	/** Maggots a blow of the Madenwirt leaves on a player */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
+	int32 MaggotsPerBlow = 2;
+};
+
+/** The maggots on one player: they wriggle on the body, gnaw, make it jerk */
+UCLASS()
+class UVaelMadenBefall : public UActorComponent
+{
+	GENERATED_BODY()
+
+public:
+
+	UVaelMadenBefall();
+
+	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
+	virtual void OnUnregister() override;
+
+	int32 GetCount() const { return Shown.Num(); }
+
+	/** More maggots crawl on (up to the most allowed) */
+	void Add(int32 Count);
+
+	/** Some come off: shaken off (they fall and crawl away) or washed off (they die) */
+	void Remove(int32 Count, bool bWashed);
+
+private:
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Shown;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USkeletalMeshComponent> Trunk;
+
+	float DamageCredit = 0.0f;
+};
+
+/** Static helpers of the maggots, used by the player controller, the combat statics and the creatures */
+UCLASS()
+class UVaelMaden : public UObject
+{
+	GENERATED_BODY()
+
+public:
+
+	/** Maggots crawl on a player */
+	static void Infest(AActor* Attacker, AVaelCharacter* Player, int32 Count);
+
+	static int32 GetCount(const AActor* Target);
+
+	/** Now and then the body jerks and an action is lost: true then */
+	static bool Resists(AActor* Player);
+
+	/** Degrees the steps drift */
+	static float GetDrift(const AActor* Player, float Time);
+
+	/** Share of a healing that works */
+	static float GetHealShare(const AActor* Target);
+
+	/** A dodge shakes some off */
+	static void ShakeOff(AActor* Player);
+
+	/** Water or a potion: all off; true if there were any */
+	static bool WashOff(AActor* Target);
+
+	/** A crawling heap of maggots at a place */
+	static class AVaelMadenSchwarm* SpawnSwarm(UWorld* World, const FVector& Location, int32 Count, const FVector& Fling = FVector::ZeroVector);
+
+	/** Sticks maggots on the trunk and limbs of a mannequin-boned body; they wriggle by their material */
+	static void AttachMaggots(USkeletalMeshComponent* Body, int32 Wanted, float Length, TArray<TObjectPtr<UStaticMeshComponent>>& Maggots, float Surface = 0.95f, bool bUpperOnly = false);
+
+	/** The visible body of a character that carries the trunk (the MetaHuman hanging on a player, or its own mesh) */
+	static USkeletalMeshComponent* FindTrunk(AActor* Actor);
+};
+
+/**
+ *  A heap of maggots fallen from a Madenwirt or shaken off: it crawls over the ground to the closest player and climbs on.
+ *  They don't die when they fall; spells do kill them (water washes them away, everything else squashes them).
+ */
+UCLASS()
+class AVaelMadenSchwarm : public AActor
+{
+	GENERATED_BODY()
+
+public:
+
+	AVaelMadenSchwarm();
+
+	virtual void Tick(float DeltaSeconds) override;
+
+	void SetCount(int32 InCount);
+
+	/** Spells that hit the ground near a heap kill it */
+	static void NotifySpellImpact(const UWorld* World, const FVector& Location, float Radius, EVaelElement Element);
+
+protected:
+
+	virtual void BeginPlay() override;
+
+private:
+
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UInstancedStaticMeshComponent> Maggots;
+
+	TArray<FVector> Offsets;
+	int32 Count = 4;
+	float Age = 0.0f;
+	FVector Velocity = FVector::ZeroVector;
+};

@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Magic/VaelSpellProjectile.h"
+#include "Creatures/VaelMaden.h"
 #include "Creatures/VaelCreature.h"
 #include "Player/VaelCharacter.h"
 #include "EngineUtils.h"
@@ -2068,6 +2069,7 @@ void AVaelSpellProjectile::EndFlight(bool bHitSomething)
 
 		// Plants that burst on a hit, like the Aschblase, feel it
 		AVaelHarvestable::NotifySpellImpact(GetWorld(), GetActorLocation(), ExplosionRadius > 0.0f ? ExplosionRadius : SpellRadius, ExplosionRadius > 0.0f ? ExplosionHit.Element : Hit.Element);
+		AVaelMadenSchwarm::NotifySpellImpact(GetWorld(), GetActorLocation(), ExplosionRadius > 0.0f ? ExplosionRadius : SpellRadius, ExplosionRadius > 0.0f ? ExplosionHit.Element : Hit.Element);
 
 		// and the air: fire heats it, water wets it
 		UVaelAtmosphere::NotifySpellImpact(this, GetActorLocation(), ExplosionRadius > 0.0f ? ExplosionRadius : SpellRadius, ExplosionRadius > 0.0f ? ExplosionHit.Element : Hit.Element);

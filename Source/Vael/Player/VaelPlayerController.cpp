@@ -54,6 +54,7 @@
 #include "UI/VaelNoticeSubsystem.h"
 #include "TimerManager.h"
 #include "Creatures/VaelTropfseuche.h"
+#include "Creatures/VaelMaden.h"
 #include "Vael.h"
 #include "VaelGameMode.h"
 
@@ -683,7 +684,7 @@ void AVaelPlayerController::CreateEngineerInput()
 void AVaelPlayerController::OnEngFire(bool bHeld)
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (bHeld && UVaelTropfseuche::Resists(GetPawn()))
+	if (bHeld && (UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
@@ -730,7 +731,7 @@ void AVaelPlayerController::UpdateEngineerFire()
 void AVaelPlayerController::OnEngPlace()
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (UVaelTropfseuche::Resists(GetPawn()))
+	if ((UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
@@ -1100,10 +1101,12 @@ void AVaelPlayerController::OnAimStickReleased()
 void AVaelPlayerController::OnDodge()
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (UVaelTropfseuche::Resists(GetPawn()))
+	if ((UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
+	// A dodge shakes off part of the maggots
+	UVaelMaden::ShakeOff(GetPawn());
 	if (AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>())
 	{
 		// The move input of this frame may not have been handled yet
@@ -1228,6 +1231,11 @@ void AVaelPlayerController::UsePotionNow()
 	{
 		UE_LOG(LogVael, Log, TEXT("Tropfseuche: a potion washes the infestation off '%s'"), *VaelCharacter->GetName());
 	}
+	// and cleans off the maggots
+	if (bDrank && UVaelMaden::WashOff(VaelCharacter))
+	{
+		UE_LOG(LogVael, Log, TEXT("Maden: a potion cleans '%s'"), *VaelCharacter->GetName());
+	}
 }
 
 void AVaelPlayerController::OnPotion()
@@ -1258,7 +1266,7 @@ void AVaelPlayerController::OnPotion()
 void AVaelPlayerController::OnCast()
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (UVaelTropfseuche::Resists(GetPawn()))
+	if ((UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
@@ -1345,7 +1353,7 @@ FVector AVaelPlayerController::GetFloromantAim() const
 void AVaelPlayerController::OnFireHand(bool bLeft, bool bHeld)
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (bHeld && UVaelTropfseuche::Resists(GetPawn()))
+	if (bHeld && (UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
@@ -1462,7 +1470,7 @@ void AVaelPlayerController::OnRoot()
 void AVaelPlayerController::OnTower(bool bLeft)
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (UVaelTropfseuche::Resists(GetPawn()))
+	if ((UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
@@ -1790,6 +1798,11 @@ void AVaelPlayerController::ApplyMoveInput(const FVector2D& Input)
 	{
 		Direction = Direction.RotateAngleAxis(SeuchenDrift, FVector::UpVector);
 	}
+	// Maggots on the body make it twitch off course, the more the worse
+	if (const float MadenDrift = UVaelMaden::GetDrift(VaelCharacter, GetWorld()->GetTimeSeconds() + PlayerSlot * 1.7f))
+	{
+		Direction = Direction.RotateAngleAxis(MadenDrift, FVector::UpVector);
+	}
 
 	// Don't walk out of the area the shared camera can show
 	if (const AVaelSharedCamera* SharedCamera = GetSharedCamera())
@@ -1950,7 +1963,7 @@ EVaelInputGlyphs AVaelPlayerController::GetInputGlyphs() const
 void AVaelPlayerController::OnQuickSlot(int32 SlotIndex)
 {
 	// Infested by the Tropfseuche: now and then the body resists and the action is lost
-	if (UVaelTropfseuche::Resists(GetPawn()))
+	if ((UVaelTropfseuche::Resists(GetPawn()) || UVaelMaden::Resists(GetPawn())))
 	{
 		return;
 	}
