@@ -2,6 +2,7 @@
 
 #include "Creatures/VaelTropfseuche.h"
 #include "Creatures/VaelMaden.h"
+#include "Creatures/VaelMadenhund.h"
 #include "World/VaelIndoorLevel.h"
 #include "Creatures/VaelKobold.h"
 #include "Combat/VaelCombatStatics.h"
@@ -644,6 +645,22 @@ void UVaelTropfseuche::SpawnHosts(UWorld* World, TFunctionRef<bool(const ATarget
 		if (FMath::FRand() > Settings->PlaceChance)
 		{
 			continue;
+		}
+		// Now and then a beast made only of maggots prowls there as well
+		if (FMath::FRand() < UVaelMadenSettings::Get()->HoundChance)
+		{
+			FVector HoundGround;
+			if (AVaelCreature::FindGround(World, It->GetActorLocation() + FVector(0.0f, 0.0f, 200.0f), HoundGround))
+			{
+				if (AVaelCreature* Hound = AVaelCreature::SpawnCreature(World, GetMutableDefault<UVaelMadenhundData>(), HoundGround + FVector(0.0f, 0.0f, 60.0f),
+					FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f)))
+				{
+					if (Born != nullptr)
+					{
+						Born->Add(Hound);
+					}
+				}
+			}
 		}
 		const int32 Count = FMath::RandRange(Settings->HostsPerPlace.X, FMath::Max(Settings->HostsPerPlace.X, Settings->HostsPerPlace.Y));
 		for (int32 Index = 0; Index < Count; ++Index)

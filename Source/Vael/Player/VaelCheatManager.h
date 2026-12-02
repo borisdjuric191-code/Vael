@@ -312,6 +312,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelMadenwirt(int32 Count = 1, const FString& Koerper = TEXT("Skelett"));
 
+	/** Madenhunde (four legs made only of maggots, the maw grabs) before the player */
+	UFUNCTION(Exec)
+	void VaelMadenhund(int32 Count = 1);
+
 	/** Ants taken over by the maggot mass (heavy, dragged by six legs) before the player */
 	UFUNCTION(Exec)
 	void VaelMadenameise(int32 Count = 1);

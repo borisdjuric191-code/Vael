@@ -136,6 +136,10 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0))
 	float ShieldCooldown = 7.0f;
 
+	/** Chance that a place of the Schleimgaenger in the caves also has a Madenhund (four legs, made only of maggots) */
+	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0, ClampMax = 1))
+	float HoundChance = 0.06f;
+
 	/** Chance that a worker ant of a colony is taken over by the mass (Madenameise) */
 	UPROPERTY(config, EditAnywhere, Category="Host", meta = (ClampMin = 0, ClampMax = 1))
 	float AntChance = 0.1f;

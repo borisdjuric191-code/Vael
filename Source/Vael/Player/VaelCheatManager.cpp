@@ -33,6 +33,7 @@
 #include "Combat/VaelCombatStatics.h"
 #include "Creatures/VaelCreature.h"
 #include "Creatures/VaelMaden.h"
+#include "Creatures/VaelMadenhund.h"
 #include "Creatures/VaelDeathMotion.h"
 #include "Creatures/VaelAshRoller.h"
 #include "Combat/VaelCravingComponent.h"
@@ -5477,6 +5478,27 @@ void UVaelCheatManager::VaelMadenwirt(int32 Count, const FString& Koerper)
 		}
 	}
 	UE_LOG(LogVael, Log, TEXT("VaelMadenwirt: %d"), Spawned);
+}
+
+void UVaelCheatManager::VaelMadenhund(int32 Count)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	const FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 600.0f;
+	for (int32 Index = 0; Index < FMath::Max(Count, 1); ++Index)
+	{
+		FVector Ground;
+		// looked for from just above the player's height, so it lands on the same floor (caves have floors below)
+		if (AVaelCreature::FindGround(GetWorld(), Center + FVector(FMath::FRandRange(-150.0f, 150.0f), FMath::FRandRange(-150.0f, 150.0f), 120.0f), Ground))
+		{
+			AVaelCreature::SpawnCreature(GetWorld(), GetMutableDefault<UVaelMadenhundData>(), Ground + FVector(0.0f, 0.0f, 60.0f),
+				(PlayerPawn->GetActorLocation() - Ground).GetSafeNormal2D().Rotation());
+		}
+	}
 }
 
 void UVaelCheatManager::VaelMadenameise(int32 Count)
