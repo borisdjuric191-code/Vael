@@ -203,7 +203,21 @@ def mass_material():
               g.op(unreal.MaterialExpressionMultiply, 6, g.scalar("Winden", 1.0, 7), g.const(0.5, 7)))
     slide = g.op(unreal.MaterialExpressionMultiply, 5, g.one(unreal.MaterialExpressionSine, 6, g.op(unreal.MaterialExpressionAdd, 7,
                  g.op(unreal.MaterialExpressionMultiply, 8, time, g.scalar("Fliessen", 0.7, 8)), seed)), g.scalar("Gleiten", 3.0, 6))
-    offset = g.op(unreal.MaterialExpressionAppendVector, 3, g.op(unreal.MaterialExpressionAppendVector, 4, slide, side), up)
+    # Boris 02.12.2026: a pulsing, sloshing surge, no fixed form. Every maggot of the mass lies with its Z off the surface;
+    # a swell runs down through them (one crest every 60 cm, Pulstempo crests a second), sharp like a beat, and a slow
+    # broad slosh rolls across, so the surface heaves like a liquid
+    height = g.mask(place, 9, b=True)
+    beat = g.op(unreal.MaterialExpressionAdd, 7, g.op(unreal.MaterialExpressionDivide, 8, height, g.const(60.0, 9)),
+                g.op(unreal.MaterialExpressionAdd, 8, g.op(unreal.MaterialExpressionMultiply, 9, time, g.scalar("Pulstempo", 1.3, 9)),
+                     g.op(unreal.MaterialExpressionMultiply, 9, rnd, g.const(0.02, 9))))
+    crest = g.op(unreal.MaterialExpressionMultiply, 6, g.const(0.5, 7), g.op(unreal.MaterialExpressionAdd, 7, g.const(1.0, 8), g.one(unreal.MaterialExpressionSine, 8, beat)))
+    pulse = g.op(unreal.MaterialExpressionMultiply, 5, g.op(unreal.MaterialExpressionMultiply, 6, crest, crest), g.scalar("Schwall", 2.6, 6))
+    broad = g.op(unreal.MaterialExpressionAdd, 7, g.op(unreal.MaterialExpressionDivide, 8, g.mask(place, 9, r=True), g.const(140.0, 9)),
+                 g.op(unreal.MaterialExpressionAdd, 8, g.op(unreal.MaterialExpressionDivide, 9, g.mask(place, 9, g=True), g.const(170.0, 9)),
+                      g.op(unreal.MaterialExpressionMultiply, 9, time, g.const(0.45, 9))))
+    slosh = g.op(unreal.MaterialExpressionMultiply, 5, g.one(unreal.MaterialExpressionSine, 6, broad), g.scalar("Schwappen", 1.4, 6))
+    lift = g.op(unreal.MaterialExpressionAdd, 4, up, g.op(unreal.MaterialExpressionAdd, 5, pulse, slosh))
+    offset = g.op(unreal.MaterialExpressionAppendVector, 3, g.op(unreal.MaterialExpressionAppendVector, 4, slide, side), lift)
     world = g.node(unreal.MaterialExpressionTransform, 2, transform_source_type=unreal.MaterialVectorCoordTransformSource.TRANSFORMSOURCE_LOCAL,
                    transform_type=unreal.MaterialVectorCoordTransform.TRANSFORM_WORLD)
     g.link(offset, world)

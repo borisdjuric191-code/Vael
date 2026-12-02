@@ -277,7 +277,7 @@ public:
 	UVaelMadenHuelle();
 
 	/** Covers the body; Thickness scales the strands, ArmourHealth is the armour in health points */
-	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.05f, float DensityScale = 1.0f);
+	void Engulf(USkinnedMeshComponent* InBody, float Thickness, float ArmourHealth, float ReachShare = 0.0f, float DensityScale = 1.0f);
 
 	bool HasArmour() const { return Armour > 0.0f; }
 	float GetArmourShare() const { return MaxArmour > 0.0f ? Armour / MaxArmour : 0.0f; }
@@ -338,6 +338,10 @@ private:
 
 	/** The bone each sleeve hangs on (they slosh around it) */
 	TArray<FName> SleeveBones;
+
+	/** Each sleeve's limb axis (in its own frame) and how far its root is from the heart */
+	TArray<FVector> SleeveAxes;
+	TArray<float> SleeveReach;
 	FName HeartBone;
 	FVector Slosh = FVector::ZeroVector;
 	FVector SloshVelocity = FVector::ZeroVector;

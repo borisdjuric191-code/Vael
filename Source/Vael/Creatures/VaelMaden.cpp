@@ -590,6 +590,7 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 		float Radius = FMath::Clamp(FVector::Dist(From, To) * (bTrunk ? 0.42f : 0.28f), 3.0f, BodySize * (bTrunk ? 0.26f : 0.16f)) * Thickness;
 		// the head and the hands end past their bone: the mass reaches on over the skull and the fist
 		const FString Lower = Name.ToLower();
+		const bool bCap = Lower.Contains(TEXT("head")) || Lower.Contains(TEXT("hand"));
 		if (Lower.Contains(TEXT("head")))
 		{
 			const float Skull = FMath::Clamp(BodySize * 0.2f, 10.0f, 40.0f) * Thickness;
@@ -632,27 +633,38 @@ void UVaelMadenHuelle::Engulf(USkinnedMeshComponent* InBody, float Thickness, fl
 				continue;
 			}
 			// the skin: two layers deep, the ends of the limb closed by maggots reaching over the joint
-			const FVector Place = FMath::Lerp(From, To, Random.FRandRange(-0.12f, 1.12f)) + Out * Radius * Random.FRandRange(0.72f, 1.05f);
-			// Wrapped around the limb at a slant; some hang down, some reach out and writhe like the strands of the Tatarigami
-			FVector Heading = Axis.RotateAngleAxis(Random.FRandRange(-75.0f, 75.0f), Out);
-			FVector Lift = FVector::ZeroVector;
-			const float Kind = Random.FRand();
-			if (Kind < 0.03f)
+			const float T = Random.FRandRange(-0.12f, bCap ? 1.0f : 1.12f);
+			// over the skull and the fist the mass ends round: the skin narrows into a dome and its maggots lie across it
+			const float Dome = bCap ? FMath::Clamp((T - 0.62f) / 0.38f, 0.0f, 1.0f) : 0.0f;
+			const FVector Place = FMath::Lerp(From, To, T) + Out * Radius * Random.FRandRange(0.72f, 1.05f) * FMath::Sqrt(FMath::Max(1.0f - Dome * Dome, 0.06f));
+			// Boris 02.12.2026: no stiff maggots standing off. Most lie along the limb, flat on it, and flow with it; a few
+			// wind around it at a slant (a straight maggot across a thin limb would stick out at both ends)
+			FVector Heading = Axis.RotateAngleAxis(Random.FRand() < 0.75f ? Random.FRandRange(-28.0f, 28.0f) : Random.FRandRange(-70.0f, 70.0f), Out);
+			// at the joints they reach over into the next limb; lying along it they would stand off when the limb bends, so
+			// there they wind across it, a little shorter
+			const float Joint = FMath::Clamp(FMath::Max(0.1f - T, T - 0.9f) / 0.22f, 0.0f, 1.0f);
+			if (Dome > 0.0f || Joint > 0.3f)
 			{
-				Heading = (FVector::DownVector * 1.5f + Out).GetSafeNormal();
+				Heading = FVector::CrossProduct(Axis, Out).GetSafeNormal().RotateAngleAxis(Random.FRandRange(-35.0f, 35.0f), Out);
 			}
-			else if (Kind < 0.03f + ReachShare)
+			FVector Lift = FVector::ZeroVector;
+			if (Random.FRand() < ReachShare)
 			{
 				Heading = (Out * 1.4f + Axis * Random.FRandRange(-0.6f, 0.6f) + FVector(0.0f, 0.0f, Random.FRandRange(-0.3f, 0.5f))).GetSafeNormal();
 				Lift = Heading * StrandMeshLength * 0.35f;
 			}
+			// across a thin limb they are a little shorter, so they hug it
 			const float Scale = BaseScale * Random.FRandRange(0.8f, 1.2f);
-			const FTransform World(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place + Lift * Scale, FVector(Scale, Scale * 1.15f, Scale * 1.15f));
+			const float Short = FMath::Clamp(Radius / 9.0f, 0.65f, 1.0f) * (1.0f - 0.35f * Joint);
+			const FTransform World(FRotationMatrix::MakeFromXZ(Heading, Out).Rotator(), Place + Lift * Scale, FVector(Scale * Short, Scale * 1.15f, Scale * 1.15f));
 			Strands.Add(World.GetRelativeTransform(Space));
 		}
 		Sleeve->SetMaterial(0, Strand->GetMaterial(0));
 		Sleeves.Add(Sleeve);
 		SleeveBones.Add(Parent);
+		// the limb's axis in the sleeve's own frame: the mass swirls about it
+		SleeveAxes.Add(Space.InverseTransformVectorNoScale(Axis).GetSafeNormal());
+		SleeveReach.Add(FVector::Dist(From, Body->Bounds.Origin + FVector(0.0f, 0.0f, Body->Bounds.BoxExtent.Z * 0.45f)));
 		Full.Add(Strands);
 	}
 	if (HeadBone == NAME_None)
@@ -818,13 +830,23 @@ void UVaelMadenHuelle::TickSlosh(float DeltaTime)
 	// The sleeves swing with it, the more the higher they hang
 	const float Ground = GetGroundLocation().Z;
 	const float Height = FMath::Max(GetHeartLocation().Z - Ground, 30.0f);
-	for (int32 Index = 0; Index < Sleeves.Num() && Index < SleeveBones.Num(); ++Index)
+	// Boris 02.12.2026: no fixed form, a pulsing, flowing surge around the frame. Each sleeve swirls about its limb, back
+	// and forth and on, and swells with the beat that runs out from the heart (cheap: one transform per limb, not per maggot)
+	const float Now = GetWorld()->GetTimeSeconds();
+	const float Beat = Now * (1.3f + 1.2f * Gather);
+	for (int32 Index = 0; Index < Sleeves.Num() && Index < SleeveBones.Num() && Index < SleeveAxes.Num(); ++Index)
 	{
 		if (Sleeves[Index] != nullptr)
 		{
 			const FVector Socket = Body->GetSocketLocation(SleeveBones[Index]);
 			const float Share = FMath::Clamp((Socket.Z - Ground) / Height, 0.0f, 1.3f);
+			const float Side = Index % 2 == 0 ? 1.0f : -1.0f;
+			const float Swirl = Side * (Now * 14.0f + 32.0f * FMath::Sin(Now * 1.7f + Index * 0.9f)) + Slosh.Size() * 2.0f * Side;
+			// the beat: a swell that leaves the heart and runs out along the body to the hands and feet
+			const float Pulse = FMath::Pow(0.5f + 0.5f * FMath::Sin(UE_TWO_PI * (Beat - SleeveReach[Index] / 90.0f)), 3.0f);
 			Sleeves[Index]->SetWorldLocation(Socket + Slosh * Share);
+			Sleeves[Index]->SetRelativeRotation(FQuat(SleeveAxes[Index], FMath::DegreesToRadians(Swirl)));
+			Sleeves[Index]->SetRelativeScale3D(FVector(1.0f + (0.05f + 0.06f * Gather) * Pulse));
 		}
 	}
 }
@@ -845,7 +867,9 @@ void UVaelMadenHuelle::TickCycle(float DeltaTime)
 	const float HeartHeight = FMath::Max(Heart.Z - Ground.Z, 25.0f);
 	const float Yaw = Owner->GetActorRotation().Yaw;
 	const float Radius = BodyRadius;
-	const float Rise = 26.0f + 34.0f * Heavy;
+	// Boris 02.12.2026: no stiff maggots flying off: the fountain wells up and spills over the shoulders close to the body,
+	// a surge rather than a jet; gathered for a blow it swells higher
+	const float Rise = 8.0f + 16.0f * (Heavy - 1.0f) + 6.0f;
 	const FVector Up = FVector::UpVector;
 
 	// One maggot's place along the cycle at T (0-1)
@@ -859,21 +883,21 @@ void UVaelMadenHuelle::TickCycle(float DeltaTime)
 			// out of the heart, up and over like a fountain onto the shoulders
 			const float S = T / 0.16f;
 			const FVector From = Heart + Out(Angle) * Radius * 0.2f + Up * 6.0f;
-			const FVector To = Ground + Out(Angle) * Radius * 1.05f + Up * (HeartHeight + 10.0f);
+			const FVector To = Ground + Out(Angle) * Radius * 0.9f + Up * (HeartHeight + 10.0f);
 			const float Arc = 4.0f * S * (1.0f - S);
-			return FMath::Lerp(From, To, S) + Up * Rise * Arc + Out(Angle) * Radius * 0.45f * (Heavy - 1.0f) * Arc;
+			return FMath::Lerp(From, To, S) + Up * Rise * Arc + Out(Angle) * Radius * 0.2f * (Heavy - 1.0f) * Arc;
 		}
 		if (T < 0.42f)
 		{
 			// running down over the body, winding a little
 			const float S = (T - 0.16f) / 0.26f;
-			return Ground + Out(Angle + 40.0f * S) * Radius * 1.05f + Up * FMath::Lerp(HeartHeight + 10.0f, Low, FMath::InterpEaseIn(0.0f, 1.0f, S, 1.4f));
+			return Ground + Out(Angle + 40.0f * S) * Radius * 0.9f + Up * FMath::Lerp(HeartHeight + 10.0f, Low, FMath::InterpEaseIn(0.0f, 1.0f, S, 1.4f));
 		}
 		if (T < 0.5f)
 		{
 			// dropping off, out and down to the ground
 			const float S = (T - 0.42f) / 0.08f;
-			return Ground + Out(Angle + 40.0f) * FMath::Lerp(Radius * 1.05f, DropReach, S) + Up * (2.0f + Low * (1.0f - S * S));
+			return Ground + Out(Angle + 40.0f) * FMath::Lerp(Radius * 0.9f, DropReach, S) + Up * (2.0f + Low * (1.0f - S * S));
 		}
 		if (T < 0.86f)
 		{

@@ -174,6 +174,23 @@ Offen:
 - Das Material `M_Madenhuelle` wird nicht mehr benutzt. Es bleibt liegen, bis du entscheidest, ob es weg kann.
 - Die roten Augen, der rote Schlund und das rote Nestlicht sind noch drin, bis du dich entschieden hast.
 
+## Nachtrag 4: Fließender Schwall statt steifer Maden
+
+- **Flach statt abstehend:** Drei Viertel der Maden liegen längs am Glied (±28°), der Rest windet sich schräg darum. Auf dünnen Gliedern sind sie kürzer. Es gibt keine abstehenden oder hängenden Maden mehr. An Gelenken legen sich die Maden quer, Kopf und Hände enden rund in einer Kuppel.
+- **Die Masse fließt um das Gerüst:** Jede Madenhülle kreist langsam um ihren Knochen, hin und her und weiter. Dabei schwappt sie mit dem Körper. Ein Puls läuft vom Herzen aus in die Glieder: Sie schwellen im Takt an, beim Ausholen schneller und stärker. Das kostet nur eine Transformation pro Glied, nicht pro Made.
+- **Im Material** (`M_Madenmasse`) läuft ein scharfer Pulsschlag von oben nach unten durch alle Maden (`Schwall`, `Pulstempo`). Dazu rollt ein langsamer, breiter Schwapper quer darüber (`Schwappen`). Die Oberfläche hebt sich wie eine Flüssigkeit.
+- **Die Herzfontäne** quillt jetzt dicht am Körper über die Schultern, wie ein Schwall statt eines Strahls. Die hochspringenden Maden standen wie Stacheln ab.
+- **Die Hundewelle hat keine feste Form mehr:**
+  - Alle Maden strömen ständig durch die Welle und über den Kamm.
+  - Der Kamm wogt auf und rollt vor und zurück.
+  - Wellen laufen über die Fläche, sie schwillt an und wird wieder schmaler.
+  - Die Bodenzunge hebt sich in flachen Wellen.
+- **Fehler behoben:** Die Außenhaut beider Kiefer war bisher fast unsichtbar (vertauschte Grenzen beim Einblenden), und der Unterkiefer rechnete mit negativen Werten (`Fractional` statt `Frac`). Jetzt sind beide Kiefer voll.
+- **Rot bleibt:** Boris will die roten Augen, den roten Schlund und das rote Nestlicht behalten, solange sie zu den Farben der Karte passen.
+
+![Wirt](Bilder/Maden_Wirt_Einzelmaden.png) ![Welle](Bilder/Maden_Hund_Welle.png)
+![Zugeschnappt](Bilder/Maden_Hund_zu.png) ![Zerfallen](Bilder/Maden_Hund_zerfallen.png)
+
 ## Offen, für Boris
 
 - **Schattenformen** der zehn Pflanzen: Die Arme zeigen bisher nur die violette Tönung. Die richtigen Formen machen wir wie besprochen gemeinsam über Tripo.

@@ -281,7 +281,7 @@ namespace
 	/** Seen in at the ends of a jaw, so maggots that crawl off one end and on at the other never pop */
 	float EndFade(float U)
 	{
-		return FMath::SmoothStep(0.0f, 0.07f, U) * FMath::SmoothStep(1.0f, 0.93f, U);
+		return FMath::SmoothStep(0.0f, 0.07f, U) * (1.0f - FMath::SmoothStep(0.93f, 1.0f, U));
 	}
 
 	/** A fixed number 0-1 per maggot */
@@ -317,7 +317,7 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 	}
 	const float Fallen = FMath::Max(Slump, 1.0f - Formed);
 	// the maggots crawl over the jaws: up the wave, back along the tongue, faster when it runs or opens
-	Crawl += DeltaSeconds * (0.12f + Speed / 2500.0f + 0.35f * Gape);
+	Crawl += DeltaSeconds * (0.2f + Speed / 2000.0f + 0.45f * Gape);
 	const float Breath = FMath::Sin(Now * 2.3f);
 
 	// The upper jaw, side view: from the hinge at the back a low hood over the tongue; open, a towering wave whose crest
@@ -326,19 +326,26 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 	const float G = FMath::InterpEaseInOut(0.0f, 1.0f, Gape, 2.0f);
 	const FVector2D P0(HingeX, Ground + 10.0f);
 	const FVector2D P1 = FMath::Lerp(FVector2D(HingeX + 20.0f, Ground + 82.0f + 4.0f * Breath), FVector2D(HingeX - 18.0f, Ground + 170.0f), G);
-	const FVector2D P2 = FMath::Lerp(FVector2D(HingeX + Length * 0.72f, Ground + 70.0f + 3.0f * Breath), FVector2D(HingeX + 175.0f, Ground + 232.0f), G);
-	const FVector2D P3 = FMath::Lerp(FVector2D(HingeX + Length * 0.98f, Ground + 12.0f), FVector2D(HingeX + 178.0f, Ground + 100.0f), G);
+	// Boris 02.12.2026: the wave keeps no fixed form: its crest surges up and rolls forward and back all the time
+	const float Surge = FMath::Sin(Now * 2.6f);
+	const float Roll = FMath::Sin(Now * 2.6f + 0.9f);
+	const FVector2D P2 = FMath::Lerp(FVector2D(HingeX + Length * 0.72f, Ground + 70.0f + 3.0f * Breath), FVector2D(HingeX + 175.0f + 14.0f * Roll, Ground + 232.0f + 22.0f * Surge), G);
+	const FVector2D P3 = FMath::Lerp(FVector2D(HingeX + Length * 0.98f, Ground + 12.0f), FVector2D(HingeX + 178.0f + 22.0f * Roll, Ground + 100.0f + 16.0f * Surge), G);
 	const auto UpperAt = [&](float U, float Across, float Through, FVector& OutNormal, FVector& OutTangent)
 	{
 		const FVector2D Here = Bezier(P0, P1, P2, P3, U);
 		const FVector2D Next = Bezier(P0, P1, P2, P3, FMath::Min(U + 0.01f, 1.0f)) - Bezier(P0, P1, P2, P3, FMath::Max(U - 0.01f, 0.0f));
 		const FVector Tangent = FVector(Next.X, 0.0f, Next.Y).GetSafeNormal();
 		const FVector Normal(-Tangent.Z, 0.0f, Tangent.X);
-		const float Width = FMath::Lerp(60.0f, 32.0f, FMath::Pow(U, 1.2f));
-		const float Thick = FMath::Lerp(20.0f, 9.0f, U);
+		// the sheet swells and narrows as surges run up through it
+		const float Swell = FMath::Sin(UE_TWO_PI * (U * 2.0f - Now * 1.1f));
+		const float Width = FMath::Lerp(60.0f, 32.0f, FMath::Pow(U, 1.2f)) * (1.0f + 0.08f * Swell);
+		const float Thick = FMath::Lerp(20.0f, 9.0f, U) * (1.0f + 0.25f * Swell);
+		// ripples run over it from the hinge to the crest, stronger the higher the wave stands
+		const float Ripple = FMath::Sin(UE_TWO_PI * (U * 2.5f - Now * 1.4f) + Across * 1.5f) * (3.0f + 6.0f * G);
 		// the sides fold down to the ground (a hood) or, as a wave, forward around the prey (a scoop)
 		const float Fold = Across * Across * FMath::Lerp(50.0f, 22.0f, U) * (1.0f - 0.5f * G);
-		FVector Place = FVector(Here.X, Across * Width, Here.Y) + Normal * (Through * Thick - Fold);
+		FVector Place = FVector(Here.X, Across * Width, Here.Y) + Normal * (Through * Thick - Fold + Ripple);
 		Place.Z = FMath::Max(Place.Z, Ground + 2.0f);
 		OutNormal = Normal;
 		OutTangent = Tangent;
@@ -371,9 +378,9 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 		for (int32 Index = 0; Index < UpperSeeds.Num(); ++Index)
 		{
 			const FVector& Seed = UpperSeeds[Index];
-			// the outer skin runs up over the wave; the inside lies still
+			// all of it streams up through the wave and over the crest, the skin fastest: the flow makes the form
 			const bool bSkin = Seed.Z > 0.6f;
-			const float U = bSkin ? FMath::Fractional(Seed.X + Crawl) : Seed.X;
+			const float U = FMath::Frac(Seed.X + Crawl * (bSkin ? 1.0f : Seed.Z < -0.6f ? 0.75f : 0.55f));
 			FVector Normal;
 			FVector Tangent;
 			FVector Place = UpperAt(U, Seed.Y, Seed.Z, Normal, Tangent);
@@ -387,9 +394,14 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 				Up = Tangent;
 				Place -= Normal * 6.0f * G;
 			}
-			const float Size = FMath::Lerp(1.0f, 1.35f, Moment(Index, 5)) * (bSkin ? EndFade(U) : 1.0f) * FMath::Max(Formed, 0.3f);
+			const float Size = FMath::Lerp(1.0f, 1.35f, Moment(Index, 5)) * EndFade(U) * FMath::Max(Formed, 0.3f);
 			FTransform Maggot(FRotationMatrix::MakeFromXZ(Heading, Up).Rotator(), Place, FVector(Size, Size * 1.15f, Size * 1.15f));
 			Fall(Maggot, Index, 17);
+			if (Maggot.ContainsNaN())
+			{
+				// never hand the renderer a broken maggot
+				Maggot = FTransform(FQuat::Identity, FVector(0.0f, 0.0f, Ground), FVector::ZeroVector);
+			}
 			Maggots.Add(Maggot);
 		}
 		UpperJaw->BatchUpdateInstancesTransforms(0, Maggots, false, true, true);
@@ -404,10 +416,13 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 			const FVector& Seed = LowerSeeds[Index];
 			// the top of the tongue crawls back to the hinge, so the jaw seems to glide on the ground
 			const bool bSkin = Seed.Z > 0.65f;
-			const float U = bSkin ? FMath::Fractional(Seed.X - Crawl * 0.8f) : Seed.X;
+			// Frac, not Fractional: it runs backwards, and Fractional keeps the sign
+			const float U = FMath::Frac(Seed.X - Crawl * (bSkin ? 0.8f : 0.5f));
 			const float Width = FMath::Lerp(58.0f, 26.0f, FMath::Pow(U, 1.3f));
 			const float Thick = FMath::Lerp(24.0f, 7.0f, U) * (1.0f - 0.5f * Seed.Y * Seed.Y);
-			FVector Place(HingeX + U * Length, Seed.Y * Width, Ground + 2.0f + Seed.Z * Thick);
+			// it heaves as it slides: low swells run back along the tongue
+			const float Heave = 1.0f + 0.3f * FMath::Sin(UE_TWO_PI * (U * 3.0f + Now * 1.2f) + Seed.Y * 2.0f);
+			FVector Place(HingeX + U * Length, Seed.Y * Width, Ground + 2.0f + Seed.Z * Thick * Heave);
 			const float Mine = Moment(Index, 7);
 			FVector Heading = FVector(-1.0f, (Mine - 0.5f) * 1.4f, 0.0f).GetSafeNormal();
 			FVector Up = FVector::UpVector;
@@ -418,9 +433,14 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 				Up = FVector(-1.0f, 0.0f, 0.0f);
 				Place.Z += 10.0f * Gape * (U - 0.86f) / 0.14f;
 			}
-			const float Size = FMath::Lerp(0.95f, 1.3f, Moment(Index, 9)) * (bSkin ? EndFade(U) : 1.0f) * FMath::Max(Formed, 0.3f);
+			const float Size = FMath::Lerp(0.95f, 1.3f, Moment(Index, 9)) * EndFade(U) * FMath::Max(Formed, 0.3f);
 			FTransform Maggot(FRotationMatrix::MakeFromXZ(Heading, Up).Rotator(), Place, FVector(Size, Size * 1.15f, Size * 1.15f));
 			Fall(Maggot, Index, 29);
+			if (Maggot.ContainsNaN())
+			{
+				// never hand the renderer a broken maggot
+				Maggot = FTransform(FQuat::Identity, FVector(0.0f, 0.0f, Ground), FVector::ZeroVector);
+			}
 			Maggots.Add(Maggot);
 		}
 		LowerJaw->BatchUpdateInstancesTransforms(0, Maggots, false, true, true);
