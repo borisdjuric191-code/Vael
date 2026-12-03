@@ -3,6 +3,14 @@
 #include "Creatures/VaelSturmTier.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Creatures/VaelWolkenwolle.h"
+#include "Combat/VaelCombatStatics.h"
+#include "Components/CapsuleComponent.h"
+#include "EngineUtils.h"
+#include "Magic/VaelDebrisBurst.h"
+#include "Magic/VaelGroundArea.h"
+#include "Magic/VaelIceShards.h"
+#include "Magic/VaelLightningBolt.h"
+#include "Player/VaelCharacter.h"
 
 #define LOCTEXT_NAMESPACE "VaelSturmTier"
 
@@ -82,6 +90,11 @@ UVaelDonnerbockData::UVaelDonnerbockData()
 	Attacks.Add(Lunge(20.0f, 120.0f, 140.0f, 320.0f, EVaelElement::Earth));
 	Attacks.Add(Stomp(14.0f, 380.0f, EVaelElement::Air));
 	ElementMultipliers.Add(EVaelElement::Water, 1.3f);
+	// The blacksmith: the stomp's ring melts metal into glowing puddles, the red seams of its armour flare as it rears
+	Kraft = EVaelSturmKraft::Schmiedstampfen;
+	GlowRest = 0.15f;
+	GlowPulse = 0.1f;
+	GlowAttack = 1.2f;
 }
 
 UVaelGrollhetzerData::UVaelGrollhetzerData()
@@ -125,6 +138,11 @@ UVaelDonnerwieselData::UVaelDonnerwieselData()
 	KnockbackMultiplier = 1.5f;
 	Attacks.Add(Lunge(8.0f, 80.0f, 100.0f, 300.0f, EVaelElement::Air, 2.2f));
 	ElementMultipliers.Add(EVaelElement::Earth, 1.5f);
+	// Three of them close a lightning triangle round their prey
+	Kraft = EVaelSturmKraft::Blitzdreieck;
+	GlowRest = 0.1f;
+	GlowPulse = 0.25f;
+	GlowPeriod = 1.4f;
 }
 
 UVaelGrabhirschData::UVaelGrabhirschData()
@@ -145,6 +163,8 @@ UVaelGrabhirschData::UVaelGrabhirschData()
 	Attacks.Add(Lunge(20.0f, 160.0f, 160.0f, 360.0f, EVaelElement::Water));
 	Attacks.Add(Stomp(8.0f, 420.0f, EVaelElement::Water, 8.0f, 0.6f));
 	ElementMultipliers.Add(EVaelElement::Fire, 1.5f);
+	// It shakes its whole body: fine ice needles fly out all round and cut
+	Kraft = EVaelSturmKraft::Nadelschauer;
 }
 
 UVaelMnemothData::UVaelMnemothData()
@@ -209,8 +229,28 @@ UVaelSturmTesttierData::UVaelSturmTesttierData()
 	WollPuff = 24.0f;
 }
 
+namespace
+{
+	// Lets the Testtier try a power before the real models are in: 1 Schmiedstampfen, 2 Blitzdreieck, 3 Nadelschauer
+	TAutoConsoleVariable<int32> CVarSturmTestKraft(TEXT("vael.SturmTestKraft"), 0, TEXT("Power of the Sturmzinnen Testtier: 0 none, 1 Schmiedstampfen, 2 Blitzdreieck, 3 Nadelschauer"));
+}
+
 AVaelSturmTier::AVaelSturmTier()
 {
+}
+
+EVaelSturmKraft AVaelSturmTier::GetKraft() const
+{
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data == nullptr)
+	{
+		return EVaelSturmKraft::None;
+	}
+	if (Data->IsA<UVaelSturmTesttierData>())
+	{
+		return static_cast<EVaelSturmKraft>(FMath::Clamp(CVarSturmTestKraft.GetValueOnGameThread(), 0, 3));
+	}
+	return Data->Kraft;
 }
 
 TSubclassOf<UVaelCreatureData> AVaelSturmTier::GetDefaultDataClass() const
@@ -232,6 +272,179 @@ void AVaelSturmTier::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	TickWool();
+	TickDreieck(DeltaSeconds);
+}
+
+void AVaelSturmTier::OnAttackLanded(const FVaelNightAttack& Attack)
+{
+	Super::OnAttackLanded(Attack);
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data == nullptr || Attack.Clip != TEXT("Stampfen"))
+	{
+		return;
+	}
+	if (GetKraft() == EVaelSturmKraft::Schmiedstampfen)
+	{
+		Schmiedstampfen();
+	}
+	else if (GetKraft() == EVaelSturmKraft::Nadelschauer)
+	{
+		Nadelschauer();
+	}
+}
+
+void AVaelSturmTier::Schmiedstampfen()
+{
+	const FVector Center = GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	// The ring of the stomp: rock and dust thrown out
+	FVaelDebris Ring;
+	Ring.Count = 26;
+	Ring.Spread = 160.0f * Size;
+	Ring.Speed = 520.0f;
+	Ring.Lift = 260.0f;
+	Ring.Lifetime = 0.9f;
+	Ring.MinSize = 8.0f;
+	Ring.MaxSize = 20.0f;
+	Ring.Color = FLinearColor(0.28f, 0.27f, 0.27f);
+	Ring.RockShare = 0.3f;
+	Ring.bDust = true;
+	AVaelDebrisBurst::Spawn(this, Center, Ring);
+	// The vibration melts metal: glowing drops fly and a few puddles of molten iron stay on the ground for a while
+	FVaelDebris Drops;
+	Drops.Count = 14;
+	Drops.Spread = 60.0f;
+	Drops.Speed = 420.0f;
+	Drops.Lift = 420.0f;
+	Drops.Lifetime = 1.1f;
+	Drops.MinSize = 4.0f;
+	Drops.MaxSize = 9.0f;
+	Drops.Color = FLinearColor(1.0f, 0.38f, 0.08f);
+	Drops.Glow = 6.0f;
+	AVaelDebrisBurst::Spawn(this, Center + FVector(0.0f, 0.0f, 60.0f), Drops);
+	const int32 Puddles = FMath::RandRange(3, 5);
+	for (int32 Index = 0; Index < Puddles; ++Index)
+	{
+		const float Angle = UE_TWO_PI * (Index + FMath::FRandRange(0.0f, 0.6f)) / Puddles;
+		const FVector Spot = Center + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * FMath::FRandRange(160.0f, 340.0f) * Size;
+		FVector Ground;
+		if (FindGround(GetWorld(), Spot + FVector(0.0f, 0.0f, 200.0f), Ground))
+		{
+			AVaelGroundArea::SpawnArea(GetWorld(), Ground, EVaelElement::Fire, 75.0f * Size, 6.0f, 6.0f, this);
+		}
+	}
+}
+
+void AVaelSturmTier::Nadelschauer()
+{
+	const FVector Center = GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+	// Fine pale needles flung out all round from the height of its back, fast and flat
+	FVaelDebris Needles;
+	Needles.Count = 48;
+	Needles.Spread = 90.0f * Size;
+	Needles.Speed = 1100.0f;
+	Needles.Lift = 160.0f;
+	Needles.Gravity = 400.0f;
+	Needles.Drag = 0.6f;
+	Needles.Lifetime = 0.7f;
+	Needles.MinSize = 3.0f;
+	Needles.MaxSize = 7.0f;
+	Needles.Color = FLinearColor(0.82f, 0.9f, 1.0f);
+	Needles.Glow = 1.5f;
+	AVaelDebrisBurst::Spawn(this, Center + FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight() * 1.3f), Needles);
+	// where they land, the ground is set with ice shards for a while
+	FVector Ground;
+	if (FindGround(GetWorld(), Center + FVector(0.0f, 0.0f, 200.0f), Ground))
+	{
+		AVaelIceShards::Spawn(GetWorld(), Ground, 360.0f * Size, this);
+	}
+	// they cut whoever stands close and is not rolling
+	ForEachActivePlayer([this](AVaelCharacter* Player)
+	{
+		if (GetDistanceTo2D(Player) < 450.0f * Size && !Player->IsDodging())
+		{
+			UVaelCombatStatics::ApplyStatus(this, Player, EVaelStatus::Slowed, 2.0f);
+		}
+	});
+}
+
+void AVaelSturmTier::TickDreieck(float DeltaSeconds)
+{
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data == nullptr || GetKraft() != EVaelSturmKraft::Blitzdreieck || IsDead())
+	{
+		return;
+	}
+	// The two others nearest to it of its kind; the one with the lowest name of the three leads the strike
+	TArray<AVaelSturmTier*> Rudel;
+	for (TActorIterator<AVaelSturmTier> It(GetWorld()); It; ++It)
+	{
+		if (*It != this && !It->IsDead() && It->GetCreatureData() == GetCreatureData() && GetDistanceTo2D(*It) < Data->DreieckWeite)
+		{
+			Rudel.Add(*It);
+		}
+	}
+	if (Rudel.Num() < 2)
+	{
+		DreieckUhr = 0.0f;
+		return;
+	}
+	Rudel.Sort([this](const AVaelSturmTier& A, const AVaelSturmTier& B) { return GetDistanceTo2D(&A) < GetDistanceTo2D(&B); });
+	AVaelSturmTier* Drei[3] = { this, Rudel[0], Rudel[1] };
+	for (AVaelSturmTier* Other : { Rudel[0], Rudel[1] })
+	{
+		if (Other->GetFName().LexicalLess(GetFName()))
+		{
+			return;
+		}
+	}
+	FVector Ecken[3];
+	for (int32 Index = 0; Index < 3; ++Index)
+	{
+		Ecken[Index] = Drei[Index]->GetActorLocation();
+	}
+	auto Innen = [&Ecken](const FVector& P)
+	{
+		auto Kreuz = [](const FVector& A, const FVector& B, const FVector& C) { return (B.X - A.X) * (C.Y - A.Y) - (B.Y - A.Y) * (C.X - A.X); };
+		const float D1 = Kreuz(Ecken[0], Ecken[1], P), D2 = Kreuz(Ecken[1], Ecken[2], P), D3 = Kreuz(Ecken[2], Ecken[0], P);
+		return !((D1 < 0 || D2 < 0 || D3 < 0) && (D1 > 0 || D2 > 0 || D3 > 0));
+	};
+	bool bJemandInnen = false;
+	ForEachActivePlayer([&](AVaelCharacter* Player) { bJemandInnen |= Innen(Player->GetActorLocation()); });
+	if (!bJemandInnen)
+	{
+		DreieckUhr = FMath::Max(DreieckUhr - DeltaSeconds, 0.0f);
+		bDreieckAngekuendigt = false;
+		return;
+	}
+	DreieckUhr += DeltaSeconds;
+	const float Takt = Data->DreieckTakt;
+	// a dark crackle along the edges first: the warning to roll out
+	if (!bDreieckAngekuendigt && DreieckUhr > Takt - 0.7f)
+	{
+		bDreieckAngekuendigt = true;
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			AVaelLightningBolt::Spawn(this, Ecken[Index] + FVector(0, 0, 40), Ecken[(Index + 1) % 3] + FVector(0, 0, 40), FLinearColor(0.45f, 0.6f, 1.0f), 0.6f, 0.35f, false, true);
+		}
+	}
+	if (DreieckUhr >= Takt)
+	{
+		DreieckUhr = 0.0f;
+		bDreieckAngekuendigt = false;
+		for (int32 Index = 0; Index < 3; ++Index)
+		{
+			AVaelLightningBolt::Spawn(this, Ecken[Index] + FVector(0, 0, 45), Ecken[(Index + 1) % 3] + FVector(0, 0, 45), FLinearColor(0.75f, 0.85f, 1.0f), 0.3f, 1.2f, true, false);
+		}
+		ForEachActivePlayer([&](AVaelCharacter* Player)
+		{
+			if (Innen(Player->GetActorLocation()) && !Player->IsDodging())
+			{
+				// struck from the edges into the middle; wet players take double from the lightning itself
+				AVaelLightningBolt::Spawn(this, Ecken[FMath::RandRange(0, 2)] + FVector(0, 0, 45), Player->GetActorLocation(), FLinearColor(0.75f, 0.85f, 1.0f), 0.25f, 0.8f);
+				HitPlayer(Player, Data->DreieckSchaden * GetOutgoingDamageMultiplier(), EVaelElement::Air);
+			}
+		});
+	}
 }
 
 void AVaelSturmTier::TickWool()

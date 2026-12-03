@@ -5745,8 +5745,14 @@ void UVaelCheatManager::VaelSturm(const FString& Name, int32 Count)
 	int32 Spawned = 0;
 	for (int32 Index = 0; Index < Liste.Num(); ++Index)
 	{
-		// In a row across the view, as far apart as the creatures are wide
-		const FVector Point = PlayerPawn->GetActorLocation() + Forward * 700.0f + Side * 320.0f * (Index - (Liste.Num() - 1) * 0.5f);
+		// In a row across the view, as far apart as the creatures are wide; exactly three of one kind stand in a triangle
+		// round the player instead (to try the Donnerwiesel lightning triangle)
+		FVector Point = PlayerPawn->GetActorLocation() + Forward * 700.0f + Side * 320.0f * (Index - (Liste.Num() - 1) * 0.5f);
+		if (Count == 3 && Liste.Num() == 3)
+		{
+			const float Angle = UE_TWO_PI * Index / 3.0f;
+			Point = PlayerPawn->GetActorLocation() + (Forward * FMath::Cos(Angle) + Side * FMath::Sin(Angle)) * 550.0f;
+		}
 		FVector Ground;
 		if (AVaelCreature::FindGround(GetWorld(), Point + FVector(0.0f, 0.0f, 400.0f), Ground)
 			&& AVaelCreature::SpawnCreature(GetWorld(), Liste[Index], Ground, (PlayerPawn->GetActorLocation() - Ground).GetSafeNormal2D().Rotation()) != nullptr)

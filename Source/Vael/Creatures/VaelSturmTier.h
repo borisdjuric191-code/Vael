@@ -13,6 +13,19 @@
  *  Two weather families: thunderstorm (Donnerbock, Grollhetzer, Donnerwiesel) and ice (Grabhirsch, Mnemoth,
  *  Schleiermahr, Scherbenuhu). Their own signature attacks come later; for now they walk, charge, stomp and die.
  */
+/** What a Sturmzinnen creature does beyond walking, charging and stomping */
+UENUM(BlueprintType)
+enum class EVaelSturmKraft : uint8
+{
+	None,
+	/** Donnerbock: its stomp rings out, metal around it melts into glowing puddles, its seams glow as it charges */
+	Schmiedstampfen,
+	/** Donnerwiesel: three of them close a lightning triangle, whoever stands inside is struck */
+	Blitzdreieck,
+	/** Grabhirsch: it shakes itself, fine ice needles fly out all round */
+	Nadelschauer
+};
+
 UCLASS(BlueprintType)
 class UVaelSturmTierData : public UVaelNightCreatureData
 {
@@ -36,6 +49,16 @@ public:
 	int32 WollSprung = 4;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wolle", meta = (ClampMin = 0))
 	int32 WollTreffer = 2;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	EVaelSturmKraft Kraft = EVaelSturmKraft::None;
+	/** Blitzdreieck: how far apart three may stand to close it (cm), damage per strike, seconds between strikes */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float DreieckWeite = 1500.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float DreieckSchaden = 7.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float DreieckTakt = 2.6f;
 };
 
 /** A creature of the Sturmzinnen: the night creature's walking, charging and dying, plus what is its own (the wool) */
@@ -55,10 +78,18 @@ protected:
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
 	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
 	virtual void Die() override;
+	virtual void OnAttackLanded(const FVaelNightAttack& Attack) override;
 
 private:
 	const UVaelSturmTierData* GetSturmData() const;
+	EVaelSturmKraft GetKraft() const;
 	void TickWool();
+	void TickDreieck(float DeltaSeconds);
+	void Schmiedstampfen();
+	void Nadelschauer();
+
+	float DreieckUhr = 0.0f;
+	bool bDreieckAngekuendigt = false;
 
 	UPROPERTY(Transient)
 	TObjectPtr<class UVaelWolkenwolleComponent> Wool;
