@@ -2,6 +2,7 @@
 
 #include "Creatures/VaelSturmTier.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "Engine/SkeletalMesh.h"
 #include "Creatures/VaelWolkenwolle.h"
 #include "Combat/VaelCombatStatics.h"
 #include "Components/CapsuleComponent.h"
@@ -75,6 +76,7 @@ UVaelSturmTierData::UVaelSturmTierData()
 
 UVaelDonnerbockData::UVaelDonnerbockData()
 {
+	CreatureClass = AVaelDonnerbock::StaticClass();
 	DisplayName = LOCTEXT("Donnerbock", "Donnerbock");
 	KindId = TEXT("Donnerbock");
 	CompendiumId = KindId;
@@ -108,6 +110,7 @@ UVaelDonnerbockData::UVaelDonnerbockData()
 
 UVaelGrollhetzerData::UVaelGrollhetzerData()
 {
+	CreatureClass = AVaelGrollhetzer::StaticClass();
 	DisplayName = LOCTEXT("Grollhetzer", "Grollhetzer");
 	KindId = TEXT("Grollhetzer");
 	CompendiumId = KindId;
@@ -149,6 +152,7 @@ UVaelGrollhetzerData::UVaelGrollhetzerData()
 
 UVaelDonnerwieselData::UVaelDonnerwieselData()
 {
+	CreatureClass = AVaelDonnerwiesel::StaticClass();
 	DisplayName = LOCTEXT("Donnerwiesel", "Donnerwiesel");
 	KindId = TEXT("Donnerwiesel");
 	CompendiumId = KindId;
@@ -178,10 +182,14 @@ UVaelDonnerwieselData::UVaelDonnerwieselData()
 	Eigenheiten = { TEXT("Rolle") };
 	EigenheitPause = FVector2D(5.0f, 10.0f);
 	FunkenClip = TEXT("Rolle");
+	// restless: short pauses
+	StreifRadius = 900.0f;
+	StreifPause = FVector2D(3.0f, 8.0f);
 }
 
 UVaelGrabhirschData::UVaelGrabhirschData()
 {
+	CreatureClass = AVaelGrabhirsch::StaticClass();
 	DisplayName = LOCTEXT("Grabhirsch", "Grabhirsch");
 	KindId = TEXT("Grabhirsch");
 	CompendiumId = KindId;
@@ -208,6 +216,7 @@ UVaelGrabhirschData::UVaelGrabhirschData()
 
 UVaelMnemothData::UVaelMnemothData()
 {
+	CreatureClass = AVaelMnemoth::StaticClass();
 	DisplayName = LOCTEXT("Mnemoth", "Mnemoth");
 	KindId = TEXT("Mnemoth");
 	CompendiumId = KindId;
@@ -243,12 +252,16 @@ UVaelMnemothData::UVaelMnemothData()
 	Wind = 1.0f;
 	WindLauf = 2.0f;
 	TrittBeben = 0.3f;
+	// the old one wanders wide and slow
+	StreifRadius = 1800.0f;
+	StreifPause = FVector2D(10.0f, 20.0f);
 	TrittWeite = 1800.0f;
 	bZeichenGedaechtnis = true;
 }
 
 UVaelSchleiermahrData::UVaelSchleiermahrData()
 {
+	CreatureClass = AVaelSchleiermahr::StaticClass();
 	DisplayName = LOCTEXT("Schleiermahr", "Schleiermahr");
 	KindId = TEXT("Schleiermahr");
 	CompendiumId = KindId;
@@ -284,6 +297,7 @@ UVaelSchleiermahrData::UVaelSchleiermahrData()
 
 UVaelScherbenuhuData::UVaelScherbenuhuData()
 {
+	CreatureClass = AVaelScherbenuhu::StaticClass();
 	DisplayName = LOCTEXT("Scherbenuhu", "Scherbenuhu");
 	KindId = TEXT("Scherbenuhu");
 	CompendiumId = KindId;
@@ -325,6 +339,8 @@ UVaelScherbenuhuData::UVaelScherbenuhuData()
 	// preens inside it with its beak
 	Eigenheiten = { TEXT("Kopfdrehen"), TEXT("Putzen_L"), TEXT("Putzen_R") };
 	EigenheitPause = FVector2D(4.0f, 9.0f);
+	// it waits on its perch for prey to come near
+	StreifRadius = 0.0f;
 	ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
 	ElementMultipliers.Add(EVaelElement::Air, 1.2f);
 	// its prisms carry an aurora (material M_Sturm_Kreatur): A green and blue, every third one B pink, gold and white
@@ -684,6 +700,11 @@ void AVaelSturmTier::OnDamageTaken(float Damage, const FGameplayTagContainer& Da
 {
 	Super::OnDamageTaken(Damage, DamageTags);
 	const UVaelSturmTierData* Data = GetSturmData();
+	// hurt from afar, it goes for whoever did it
+	if (Data != nullptr && Damage > 0.0f)
+	{
+		RacheBis = GetWorld()->GetTimeSeconds() + Data->RacheDauer;
+	}
 	if (Wool != nullptr && Data != nullptr)
 	{
 		Wool->Shed(Data->WollTreffer);
@@ -697,6 +718,44 @@ void AVaelSturmTier::Die()
 		Wool->ReleaseAll();
 	}
 	Super::Die();
+}
+
+TSubclassOf<UVaelCreatureData> AVaelDonnerbock::GetDefaultDataClass() const { return UVaelDonnerbockData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelGrollhetzer::GetDefaultDataClass() const { return UVaelGrollhetzerData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelDonnerwiesel::GetDefaultDataClass() const { return UVaelDonnerwieselData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelGrabhirsch::GetDefaultDataClass() const { return UVaelGrabhirschData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelMnemoth::GetDefaultDataClass() const { return UVaelMnemothData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelSchleiermahr::GetDefaultDataClass() const { return UVaelSchleiermahrData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelScherbenuhu::GetDefaultDataClass() const { return UVaelScherbenuhuData::StaticClass(); }
+
+void AVaelSturmTier::OnConstruction(const FTransform& Transform)
+{
+	Super::OnConstruction(Transform);
+	// Placed in the editor: shows its model right away (the game loads it again at BeginPlay)
+	const UWorld* World = GetWorld();
+	const TSubclassOf<UVaelCreatureData> DataClass = GetDefaultDataClass();
+	if (World == nullptr || World->IsGameWorld() || DataClass == nullptr)
+	{
+		return;
+	}
+	const UVaelSturmTierData* Data = Cast<UVaelSturmTierData>(CreatureData != nullptr ? CreatureData.Get() : DataClass->GetDefaultObject());
+	if (Data == nullptr || Data->AssetName.IsEmpty())
+	{
+		return;
+	}
+	USkeletalMesh* Model = Cast<USkeletalMesh>(Data->GetAssetPath(TEXT("SK_") + Data->AssetName).TryLoad());
+	if (Model == nullptr)
+	{
+		return;
+	}
+	GetCapsuleComponent()->SetCapsuleSize(Data->CollisionRadius, Data->CollisionHalfHeight);
+	GetMesh()->SetSkeletalMesh(Model);
+	GetMesh()->SetRelativeScale3D(FVector(Data->BodyScale));
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, -Data->CollisionHalfHeight), FRotator::ZeroRotator);
+	if (GetBody() != nullptr)
+	{
+		GetBody()->SetVisibility(false);
+	}
 }
 
 namespace VaelSturmTier

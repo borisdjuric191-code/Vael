@@ -129,6 +129,21 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
 	FName FunkenClip;
 
+	/**
+	 *  Roaming (Boris 2026-12-03): with nobody about it walks to a spot within this radius of where it was put (cm),
+	 *  stands there a while (doing its own things) and goes on; 0 stays put (the owl waits on its perch)
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float StreifRadius = 1200.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
+	FVector2D StreifPause = FVector2D(6.0f, 14.0f);
+
+	/** Whoever hurts it, it hunts down: for these seconds it looks for prey out to RacheWeite (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float RacheDauer = 15.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float RacheWeite = 6000.0f;
+
 	/** Polarlicht: the curtain's radius (cm), damage every half second inside, how long it hangs */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
 	float PolarlichtRadius = 320.0f;
@@ -160,6 +175,8 @@ protected:
 	virtual void Die() override;
 	virtual void OnAttackLanded(const FVaelNightAttack& Attack) override;
 	virtual void TickBehavior(float DeltaSeconds) override;
+	virtual float GetHuntRange() const override;
+	virtual void OnConstruction(const FTransform& Transform) override;
 
 private:
 	const UVaelSturmTierData* GetSturmData() const;
@@ -254,7 +271,26 @@ private:
 	float PolarEnde = 0.0f;
 	float PolarTakt = 0.0f;
 	float PolarAusloesen = 0.0f;
+
+	/** Roaming: where it was put, when it sets off next; until when it hunts for revenge */
+	void TickStreifen(float DeltaSeconds);
+	FVector StreifMitte = FVector::ZeroVector;
+	bool bStreifMitte = false;
+	float StreifNaechste = 0.0f;
+	float RacheBis = 0.0f;
 };
+
+/**
+ *  The creatures to place in a level (Place Actors, or BP_<Name> in their folder): each brings its own values, its
+ *  model and its whole behaviour; no data asset needed
+ */
+UCLASS() class AVaelDonnerbock : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelGrollhetzer : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelDonnerwiesel : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelGrabhirsch : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelMnemoth : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelSchleiermahr : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelScherbenuhu : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 
 UCLASS(BlueprintType) class UVaelDonnerbockData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDonnerbockData(); };
 UCLASS(BlueprintType) class UVaelGrollhetzerData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrollhetzerData(); };

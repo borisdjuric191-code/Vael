@@ -9,10 +9,10 @@
 namespace
 {
 	const TCHAR* PolarlichtMaterial = TEXT("/Game/Vael/Kreaturen/Sturmzinnen/M_Sturm_Polarlicht.M_Sturm_Polarlicht");
-	constexpr int32 Columns = 40;
-	constexpr float Height = 820.0f;
-	constexpr float FallSeconds = 0.55f;
-	constexpr float FadeSeconds = 0.9f;
+	constexpr int32 PolarSpalten = 40;
+	constexpr float PolarHoehe = 820.0f;
+	constexpr float PolarFallZeit = 0.55f;
+	constexpr float PolarAusblenden = 0.9f;
 }
 
 AVaelPolarlicht::AVaelPolarlicht()
@@ -61,17 +61,17 @@ void AVaelPolarlicht::Build()
 	TArray<FVector> Normals;
 	TArray<FVector2D> UVs;
 	TArray<FLinearColor> Colors;
-	const float Fall = FMath::Clamp(Age / FallSeconds, 0.0f, 1.0f);
+	const float Fall = FMath::Clamp(Age / PolarFallZeit, 0.0f, 1.0f);
 	// it falls out of the sky: the foot comes down from high above, the hem lands last
 	const float Drop = (1.0f - FMath::Square(Fall)) * 900.0f;
 	for (int32 Ring = 0; Ring < 2; ++Ring)
 	{
 		const int32 Base = Vertices.Num();
 		const float RingRadius = Radius * (Ring == 0 ? 1.0f : 0.82f);
-		const float RingHeight = Height * (Ring == 0 ? 1.0f : 0.8f);
-		for (int32 Column = 0; Column <= Columns; ++Column)
+		const float RingHeight = PolarHoehe * (Ring == 0 ? 1.0f : 0.8f);
+		for (int32 Column = 0; Column <= PolarSpalten; ++Column)
 		{
-			const float Angle = UE_TWO_PI * Column / Columns;
+			const float Angle = UE_TWO_PI * Column / PolarSpalten;
 			// the curtain folds in and out, slowly, and leans outwards to the top
 			const float Fold = FMath::Sin(Angle * 5.0f + Age * (0.9f + Ring * 0.4f) + Ring * 1.3f) * 0.08f
 				+ FMath::Sin(Angle * 2.0f - Age * 0.5f) * 0.05f;
@@ -116,10 +116,10 @@ void AVaelPolarlicht::Tick(float DeltaSeconds)
 	Build();
 	if (Material != nullptr)
 	{
-		const float In = FMath::Clamp(Age / FallSeconds, 0.0f, 1.0f);
-		const float Out = FMath::Clamp((Seconds - Age) / FadeSeconds, 0.0f, 1.0f);
+		const float In = FMath::Clamp(Age / PolarFallZeit, 0.0f, 1.0f);
+		const float Out = FMath::Clamp((Seconds - Age) / PolarAusblenden, 0.0f, 1.0f);
 		// a flare as it lands, then a slow breathing
-		const float Flare = 1.0f + 0.8f * FMath::Exp(-FMath::Square((Age - FallSeconds) / 0.18f));
+		const float Flare = 1.0f + 0.8f * FMath::Exp(-FMath::Square((Age - PolarFallZeit) / 0.18f));
 		const float Breath = 1.0f + 0.15f * FMath::Sin(Age * 2.3f);
 		Material->SetScalarParameterValue(TEXT("Staerke"), In * Out * Flare * Breath);
 	}

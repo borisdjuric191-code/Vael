@@ -128,6 +128,27 @@ Technik:
 - Gesteuert wird das in `Source/Vael/Creatures/VaelSturmEigenart.cpp`.
 - Den Polarlicht-Vorhang zeichnet `AVaelPolarlicht` mit dem Material `M_Sturm_Polarlicht` (`Tools/Sturmzinnen/polarlicht_material.py`).
 
+## 5c. Tiere direkt in den Level setzen (Nachmittag 03.12.)
+
+Wer `SK_<Name>` in den Level zieht, bekommt nur ein steifes Mesh ohne Verhalten. Deshalb gibt es jetzt:
+- in jedem Tierordner `BP_<Name>`, z. B. `/Game/Vael/Kreaturen/Sturmzinnen/Mnemoth/BP_Mnemoth`. Hineinziehen, und das Tier lebt. Im Editor sieht man sein Modell gleich.
+- dazu die C++-Klassen `AVaelDonnerbock`, `AVaelGrollhetzer`, `AVaelDonnerwiesel`, `AVaelGrabhirsch`, `AVaelMnemoth`, `AVaelSchleiermahr` und `AVaelScherbenuhu` (auch unter „Place Actors“). `VaelSturm` spawnt jetzt ebenfalls diese Klassen.
+- Die Blueprints legt `Tools/Sturmzinnen/sturm_blueprints.py` an.
+
+Verhalten ohne Befehle:
+- **Angriff:** Kommt ein Spieler in ihre Reichweite (16–20 m), greifen sie an.
+- **Rache:** Wer ein Tier verletzt, wird 15 s lang bis 60 m weit verfolgt, auch von weiter weg.
+- **Streifen:** Ist niemand da, laufen sie im Schritt zu immer neuen Punkten um ihren Startplatz und machen dort ihre eigenen Bewegungen.
+
+| Tier | Streif-Radius |
+|---|---|
+| Mammut | 18 m |
+| Wiesel | 9 m, unruhig mit kurzen Pausen |
+| andere | 12 m |
+| Eule | bleibt auf ihrem Platz und lauert |
+
+Im Spiel getestet: Die BPs wurden in eine Kopie des Testlevels gesetzt. Die Tiere griffen den Spieler an und besiegten ihn. Danach zogen sie von selbst 5–19 m weiter. Die Kopie habe ich danach gelöscht.
+
 ## 6. Offen
 
 - Der Schleiermahr hat einen Fliegen-Clip, nutzt ihn im Spiel aber noch nicht: Er läuft und springt wie ein Pferd. Fliegen braucht eigene Logik (Abheben, Schleierwurf).

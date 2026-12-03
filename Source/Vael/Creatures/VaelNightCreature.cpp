@@ -355,6 +355,11 @@ TSubclassOf<UVaelCreatureData> AVaelNightCreature::GetDefaultDataClass() const
 	return UVaelNightCreatureData::StaticClass();
 }
 
+float AVaelNightCreature::GetHuntRange() const
+{
+	return GetData<UVaelNightCreatureData>()->AggroRange * GetTimeOfDayAwareness();
+}
+
 bool AVaelNightCreature::IsAmbusher() const
 {
 	return !GetData<UVaelNightCreatureData>()->LurkClip.IsNone();
@@ -753,7 +758,7 @@ void AVaelNightCreature::TickBehavior(float DeltaSeconds)
 	const float Now = GetWorld()->GetTimeSeconds();
 
 	float Distance = 0.0f;
-	AActor* Target = FindTarget(Data->AggroRange * GetTimeOfDayAwareness(), &Distance);
+	AActor* Target = FindTarget(GetHuntRange(), &Distance);
 	if (Target != nullptr)
 	{
 		Prey = Target;

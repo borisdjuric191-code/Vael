@@ -124,8 +124,59 @@ void AVaelSturmTier::TickBehavior(float DeltaSeconds)
 		TickEigenheit(DeltaSeconds);
 		return;
 	}
+	TickStreifen(DeltaSeconds);
 	Super::TickBehavior(DeltaSeconds);
 	TickEigenheit(DeltaSeconds);
+}
+
+float AVaelSturmTier::GetHuntRange() const
+{
+	const UVaelSturmTierData* Data = GetSturmData();
+	const float Range = Super::GetHuntRange();
+	return Data != nullptr && GetWorld()->GetTimeSeconds() < RacheBis ? FMath::Max(Range, Data->RacheWeite) : Range;
+}
+
+void AVaelSturmTier::TickStreifen(float DeltaSeconds)
+{
+	const UVaelSturmTierData* Data = GetSturmData();
+	const float Now = GetWorld()->GetTimeSeconds();
+	if (!bStreifMitte)
+	{
+		bStreifMitte = true;
+		StreifMitte = HomeLocation;
+		StreifNaechste = Now + FMath::FRandRange(1.0f, 4.0f);
+		return;
+	}
+	if (Data == nullptr || Data->StreifRadius <= 0.0f || IsDead() || GetNightState() != EVaelNightState::Fight || IsMovingNow()
+		|| !EigenClip.IsNone() || Now < StreifNaechste || !GetCurrentAttackClip().IsNone())
+	{
+		return;
+	}
+	// nobody to hunt about
+	bool bBeute = false;
+	const float Weite = GetHuntRange();
+	ForEachActivePlayer([&](AVaelCharacter* Player) { bBeute |= GetDistanceTo(Player) < Weite; });
+	if (bBeute)
+	{
+		StreifNaechste = Now + 2.0f;
+		return;
+	}
+	// a new spot round where it was put, on ground it can stand on; it walks there (the night creature's way home)
+	for (int32 Versuch = 0; Versuch < 6; ++Versuch)
+	{
+		const float Winkel = FMath::FRandRange(0.0f, UE_TWO_PI);
+		const FVector Ziel = StreifMitte + FVector(FMath::Cos(Winkel), FMath::Sin(Winkel), 0.0f) * Data->StreifRadius * FMath::FRandRange(0.3f, 1.0f);
+		FVector Boden;
+		if (FindGround(GetWorld(), Ziel + FVector(0.0f, 0.0f, 600.0f), Boden) && FMath::Abs(Boden.Z - (GetActorLocation().Z - GetCapsuleComponent()->GetScaledCapsuleHalfHeight())) < 300.0f)
+		{
+			HomeLocation = FVector(Boden.X, Boden.Y, GetActorLocation().Z);
+			UE_LOG(LogTemp, Log, TEXT("Sturmtier %s streift %.0f m weiter"), *GetName(), FVector::Dist2D(GetActorLocation(), HomeLocation) / 100.0f);
+			const float Weg = FVector::Dist2D(GetActorLocation(), HomeLocation) / FMath::Max(Data->WalkSpeed, 30.0f);
+			StreifNaechste = Now + Weg + FMath::FRandRange(Data->StreifPause.X, Data->StreifPause.Y);
+			return;
+		}
+	}
+	StreifNaechste = Now + 3.0f;
 }
 
 void AVaelSturmTier::TickEigenheit(float DeltaSeconds)

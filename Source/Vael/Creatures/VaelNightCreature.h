@@ -409,6 +409,9 @@ protected:
 	/** cm added to the reach of every blow (a Madenwirt's strands of maggots) */
 	virtual float GetReachBonus() const { return 0.0f; }
 
+	/** How far it looks for prey right now (cm): its AggroRange by the time of day; more while it is out for revenge */
+	virtual float GetHuntRange() const;
+
 	UAnimSequence* FindClip(FName Clip);
 	void Play(FName Clip, bool bLoop, float BlendTime = 0.25f, float Rate = 1.0f, bool bRestart = false);
 
