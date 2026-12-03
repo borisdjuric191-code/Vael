@@ -93,6 +93,13 @@ def log(text):
 
 def texturen(name, ziel, export):
     tasks = []
+    # Sturmzinnen: replacing a texture by one of another size keeps the old one (the Donnerbock's first import got
+    # Tripo's 2048 metallic map and kept it over the baked 64 px one), so the old ones go first
+    if name in STURMZINNEN:
+        for art, _, _ in TEXTUREN:
+            alt = "%s/T_%s_%s" % (ziel, name, art)
+            if eal.does_asset_exist(alt):
+                eal.delete_asset(alt)
     for art, endung, _ in TEXTUREN:
         task = unreal.AssetImportTask()
         datei = os.path.join(export, "T_%s_%s.%s" % (name, art, endung))
@@ -206,6 +213,13 @@ def main():
     for name in sys.argv[1:]:
         ziel = "/Game/Vael/Kreaturen/%s/%s" % (region(name), name)
         export = quelle(name, "export")
+        # Sturmzinnen creatures are rebuilt whole by Tools/Sturmzinnen: their old assets go first (but hand-made extras
+        # such as T_Mnemoth_Zahnzeichen stay)
+        if name in STURMZINNEN and eal.does_asset_exist("%s/SK_%s" % (ziel, name)):
+            for alt in eal.list_assets(ziel, recursive=True):
+                if "Zahnzeichen" not in alt:
+                    eal.delete_asset(alt)
+            log("%s: alte Assets entfernt, neu importiert" % name)
         if eal.does_asset_exist("%s/SK_%s" % (ziel, name)):
             log("%s ist schon da - nichts importiert (fuer neue Animationen zuerst die Assets im Editor loeschen)" % name)
             continue

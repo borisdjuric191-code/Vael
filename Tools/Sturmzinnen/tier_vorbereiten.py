@@ -18,12 +18,12 @@ import gemein  # noqa: E402
 # so it looks to +X, height in metres (readability rule: big enough for the iso camera)
 WESEN = {
     "Testtier": dict(dreiecke=60000, drehung_z=0.0, hoehe=1.3),
-    "Donnerbock": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.9),
-    "Grollhetzer": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.3),
-    "Donnerwiesel": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.1),
-    "Grabhirsch": dict(dreiecke=80000, drehung_z=90.0, hoehe=2.9),
+    "Donnerbock": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.9),
+    "Grollhetzer": dict(dreiecke=80000, drehung_z=0.0, hoehe=1.3),
+    "Donnerwiesel": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.1),
+    "Grabhirsch": dict(dreiecke=80000, drehung_z=180.0, hoehe=2.9),
     "Mnemoth": dict(dreiecke=80000, drehung_z=90.0, hoehe=5.0),
-    "Schleiermahr": dict(dreiecke=80000, drehung_z=90.0, hoehe=3.0),
+    "Schleiermahr": dict(dreiecke=80000, drehung_z=180.0, hoehe=3.0),
     "Scherbenuhu": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.2),
 }
 

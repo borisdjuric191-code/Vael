@@ -43,6 +43,23 @@ GELENKE = {
         hinten=dict(huefte=(-0.182, 0.728), knie=(-0.117, 0.468), sprung=(-0.286, 0.273), fessel=(-0.26, 0.078),
                     zehe=(-0.143, 0.026)),
         hals=2, extras={}),
+    # Tripo 7eaca981, read 2026-12-03 off 01_seite and the leg centrelines of the mesh (left front leg raised,
+    # right hind leg stepping back); the curled horns ride rigid on the head
+    "Donnerbock": dict(
+        mitte=0.0, becken=(-0.72, 0.95), widerrist=(0.16, 1.18), kopf=(0.60, 1.33), schnauze=(0.93, 1.05),
+        kiefer=((0.70, 1.10), (0.90, 0.99)),
+        schwanz=[(-1.00, 1.00), (-1.10, 0.90), (-1.14, 0.80)],
+        vorne_r=dict(schulterblatt=(0.26, 1.05), schulter=(0.20, 0.80), ellbogen=(0.13, 0.57), handgelenk=(0.16, 0.32),
+                     fessel=(0.17, 0.13), zehe=(0.25, 0.02)),
+        vorne_l=dict(schulterblatt=(0.30, 1.05), schulter=(0.28, 0.80), ellbogen=(0.25, 0.58), handgelenk=(0.43, 0.35),
+                     fessel=(0.38, 0.18), zehe=(0.33, 0.08)),
+        hinten_r=dict(huefte=(-0.68, 0.88), knie=(-0.72, 0.55), sprung=(-0.95, 0.38), fessel=(-0.95, 0.10),
+                      zehe=(-0.87, 0.02)),
+        hinten_l=dict(huefte=(-0.68, 0.88), knie=(-0.60, 0.58), sprung=(-0.78, 0.36), fessel=(-0.66, 0.10),
+                      zehe=(-0.58, 0.02)),
+        hals=2,
+        extras={"horn": dict(k=(0.55, 0.18, 1.42), e=(0.62, 0.32, 1.62), eltern="kopf", spiegeln=True,
+                             starr=((0.25, 0.14, 1.10), (0.90, 0.70, 1.80)))}),
 }
 
 
@@ -63,7 +80,7 @@ def plan_bauen(name, P):
     g = GELENKE[name]
     hoehe = float(P[:, 2].max())
     r = max(0.03, 0.045 * hoehe)
-    mitte = mitte_y(P, (g["becken"][0] + g["widerrist"][0]) / 2, (g["becken"][1] + g["widerrist"][1]) / 2)
+    mitte = g["mitte"] if "mitte" in g else mitte_y(P, (g["becken"][0] + g["widerrist"][0]) / 2, (g["becken"][1] + g["widerrist"][1]) / 2)
 
     def p(xz, y=None):
         return Vector((xz[0], mitte if y is None else y, xz[1]))
@@ -89,7 +106,8 @@ def plan_bauen(name, P):
         bau.kette(plan, "schwanz", [p(q, mitte_y(P, q[0], q[1], 0.06)) for q in g["schwanz"]], "becken")
     # legs
     for s, vz in SEITEN:
-        v, h = g["vorne"], g["hinten"]
+        # a model whose legs stand differently on its two sides (one raised, one stepping back) gives them per side
+        v, h = g.get("vorne_" + s) or g["vorne"], g.get("hinten_" + s) or g["hinten"]
         unten_v = [bein_y(P, *v[k], mitte, vz, r) for k in ("ellbogen", "handgelenk", "fessel")]
         unten_h = [bein_y(P, *h[k], mitte, vz, r) for k in ("knie", "sprung", "fessel")]
         yv = float(np.median([y for y in unten_v if y is not None] or [mitte + vz * 0.1 * hoehe]))

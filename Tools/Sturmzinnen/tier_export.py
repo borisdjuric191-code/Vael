@@ -20,3 +20,8 @@ bau.exportieren(name)
 for datei in glob.glob(gemein.ordner(name, "export", "haut", "T_*.png")):
     shutil.copyfile(datei, gemein.ordner(name, "export", os.path.basename(datei)))
     gemein.log(name, "Haut-Textur:", os.path.basename(datei))
+# bau.exportieren copies Tripo's own maps next to the FBX as T_*.jpg; they belong to the old UV layout and the import
+# prefers JPG, so they would land on the new skin (the Donnerbock came out chrome): only the baked maps stay
+for datei in glob.glob(gemein.ordner(name, "export", "T_*.jpg")):
+    os.remove(datei)
+    gemein.log(name, "Tripo-Textur entfernt:", os.path.basename(datei))

@@ -110,6 +110,66 @@ def starr_machen(name, P, w, namen, mitte):
     return w
 
 
+DISTAL = ("unterarm_", "mittelhand_", "zehe_vorne_", "unterschenkel_", "mittelfuss_", "zehe_hinten_")
+PROXIMAL = {"oberarm_": "vorne_", "oberschenkel_": "hinten_"}
+
+
+def klasse(knochen):
+    """What a bone stands for when deciding whether skin may join two parts"""
+    for d in DISTAL:
+        if knochen.startswith(d):
+            return "D" + ("vorne_" if d in DISTAL[:3] else "hinten_") + knochen[-1]
+    for pr, wo in PROXIMAL.items():
+        if knochen.startswith(pr):
+            return "P" + wo + knochen[-1]
+    if knochen.startswith("horn") or knochen.startswith("starr"):
+        return "H"
+    if knochen in ("kopf", "kiefer"):
+        return "K"
+    return "R"   # trunk: pelvis, back, neck, shoulder blades, tail
+
+
+def bruecke(klassen):
+    """True if one face joins parts that the new skin only fused because they touched in the model's pose: a lower
+    leg with the trunk or another leg, a rigid horn with anything but the head"""
+    if "H" in klassen and klassen - {"H", "K"}:
+        return True
+    beine = {k[1:] for k in klassen if k[0] in "DP"}
+    unten = {k[1:] for k in klassen if k[0] == "D"}
+    if unten and ("R" in klassen or "K" in klassen or len(beine) > 1):
+        return True
+    return False
+
+
+def bruecken_trennen(name, obj, arm, namen, w):
+    """The voxel skin welds what touches (a raised foreleg on the chest, belly fur on the legs, a curled horn on the
+    neck); moving apart, those welds stretch into rubber sheets. Their faces are cut: a small opening hidden in fur
+    reads far better than a sheet"""
+    import bmesh
+    P = gemein.punkte(obj)
+    haupt = w.argmax(axis=1)
+    kl = [klasse(namen[i]) for i in haupt]
+    # the lower half of an upper arm or thigh is leg, not shoulder: fur welded there to the chest is a bridge too
+    for i, j in enumerate(haupt):
+        if kl[i][0] == "P":
+            b = arm.data.bones[namen[j]]
+            k, e = np.array(b.head_local), np.array(b.tail_local)
+            t = float(np.dot(P[i] - k, e - k) / max(np.dot(e - k, e - k), 1e-9))
+            if t > 0.5:
+                kl[i] = "D" + kl[i][1:]
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    weg = [f for f in bm.faces if bruecke({kl[v.index] for v in f.verts})]
+    bmesh.ops.delete(bm, geom=weg, context="FACES_ONLY")
+    bmesh.ops.delete(bm, geom=[e for e in bm.edges if not e.link_faces], context="EDGES")
+    lose = [v for v in bm.verts if not v.link_faces]
+    bmesh.ops.delete(bm, geom=lose, context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.update()
+    gemein.log(name, "Bruecken getrennt: %d Flaechen, %d lose Punkte" % (len(weg), len(lose)))
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     name = args[0]
@@ -177,6 +237,15 @@ def main():
     mitte = float(arm.data.bones["becken"].head_local.y)
     w = starr_machen(name, P, w, namen, mitte)
     bau.gewichte_schreiben(obj, arm, namen, w)
+    if "trennen=0" not in args:
+        bruecken_trennen(name, obj, arm, namen, w)
+        P = gemein.punkte(obj)
+        kanten = bau.kanten(obj)
+        ruhe_kanten = np.linalg.norm(P[kanten[:, 0]] - P[kanten[:, 1]], axis=1)
+        paare_nah = og.nachbarn_raum(P, 0.006 * hoehe)
+        insel = bau.inseln(obj)
+        paare_nah = paare_nah[insel[paare_nah[:, 0]] != insel[paare_nah[:, 1]]]
+        ruhe_nah = np.linalg.norm(P[paare_nah[:, 0]] - P[paare_nah[:, 1]], axis=1)
     gemein.speichern(name, "03_animationen.blend")
     nachher = og.messen(obj, arm, paare_nah, kanten, ruhe_kanten, ruhe_nah, aktionen)
     for aktion in aktionen:

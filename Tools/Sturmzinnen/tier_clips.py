@@ -53,6 +53,18 @@ class Tier:
                 knoten = b[u + s].tail_local.copy()
                 self.beine[key] = dict(oben=o + s, unten=u + s, ende=e + s, zehe_bone=z + s, zehe=zehe,
                                        versatz=knoten - zehe, pol=Vector(pol), vorn=vorn)
+        # A model standing unevenly (Donnerbock: one front leg raised, one hind leg stepping back): both feet of a
+        # pair stand at their middle, on the ground, bent like the standing one, so no gait starts from a raised
+        # or stretched leg
+        for paar in ("v", "h"):
+            l, r = self.beine[paar + "l"], self.beine[paar + "r"]
+            steht = l if l["zehe"].z <= r["zehe"].z else r
+            x = (l["zehe"].x + r["zehe"].x) / 2
+            boden = min(l["zehe"].z, r["zehe"].z)
+            for bn in (l, r):
+                spiegel = 1.0 if (bn["zehe"].y >= 0) == (steht["zehe"].y >= 0) else -1.0
+                bn["zehe"] = Vector((x, bn["zehe"].y, boden))
+                bn["versatz"] = Vector((steht["versatz"].x, steht["versatz"].y * spiegel, steht["versatz"].z))
         self.huefte = b["oberschenkel_l"].head_local.z
         self.schulter = b["oberarm_l"].head_local.z
         self.beinhoehe = (self.huefte + self.schulter) / 2

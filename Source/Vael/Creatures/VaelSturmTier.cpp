@@ -81,10 +81,13 @@ UVaelDonnerbockData::UVaelDonnerbockData()
 	// The blacksmith ram: heavy, charges hard, the stomp rings out around it (metal melting comes later)
 	MaxHealth = 170.0f;
 	MoveSpeed = 520.0f;
-	MoveClipSpeed = 420.0f;
-	WalkClipSpeed = 110.0f;
+	// ground speed of the baked clips (stride / stance time, leg height 0.84 m): run 3.76 m/s, walk 0.62 m/s
+	MoveClipSpeed = 376.0f;
+	WalkClipSpeed = 62.0f;
 	CollisionRadius = 60.0f;
 	CollisionHalfHeight = 95.0f;
+	// a goat's short tail: two bones
+	SwayBones = { TEXT("schwanz_1"), TEXT("schwanz_2") };
 	KeepDistance = 380.0f;
 	KnockbackMultiplier = 0.4f;
 	Attacks.Add(Lunge(20.0f, 120.0f, 140.0f, 320.0f, EVaelElement::Earth));
