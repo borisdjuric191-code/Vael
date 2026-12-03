@@ -149,6 +149,34 @@ Verhalten ohne Befehle:
 
 Im Spiel getestet: Die BPs wurden in eine Kopie des Testlevels gesetzt. Die Tiere griffen den Spieler an und besiegten ihn. Danach zogen sie von selbst 5–19 m weiter. Die Kopie habe ich danach gelöscht.
 
+## 5d. Ruckeln, Polarlicht-Spur, lebhafteres Donnerwiesel (Abend 03.12.)
+
+**Ruckeln mit vielen Wesen.** Gemessen mit `csvprofile` im Spiel (`-game`, 1280×720), 21 Sturmtiere im Kampf gegen den Spieler:
+
+| | ohne Tiere | 21 Tiere vorher | 21 Tiere nachher |
+|---|---|---|---|
+| Bildzeit Median | 9,2 ms | 12,1 ms | 11,1 ms |
+| Bildzeit 95 % | 10,7 ms | 16,9 ms | 15,7 ms |
+
+- Die großen Einzelruckler (30–40 ms) kommen in den ersten Sekunden. Dann werden Shader erstellt, die zum ersten Mal sichtbar werden (`NumShadersCreated`). Danach läuft es ruhig.
+- Im Editor (PIE) ist alles deutlich teurer, und nach Material-Änderungen werden die Shader dort beim ersten Auftauchen kompiliert.
+- Geändert:
+  - Splitter (`AVaelDebrisBurst`): Ort, Drehung und Größe jedes Teils werden mit einem Aufruf gesetzt statt mit drei. Das wirkt für alle Effekte im Spiel.
+  - Mnemoth-Schritte: nur noch eine Niagara-Staubwolke statt eines Actors mit acht Teilen pro Fuß und Schritt.
+  - Alle Nachtwesen: `bEnableUpdateRateOptimizations` an, damit kleine oder ferne Wesen seltener animieren.
+  - Schon vorher in dieser Runde: Material-Parameter werden nur bei sichtbarer Änderung gesendet. Dampf, Wolle-Wolken, Funken und Zeichen-Textur laufen nur, wenn das Tier gesehen wird.
+
+**Polarlicht der Scherbenuhu.** Ja, der Vorhang gehört zur Eule. Er legt sich nicht mehr als Ring um den Spieler.
+- Die Eule zieht von ihrem Platz über die Beute hinweg weiter (650 cm/s, etwa 2 s).
+- Hinter ihr fällt der Vorhang Säule für Säule entlang ihres Wegs, als leicht gebogene Wand.
+- Wer die Wand berührt, bekommt Kälte-Schaden und wird verlangsamt.
+- Vorher kam der Angriff praktisch nie, weil fliegende Wesen immer ihren Sturzflug vorziehen. Neu ist `bFirstWhenReady` an `FVaelNightAttack`: Die Eule zieht den Vorhang, sobald er bereit ist (alle 12 s, bis 11 m Abstand).
+
+**Donnerwiesel.**
+- Neues lebhaftes Stehen (6 s Schleife): Es sieht links und rechts, schnuppert in kurzen Stößen, duckt sich kurz und schlägt mit dem Schweif große S-Bögen und kleine Zuckungen.
+- Neue eigene Akte: `Schnuppern` (Nase am Boden) und `Maennchen` (richtet sich auf und sieht sich um), neben der `Rolle`.
+- `BP_Donnerwiesel` wurde beim Neu-Import gelöscht und von `sturm_blueprints.py` neu angelegt (gleicher Pfad).
+
 ## 6. Offen
 
 - Der Schleiermahr hat einen Fliegen-Clip, nutzt ihn im Spiel aber noch nicht: Er läuft und springt wie ein Pferd. Fliegen braucht eigene Logik (Abheben, Schleierwurf).
@@ -159,4 +187,4 @@ Im Spiel getestet: Die BPs wurden in eine Kopie des Testlevels gesetzt. Die Tier
 
 ## 7. Smoke-Test
 
-`-VaelSmokeTest` nach dem letzten Build und Import: **0 Fehler, 0 Warnungen**. Auch nach den eigenen Bewegungen (Nachmittag): **0 Fehler, 0 Warnungen**, keine Material-Compilerfehler.
+`-VaelSmokeTest` nach dem letzten Build und Import: **0 Fehler, 0 Warnungen**. Auch nach den eigenen Bewegungen (Nachmittag): **0 Fehler, 0 Warnungen**, keine Material-Compilerfehler. Nach Abschnitt 5d (Abend): **0 Fehler, 0 Warnungen**, keine Material-Compilerfehler.

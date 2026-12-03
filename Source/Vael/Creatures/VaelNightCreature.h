@@ -72,6 +72,10 @@ struct FVaelNightAttack
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Attack")
 	bool bStayHigh = false;
 
+	/** Taken before any other whenever it is ready and in range (a creature's great power, which a flyer's swoop would otherwise always win over) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Attack")
+	bool bFirstWhenReady = false;
+
 	/**
 	 *  Looping animation in which it clings to the prey this attack has hit (the Kahlschwinge's feet), for ClingSeconds;
 	 *  every ClingInterval seconds a claw rakes the prey for ClingDamage. A dodge roll or a hit on it shakes it off.

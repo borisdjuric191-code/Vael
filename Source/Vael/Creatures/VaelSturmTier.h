@@ -27,7 +27,7 @@ enum class EVaelSturmKraft : uint8
 	Nadelschauer,
 	/** Grollhetzer: every leap flings wool up into its thundercloud; once it is thick enough, it strikes down at the prey */
 	Wolkensprung,
-	/** Scherbenuhu: climbs, spreads its wings and calls; an aurora curtain falls round its prey, cold burns inside */
+	/** Scherbenuhu: sweeps over its prey calling; an aurora curtain falls behind it along its way, cold burns at it */
 	Polarlicht
 };
 
@@ -144,13 +144,16 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
 	float RacheWeite = 6000.0f;
 
-	/** Polarlicht: the curtain's radius (cm), damage every half second inside, how long it hangs */
+	/** Polarlicht: how near the curtain burns (cm), damage every half second, how long it hangs after the sweep, how
+	 *  fast the owl sweeps (cm/s) */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
-	float PolarlichtRadius = 320.0f;
+	float PolarlichtRadius = 170.0f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
 	float PolarlichtSchaden = 4.0f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
-	float PolarlichtDauer = 3.2f;
+	float PolarlichtDauer = 3.5f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float PolarlichtTempo = 650.0f;
 };
 
 /** A creature of the Sturmzinnen: the night creature's walking, charging and dying, plus what is its own (the wool) */
@@ -213,7 +216,6 @@ private:
 	void SpielerZauber(EVaelCastResult Result, const class UVaelFormula* Formula, TWeakObjectPtr<AActor> Caster);
 	void TickPolarlicht(float DeltaSeconds);
 	bool IstRuhig() const;
-	void Polarlicht();
 	FLinearColor GetAuroraA() const;
 	FLinearColor GetAuroraB() const;
 
@@ -266,11 +268,23 @@ private:
 	float FunkenUhr = 0.0f;
 	bool bAuroraB = false;
 
-	/** The aurora curtain hanging now: where, until when, the next burn; a curtain called by the cheat comes later */
-	FVector PolarOrt = FVector::ZeroVector;
-	float PolarEnde = 0.0f;
+	/** Cost: the material values last sent (sent again only when they change), the signs' texture written at most
+	 *  ten times a second, and whether anyone sees it (its steam, dust and sparks only run then) */
+	TMap<FName, FLinearColor> MaterialWerte;
+	float ZeichenSchreibUhr = 0.0f;
+	bool bZeichenErstellt = false;
+	bool bGesehen = true;
+
+	/** The aurora sweep: its curtain, where it set off, which way, how much it bends, when; the next burn */
+	TWeakObjectPtr<class AVaelPolarlicht> Vorhang;
+	FVector SpurStart = FVector::ZeroVector;
+	FVector SpurRichtung = FVector::ForwardVector;
+	float SpurBiege = 0.0f;
+	float SpurZeit = 0.0f;
+	float SpurPunktUhr = 0.0f;
+	bool bSpur = false;
 	float PolarTakt = 0.0f;
-	float PolarAusloesen = 0.0f;
+	bool bClipsGeladen = false;
 
 	/** Roaming: where it was put, when it sets off next; until when it hunts for revenge */
 	void TickStreifen(float DeltaSeconds);

@@ -10,9 +10,10 @@ class UProceduralMeshComponent;
 class UMaterialInstanceDynamic;
 
 /**
- *  The aurora curtain of the Scherbenuhu (Boris 2026-12-03): a ring of tall shimmering light falls out of the sky
- *  round its prey, hangs there for a few seconds and thins away. Only the look: the owl burns those inside itself.
- *  Two rings of panels (ProceduralMeshComponent) that ripple slowly, material M_Sturm_Polarlicht (additive).
+ *  The aurora trail of the Scherbenuhu (Boris 2026-12-03): as the owl sweeps from A to B over its prey, a curtain of
+ *  shimmering light falls out of the sky behind it along its way, a wall gently bent, not a ring. It hangs a few
+ *  seconds and thins away. Only the look and where it stands: the owl burns those who touch it.
+ *  One ribbon of panels (ProceduralMeshComponent) that ripples slowly, material M_Sturm_Polarlicht (additive).
  */
 UCLASS()
 class AVaelPolarlicht : public AActor
@@ -22,7 +23,16 @@ class AVaelPolarlicht : public AActor
 public:
 	AVaelPolarlicht();
 
-	static AVaelPolarlicht* Spawn(UWorld* World, const FVector& Ground, float Radius, float Seconds, const FLinearColor& Foot, const FLinearColor& Top);
+	static AVaelPolarlicht* Spawn(UWorld* World, const FVector& Start, float Seconds, const FLinearColor& Foot, const FLinearColor& Top);
+
+	/** The owl has come this far (a point on the ground): the curtain falls there next */
+	void AddPoint(const FVector& Ground);
+
+	/** The sweep is over: from now on it hangs its seconds and fades */
+	void Finish();
+
+	/** How far a place is from the part of the curtain that has come down (cm, flat); very far if none has */
+	float GetDistanceTo(const FVector& Location) const;
 
 	virtual void Tick(float DeltaSeconds) override;
 
@@ -35,8 +45,11 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> Material;
 
-	float Radius = 320.0f;
+	/** The points of the way and when each was added (age of the actor) */
+	TArray<FVector> Points;
+	TArray<float> Births;
 	float Seconds = 3.2f;
 	float Age = 0.0f;
-	bool bBuilt = false;
+	float FinishAge = -1.0f;
+	int32 BuiltPoints = 0;
 };

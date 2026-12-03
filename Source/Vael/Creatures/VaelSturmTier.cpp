@@ -179,8 +179,10 @@ UVaelDonnerwieselData::UVaelDonnerwieselData()
 	// ball in the air (sparks jumping between its fur and the spikes of its back) and opens again as it lands
 	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3"), TEXT("schwanz_4") };
 	SwayAngle = 9.0f;
-	Eigenheiten = { TEXT("Rolle") };
-	EigenheitPause = FVector2D(5.0f, 10.0f);
+	// at rest it is never still (tier_clips.py idle_lebhaft): the tail swishes, it sniffs, looks left and right; and
+	// often it puts its nose to the ground or stands up on its hind legs to keep watch
+	Eigenheiten = { TEXT("Rolle"), TEXT("Schnuppern"), TEXT("Schnuppern"), TEXT("Maennchen"), TEXT("Maennchen") };
+	EigenheitPause = FVector2D(2.5f, 6.0f);
 	FunkenClip = TEXT("Rolle");
 	// restless: short pauses
 	StreifRadius = 900.0f;
@@ -328,11 +330,13 @@ UVaelScherbenuhuData::UVaelScherbenuhuData()
 	FVaelNightAttack Ruf = MakeSturmAttack(TEXT("Rufen"), FVector2D(150.0f, 650.0f), 0.6f, 0.0f, 550.0f, 6.0f, 9.0f, 0.0f, EVaelElement::Water, 0.6f);
 	Ruf.bStayHigh = true;
 	Attacks.Add(Ruf);
-	// Polarlicht (Boris 2026-12-03): it climbs, spreads its wings and calls; an aurora curtain falls out of the sky
-	// round its prey, cold burns and slows whoever stays inside
-	FVaelNightAttack Licht = MakeSturmAttack(TEXT("Polarlicht"), FVector2D(200.0f, 1100.0f), 1.35f, 0.0f, -1000.0f, 0.0f, 12.0f, 0.0f, EVaelElement::Water);
+	// Polarlicht (Boris 2026-12-03): it sweeps from where it is over its prey and on, calling; behind it an aurora
+	// curtain falls along its way, a wall gently bent; cold burns and slows whoever touches it
+	FVaelNightAttack Licht = MakeSturmAttack(TEXT("Polarlicht"), FVector2D(0.0f, 1100.0f), 1.35f, 0.0f, -1000.0f, 0.0f, 12.0f, 0.0f, EVaelElement::Water);
 	// (the blow itself hits nobody: HitRadius below zero; the curtain burns, OnAttackLanded)
 	Licht.bStayHigh = true;
+	// whenever it is ready it sweeps, even from close by: else its swoop always won and the curtain never came
+	Licht.bFirstWhenReady = true;
 	Attacks.Add(Licht);
 	Kraft = EVaelSturmKraft::Polarlicht;
 	// Its own ways while it sits waiting: turns its head far round and to the side the way owls do, lifts a wing and
@@ -486,7 +490,7 @@ void AVaelSturmTier::OnAttackLanded(const FVaelNightAttack& Attack)
 	const UVaelSturmTierData* Data = GetSturmData();
 	if (Data != nullptr && Attack.Clip == TEXT("Polarlicht"))
 	{
-		Polarlicht();
+		// the curtain is laid during the sweep (TickPolarlicht)
 		return;
 	}
 	if (Data == nullptr || Attack.Clip != TEXT("Stampfen"))

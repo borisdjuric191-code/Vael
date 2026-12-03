@@ -347,6 +347,8 @@ AVaelNightCreature::AVaelNightCreature()
 	GetMesh()->SetAnimationMode(EAnimationMode::AnimationBlueprint);
 	GetMesh()->SetAnimInstanceClass(UVaelSequenceAnimInstance::StaticClass());
 	GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+	// small or far on screen they animate less often (update rate optimisations), so a herd does not cost a pose each per frame
+	GetMesh()->bEnableUpdateRateOptimizations = true;
 }
 
 TSubclassOf<UVaelCreatureData> AVaelNightCreature::GetDefaultDataClass() const
@@ -660,6 +662,7 @@ bool AVaelNightCreature::StartAttack(AActor* Target, float Distance, bool bPrefe
 
 	// The attack that needs helpless prey goes first when it can; else any that is ready and in range
 	int32 Pick = INDEX_NONE;
+	bool bLungeChosen = false;
 	for (int32 Index = 0; Index < Data->Attacks.Num(); ++Index)
 	{
 		const FVaelNightAttack& Attack = Data->Attacks[Index];
@@ -676,11 +679,21 @@ bool AVaelNightCreature::StartAttack(AActor* Target, float Distance, bool bPrefe
 			}
 			continue;
 		}
-		// Out of its hover it comes down on its prey when it can
-		if (bPreferLunge && Attack.Lunge > 0.0f)
+		if (Attack.bFirstWhenReady)
 		{
 			Pick = Index;
 			break;
+		}
+		// Out of its hover it comes down on its prey when it can (a great power further down the list still goes first)
+		if (bPreferLunge && Attack.Lunge > 0.0f)
+		{
+			Pick = bLungeChosen ? Pick : Index;
+			bLungeChosen = true;
+			continue;
+		}
+		if (bLungeChosen)
+		{
+			continue;
 		}
 		if (Pick == INDEX_NONE || FMath::RandBool())
 		{

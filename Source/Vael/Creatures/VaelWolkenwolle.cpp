@@ -190,6 +190,12 @@ void UVaelWolkenwolleComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 	}
 	Time += DeltaTime;
 	const FVector Home = GetOwner()->GetActorLocation();
+	// unseen and nothing in the air: the wool waits (it snaps back to its bones when seen again)
+	if (!GetOwner()->WasRecentlyRendered(0.5f) && Flying.Num() == 0 && Storm.Num() == 0 && Fetzen.Num() == 0)
+	{
+		LastOwnerPlace = Home;
+		return;
+	}
 	// The thundercloud drifts after its creature, slowly, high above it
 	StormCenter = FMath::VInterpTo(StormCenter, Home + FVector(0.0f, 0.0f, StormHeight), DeltaTime, 0.35f);
 

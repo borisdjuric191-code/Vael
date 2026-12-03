@@ -154,20 +154,15 @@ void AVaelDebrisBurst::Tick(float DeltaSeconds)
 		const bool bLanded = Location.Z <= GroundZ;
 		Location.Z = FMath::Max(Location.Z, GroundZ);
 
-		Piece->SetWorldLocation(Location);
-
-		if (!bLanded)
-		{
-			Piece->SetWorldRotation(Tumbles[PieceIndex] * Age);
-		}
-
 		// Soft and glowing pieces fade and puffs swell, solid ones keep their size until they are nearly gone
 		if (Debris.bSoft || Debris.Glow > 0.0f)
 		{
 			VaelEffects::SetLookGlow(Piece, Debris.Glow * (1.0f - Life));
 		}
 
+		// place, turn and size in one move: three separate sets cost three transform updates per piece (Boris 2026-12-03, stutter)
 		const float Scale = Debris.bSoft ? 0.5f + Life : FMath::Min(1.0f, (1.0f - Life) * 4.0f);
-		Piece->SetWorldScale3D(FVector(Sizes[PieceIndex] * Scale));
+		const FQuat Turn = bLanded ? Piece->GetComponentQuat() : (Tumbles[PieceIndex] * Age).Quaternion();
+		Piece->SetWorldTransform(FTransform(Turn, Location, FVector(Sizes[PieceIndex] * Scale)));
 	}
 }

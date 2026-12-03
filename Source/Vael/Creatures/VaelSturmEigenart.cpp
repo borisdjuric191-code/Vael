@@ -88,11 +88,6 @@ bool AVaelSturmTier::PlayEigenheit(FName Clip)
 	EigenClip = Clip;
 	EigenStart = Now;
 	EigenEnde = Now + FMath::Max(Sequence->GetPlayLength() - 0.3f, 0.2f);
-	if (Clip == TEXT("Polarlicht"))
-	{
-		// the call comes at the height of the clip
-		PolarAusloesen = Now + 1.35f;
-	}
 	return true;
 }
 
@@ -208,6 +203,12 @@ void AVaelSturmTier::TickEigenheit(float DeltaSeconds)
 
 void AVaelSturmTier::SetMaterialScalar(FName Name, float Value)
 {
+	// sent only when it changes visibly: every send dirties the material's render state
+	if (const FLinearColor* Alt = MaterialWerte.Find(Name); Alt != nullptr && FMath::Abs(Alt->R - Value) < 0.01f)
+	{
+		return;
+	}
+	MaterialWerte.Add(Name, FLinearColor(Value, 0.0f, 0.0f));
 	for (int32 Slot = 0; Slot < GetMesh()->GetNumMaterials(); ++Slot)
 	{
 		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(GetMesh()->GetMaterial(Slot)))
@@ -219,6 +220,12 @@ void AVaelSturmTier::SetMaterialScalar(FName Name, float Value)
 
 void AVaelSturmTier::SetMaterialVector(FName Name, const FLinearColor& Value)
 {
+	if (const FLinearColor* Alt = MaterialWerte.Find(Name); Alt != nullptr && FMath::Abs(Alt->R - Value.R) < 0.05f
+		&& FMath::Abs(Alt->G - Value.G) < 0.05f && FMath::Abs(Alt->B - Value.B) < 0.05f)
+	{
+		return;
+	}
+	MaterialWerte.Add(Name, Value);
 	for (int32 Slot = 0; Slot < GetMesh()->GetNumMaterials(); ++Slot)
 	{
 		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(GetMesh()->GetMaterial(Slot)))
@@ -234,11 +241,34 @@ void AVaelSturmTier::TickEigenart(float DeltaSeconds)
 	{
 		return;
 	}
-	TickSchwapp(DeltaSeconds);
+	// all its clips are loaded at once, so the first time it does something there is no load in the middle of play
+	if (!bClipsGeladen)
+	{
+		bClipsGeladen = true;
+		const UVaelSturmTierData* Data = GetSturmData();
+		for (const FName Clip : Data->Eigenheiten)
+		{
+			FindClip(Clip);
+		}
+		for (const FVaelNightAttack& Attack : Data->Attacks)
+		{
+			FindClip(Attack.Clip);
+		}
+		for (const FName Clip : { Data->IdleClip, Data->MoveClip, Data->WalkClip, Data->HitClip, Data->DeathClip, Data->LurkClip })
+		{
+			FindClip(Clip);
+		}
+	}
+	// what is only for the eye runs only while someone sees it (the game's rules, like damage, always run)
+	bGesehen = WasRecentlyRendered(0.5f);
+	if (bGesehen)
+	{
+		TickSchwapp(DeltaSeconds);
+		TickFunken(DeltaSeconds);
+	}
 	TickSchmiede(DeltaSeconds);
 	TickTritte();
 	TickZeichen(DeltaSeconds);
-	TickFunken(DeltaSeconds);
 	TickPolarlicht(DeltaSeconds);
 }
 
@@ -318,7 +348,11 @@ void AVaelSturmTier::TickSchmiede(float DeltaSeconds)
 	}
 	SetMaterialScalar(TEXT("Beben"), Beben);
 
-	// Steam off its back and heat shimmering round it
+	// Steam off its back and heat shimmering round it (only while someone sees it)
+	if (!bGesehen)
+	{
+		return;
+	}
 	if (DampfKarten == nullptr)
 	{
 		UMaterialInterface* Steam = VaelAssets::LoadOptional(UVaelMagicSettings::Get()->CloudCardMaterial);
@@ -468,7 +502,12 @@ void AVaelSturmTier::TickTritte()
 			Staub.Color = FLinearColor(0.42f, 0.42f, 0.44f);
 			Staub.RockShare = 0.2f;
 			Staub.bDust = true;
-			AVaelDebrisBurst::Spawn(this, Ort[Index], Staub);
+			// only the puff of dust, no flung pieces: one actor with eight parts per step of every foot was a stutter with a herd
+			Staub.bSoft = true;
+			if (bGesehen)
+			{
+				AVaelDebrisBurst::Spawn(this, Ort[Index], Staub);
+			}
 			// the view of the player nearest shakes, less the further away
 			float Staerke = 0.0f;
 			ForEachActivePlayer([&](AVaelCharacter* Player)
@@ -566,22 +605,16 @@ void AVaelSturmTier::TickZeichen(float DeltaSeconds)
 		ZeichenTiefe[Slot] = Tiefe;
 		ZeichenBlitz[Slot] = Blitz < 0.01f ? 0.0f : Blitz;
 	}
-	if (!bZeichenGeaendert)
+	ZeichenSchreibUhr -= DeltaSeconds;
+	if (!bZeichenGeaendert || ZeichenSchreibUhr > 0.0f || !bGesehen)
 	{
 		return;
 	}
 	bZeichenGeaendert = false;
-	FTexturePlatformData* Platform = ZeichenTextur->GetPlatformData();
-	if (Platform == nullptr || Platform->Mips.Num() == 0)
-	{
-		return;
-	}
-	FColor* Pixel = static_cast<FColor*>(Platform->Mips[0].BulkData.Lock(LOCK_READ_WRITE));
-	if (Pixel == nullptr)
-	{
-		Platform->Mips[0].BulkData.Unlock();
-		return;
-	}
+	ZeichenSchreibUhr = 0.1f;
+	TArray<FColor> Neu;
+	Neu.SetNum(16);
+	FColor* Pixel = Neu.GetData();
 	for (int32 Slot = 0; Slot < 16; ++Slot)
 	{
 		// the colour at most 1; resting signs glow faintly, a freshly cut or echoed one flares
@@ -592,8 +625,33 @@ void AVaelSturmTier::TickZeichen(float DeltaSeconds)
 		Wert.A = static_cast<uint8>(FMath::Clamp(ZeichenTiefe[Slot], 0.0f, 1.0f) * 255.0f);
 		Pixel[Slot] = Wert;
 	}
-	Platform->Mips[0].BulkData.Unlock();
-	ZeichenTextur->UpdateResource();
+	if (!bZeichenErstellt)
+	{
+		// the first time the texture is built with its pixels; after that only its 16 pixels are sent
+		FTexturePlatformData* Platform = ZeichenTextur->GetPlatformData();
+		if (Platform == nullptr || Platform->Mips.Num() == 0)
+		{
+			return;
+		}
+		void* Daten = Platform->Mips[0].BulkData.Lock(LOCK_READ_WRITE);
+		if (Daten != nullptr)
+		{
+			FMemory::Memcpy(Daten, Pixel, 16 * sizeof(FColor));
+		}
+		Platform->Mips[0].BulkData.Unlock();
+		ZeichenTextur->UpdateResource();
+		bZeichenErstellt = true;
+		return;
+	}
+	FUpdateTextureRegion2D* Bereich = new FUpdateTextureRegion2D(0, 0, 0, 0, 16, 1);
+	uint8* Kopie = new uint8[16 * sizeof(FColor)];
+	FMemory::Memcpy(Kopie, Pixel, 16 * sizeof(FColor));
+	ZeichenTextur->UpdateTextureRegions(0, 1, Bereich, 16 * sizeof(FColor), sizeof(FColor), Kopie,
+		[](uint8* SrcData, const FUpdateTextureRegion2D* Regions)
+		{
+			delete[] SrcData;
+			delete Regions;
+		});
 }
 
 void AVaelSturmTier::SpielerZauber(EVaelCastResult Result, const UVaelFormula* Formula, TWeakObjectPtr<AActor> Caster)
@@ -640,7 +698,7 @@ void AVaelSturmTier::TickFunken(float DeltaSeconds)
 	{
 		return;
 	}
-	FunkenUhr = FMath::FRandRange(0.04f, 0.09f);
+	FunkenUhr = FMath::FRandRange(0.07f, 0.13f);
 	static const FName Ruecken[] = { TEXT("ruecken_1"), TEXT("ruecken_2"), TEXT("ruecken_3") };
 	static const FName Fell[] = { TEXT("becken"), TEXT("ruecken_1"), TEXT("ruecken_2"), TEXT("hals"), TEXT("kopf"), TEXT("oberschenkel_l"), TEXT("oberschenkel_r"), TEXT("oberarm_l"), TEXT("oberarm_r") };
 	if (GetMesh()->GetBoneIndex(TEXT("ruecken_2")) == INDEX_NONE)
@@ -673,63 +731,76 @@ FLinearColor AVaelSturmTier::GetAuroraB() const
 	return bAuroraB && Data != nullptr ? Data->VarianteBLeuchtB : FLinearColor(0.3f, 0.5f, 1.9f);
 }
 
-void AVaelSturmTier::Polarlicht()
-{
-	const UVaelSturmTierData* Data = GetSturmData();
-	if (Data == nullptr)
-	{
-		return;
-	}
-	// The curtain falls round its prey (or the nearest player, or before it)
-	FVector Ziel = GetActorLocation() + GetActorForwardVector() * 500.0f;
-	if (Prey.IsValid())
-	{
-		Ziel = Prey->GetActorLocation();
-	}
-	else
-	{
-		float Naechste = TNumericLimits<float>::Max();
-		ForEachActivePlayer([&](AVaelCharacter* Player)
-		{
-			const float Weite = GetDistanceTo(Player);
-			if (Weite < Naechste)
-			{
-				Naechste = Weite;
-				Ziel = Player->GetActorLocation();
-			}
-		});
-	}
-	FVector Boden = Ziel;
-	if (!FindGround(GetWorld(), Ziel + FVector(0.0f, 0.0f, 200.0f), Boden))
-	{
-		Boden = Ziel - FVector(0.0f, 0.0f, 90.0f);
-	}
-	AVaelPolarlicht::Spawn(GetWorld(), Boden, Data->PolarlichtRadius, Data->PolarlichtDauer, GetAuroraA(), GetAuroraB());
-	const float Now = GetWorld()->GetTimeSeconds();
-	PolarOrt = Boden;
-	PolarEnde = Now + Data->PolarlichtDauer;
-	// it burns once it has landed
-	PolarTakt = Now + 0.6f;
-}
-
 void AVaelSturmTier::TickPolarlicht(float DeltaSeconds)
 {
 	const UVaelSturmTierData* Data = GetSturmData();
 	const float Now = GetWorld()->GetTimeSeconds();
-	if (PolarAusloesen > 0.0f && Now >= PolarAusloesen)
+	const FName Licht(TEXT("Polarlicht"));
+	const bool bAngriff = GetCurrentAttackClip() == Licht;
+	const bool bAkt = bAngriff || EigenClip == Licht;
+	if (bAkt && !bSpur && !IsDead())
 	{
-		PolarAusloesen = 0.0f;
-		Polarlicht();
+		// It sets off from where it is, straight over its prey (or ahead) and on beyond it
+		bSpur = true;
+		SpurZeit = Now;
+		SpurPunktUhr = 0.0f;
+		FVector Boden = GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+		FindGround(GetWorld(), GetActorLocation(), Boden);
+		SpurStart = Boden;
+		SpurRichtung = Prey.IsValid() ? (Prey->GetActorLocation() - GetActorLocation()).GetSafeNormal2D() : GetActorForwardVector().GetSafeNormal2D();
+		if (SpurRichtung.IsNearlyZero())
+		{
+			SpurRichtung = GetActorForwardVector().GetSafeNormal2D();
+		}
+		SpurBiege = FMath::FRandRange(120.0f, 220.0f) * (FMath::RandBool() ? 1.0f : -1.0f);
+		Vorhang = AVaelPolarlicht::Spawn(GetWorld(), SpurStart, Data->PolarlichtDauer, GetAuroraA(), GetAuroraB());
+		PolarTakt = Now + 0.6f;
 	}
-	if (Now >= PolarEnde || Now < PolarTakt || IsDead())
+	if (bSpur)
+	{
+		constexpr float Von = 0.35f, Bis = 2.3f;
+		const float T = Now - SpurZeit;
+		if (bAkt && T >= Von && T <= Bis)
+		{
+			// the owl flies on along its way (sitting, called by the cheat, it only calls and the light runs ahead)
+			if (bAngriff)
+			{
+				MoveInDirection(SpurRichtung, Data->PolarlichtTempo);
+			}
+			SpurPunktUhr -= DeltaSeconds;
+			if (SpurPunktUhr <= 0.0f && Vorhang.IsValid())
+			{
+				SpurPunktUhr = 0.08f;
+				const float Anteil = (T - Von) / (Bis - Von);
+				const FVector Seite(-SpurRichtung.Y, SpurRichtung.X, 0.0f);
+				// along its way, gently bowed to one side: a bent wall, never a ring
+				const FVector Punkt = SpurStart + SpurRichtung * Data->PolarlichtTempo * (T - Von) + Seite * FMath::Sin(Anteil * UE_PI) * SpurBiege;
+				FVector Boden = Punkt;
+				if (FindGround(GetWorld(), Punkt + FVector(0.0f, 0.0f, 400.0f), Boden))
+				{
+					Vorhang->AddPoint(Boden);
+				}
+			}
+		}
+		if (!bAkt || T > Bis || IsDead())
+		{
+			bSpur = false;
+			if (Vorhang.IsValid())
+			{
+				Vorhang->Finish();
+			}
+		}
+	}
+	// cold burns whoever touches the curtain, and slows them
+	if (!Vorhang.IsValid() || Now < PolarTakt || IsDead())
 	{
 		return;
 	}
-	PolarTakt += 0.5f;
-	// cold burns whoever is inside the curtain and slows them
+	PolarTakt = Now + 0.5f;
+	AVaelPolarlicht* Wand = Vorhang.Get();
 	ForEachActivePlayer([&](AVaelCharacter* Player)
 	{
-		if (FVector::Dist2D(Player->GetActorLocation(), PolarOrt) < Data->PolarlichtRadius && FMath::Abs(Player->GetActorLocation().Z - PolarOrt.Z) < 400.0f)
+		if (Wand->GetDistanceTo(Player->GetActorLocation()) < Data->PolarlichtRadius)
 		{
 			HitPlayer(Player, Data->PolarlichtSchaden * GetOutgoingDamageMultiplier(), EVaelElement::Water);
 			UVaelCombatStatics::ApplyStatus(this, Player, EVaelStatus::Slowed, 1.0f);

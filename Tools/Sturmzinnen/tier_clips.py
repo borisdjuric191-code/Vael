@@ -37,7 +37,7 @@ ART = {
     "Grollhetzer": dict(rennen="kaenguru", gehen="hoppeln", gehen_dauer=0.9, rennen_dauer=0.7, sprung=1.6,
                         schwanz=2.2, ohren=True, akte=["Aufrichten", "Kratzen"]),
     # the long tail wags in wide slow sweeps; it leaps up, rolls into a ball in the air and opens again
-    "Donnerwiesel": dict(rennen="galopp", ruecken=1.6, schwanz=2.6, akte=["Rolle"]),
+    "Donnerwiesel": dict(rennen="galopp", ruecken=1.6, schwanz=2.6, lebhaft=True, akte=["Rolle", "Schnuppern", "Maennchen"]),
     "Grabhirsch": dict(rennen="galopp", gehen_dauer=1.4),
     # massive: the body rolls from side to side over each step, the head and the trunk swing after it
     "Mnemoth": dict(rennen="trab", gehen_dauer=1.9, rennen_dauer=1.0, schwer=True, akte=["Trompeten"]),
@@ -245,6 +245,92 @@ def idle(tier):
             fuss(p, tier, key)
         return p
     return T, pose, True
+
+
+def idle_lebhaft(tier):
+    """Donnerwiesel at rest (Boris 2026-12-03: never stiff): the long tail swishes in big S-waves, it sniffs in quick
+    bursts, looks left, holds, looks right, ducks a little and shifts its weight; a loop of 6 s"""
+    T = 6.0
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        atmen = welle(t, T / 4)
+        # looks about: left, hold, right, hold, back (quick turns, like a weasel)
+        blick = 38 * (huegel(t, 0.6, 0.85, 1.6, 1.85) - huegel(t, 2.7, 2.95, 3.8, 4.05)) + 14 * huegel(t, 4.6, 4.8, 5.2, 5.5)
+        heben = huegel(t, 0.6, 0.85, 1.6, 1.85) + huegel(t, 2.7, 2.95, 3.8, 4.05)
+        # sniffing: short fast bobs of the nose, three bursts
+        schnupf = sum(huegel(t, a, a + 0.08, a + 0.45, a + 0.55) for a in (0.1, 2.2, 4.3)) * math.sin(2 * math.pi * 7.0 * t)
+        duck = huegel(t, 4.3, 4.5, 4.9, 5.2)
+        p.schieben("becken", x=0.03 * h * unruhe(t, T, 1.0), y=0.04 * h * unruhe(t, T, 2.0) + 0.03 * h * math.sin(2 * math.pi * t / T),
+                   z=0.008 * h * atmen - 0.06 * h * duck)
+        for i, r in enumerate(tier.ruecken):
+            p.dazu(r, beuge=1.2 * atmen * (1 if i == 2 else -0.5) - 3 * duck, wende=4 * math.sin(2 * math.pi * t / T + i))
+        for hn in tier.hals:
+            p.dazu(hn, wende=blick * 0.5 / len(tier.hals), beuge=(-12 * heben + 6 * duck) / len(tier.hals))
+        p.dazu("kopf", wende=blick * 0.5, seite=8 * huegel(t, 1.0, 1.15, 1.4, 1.55) - 8 * huegel(t, 3.1, 3.25, 3.5, 3.65),
+               beuge=3.5 * schnupf + 4 * duck)
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-2 * abs(schnupf))
+        # the tail: big slow S-swishes, a quick flick now and then
+        schwanz_wiegen(p, tier, t, T / 2, 1.6, hoch=4 + 6 * heben)
+        schwanz_wiegen(p, tier, t, T / 6, 0.5 * (huegel(t, 2.0, 2.1, 2.6, 2.8) + huegel(t, 5.0, 5.1, 5.5, 5.7)))
+        for key in tier.beine:
+            fuss(p, tier, key)
+        return p
+    return T, pose, True
+
+
+def schnuppern(tier):
+    """Donnerwiesel: puts its nose to the ground and sniffs along it left and right, the tail up, then looks up"""
+    D = 3.2
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        tief = huegel(t, 0.1, 0.45, 2.4, 2.8)
+        such = math.sin(2 * math.pi * 0.9 * (t - 0.45)) * huegel(t, 0.45, 0.7, 2.2, 2.4)
+        schnupf = math.sin(2 * math.pi * 8.0 * t) * tief
+        p.schieben("becken", z=-0.03 * h * tief, x=0.02 * h * tief)
+        for r in tier.ruecken:
+            p.dazu(r, beuge=6 * tief / len(tier.ruecken), wende=6 * such / len(tier.ruecken))
+        for hn in tier.hals:
+            p.dazu(hn, beuge=36 * tief / len(tier.hals), wende=22 * such / len(tier.hals))
+        p.dazu("kopf", beuge=22 * tief + 3 * schnupf, wende=14 * such - 20 * huegel(t, 2.7, 2.85, 3.0, 3.2))
+        schwanz_wiegen(p, tier, t, D / 3, 1.2, hoch=14 * tief)
+        stand(p, tier)
+        return p
+    return D, pose, False
+
+
+def maennchen(tier):
+    """Donnerwiesel: stands straight up on its hind legs like a weasel on watch, front paws hanging at the chest,
+    looks quickly left and right, drops down again"""
+    D = 3.6
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        auf = huegel(t, 0.15, 0.55, 2.8, 3.25)
+        p.schieben("becken", x=-0.08 * h * auf, z=0.12 * h * auf)
+        p.dazu("becken", beuge=-62 * auf)
+        for r in tier.ruecken:
+            p.dazu(r, beuge=-6 * auf)
+        if tier.schwanz:
+            p.dazu(tier.schwanz[0], beuge=50 * auf)
+        schwanz_wiegen(p, tier, t, D / 3, 0.8)
+        fuss(p, tier, "hl")
+        fuss(p, tier, "hr")
+        for s_ in ("l", "r"):
+            p.dazu("oberarm_" + s_, beuge=20 * auf)
+            p.dazu("unterarm_" + s_, beuge=100 * auf)
+            p.dazu("mittelhand_" + s_, beuge=75 * auf)
+        blick = 45 * (huegel(t, 0.8, 0.95, 1.4, 1.55) - huegel(t, 1.65, 1.8, 2.3, 2.45))
+        for hn in tier.hals:
+            p.dazu(hn, beuge=50 * auf / len(tier.hals), wende=blick * 0.4 / len(tier.hals))
+        p.dazu("kopf", beuge=18 * auf, wende=blick * 0.6, seite=7 * huegel(t, 1.0, 1.1, 1.3, 1.4))
+        return p
+    return D, pose, False
 
 
 def ohren_spiel(p, tier, t, T):
@@ -738,7 +824,7 @@ def rolle(tier):
 
 
 AKTE = {"Beben": beben, "Trompeten": trompeten, "Steigen": steigen, "Fluegel_Strecken": fluegel_strecken,
-        "Aufrichten": aufrichten, "Kratzen": kratzen, "Rolle": rolle}
+        "Aufrichten": aufrichten, "Kratzen": kratzen, "Rolle": rolle, "Schnuppern": schnuppern, "Maennchen": maennchen}
 
 
 # ---- birds (Scherbenuhu): flies like the Kahlschwinge; the model stands with its wings raised about 45 degrees,
@@ -957,7 +1043,7 @@ def main():
         if "aufbaeumen" in art:
             tier.aufbaeumen = art["aufbaeumen"]
         clips = {
-            "Stehen_Idle": idle(tier),
+            "Stehen_Idle": idle_lebhaft(tier) if art.get("lebhaft") else idle(tier),
             "Gehen": gehen(tier, art.get("gehen_dauer", 1.2)),
             "Rennen": rennen(tier, art.get("rennen", "galopp"), art.get("rennen_dauer", 0.62), art.get("ruecken", 1.0),
                              art.get("sprung", 1.0)),
