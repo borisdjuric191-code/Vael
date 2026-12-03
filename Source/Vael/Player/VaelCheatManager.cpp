@@ -113,6 +113,7 @@
 #include "Creatures/VaelSchleimgaenger.h"
 #include "Creatures/VaelKobold.h"
 #include "Creatures/VaelOrden.h"
+#include "Creatures/VaelSturmTier.h"
 #include "Creatures/VaelSchuerfameise.h"
 #include "Creatures/VaelErztochter.h"
 #include "Creatures/VaelErzmutter.h"
@@ -5712,6 +5713,48 @@ void UVaelCheatManager::VaelOrden(const FString& Rang, int32 Count)
 		}
 	}
 	UE_LOG(LogVael, Log, TEXT("VaelOrden: %d x %s"), Spawned, *Rang);
+}
+
+void UVaelCheatManager::VaelSturm(const FString& Name, int32 Count)
+{
+	APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (PlayerPawn == nullptr)
+	{
+		return;
+	}
+	TArray<UVaelSturmTierData*> Liste;
+	if (Name.ToLower().StartsWith(TEXT("al")))
+	{
+		Liste = VaelSturmTier::AllData();
+	}
+	else if (UVaelSturmTierData* Data = VaelSturmTier::DataFromName(Name))
+	{
+		for (int32 Index = 0; Index < FMath::Max(Count, 1); ++Index)
+		{
+			Liste.Add(Data);
+		}
+	}
+	else
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelSturm: unknown creature '%s'. Use Donnerbock, Grollhetzer, Donnerwiesel, Grabhirsch, Mnemoth, Schleiermahr, Testtier or alle."), *Name);
+		return;
+	}
+	const FVector Forward = PlayerPawn->GetActorForwardVector().GetSafeNormal2D();
+	const FVector Side(-Forward.Y, Forward.X, 0.0f);
+	int32 Spawned = 0;
+	for (int32 Index = 0; Index < Liste.Num(); ++Index)
+	{
+		// In a row across the view, as far apart as the creatures are wide
+		const FVector Point = PlayerPawn->GetActorLocation() + Forward * 700.0f + Side * 320.0f * (Index - (Liste.Num() - 1) * 0.5f);
+		FVector Ground;
+		if (AVaelCreature::FindGround(GetWorld(), Point + FVector(0.0f, 0.0f, 400.0f), Ground)
+			&& AVaelCreature::SpawnCreature(GetWorld(), Liste[Index], Ground, (PlayerPawn->GetActorLocation() - Ground).GetSafeNormal2D().Rotation()) != nullptr)
+		{
+			++Spawned;
+		}
+	}
+	UE_LOG(LogVael, Log, TEXT("VaelSturm: %d x %s"), Spawned, *Name);
 }
 
 void UVaelCheatManager::VaelAmeise(const FString& Erz, int32 Count, bool bAhnenpanzer, bool bVersklavt)

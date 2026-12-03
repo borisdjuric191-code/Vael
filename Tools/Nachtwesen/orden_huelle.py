@@ -198,7 +198,9 @@ def main():
     backen(obj, haut, knoten, "basecolor", "DIFFUSE", abstand)
     backen(obj, haut, knoten, "normal", "NORMAL", abstand)
     backen(obj, haut, knoten, "roughness", "ROUGHNESS", abstand)
-    gemein.log(name, "Violett abgedunkelt: %d Pixel" % violett_abdunkeln(bilder["basecolor"]))
+    # only the Orden robes (the Sturmzinnen creatures use this script too: pink and aurora colours stay)
+    if name.startswith("O_"):
+        gemein.log(name, "Violett abgedunkelt: %d Pixel" % violett_abdunkeln(bilder["basecolor"]))
     for art, bild in bilder.items():
         # own folder: 04_export copies the original Tripo maps into export/ and would overwrite these
         pfad = gemein.ordner(name, "export", "haut", "T_%s_%s.png" % (name, art))

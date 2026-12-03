@@ -18,7 +18,7 @@ namespace
 	constexpr float HoundHalfHeight = 60.0f;
 	/** The ground, the hinge of the jaws at the back of the head, and how long the lower jaw is creeping and reaching out
 	 *  (cm, before the actor's scale) */
-	constexpr float Ground = -HoundHalfHeight;
+	constexpr float HoundGround = -HoundHalfHeight;
 	constexpr float HingeX = -55.0f;
 	constexpr float LowerShort = 112.0f;
 	constexpr float LowerLong = 215.0f;
@@ -105,7 +105,7 @@ void AVaelMadenhund::BuildBody()
 		if (Jaw != nullptr)
 		{
 			TArray<FTransform> Zero;
-			Zero.Init(FTransform(FQuat::Identity, FVector(0.0f, 0.0f, Ground), FVector::ZeroVector), Count);
+			Zero.Init(FTransform(FQuat::Identity, FVector(0.0f, 0.0f, HoundGround), FVector::ZeroVector), Count);
 			Jaw->AddInstances(Zero, false);
 		}
 		return Jaw;
@@ -119,7 +119,7 @@ void AVaelMadenhund::BuildBody()
 	// A red glowing throat deep in the maw, seen only when it opens
 	Throat = VaelEffects::AddLookShape(this, Glow, FLinearColor(1.0f, 0.06f, 0.02f), 5.0f);
 	Throat->AttachToComponent(BodyRoot, FAttachmentTransformRules::KeepRelativeTransform);
-	Throat->SetRelativeLocation(FVector(HingeX + 28.0f, 0.0f, Ground + 24.0f));
+	Throat->SetRelativeLocation(FVector(HingeX + 28.0f, 0.0f, HoundGround + 24.0f));
 	Throat->SetRelativeScale3D(FVector(0.3f, 0.4f, 0.22f));
 	for (int32 Index = 0; Index < 2; ++Index)
 	{
@@ -143,7 +143,7 @@ FVector AVaelMadenhund::GetMawPoint() const
 {
 	// between the jaws, a little behind the tip of the lower jaw
 	const float Length = FMath::Lerp(LowerShort, LowerLong, Reach);
-	return BodyRoot != nullptr ? BodyRoot->GetComponentTransform().TransformPosition(FVector(HingeX + Length * 0.62f, 0.0f, Ground + 40.0f)) : GetActorLocation();
+	return BodyRoot != nullptr ? BodyRoot->GetComponentTransform().TransformPosition(FVector(HingeX + Length * 0.62f, 0.0f, HoundGround + 40.0f)) : GetActorLocation();
 }
 
 float AVaelMadenhund::GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const
@@ -324,13 +324,13 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 	// curls forward and down over the prey
 	const float Length = FMath::Lerp(LowerShort, LowerLong, Reach);
 	const float G = FMath::InterpEaseInOut(0.0f, 1.0f, Gape, 2.0f);
-	const FVector2D P0(HingeX, Ground + 10.0f);
-	const FVector2D P1 = FMath::Lerp(FVector2D(HingeX + 20.0f, Ground + 82.0f + 4.0f * Breath), FVector2D(HingeX - 18.0f, Ground + 170.0f), G);
+	const FVector2D P0(HingeX, HoundGround + 10.0f);
+	const FVector2D P1 = FMath::Lerp(FVector2D(HingeX + 20.0f, HoundGround + 82.0f + 4.0f * Breath), FVector2D(HingeX - 18.0f, HoundGround + 170.0f), G);
 	// Boris 02.12.2026: the wave keeps no fixed form: its crest surges up and rolls forward and back all the time
 	const float Surge = FMath::Sin(Now * 2.6f);
 	const float Roll = FMath::Sin(Now * 2.6f + 0.9f);
-	const FVector2D P2 = FMath::Lerp(FVector2D(HingeX + Length * 0.72f, Ground + 70.0f + 3.0f * Breath), FVector2D(HingeX + 175.0f + 14.0f * Roll, Ground + 232.0f + 22.0f * Surge), G);
-	const FVector2D P3 = FMath::Lerp(FVector2D(HingeX + Length * 0.98f, Ground + 12.0f), FVector2D(HingeX + 178.0f + 22.0f * Roll, Ground + 100.0f + 16.0f * Surge), G);
+	const FVector2D P2 = FMath::Lerp(FVector2D(HingeX + Length * 0.72f, HoundGround + 70.0f + 3.0f * Breath), FVector2D(HingeX + 175.0f + 14.0f * Roll, HoundGround + 232.0f + 22.0f * Surge), G);
+	const FVector2D P3 = FMath::Lerp(FVector2D(HingeX + Length * 0.98f, HoundGround + 12.0f), FVector2D(HingeX + 178.0f + 22.0f * Roll, HoundGround + 100.0f + 16.0f * Surge), G);
 	const auto UpperAt = [&](float U, float Across, float Through, FVector& OutNormal, FVector& OutTangent)
 	{
 		const FVector2D Here = Bezier(P0, P1, P2, P3, U);
@@ -346,7 +346,7 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 		// the sides fold down to the ground (a hood) or, as a wave, forward around the prey (a scoop)
 		const float Fold = Across * Across * FMath::Lerp(50.0f, 22.0f, U) * (1.0f - 0.5f * G);
 		FVector Place = FVector(Here.X, Across * Width, Here.Y) + Normal * (Through * Thick - Fold + Ripple);
-		Place.Z = FMath::Max(Place.Z, Ground + 2.0f);
+		Place.Z = FMath::Max(Place.Z, HoundGround + 2.0f);
 		OutNormal = Normal;
 		OutTangent = Tangent;
 		return Place;
@@ -361,9 +361,9 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 		}
 		const float Mine = Moment(Index, Salt);
 		const FVector Place = Maggot.GetLocation();
-		const float Height = FMath::Clamp((Place.Z - Ground) / 200.0f, 0.0f, 1.0f);
+		const float Height = FMath::Clamp((Place.Z - HoundGround) / 200.0f, 0.0f, 1.0f);
 		const float P = FMath::Clamp(Fallen * 1.5f - (Mine * 0.3f + Height * 0.2f), 0.0f, 1.0f);
-		const FVector Heap(Place.X * 1.1f + 10.0f, Place.Y * 1.3f, Ground + 2.0f + Mine * 18.0f * (1.0f - FMath::Abs(Place.Y) / 90.0f));
+		const FVector Heap(Place.X * 1.1f + 10.0f, Place.Y * 1.3f, HoundGround + 2.0f + Mine * 18.0f * (1.0f - FMath::Abs(Place.Y) / 90.0f));
 		Maggot.SetLocation(FMath::Lerp(Place, Heap, FMath::InterpEaseIn(0.0f, 1.0f, P, 2.0f)));
 		if (P > 0.5f)
 		{
@@ -400,7 +400,7 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 			if (Maggot.ContainsNaN())
 			{
 				// never hand the renderer a broken maggot
-				Maggot = FTransform(FQuat::Identity, FVector(0.0f, 0.0f, Ground), FVector::ZeroVector);
+				Maggot = FTransform(FQuat::Identity, FVector(0.0f, 0.0f, HoundGround), FVector::ZeroVector);
 			}
 			Maggots.Add(Maggot);
 		}
@@ -422,7 +422,7 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 			const float Thick = FMath::Lerp(24.0f, 7.0f, U) * (1.0f - 0.5f * Seed.Y * Seed.Y);
 			// it heaves as it slides: low swells run back along the tongue
 			const float Heave = 1.0f + 0.3f * FMath::Sin(UE_TWO_PI * (U * 3.0f + Now * 1.2f) + Seed.Y * 2.0f);
-			FVector Place(HingeX + U * Length, Seed.Y * Width, Ground + 2.0f + Seed.Z * Thick * Heave);
+			FVector Place(HingeX + U * Length, Seed.Y * Width, HoundGround + 2.0f + Seed.Z * Thick * Heave);
 			const float Mine = Moment(Index, 7);
 			FVector Heading = FVector(-1.0f, (Mine - 0.5f) * 1.4f, 0.0f).GetSafeNormal();
 			FVector Up = FVector::UpVector;
@@ -439,7 +439,7 @@ void AVaelMadenhund::Pose(float DeltaSeconds)
 			if (Maggot.ContainsNaN())
 			{
 				// never hand the renderer a broken maggot
-				Maggot = FTransform(FQuat::Identity, FVector(0.0f, 0.0f, Ground), FVector::ZeroVector);
+				Maggot = FTransform(FQuat::Identity, FVector(0.0f, 0.0f, HoundGround), FVector::ZeroVector);
 			}
 			Maggots.Add(Maggot);
 		}

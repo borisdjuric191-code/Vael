@@ -26,7 +26,13 @@ REGION = {"Schleimgaenger": "Eisenschlund", "Schleimkratzer": "Eisenschlund", "H
           "Sklaventreiber_B": "Eisenschlund", "Sprengmeister_B": "Eisenschlund"}
 
 
+# Sturmzinnen creatures (Tools/Sturmzinnen, 2026-12-03): new skin baked in Blender, its normal map is OpenGL green
+STURMZINNEN = ("Testtier", "Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhirsch", "Mnemoth", "Schleiermahr", "Scherbenuhu")
+
+
 def region(name):
+    if name in STURMZINNEN:
+        return "Sturmzinnen"
     # The Kobold rigs of 2026-11-23 (K_<Body>_<n>) are all from the Eisenschlund
     if name.startswith("O_"):
         return "Orden"
@@ -108,6 +114,8 @@ def texturen(name, ziel, export):
             continue
         if art == "normal":
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            if name in STURMZINNEN:
+                tex.set_editor_property("flip_green_channel", True)
         if art in ("roughness", "metallic"):
             tex.set_editor_property("srgb", False)
             tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)

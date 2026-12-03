@@ -349,6 +349,11 @@ public:
 	UFUNCTION(Exec)
 	void VaelOrden(const FString& Rang = TEXT("Wachsmund"), int32 Count = 1);
 
+	/** Spawns creatures of the Sturmzinnen 6 m in front of the player (Tools/Sturmzinnen): Donnerbock, Grollhetzer,
+	 *  Donnerwiesel, Grabhirsch, Mnemoth, Schleiermahr (Testtier = the tool test); "alle" spawns one of each in a row */
+	UFUNCTION(Exec)
+	void VaelSturm(const FString& Name = TEXT("Donnerbock"), int32 Count = 1);
+
 	/** Spawns Schürfameisen 6 m in front of the player: ore of the colony (Rosteisen, Salzspat, Kernerz …), how many,
 	 *  1 = Ahnenpanzer (old, elite, big crystals), 1 = enslaved by the Kobolde (attacks; free ants only fight back) */
 	UFUNCTION(Exec)

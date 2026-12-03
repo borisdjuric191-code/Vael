@@ -1,0 +1,53 @@
+"""Sturmzinnen creatures (2026-12-03), step 1: prepares a Tripo model like the night creatures (budget, facing +X,
+size, origin on the ground) and renders measuring views (front, side, top, game camera; orthographic). The joints
+of tier_skelett.py are read off these pictures: the printed centre and width map picture pixels to metres.
+
+    blender -b --factory-startup -P Tools/Sturmzinnen/tier_vorbereiten.py -- <Name>
+
+Testtier = the Rankenluchs mesh exported from Unreal, only to try the tools before the Tripo exports are there.
+"""
+import os
+import sys
+
+import bpy
+
+sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Nachtwesen"))
+import gemein  # noqa: E402
+
+# name: triangles of the working mesh (the skin of tier_huelle is baked down to its own budget later), turn round Z
+# so it looks to +X, height in metres (readability rule: big enough for the iso camera)
+WESEN = {
+    "Testtier": dict(dreiecke=60000, drehung_z=0.0, hoehe=1.3),
+    "Donnerbock": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.9),
+    "Grollhetzer": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.3),
+    "Donnerwiesel": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.1),
+    "Grabhirsch": dict(dreiecke=80000, drehung_z=90.0, hoehe=2.9),
+    "Mnemoth": dict(dreiecke=80000, drehung_z=90.0, hoehe=5.0),
+    "Schleiermahr": dict(dreiecke=80000, drehung_z=90.0, hoehe=3.0),
+    "Scherbenuhu": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.2),
+}
+
+
+def main():
+    args = sys.argv[sys.argv.index("--") + 1:]
+    name = args[0]
+    opt = dict(WESEN[name])
+    for a in args[1:]:
+        if a.startswith("drehung="):
+            opt["drehung_z"] = float(a.split("=")[1])
+    obj = gemein.laden(name, **opt)
+    # a rigged file (the Testtier comes out of Unreal with its old skeleton): only the mesh stays
+    for m in list(obj.modifiers):
+        obj.modifiers.remove(m)
+    obj.vertex_groups.clear()
+    lo, hi = gemein.grenzen(obj)
+    g = hi - lo
+    gemein.speichern(name, "01_vorbereitet.blend")
+    weit = max(g) * 1.1
+    mitte = (0.0, 0.0, g.z / 2)
+    gemein.log(name, "Grenzen x %.3f..%.3f  y %.3f..%.3f  z %.3f..%.3f" % (lo.x, hi.x, lo.y, hi.y, lo.z, hi.z))
+    gemein.log(name, "Messbilder: Mitte %s, Breite %.3f m" % (mitte, weit))
+    gemein.ansichten(name, "01", mitte, weit, ("vorne", "seite", "oben", "spiel"), 800)
+
+
+main()
