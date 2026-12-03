@@ -201,10 +201,17 @@ def texturen_auffrischen(ordner, ziel, name):
     Darum die Tripo-Texturen aus 02_tripo/*.fbm direkt über sie importieren (oder neu anlegen, falls sie fehlen).
     Aus einem GLB schreibt das Blender-Skript sie nach 03_blender/texturen (Distelspinne): von dort ebenso."""
     ordner_liste = []
+    # Neue Haut (vael_neue_haut.py, 2026-12-03): die gebackenen Karten der Hülle gelten allein, die Tripo-Karten passen
+    # nicht mehr zu ihrer Abwicklung
+    haut = os.path.join(ordner, "03_blender", "haut")
+    if os.path.isdir(haut):
+        ordner_liste = [haut]
     quelle = os.path.join(ordner, "02_tripo")
+    if ordner_liste:
+        quelle = ""
     if os.path.isdir(quelle):
         ordner_liste += [os.path.join(quelle, u) for u in sorted(os.listdir(quelle)) if u.lower().endswith(".fbm")]
-    if os.path.isdir(os.path.join(ordner, "03_blender", "texturen")):
+    if not os.path.isdir(haut) and os.path.isdir(os.path.join(ordner, "03_blender", "texturen")):
         ordner_liste.append(os.path.join(ordner, "03_blender", "texturen"))
     tasks = []
     for verzeichnis in ordner_liste:
@@ -231,6 +238,8 @@ def texturen_auffrischen(ordner, ziel, name):
             continue
         if art == "normal":
             textur.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            # Blender backt OpenGL-Normalen (Grün nach oben), Unreal liest DirectX: nur die gebackenen umdrehen
+            textur.set_editor_property("flip_green_channel", os.path.isdir(haut))
         if art != "basecolor":
             textur.set_editor_property("srgb", False)
         eal.save_asset(textur.get_path_name(), only_if_is_dirty=False)

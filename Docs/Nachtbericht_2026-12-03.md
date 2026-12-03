@@ -177,6 +177,37 @@ Im Spiel getestet: Die BPs wurden in eine Kopie des Testlevels gesetzt. Die Tier
 - Neue eigene Akte: `Schnuppern` (Nase am Boden) und `Maennchen` (richtet sich auf und sieht sich um), neben der `Rolle`.
 - `BP_Donnerwiesel` wurde beim Neu-Import gelöscht und von `sturm_blueprints.py` neu angelegt (gleicher Pfad).
 
+## 5e. Neue Haut für die älteren Tripo-Wesen (Abend 03.12.)
+
+Boris: die Methode der Ordensfiguren (Retopologie + Bake) für alle Tripo-Wesen, damit nichts mehr reißt. Erst geprüft,
+wo es überhaupt reißen kann (24 animierte Wesen, ohne Orden und Sturmzinnen, die schon die neue Haut haben):
+
+- **Lose Körperstücke:** nur Distelspinne (319 Stücke) und Distelsämling (506). Der Schleimgänger hat 214 Stücke, ist
+  aber ein Fab-Skelett (keine Tripo-Figur), seine Knochen sind gewollt einzelne Teile.
+- **Gewollte Extrastücke**, je an einem Knochen: Kelchreißer (Mäuler), Moderglocke (Fäden), Erzmutter (Kristalle),
+  Kahlschwinge, Schnappwurz.
+- **Nahtstellen:** In 7 sonst geschlossenen Modellen lagen deckungsgleiche Punkte an verschiedenen Knochen
+  (Glutkönigin 36, Draculaupe 18, Tauraupe 17, Schleieraffe 11, Aschharpyie 8, Sichelpuppe 8, Harpyien-Älteste 6).
+  Dort klafft beim Bewegen ein Spalt.
+- Alle anderen Wesen sind schon eine geschlossene Haut ohne solche Nähte.
+
+**Distelspinne: neue Haut** (`Tools/Kreaturenfabrik/blender/vael_neue_haut.py`)
+- Aufbau: Voxel-Hülle (5 mm) mit 8 mm Wand, auf 20 000 Dreiecke vereinfacht. Farbe, Normal und Rauheit in 4K gebacken.
+- Die Wand ist nötig, weil die Tripo-Blätter einseitig sind. Ohne Dicke zerfiel die Hülle in Fetzen, und die Normalen kippten.
+- Gewichte nach den bestehenden Bein-Regeln (`bein_bereich`), leicht geglättet.
+- `Docs/Bilder/Haut_Distelspinne_alt_neu.png`, links alt, rechts neu, gleiche Testpose: Die alten Blattscherben lösen sich, die neue Haut bleibt ganz.
+
+**Distelsämling**
+- Eine eigene Hülle bei 2500 Dreiecken zerfiel: Die dünnen Beine wurden zu losen Stacheln.
+- Deshalb gebaut aus der neuen Haut der Distelspinne (`von=`), verkleinert, auf 2500 Dreiecke vereinfacht, mit ihren Karten in 1K.
+- `Docs/Bilder/Haut_Distelsaemling_alt_neu.png`
+
+**Die 7 Nahtstellen-Wesen** (`vael_naehte_schliessen.py`): Die Zwillingspunkte bekommen das Mittel ihrer Gewichte.
+Das Mesh in Unreal ist sonst unverändert (gleiche Punktzahl vor und nach dem Import).
+
+Unreal: `vael_kreatur_import.py` nimmt bei neuer Haut die Karten aus `03_blender/haut` und dreht dort das Grün der
+Normal-Karte um. Smoke-Test: **0 Fehler, 0 Warnungen**.
+
 ## 6. Offen
 
 - Der Schleiermahr hat einen Fliegen-Clip, nutzt ihn im Spiel aber noch nicht: Er läuft und springt wie ein Pferd. Fliegen braucht eigene Logik (Abheben, Schleierwurf).
