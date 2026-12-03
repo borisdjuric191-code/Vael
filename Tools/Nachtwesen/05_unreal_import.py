@@ -205,6 +205,11 @@ def material(name, ziel):
         eal.save_asset(skm.get_path_name(), only_if_is_dirty=False)
     else:
         log("M_Kreatur_Master fehlt - Slots bleiben leer")
+    # Sturmzinnen creatures: their own parent material and settings (Tools/Sturmzinnen/sturm_material.py)
+    if name in STURMZINNEN:
+        sys.path.append(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "Sturmzinnen"))
+        import sturm_material
+        sturm_material.einrichten(name)
     grenzen = skm.get_bounds()
     log("%s: Groesse (halbe Box) %s, Materialplaetze %d" % (name, grenzen.box_extent, len(skm.get_editor_property("materials"))))
 

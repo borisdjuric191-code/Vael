@@ -1,10 +1,10 @@
 # Nachtbericht 03.12.2026: Die 7 Sturmzinnen-Kreaturen
 
-**Kurz:** Alle 7 Sturmzinnen-Kreaturen sind im Spiel: Donnerbock, Grollhetzer, Donnerwiesel, Grabhirsch, Mnemoth, Schleiermahr und Scherbenuhu. Jede hat eine neue geschlossene Haut (Orden-Verfahren), ein eigenes Skelett mit Bone Heat, gebackene Clips, Texturen, eine Datenklasse und einen Spawn-Cheat. Jede ist im Testlevel `L_Kreaturentest` aufgenommen. Dazu kommen die vier Haupt-Angriffe und die Wolkenwolle des Grollhetzers aus der Nacht.
+**Kurz:** Alle 7 Sturmzinnen-Kreaturen sind im Spiel: Donnerbock, Grollhetzer, Donnerwiesel, Grabhirsch, Mnemoth, Schleiermahr und Scherbenuhu. Jede hat eine neue geschlossene Haut (Orden-Verfahren), ein eigenes Skelett mit Bone Heat, gebackene Clips, Texturen, eine Datenklasse und einen Spawn-Cheat. Jede ist im Testlevel `L_Kreaturentest` aufgenommen und trägt jetzt ihr eigenes Material (Abschnitt 5). Dazu kommen die vier Haupt-Angriffe und die Wolkenwolle des Grollhetzers aus der Nacht.
 
 Tripo: Du hast die 7 Modelle selbst exportiert, als FBX-Zips im Download-Ordner. Der Export war kostenlos (die Credits blieben bei 10770). Es wurden keine neuen Bilder oder Modelle erzeugt.
 
-Smoke-Test: siehe Abschnitt 6. Die Commits liegen auf `main` und sind gepusht.
+Smoke-Test: siehe Abschnitt 7. Die Commits liegen auf `main` und sind gepusht.
 
 ## 1. Was du testen kannst
 
@@ -62,22 +62,44 @@ Neu in dieser Runde:
 ![Nadelschauer](Bilder/Sturm_Nadelschauer.png)
 ![Wolkensprung](Bilder/Sturm_Wolkensprung.png)
 
-## 5. Offen
+## 5. Material-Durchgänge
 
-- **Material-Durchgänge (Schritt 4) sind noch nicht gemacht.** Die Tiere tragen ihre gebackenen Tripo-Texturen in einem einfachen Material. Es fehlen:
-  - Nähte und Glutpfützen-Material beim Donnerbock
-  - türkise Knochen und weiße Augen beim Grollhetzer (er wirkt noch sehr blau und glänzend)
-  - geladene Gabelspitzen beim Donnerwiesel
-  - Frost und rote Augen beim Grabhirsch
-  - Hauerband-Leuchten beim Mnemoth
-  - rosige, durchscheinende Haut beim Schleiermahr, **ohne Gesichter**
-  - Prismen und Polarlicht beim Scherbenuhu
+Neues Eltern-Material `M_Sturm_Kreatur` und, für den Schleiermahr, `M_Sturm_Kreatur_Haut` (Subsurface). Beide liegen in `/Game/Vael/Materialien`. Sie nutzen dieselben vier Tripo-Texturen wie bisher. Die Werte stehen pro Tier in `Tools/Sturmzinnen/sturm_material.py` (`EINSTELLUNG`). Der Import (`05_unreal_import.py`) richtet sie bei jedem Neu-Import wieder ein. Nachstellen geht mit `sturm_material.py <Name>` im Commandlet.
+
+So funktioniert es: Zwei **Farbschlüssel** wählen die Texel nahe einer Farbe der gebackenen Textur aus, zum Beispiel die rostroten Nähte. Diese Stellen leuchten dann, glänzen oder werden matt. Schlüssel 1 flammt mit dem Glühen der Kreatur auf (`GlowAttack` beim Angriff). Bei Schlüssel 2 läuft eine langsame Welle aus zwei Farben über den Körper (Polarlicht). Dazu kommen Entsättigen/Tönen, Rauheit, Metall und Frost auf nach oben zeigenden Flächen.
+
+| Kreatur | Material |
+|---|---|
+| Donnerbock | rostrote Nähte glühen wie eine Esse und flammen beim Aufbäumen auf |
+| Grollhetzer | ganz entsättigt und sturmgrau, matter. Die hellen Knochen leuchten türkis, die hellsten Stellen weiß |
+| Donnerwiesel | Blitzstreifen und Gabelspitzen tragen kaltes blaues Leuchten und werden beim Angriff heller |
+| Grabhirsch | Blutgeweih nass (glänzend) und dunkelrot glühend, beim Angriff stärker; Frost wächst auf dem Rücken |
+| Mnemoth | Hauerbänder glimmen bernsteinfarben |
+| Schleiermahr | rosige, leicht durchscheinende Haut (Subsurface). Nur die rosa Augen leuchten (etwa 400 Texel), **keine Gesichter** |
+| Scherbenuhu | Prismen poliert, Polarlicht läuft durch sie: A grün-blau, B (35 % der Uhus) rosa-gold-weiß, im Spiel gewürfelt |
+
+![Donnerbock](Bilder/Sturm_Donnerbock_Material.png)
+![Grollhetzer](Bilder/Sturm_Grollhetzer_Material.png)
+![Donnerwiesel](Bilder/Sturm_Donnerwiesel_Material.png)
+![Grabhirsch](Bilder/Sturm_Grabhirsch_Material.png)
+![Mnemoth](Bilder/Sturm_Mnemoth_Material.png)
+![Schleiermahr](Bilder/Sturm_Schleiermahr_Material.png)
+![Scherbenuhu](Bilder/Sturm_Scherbenuhu_Material.png)
+
+Dabei ist mir aufgefallen:
+- Auf der Schattenseite wirkt der Grollhetzer noch blau. Das kommt vom Himmelslicht im Testlevel, nicht vom Material; die Sonnenseite ist grau.
+- Das blaue Licht des Magiers leuchtet durch die Schleier-Haut des Schleiermahrs. Steht er direkt davor, erscheint ein weißer Fleck. Wenn dich das stört: `HautDurch` senken.
+- Adern, Rippen und Schmutz beim Schleiermahr sind nur so weit da, wie sie in der Tripo-Textur stecken. Eigene Masken dafür gibt es nicht.
+- Das Glutpfützen-Material (geschmolzenes Metall) beim Schmiedstampfen fehlt noch.
+
+## 6. Offen
+
 - Der Schleiermahr hat einen Fliegen-Clip, nutzt ihn im Spiel aber noch nicht: Er läuft und springt wie ein Pferd. Fliegen braucht eigene Logik (Abheben, Schleierwurf).
 - Das Donnerwiesel ist klein: Seine Beine messen 0,31 m. Bei 6,5 m/s spielt sein Galopp gut dreifach schnell. Das ist eine Frage fürs Balancing (langsamer oder größer).
 - Die Wolle des Grollhetzers wird mit weniger Wolle noch nicht niedriger im Sprung.
 - Das Testtier (`Content/Vael/Kreaturen/Sturmzinnen/Testtier` und `UVaelSturmTesttierData`) ist nicht committet. Löschen kann man es jetzt, das habe ich nicht ohne dich getan.
 - Die drei fremden geänderten Assets (`M_Vael_Schein`, `MI_WB_Fels_Aschenmark`, `MI_WB_Fels_Wurzelforst`) habe ich nicht angefasst und nicht committet.
 
-## 6. Smoke-Test
+## 7. Smoke-Test
 
 `-VaelSmokeTest` nach dem letzten Build und Import: **0 Fehler, 0 Warnungen**.

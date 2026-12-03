@@ -68,6 +68,17 @@ public:
 	float WolkeBlitzSchaden = 9.0f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
 	float WolkeBlitzTakt = 5.0f;
+
+	/**
+	 *  A second colouring some of them wear (Scherbenuhu: aurora B pink-gold-white instead of A green): chance per
+	 *  creature, and the two colours of the material's aurora wave (Key2Leucht, Key2LeuchtB of M_Sturm_Kreatur)
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look", meta = (ClampMin = 0, ClampMax = 1))
+	float VarianteBChance = 0.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	FLinearColor VarianteBLeucht = FLinearColor::Black;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	FLinearColor VarianteBLeuchtB = FLinearColor::Black;
 };
 
 /** A creature of the Sturmzinnen: the night creature's walking, charging and dying, plus what is its own (the wool) */
@@ -107,6 +118,8 @@ private:
 	TObjectPtr<class UVaelWolkenwolleComponent> Wool;
 
 	bool bWoolTried = false;
+	bool bVarianteGewaehlt = false;
+	void TickVariante();
 	FName LastAttackClip;
 };
 

@@ -5,6 +5,7 @@
 #include "Creatures/VaelWolkenwolle.h"
 #include "Combat/VaelCombatStatics.h"
 #include "Components/CapsuleComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "EngineUtils.h"
 #include "Magic/VaelDebrisBurst.h"
 #include "Magic/VaelGroundArea.h"
@@ -106,6 +107,10 @@ UVaelGrollhetzerData::UVaelGrollhetzerData()
 	KindId = TEXT("Grollhetzer");
 	CompendiumId = KindId;
 	AssetName = TEXT("Grollhetzer");
+	// its bare bones glow turquoise (material Key1), brighter as it leaps
+	GlowPulse = 0.2f;
+	GlowPeriod = 2.2f;
+	GlowAttack = 0.8f;
 	// Pack runner of cloud wool: fast, light, leaps in. Its wool is living cloud on the bones (Boris 2026-12-03): every
 	// leap and every hit tears puffs off, they shoot into the sky and gather above it into a thundercloud
 	Wolle = { { TEXT("becken"), 26.0f }, { TEXT("ruecken_1"), 28.0f }, { TEXT("ruecken_2"), 30.0f }, { TEXT("ruecken_3"), 30.0f },
@@ -150,6 +155,7 @@ UVaelDonnerwieselData::UVaelDonnerwieselData()
 	GlowRest = 0.1f;
 	GlowPulse = 0.25f;
 	GlowPeriod = 1.4f;
+	GlowAttack = 1.5f;
 }
 
 UVaelGrabhirschData::UVaelGrabhirschData()
@@ -158,6 +164,8 @@ UVaelGrabhirschData::UVaelGrabhirschData()
 	KindId = TEXT("Grabhirsch");
 	CompendiumId = KindId;
 	AssetName = TEXT("Grabhirsch");
+	// the blood antler darkly flares red as it lowers it to charge
+	GlowAttack = 2.0f;
 	// Blind, hunts by sound: lowers its blood antler and charges; the stamp breaks into a whiteout
 	MaxHealth = 190.0f;
 	MoveSpeed = 470.0f;
@@ -182,6 +190,10 @@ UVaelMnemothData::UVaelMnemothData()
 	KindId = TEXT("Mnemoth");
 	CompendiumId = KindId;
 	AssetName = TEXT("Mnemoth");
+	// the tusk bands glow like runes, slowly breathing, bright when it swings
+	GlowPulse = 0.3f;
+	GlowPeriod = 4.0f;
+	GlowAttack = 1.0f;
 	// Elite: a living grimoire of a mammoth. Tusk swing and a stomp that throws the ground up (spell mirroring later)
 	MaxHealth = 900.0f;
 	MoveSpeed = 280.0f;
@@ -206,6 +218,10 @@ UVaelSchleiermahrData::UVaelSchleiermahrData()
 	KindId = TEXT("Schleiermahr");
 	CompendiumId = KindId;
 	AssetName = TEXT("Schleiermahr");
+	// the pink eyes under the veil pulse, and blaze when it rears
+	GlowPulse = 0.4f;
+	GlowPeriod = 2.5f;
+	GlowAttack = 1.0f;
 	// Elite: the nightmare horse under its veil. Rears and comes down, the veil smothers (the veil throw comes later)
 	MaxHealth = 520.0f;
 	MoveSpeed = 540.0f;
@@ -256,6 +272,10 @@ UVaelScherbenuhuData::UVaelScherbenuhuData()
 	Attacks.Add(Ruf);
 	ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
 	ElementMultipliers.Add(EVaelElement::Air, 1.2f);
+	// its prisms carry an aurora (material M_Sturm_Kreatur): A green and blue, every third one B pink, gold and white
+	VarianteBChance = 0.35f;
+	VarianteBLeucht = FLinearColor(1.8f, 0.45f, 0.9f);
+	VarianteBLeuchtB = FLinearColor(1.9f, 1.4f, 0.5f);
 }
 
 UVaelSturmTesttierData::UVaelSturmTesttierData()
@@ -320,8 +340,41 @@ void AVaelSturmTier::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	TickWool();
+	TickVariante();
 	TickDreieck(DeltaSeconds);
 	TickWolke(DeltaSeconds);
+}
+
+void AVaelSturmTier::TickVariante()
+{
+	if (bVarianteGewaehlt)
+	{
+		return;
+	}
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data == nullptr || Data->VarianteBChance <= 0.0f)
+	{
+		bVarianteGewaehlt = true;
+		return;
+	}
+	// the materials become dynamic once the model is on: wait for that, then choose once
+	if (GetMesh()->GetNumMaterials() == 0 || Cast<UMaterialInstanceDynamic>(GetMesh()->GetMaterial(0)) == nullptr)
+	{
+		return;
+	}
+	bVarianteGewaehlt = true;
+	if (FMath::FRand() >= Data->VarianteBChance)
+	{
+		return;
+	}
+	for (int32 Slot = 0; Slot < GetMesh()->GetNumMaterials(); ++Slot)
+	{
+		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(GetMesh()->GetMaterial(Slot)))
+		{
+			Material->SetVectorParameterValue(TEXT("Key2Leucht"), Data->VarianteBLeucht);
+			Material->SetVectorParameterValue(TEXT("Key2LeuchtB"), Data->VarianteBLeuchtB);
+		}
+	}
 }
 
 void AVaelSturmTier::TickWolke(float DeltaSeconds)
