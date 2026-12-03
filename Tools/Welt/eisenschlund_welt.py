@@ -166,7 +166,8 @@ def lies_r16(name, nx, ny):
 def main():
     am = lies_r16("AM_Hoehen.r16", 2017, 2521)                    # 1 m, X 0..2016, Y 0..2520
     wf = lies_r16("WF_Welt_Hoehen.r16", 1261, 2017)               # 2 m, X 2014.., Y -265..
-    sz = lies_r16("SZ_Hoehen.r16", 1009, 1387)                    # 2 m, X 2902.., Y 3767..
+    sz_land = json.load(open(os.path.join(WELT, "SZ_Orte.json"), encoding="utf-8"))["landschaft"]["punkte"]
+    sz = lies_r16("SZ_Hoehen.r16", sz_land[0], sz_land[1])        # 2 m, X 2902.., Y 3767.. (Reihe 0 = Naht, bleibt fest)
 
     def am_at(x, y):
         ix = np.clip(np.round(x).astype(int), 0, 2016)

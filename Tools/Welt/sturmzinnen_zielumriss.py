@@ -19,7 +19,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)
 PLAN = os.path.join(ROOT, "Docs", "Karte", "vael_gelaendeplan.png")
 KARTE = os.path.join(ROOT, "Scripts", "Data", "Welt", "Vael_Karte.json")
 OUT = os.path.join(ROOT, "Scripts", "Data", "Welt", "SZ_Zielumriss.json")
-SZ = ((2902.0, 3767.0), (4800.0, 6000.0))     # Weltmeter X (Norden) / Y (Osten), wie SZ_Orte.json
+SZ = ((2902.0, 3767.0), (5674.0, 6539.0))     # Weltmeter X (Norden) / Y (Osten): das ganze Gitter der Sturmzinnen (sturmzinnen_welt.py)
 COLOURS = {"#": (154, 146, 132), "x": (210, 60, 48), "+": (79, 160, 72), ".": (46, 70, 82)}
 
 

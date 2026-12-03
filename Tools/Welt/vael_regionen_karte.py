@@ -79,7 +79,8 @@ def land_image():
 
     lay(r16("AM_Hoehen.r16", 2017, 2521), 0.0, 0.0, 1.0, 1)
     lay(r16("WF_Welt_Hoehen.r16", 1261, 2017), 2014.0, -265.0, 2.0, 2)
-    lay(r16("SZ_Hoehen.r16", 1009, 1387), 2902.0, 3767.0, 2.0, 3)
+    sz_land = json.load(open(os.path.join(WELT, "SZ_Orte.json"), encoding="utf-8"))["landschaft"]["punkte"]
+    lay(r16("SZ_Hoehen.r16", sz_land[0], sz_land[1]), 2902.0, 3767.0, 2.0, 3)
     es = json.load(open(os.path.join(WELT, "ES_Orte.json"), encoding="utf-8"))
     for name, land in es["landschaften"].items():
         nx, ny = land["punkte"]
@@ -212,7 +213,7 @@ def main():
         if lab["name"] in ("Eihöhle", "Drachensicht"):
             x, y = wf_welt(*lab["world"])
             orte.append((x, y, lab["name"]))
-    orte += [(sz["orte"][n]["x"], sz["orte"][n]["y"], n) for n in ("Das Auge", "Zahnreihe", "Gipfel", "Seherturm des Ordens")]
+    orte += [(sz["orte"][n]["x"], sz["orte"][n]["y"], n) for n in ("Seherturm", "Zahnreihe", "Gipfel", "Ordenswache")]
     orte += [(es["orte"][n]["x"], es["orte"][n]["y"], n) for n in ("Förderturm", "Kernerz-Stollen", "Knochenhalle", "Tiefster Schacht")]
     for x, y, name in orte:
         svg.append('<circle cx="{:.0f}" cy="{:.0f}" r="2.5" fill="#cdbfa3"/>'.format(sx(y), sy(x)))

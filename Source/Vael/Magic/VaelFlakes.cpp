@@ -20,7 +20,7 @@ namespace
 	constexpr float LyingThickness = 0.1f;
 
 	/** Most flakes at once; beyond that the oldest lying ones go first */
-	constexpr int32 MaxFlakes = 900;
+	constexpr int32 MaxFlakes = 3200;   // 04.12.2026: 900 war im Schneesturm zu dünn
 
 	/** How a kind falls: sinking speed in cm/s, how wide and how often it sways, how fast it tumbles (turns per second) */
 	struct FFlakeMotion

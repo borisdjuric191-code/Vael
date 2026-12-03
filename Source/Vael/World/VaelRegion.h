@@ -87,6 +87,14 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Weather")
 	TSoftObjectPtr<UMaterialParameterCollection> SnowLineCollection;
 
+	/** Polarlicht in klaren Nächten über dieser Region (Sturmzinnen, Boris 04.12.2026) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weather")
+	bool bNordlicht = false;
+
+	/** Im Gewitter schlagen zusätzlich Blitze in hohe Punkte ein (Actors mit dem Tag VaelBlitzziel: Gipfel, Felsnadeln, Türme), nur zum Ansehen */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Weather")
+	bool bBlitzeInSpitzen = false;
+
 public:
 
 	/** Constructor */
@@ -226,6 +234,19 @@ private:
 
 	/** Snow strength, its look and the snow line */
 	void TickSnow(float DeltaSeconds);
+
+	/** Polarlicht setzen oder ausblenden */
+	void TickNordlicht(float DeltaSeconds);
+
+	/** Blitze in Gipfel und Türme rund um die Spieler */
+	void TickPeakLightning(float DeltaSeconds);
+
+	UPROPERTY(Transient)
+	TObjectPtr<class AVaelNordlicht> NordlichtLook;
+
+	TArray<TWeakObjectPtr<AActor>> PeakTargets;
+	float PeakTargetsRefresh = 0.0f;
+	float PeakLightningCooldown = 2.0f;
 
 	float RainStrength = 0.0f;
 

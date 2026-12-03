@@ -11,7 +11,7 @@
 #   Texturen 2K außer der Normalen.
 # - Plätze: jede Pflanze in ihrer Zone des Herbariums als AVaelHarvestable mit DA_Harvest_<Name>, in kleinen Gruppen, nie
 #   auf Wegen, an Lagern, im Kratersee oder an steilen Hängen. Blitzbart und Kliffsegel wachsen an jedem dritten Platz noch
-#   auf ihrem Fels (Variante SM_<Name>_Fels). Der Schweigedorn steht am Seherpfad hinauf zum Seherturm des Ordens (die
+#   auf ihrem Fels (Variante SM_<Name>_Fels). Der Schweigedorn steht am Seherpfad hinauf zum Ordenswache (Vorposten des Ordens vor dem Auge) (die
 #   Pilgerstiege ist noch kein Ort der Karte; meine Deutung) und ist nur bei Verderbnis über 70 % da, die Firnglut welkt
 #   über 30 %. Das Sturmauge wächst einmal, am Tränenkanal.
 # Zielumriss: nur wo das Land auch nach dem Umbau auf die Form der gemalten Karte bleibt, mindestens ~20 m von der künftigen
@@ -467,6 +467,7 @@ LAND = D["landschaft"]
 X0, Y0 = LAND["ursprung_m"]
 NX, NY = LAND["punkte"]
 STEP = LAND["schritt_m"]
+NORTH_M, EAST_M = X0 + (NX - 1) * STEP, Y0 + (NY - 1) * STEP
 heights = array.array("H")
 heights.frombytes(open(os.path.join(DATA, "SZ_Hoehen.r16"), "rb").read())
 
@@ -547,7 +548,7 @@ def in_zone(zone, x, y):
         d = math.hypot(x - ex, y - ey)
         archive = place_named("Archiv")
         return (r + 25.0 < d < r + 150.0 and y > ey - 60.0) or math.hypot(x - archive[0], y - archive[1]) < 90.0
-    if zone == "pilger":        # along the Seherpfad up to the Seherturm des Ordens
+    if zone == "pilger":        # along the Seherpfad up to the Ordenswache (Vorposten des Ordens vor dem Auge)
         line = next(w for w in D["wege"] if w["name"] == "Seherpfad")["points"]
         best = min(math.hypot(x - p[0], y - p[1]) for p in line)
         return 6.0 < best < 25.0 and x > 3950.0
@@ -590,8 +591,8 @@ def trace_ground(world, x, y):
 
 def spots(world, name, plan, taken_all):
     zone = plan["zone"]
-    xs = (2902.0, 4800.0)
-    ys = (3767.0, 6000.0)
+    xs = (2902.0, NORTH_M)
+    ys = (3767.0, EAST_M)
     groups, taken, tries = [], [], 0
     spacing = 35.0 if zone in ("akademie", "pilger") else 50.0     # metres between two places of one kind
     while len(groups) < plan["places"] and tries < 60000:

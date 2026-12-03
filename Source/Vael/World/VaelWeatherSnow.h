@@ -42,5 +42,7 @@ private:
 
 	/** Flakes owed from the last frames */
 	float Credit = 0.0f;
+	/** Verwehungen über dem Boden, die noch ausstehen */
+	float DriftCredit = 0.0f;
 	float ShownWhiteout = 0.0f;
 };

@@ -297,41 +297,44 @@ def camp(p, name, mat):
 
 def places(mat):
     o = D["orte"]
-    # Akademie am Auge: Türme und Häuser auf dem Kraterrand, eine Mauer zum See
+    # Akademie am Auge: Ruinen am Kraterrand, Seherturm, Vorhof und Damm baut BuildAkademieAussen (Tag VaelAkademie)
     eye = D["auge"]
-    for i in range(10):
-        a = math.radians(150 + i * 22)
-        r = eye["radius"] + rng.uniform(42, 60)
-        p = {"x": eye["x"] + math.cos(a) * r, "y": eye["y"] + math.sin(a) * r, "z": 0.0}
-        p["z"] = ground_at(p["x"], p["y"])
-        if i % 3 == 0:
-            shape(CYLINDER, mat["academy"], p, (7.0, 7.0, rng.uniform(16, 26)), "Orte/Akademie", "Turm {}".format(i + 1), up=-0.5)
-            shape(CONE, mat["roof"], p, (8.0, 8.0, 6.0), "Orte/Akademie", "Turmdach {}".format(i + 1), up=-0.5 + 22.0, collision=False)
-        else:
-            shape(CUBE, mat["academy"], p, (rng.uniform(10, 16), rng.uniform(8, 12), rng.uniform(7, 11)), "Orte/Akademie", "Haus {}".format(i + 1),
-                  yaw=math.degrees(a), up=-0.5)
-    obs = near(D["lager"]["Akademie am Auge"], 30, 40)
-    obs["z"] = ground_at(obs["x"], obs["y"])
-    shape(CYLINDER, mat["academy"], obs, (12.0, 12.0, 30.0), "Orte/Akademie", "Sternwarte", up=-0.5)
     # Wetterwarte: Turm mit Blitzableiter
     p = o["Wetterwarte"]
     shape(CYLINDER, mat["stone"], p, (6.0, 6.0, 18.0), "Orte/Wetterwarte", "Turm", up=-0.5)
     shape(CYLINDER, mat["metal"], p, (0.3, 0.3, 10.0), "Orte/Wetterwarte", "Blitzableiter", up=17.5, collision=False)
-    # Seherturm des Ordens
-    p = o["Seherturm des Ordens"]
-    shape(CYLINDER, mat["order"], p, (5.0, 5.0, 28.0), "Orte/Seherturm", "Seherturm", up=-0.5)
-    shape(CONE, mat["order"], p, (6.0, 6.0, 7.0), "Orte/Seherturm", "Spitze", up=27.5, collision=False)
+    # Ordenswache: Vorposten des Ordens vor dem Auge (früher "Seherturm des Ordens")
+    p = o["Ordenswache"]
+    shape(CYLINDER, mat["order"], p, (5.0, 5.0, 16.0), "Orte/Ordenswache", "Wachturm", up=-0.5)
+    shape(CONE, mat["order"], p, (6.0, 6.0, 5.0), "Orte/Ordenswache", "Spitze", up=15.5, collision=False)
+    # Seherturm der alten Akademie auf dem Pupillenhügel (Boris 03.12.2026): außen in der offenen Welt, innen Etagen als
+    # eigene Level (nach oben bis zum Relikt). Das Bauwerk setzt BuildAkademieAussen, hier nur der Eingangspunkt am Tor.
+    p = o["Seherturm"]
+    tr = eye["turm_radius"]
+    lager = D["lager"]["Akademie am Auge"]
+    richtung = math.atan2(lager["y"] - p["y"], lager["x"] - p["x"])
+    tor = near(p, math.cos(richtung) * (tr + 1.0), math.sin(richtung) * (tr + 1.0))
+    eingang = spawn(unreal.TargetPoint, unreal.Vector(tor["x"] * M, tor["y"] * M, (tor["z"] + 1.0) * M), "Orte/Seherturm", "Seherturm Eingang")
+    eingang.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("VaelSeherturmEingang")])
     # Archiv im Fels
     p = o["Archiv im Fels"]
     shape(CUBE, mat["stone"], p, (14.0, 10.0, 8.0), "Orte/Archiv", "Archiv", up=-0.5)
-    # Zahnreihe: Felszähne entlang der Südküste
-    zahn = o["Zahnreihe"]
-    for i in range(9):
-        q = {"x": zahn["x"] - 30 + rng.uniform(-15, 15), "y": zahn["y"] - 400 + i * 100 + rng.uniform(-20, 20)}
-        q["z"] = ground_at(q["x"], q["y"])
-        h = rng.uniform(9, 16)
-        shape(CONE, mat["tooth"], q, (h * 0.45, h * 0.45, h), "Orte/Zahnreihe", "Zahn {}".format(i + 1), yaw=rng.uniform(0, 360), up=-1.5,
-              pitch=rng.uniform(-12, 12))
+    # Zahnreihe: Felszähne an beiden Lippen des Maulspalts (Kopfform 03.12.2026), unten große, oben kleinere hängende
+    maul = D["maul"]
+    for i in range(10):
+        y = maul[0]["y"] + 120 + i * 105 + rng.uniform(-20, 20)
+        k = max(j for j in range(len(maul) - 1) if maul[j]["y"] <= y) if y < maul[-1]["y"] else len(maul) - 2
+        a, b = maul[k], maul[k + 1]
+        t = min(max((y - a["y"]) / (b["y"] - a["y"]), 0.0), 1.0)
+        mx, hw = a["x"] + (b["x"] - a["x"]) * t, a["halbe_breite"] + (b["halbe_breite"] - a["halbe_breite"]) * t
+        for seite, groesse, name in ((-1, (9, 16), "Zahn unten"), (1, (6, 11), "Zahn oben")):
+            if seite > 0 and i % 2:
+                continue
+            q = {"x": mx + seite * (hw + 7 + rng.uniform(0, 6)), "y": y}
+            q["z"] = ground_at(q["x"], q["y"])
+            h = rng.uniform(*groesse)
+            shape(CONE, mat["tooth"], q, (h * 0.45, h * 0.45, h), "Orte/Zahnreihe", "{} {}".format(name, i + 1), yaw=rng.uniform(0, 360), up=-1.5,
+                  pitch=seite * -rng.uniform(5, 15))
     # Blitzfeld: dunkle Glassäulen (Blitzglas)
     p = o["Blitzfeld"]
     for i in range(12):
@@ -424,6 +427,99 @@ def bridge(mat):
     return deck
 
 
+def suspension_bridge(mat):
+    """Hängebrücke über die Meerenge zum Osthorn (04.12.2026): Planken an einem durchhängenden Seil, Pfosten an beiden Köpfen"""
+    hb = D.get("haengebruecke")
+    if not hb:
+        return 0
+    a, b = dict(hb["von"]), dict(hb["nach"])
+    a["z"] += 0.3
+    b["z"] += 0.3
+    length = math.hypot(b["x"] - a["x"], b["y"] - a["y"])
+    yaw = math.degrees(math.atan2(b["y"] - a["y"], b["x"] - a["x"]))
+    sag = length * 0.035
+    side_x, side_y = -math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+
+    def point(t, up=0.0):
+        return {"x": a["x"] + (b["x"] - a["x"]) * t, "y": a["y"] + (b["y"] - a["y"]) * t,
+                "z": a["z"] + (b["z"] - a["z"]) * t - sag * 4.0 * t * (1.0 - t) + up}
+    n = max(8, int(length / 2.5))
+    planks = 0
+    for i in range(n):
+        p0, p1 = point(i / n), point((i + 1) / n)
+        seg = math.hypot(length / n, p1["z"] - p0["z"])
+        pitch = math.degrees(math.atan2(p1["z"] - p0["z"], length / n))
+        mid = {"x": (p0["x"] + p1["x"]) / 2, "y": (p0["y"] + p1["y"]) / 2, "z": (p0["z"] + p1["z"]) / 2}
+        shape(CUBE, mat["wood"], mid, (seg * 0.92, 2.6, 0.18), "Hörner/Hängebrücke", "Planke", yaw=yaw, up=-0.09, pitch=pitch)
+        planks += 1
+        for side in (-1.45, 1.45):
+            for up in (1.0,):
+                q0, q1 = point(i / n, up), point((i + 1) / n, up)
+                rope = shape(CYLINDER, mat["rope"], {"x": (q0["x"] + q1["x"]) / 2 + side_x * side, "y": (q0["y"] + q1["y"]) / 2 + side_y * side,
+                                                     "z": (q0["z"] + q1["z"]) / 2}, (0.08, 0.08, seg), "Hörner/Hängebrücke", "Seil", collision=False)
+                rope.set_actor_rotation(unreal.Rotator(0.0, 90.0 - pitch, yaw), False)
+                rope.set_actor_location(unreal.Vector(((q0["x"] + q1["x"]) / 2 + side_x * side) * M, ((q0["y"] + q1["y"]) / 2 + side_y * side) * M,
+                                                      (q0["z"] + q1["z"]) / 2 * M), False, False)
+            if i % 3 == 0:
+                hanger = point(i / n, 0.5)
+                shape(CYLINDER, mat["rope"], {"x": hanger["x"] + side_x * side, "y": hanger["y"] + side_y * side, "z": hanger["z"]},
+                      (0.05, 0.05, 1.0), "Hörner/Hängebrücke", "Halteseil", collision=False)
+        for side in (-1.6, 1.6):                                           # unsichtbare Geländer, je Segment
+            rail = shape(CUBE, mat["wood"], {"x": mid["x"] + side_x * side, "y": mid["y"] + side_y * side, "z": mid["z"]}, (seg, 0.2, 1.6),
+                         "Hörner/Hängebrücke", "Geländer (unsichtbar)", yaw=yaw, up=0.6, pitch=pitch)
+            rail.static_mesh_component.set_editor_property("visible", False)
+            rail.set_actor_hidden_in_game(True)
+    for end in (a, b):
+        for side in (-1.6, 1.6):
+            shape(CYLINDER, mat["wood"], {"x": end["x"] + side_x * side, "y": end["y"] + side_y * side, "z": end["z"]}, (0.5, 0.5, 2.6),
+                  "Hörner/Hängebrücke", "Pfosten", up=0.8)
+    log("Hängebrücke {:.0f} m lang, {} Planken, {:.1f} m -> {:.1f} m".format(length, planks, a["z"], b["z"]))
+    return planks
+
+
+def pass_fog():
+    """Nebelbänke in den Pässen und Senken (LocalFogVolume), dicht am Boden"""
+    spots = [(3820, 3960, 90), (3760, 4080, 70), (3700, 4230, 70), (3420, 5700, 90), (3200, 5800, 80), (3020, 5830, 70),
+             (3480, 4480, 60), (4380, 5650, 70)]
+    count = 0
+    for x, y, r in spots:
+        z = ground_at(x, y)
+        fog = spawn(unreal.LocalFogVolume, unreal.Vector(x * M, y * M, (z + 4.0) * M), "Wetter/Nebel", "Nebelbank {}".format(count + 1))
+        fog.set_actor_scale3d(unreal.Vector(r / 5.0, r / 5.0, 0.6))
+        comp = fog.get_component_by_class(unreal.LocalFogVolumeComponent)
+        if comp is not None:
+            comp.set_editor_property("radial_fog_extinction", 0.6)
+            comp.set_editor_property("height_fog_extinction", 1.2)
+            comp.set_editor_property("height_fog_falloff", 1200.0)
+            comp.set_editor_property("fog_albedo", unreal.LinearColor(0.75, 0.8, 0.88, 1.0))
+        count += 1
+    return count
+
+
+def lightning_targets():
+    """Blitzziele (Tag VaelBlitzziel) auf den Gipfeln und Spitzen: höchster Punkt je 80-m-Feld über 70 m, der höher als
+    seine Nachbarfelder ist. Im Gewitter schlagen dort sichtbare Blitze ein (AVaelRegion::TickPeakLightning)."""
+    cell = 40                                            # Punkte (je 2 m) = 80 m
+    best = {}
+    for j in range(0, NY, 2):
+        for i in range(0, NX, 2):
+            z = (heights[j * NX + i] - 32768) / 128.0
+            k = (i // cell, j // cell)
+            if z > best.get(k, (-1e9,))[0]:
+                best[k] = (z, i, j)
+    count = 0
+    for (ci, cj), (z, i, j) in best.items():
+        if z < 70.0:
+            continue
+        if any(best.get((ci + di, cj + dj), (-1e9,))[0] > z for di in (-1, 0, 1) for dj in (-1, 0, 1) if di or dj):
+            continue
+        x, y = X0 + i * STEP, Y0 + j * STEP
+        point = spawn(unreal.TargetPoint, unreal.Vector(x * M, y * M, (z + 2.0) * M), "Wetter/Blitzziele", "Blitzziel {}".format(count + 1))
+        point.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("VaelBlitzziel")])
+        count += 1
+    return count
+
+
 def walls():
     n = 0
     for line in D["kueste"]:
@@ -492,7 +588,14 @@ def main():
                  "Orte/Auge", "Kratersee", collision=False)
     lake.set_actor_location(unreal.Vector(eye["x"] * M, eye["y"] * M, eye["spiegel"] * M), False, False)
     lake.static_mesh_component.set_editor_property("cast_shadow", False)
-    area = spawn(unreal.VaelGroundArea, unreal.Vector(eye["x"] * M, eye["y"] * M, eye["spiegel"] * M), "Quellen/Wasser", "Kratersee (Wasser)")
+    lake.set_actor_label("Graben")
+    (ax, ay), (bx, by) = eye["rinne"]
+    laenge = math.hypot(bx - ax, by - ay)
+    rinne = shape(PLANE, sea_mat, {"x": (ax + bx) / 2, "y": (ay + by) / 2, "z": eye["spiegel"] - 0.5}, (laenge + 6.0, 9.0, 1.0),
+                  "Orte/Auge", "Tränenrinne", yaw=math.degrees(math.atan2(by - ay, bx - ax)), collision=False)
+    rinne.set_actor_location(unreal.Vector((ax + bx) * 50.0, (ay + by) * 50.0, (eye["spiegel"] - 0.5) * M), False, False)
+    rinne.static_mesh_component.set_editor_property("cast_shadow", False)
+    area = spawn(unreal.VaelGroundArea, unreal.Vector(eye["x"] * M, eye["y"] * M, eye["spiegel"] * M), "Quellen/Wasser", "Graben (Wasser)")
     area.set_editor_property("element", unreal.VaelElement.WATER)
     area.set_editor_property("radius", eye["radius"] * M)
     area.set_editor_property("extinguishable", False)
@@ -501,6 +604,7 @@ def main():
         camp(p, name, mat)
     places(mat)
     bridge(mat)
+    suspension_bridge(mat)
 
     # Elementquellen: Wasser an der Küste, Fels für Erde (Feuer an den Lagern, Luft bringt das Wetter)
     for i, p in enumerate(D["quellen"]["Wasser"][:2]):
@@ -520,29 +624,48 @@ def main():
             s = rng.uniform(1.4, 2.4)
             rock.set_actor_scale3d(unreal.Vector(s, s, s))
 
-    # Region: windig und stürmisch; Schnee und Blizzard nach Verderbnis kommen mit dem neuen Wetter
+    # Wetter nach Gebieten (Boris 04.12.2026): Winter und Schneesturm oft, aber nicht immer; auch Gewitter mit Blitzen und
+    # klare Tage und Nächte mit Polarlicht. Die Sturmzinnen selbst (Täler, Lager) sind oft klar; die Hörner meist Schnee und
+    # Schneesturm; Auge und Akademie öfter Gewitter; die Pässe Wind und Nebel. Verderbnis schiebt alles zum Harten.
     W = unreal.VaelWeather
-    region = spawn(unreal.VaelRegion, unreal.Vector((X0 + NORTH) * 50.0, (Y0 + EAST) * 50.0, 0.0), "Spiel", "Region Sturmzinnen", streamed=False)
-    region.set_editor_property("region_name", unreal.Text("Sturmzinnen"))
-    region.set_editor_property("start_weather", W.WIND)
-    region.set_editor_property("available_weathers", [W.CLEAR, W.WIND, W.RAIN, W.SNOW, W.STORM, W.BLIZZARD])
-    # Rein: meist klar, kalter Wind, mal Regen oder leichter Schnee; verdorben: Sturm mit Gewitter, Schnee, Blizzard
-    region.set_editor_property("weather_weights_pure", {W.CLEAR: 3.0, W.WIND: 2.0, W.RAIN: 1.0, W.SNOW: 1.0, W.STORM: 0.3, W.BLIZZARD: 0.0})
-    region.set_editor_property("weather_weights_corrupted", {W.CLEAR: 0.1, W.WIND: 0.6, W.RAIN: 0.8, W.SNOW: 1.5, W.STORM: 2.2, W.BLIZZARD: 3.0})
-    region.set_editor_property("snow_line_collection", snow_collection())
-    region.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector((NORTH - X0) * 50.0, (EAST - Y0) * 50.0, 200000.0))
 
-    # Die Hörner: immer eine Stufe kälter, gleiche Verderbnis wie die Sturmzinnen
-    hs, hn, hw, he = 4150.0, NORTH, 4700.0, 6150.0
-    horns = spawn(unreal.VaelRegion, unreal.Vector((hs + hn) * 50.0, (hw + he) * 50.0, 0.0), "Spiel", "Region Hoerner", streamed=False)
-    horns.set_editor_property("region_name", unreal.Text("Hörner"))
-    horns.set_editor_property("priority", 1)
-    horns.set_editor_property("corruption_from", region)
-    horns.set_editor_property("start_weather", W.SNOW)
-    horns.set_editor_property("available_weathers", [W.CLEAR, W.WIND, W.SNOW, W.BLIZZARD])
-    horns.set_editor_property("weather_weights_pure", {W.CLEAR: 1.0, W.WIND: 1.5, W.SNOW: 2.5, W.BLIZZARD: 0.2})
-    horns.set_editor_property("weather_weights_corrupted", {W.CLEAR: 0.0, W.WIND: 0.3, W.SNOW: 1.2, W.BLIZZARD: 4.0})
-    horns.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector((hn - hs) * 50.0, (he - hw) * 50.0, 200000.0))
+    def region_actor(label, name, box, weights_pure, weights_corrupted, start, priority=0, parent=None, aurora=True, peaks=True):
+        (s0, n0), (w0, e0) = box
+        actor = spawn(unreal.VaelRegion, unreal.Vector((s0 + n0) * 50.0, (w0 + e0) * 50.0, 0.0), "Spiel", label, streamed=False)
+        actor.set_editor_property("region_name", unreal.Text(name))
+        actor.set_editor_property("start_weather", start)
+        actor.set_editor_property("available_weathers", list(weights_pure.keys()))
+        actor.set_editor_property("weather_weights_pure", weights_pure)
+        actor.set_editor_property("weather_weights_corrupted", weights_corrupted)
+        actor.set_editor_property("nordlicht", aurora)
+        actor.set_editor_property("blitze_in_spitzen", peaks)
+        if priority:
+            actor.set_editor_property("priority", priority)
+        if parent is not None:
+            actor.set_editor_property("corruption_from", parent)
+        actor.set_editor_property("snow_line_collection", snow_collection())
+        actor.get_component_by_class(unreal.BoxComponent).set_box_extent(unreal.Vector((n0 - s0) * 50.0, (e0 - w0) * 50.0, 200000.0))
+        return actor
+
+    region = region_actor("Region Sturmzinnen", "Sturmzinnen", ((X0, NORTH), (Y0, EAST)),
+                          {W.CLEAR: 3.0, W.WIND: 1.5, W.RAIN: 0.4, W.SNOW: 1.6, W.STORM: 0.9, W.BLIZZARD: 0.3},
+                          {W.CLEAR: 0.3, W.WIND: 0.7, W.RAIN: 0.5, W.SNOW: 1.6, W.STORM: 2.2, W.BLIZZARD: 2.6}, W.CLEAR)
+    hs, hn, hw, he = 4150.0, NORTH, 5100.0, EAST         # Nordhorn und Osthorn: meist Schnee und Schneesturm, sehr kalt
+    region_actor("Region Hoerner", "Hörner", ((hs, hn), (hw, he)),
+                 {W.CLEAR: 1.0, W.WIND: 0.8, W.SNOW: 2.6, W.STORM: 0.3, W.BLIZZARD: 1.4},
+                 {W.CLEAR: 0.1, W.WIND: 0.3, W.SNOW: 1.4, W.STORM: 0.6, W.BLIZZARD: 4.0}, W.SNOW, priority=1, parent=region)
+    ax, ay = D["auge"]["x"], D["auge"]["y"]                # Auge und Akademie: das Gewitter sammelt sich über dem Turm
+    region_actor("Region Auge", "Das Auge", ((ax - 230.0, ax + 230.0), (ay - 230.0, ay + 230.0)),
+                 {W.CLEAR: 1.6, W.WIND: 0.8, W.RAIN: 0.6, W.SNOW: 0.8, W.STORM: 2.2, W.BLIZZARD: 0.2},
+                 {W.CLEAR: 0.2, W.WIND: 0.4, W.RAIN: 0.6, W.SNOW: 0.8, W.STORM: 3.6, W.BLIZZARD: 1.2}, W.STORM, priority=2, parent=region)
+    for label, name, box in (("Region Lueckenpass", "Lückenpass", ((3640.0, 4020.0), (Y0, 4150.0))),
+                             ("Region Nackenpass", "Nackenpass", ((X0, 3700.0), (5450.0, EAST)))):
+        region_actor(label, name, box,                    # Pässe: Wind und Nebel
+                     {W.CLEAR: 1.0, W.WIND: 3.0, W.SNOW: 1.0, W.STORM: 0.6, W.BLIZZARD: 0.3},
+                     {W.CLEAR: 0.2, W.WIND: 2.4, W.SNOW: 1.2, W.STORM: 1.4, W.BLIZZARD: 2.0}, W.WIND, priority=1, parent=region, aurora=False)
+    n_fog = pass_fog()
+    n_peaks = lightning_targets()
+    log("Wettergebiete gesetzt, {} Nebelbänke, {} Blitzziele".format(n_fog, n_peaks))
 
     n_walls = walls()
 

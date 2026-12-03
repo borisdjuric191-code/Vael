@@ -1,0 +1,484 @@
+"""
+Akademie am Auge, außen (Nachtziel C2, 04.12.2026): der Seherturm aus dem Gotik-Baukasten statt des Platzhalters.
+
+  Turm      16 x 16 m Kern auf der Pupillenkuppe, Front zum Lager "Akademie am Auge": Tor, Fensterrose, 48 m Mauerwerk,
+            Ecktürmchen und großer blauer Helm mit Goldspitze (später die Tripo-Krone)
+  Flügel    links heil (Fenster warm, blaues Schieferdach), rechts eingestürzt (Bruchwände, offenes Dach, Trümmer)
+  Kreuzgang hinter dem Turm, zum Teil eingestürzt
+  Vorhof    Platten, Brüstungen, Statuenbrunnen (Platzhalter bis C3), Torbogen mit Laternen über der Treppe
+  Damm      Treppen hinunter zum Turmweg, Laternen mit warmem Licht bis zum Lager, Brüstung über dem Graben
+  Kraterrand Ruinen der alten Akademie (statt der Platzhaltertürme)
+Eigener Tag "VaelAkademie": BuildSturmzinnen räumt das nicht weg und umgekehrt. Danach BuildSeherturm (Eingang am Tor).
+
+  UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script=Scripts/BuildAkademieAussen.py
+"""
+import array
+import json
+import math
+import os
+import random
+
+import unreal
+
+LEVEL = "/Game/Vael/Maps/L_Vael"
+DATA = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Scripts", "Data", "Welt")
+TAG = "VaelAkademie"
+FOLDER = "Sturmzinnen/Akademie"
+PARTS = "/Game/Vael/Welt/Akademie/Teile/"
+MATS = "/Game/Vael/Welt/Akademie/Materialien/"
+M = 100.0
+
+editor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
+levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
+rng = random.Random(77)
+counts = {}
+
+D = json.load(open(os.path.join(DATA, "SZ_Orte.json"), encoding="utf-8"))
+LAND = D["landschaft"]
+X0, Y0 = LAND["ursprung_m"]
+NX, NY = LAND["punkte"]
+STEP = LAND["schritt_m"]
+heights = array.array("H")
+heights.frombytes(open(os.path.join(DATA, "SZ_Hoehen.r16"), "rb").read())
+
+TURM = D["orte"]["Seherturm"]
+LAGER = D["lager"]["Akademie am Auge"]
+EYE = D["auge"]
+CX, CY, CZ = TURM["x"], TURM["y"], TURM["z"]
+A = math.atan2(LAGER["y"] - CY, LAGER["x"] - CX)          # Front des Turms zeigt zum Lager
+U = (math.cos(A), math.sin(A))                             # vorwärts
+V = (-math.sin(A), math.cos(A))                            # links
+HALF = 8.0                                                 # halbe Kernbreite
+
+
+def log(text):
+    unreal.log_warning("[AkademieAussen] " + text)
+
+
+def ground_at(x, y):
+    fx = min(max((x - X0) / STEP, 0.0), NX - 1.001)
+    fy = min(max((y - Y0) / STEP, 0.0), NY - 1.001)
+    ix, iy = int(fx), int(fy)
+    tx, ty = fx - ix, fy - iy
+
+    def h(i, j):
+        return (heights[j * NX + i] - 32768) / 128.0
+    return (h(ix, iy) * (1 - tx) + h(ix + 1, iy) * tx) * (1 - ty) + (h(ix, iy + 1) * (1 - tx) + h(ix + 1, iy + 1) * tx) * ty
+
+
+def world(f, s):
+    """Turmrahmen (vor, links) in Metern nach Welt x/y"""
+    return CX + U[0] * f + V[0] * s, CY + U[1] * f + V[1] * s
+
+
+def yaw_out(direction_deg):
+    """Baukastenteile zeigen nach -Y; so gedreht zeigen sie in die Weltrichtung direction_deg"""
+    return direction_deg + 90.0
+
+
+FRONT = math.degrees(A)
+BACK, LEFT, RIGHT = FRONT + 180.0, FRONT + 90.0, FRONT - 90.0
+
+_meshes = {}
+_unit = None
+
+
+def mesh(name):
+    if name not in _meshes:
+        _meshes[name] = unreal.load_asset(PARTS + "SM_GA_" + name)
+        if _meshes[name] is None:
+            log("fehlt: SM_GA_" + name)
+    return _meshes[name]
+
+
+def unit():
+    """Maßstab der Teile: die Wand ist 4 m breit"""
+    global _unit
+    if _unit is None:
+        box = mesh("Wand").get_bounding_box()
+        _unit = (box.max.x - box.min.x) / 4.0
+        log("Teile: 1 m = {:.1f} Einheiten".format(_unit))
+    return _unit
+
+
+def spawn(cls, x, y, z, folder, label, yaw=0.0):
+    actor = editor.spawn_actor_from_class(cls, unreal.Vector(x * M, y * M, z * M), unreal.Rotator(0.0, 0.0, yaw))
+    actor.set_folder_path(FOLDER + "/" + folder)
+    actor.set_actor_label(label)
+    actor.set_editor_property("tags", [unreal.Name(TAG)])
+    counts[folder.split("/")[0]] = counts.get(folder.split("/")[0], 0) + 1
+    return actor
+
+
+def part(name, x, y, z, yaw, folder, scale=(1.0, 1.0, 1.0), pitch=0.0, roll=0.0, collision=True, label=None):
+    actor = spawn(unreal.StaticMeshActor, x, y, z, folder, label or name)
+    actor.set_actor_rotation(unreal.Rotator(roll, pitch, yaw), False)
+    c = actor.static_mesh_component
+    c.set_static_mesh(mesh(name))
+    k = M / unit()
+    actor.set_actor_scale3d(unreal.Vector(scale[0] * k, scale[1] * k, scale[2] * k))
+    if not collision:
+        c.set_collision_profile_name("NoCollision")
+    return actor
+
+
+def local(name, f, s, z, direction, folder, **kw):
+    x, y = world(f, s)
+    return part(name, x, y, CZ + z, yaw_out(direction), folder, **kw)
+
+
+CUBE = unreal.load_asset("/Engine/BasicShapes/Cube.Cube")
+CYLINDER = unreal.load_asset("/Engine/BasicShapes/Cylinder.Cylinder")
+PLANE = unreal.load_asset("/Engine/BasicShapes/Plane.Plane")
+
+
+def block(f, s, z, size, yaw, material, folder, label, shape=None, collision=True):
+    """Grundform im Turmrahmen; size in Metern, z = Unterkante über der Kuppe"""
+    x, y = world(f, s)
+    actor = spawn(unreal.StaticMeshActor, x, y, CZ + z + size[2] * 0.5, folder, label, yaw)
+    actor.static_mesh_component.set_static_mesh(shape or CUBE)
+    actor.static_mesh_component.set_material(0, unreal.load_asset(MATS + material))
+    actor.set_actor_scale3d(unreal.Vector(*size))
+    if not collision:
+        actor.static_mesh_component.set_collision_profile_name("NoCollision")
+    return actor
+
+
+def light(x, y, z, folder, label, colour, intensity, radius, shadows=False):
+    actor = spawn(unreal.PointLight, x, y, z, folder, label)
+    c = actor.light_component
+    c.set_editor_property("intensity", intensity)
+    c.set_light_color(unreal.LinearColor(colour[0], colour[1], colour[2], 1.0))
+    c.set_editor_property("attenuation_radius", radius * M)
+    c.set_editor_property("cast_shadows", shadows)
+    return actor
+
+
+WARM = (1.0, 0.62, 0.32)
+
+
+def lantern(x, y, z, yaw, folder, label="Laterne", glow=380.0):
+    glow *= 0.35
+    """Laterne auf dem Boden bei x/y/z, Arm zeigt in Richtung yaw (Grad, Welt)"""
+    part("Laterne", x, y, z, yaw, folder, label=label)
+    arm = math.radians(yaw)
+    light(x + math.cos(arm) * 0.5, y + math.sin(arm) * 0.5, z + 2.5, folder, label + " Licht", WARM, glow, 11.0)
+
+
+def blitzziel(f, s, z, label):
+    x, y = world(f, s)
+    point = spawn(unreal.TargetPoint, x, y, CZ + z, "Blitzziele", label)
+    point.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("VaelBlitzziel")])
+
+
+# ---------------------------------------------------------------- Turm
+
+def face_walls(direction, offset_f, offset_s, rows, folder, skip=()):
+    """Eine Turmseite: rows = [(z, Teilname je Segment oder ein Name)], Segmente bei -6, -2, 2, 6 entlang der Seite"""
+    d = math.radians(direction - FRONT)
+    nf, ns = math.cos(d), math.sin(d)                   # Außenrichtung im Turmrahmen
+    tf, ts = -ns, nf                                    # entlang der Seite
+    depth = HALF - 0.45
+    for z, names in rows:
+        for i, along in enumerate((-6.0, -2.0, 2.0, 6.0)):
+            if (z, i) in skip:
+                continue
+            name = names[i] if isinstance(names, (list, tuple)) else names
+            if name is None:
+                continue
+            f = offset_f + nf * depth + tf * along
+            s = offset_s + ns * depth + ts * along
+            local(name, f, s, z, direction, folder)
+
+
+def tower():
+    folder = "Seherturm"
+    # Sockel: etwas breiter, dunkler Stein, damit der Turm nicht auf der Kuppe schwebt
+    block(0, 0, -1.5, (17.6, 17.6, 2.0), FRONT, "MI_GA_Stein", folder, "Turmsockel")
+    upper = [(24.0, "Wand_Fenster"), (32.0, "Wand"), (40.0, "Wand_Fenster")]
+    for direction in (FRONT, BACK, LEFT, RIGHT):
+        rows = [(0.0, "Wand_Fenster_Hoch"), (12.0, "Wand_Fenster_Hoch")] + upper
+        skip = ()
+        if direction == FRONT:
+            skip = ((0.0, 1), (0.0, 2), (12.0, 1), (12.0, 2))
+        face_walls(direction, 0, 0, rows, folder, skip)
+    # Front: Portal (auf 8 m Breite und 12 m Höhe gestreckt) und darüber die Fensterrose
+    local("Tor", HALF - 0.2, 0, 0, FRONT, folder, scale=(8.0 / 7.0, 1.0, 1.25), label="Turmtor")
+    local("Wand_Rosette", HALF - 0.55, 0, 12.0, FRONT, folder, label="Fensterrose")
+    # Strebepfeiler: Ecken (über Eck je zwei) und zwischen den Segmenten, untere 12 m
+    for direction in (FRONT, BACK, LEFT, RIGHT):
+        d = math.radians(direction - FRONT)
+        nf, ns = math.cos(d), math.sin(d)
+        tf, ts = -ns, nf
+        spots = (-7.5, 7.5) if direction == FRONT else (-7.5, -0.0, 7.5)
+        if direction in (LEFT, RIGHT):
+            spots = ()                                   # dort schließen die Flügel an
+        for along in spots:
+            local("Strebepfeiler", nf * HALF + tf * along, ns * HALF + ts * along, 0, direction, folder, scale=(1.0, 1.0, 1.25))
+            local("Strebepfeiler", nf * HALF + tf * along, ns * HALF + ts * along, 24.0, direction, folder, scale=(0.8, 0.7, 0.8),
+                  label="Strebepfeiler oben")
+    # Gesims und Zinnen oben
+    for direction in (FRONT, BACK, LEFT, RIGHT):
+        face_walls(direction, 0, 0, [(48.0, "Gesims")], folder + "/Krone")
+    block(0, 0, 47.6, (15.2, 15.2, 0.5), FRONT, "MI_GA_Platten", folder + "/Krone", "Turmdach (Plattform)")
+    # Ecktürmchen und Helm
+    for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        local("Ecktuermchen", sf * (HALF - 1.2), ss * (HALF - 1.2), 48.0, FRONT, folder + "/Krone", label="Ecktürmchen")
+        blitzziel(sf * (HALF - 1.2), ss * (HALF - 1.2), 67.4, "Blitzziel Ecktürmchen")
+    local("Turmhelm", 0, 0, 48.0, FRONT, folder + "/Krone", scale=(1.15, 1.15, 1.2), label="Turmhelm (bis Tripo-Krone)")
+    blitzziel(0, 0, 48.0 + 23.4 * 1.2, "Blitzziel Turmspitze")
+    # Banner der alten Akademie neben dem Tor
+    for s in (-5.6, 5.6):
+        local("Banner", HALF + 0.7, s, 6.0, FRONT, folder, collision=False, label="Akademiebanner")
+    # Orden: dunkle Klammern am Mauerwerk (die Umbauten des Ordens)
+    for direction, along, z in ((FRONT, -6.0, 26.0), (BACK, 2.0, 30.0), (LEFT, -2.0, 36.0)):
+        d = math.radians(direction - FRONT)
+        local("Orden_Klammer", math.cos(d) * (HALF + 0.1) - math.sin(d) * along, math.sin(d) * (HALF + 0.1) + math.cos(d) * along, z,
+              direction, folder + "/Orden", collision=False, label="Ordensklammer")
+
+
+# ---------------------------------------------------------------- Flügel
+
+def wing(sgn, ruined):
+    folder = "Fluegel " + ("eingestürzt" if ruined else "heil")
+    side_dir = LEFT if sgn > 0 else RIGHT
+    rnd = random.Random(5 if ruined else 6)
+    # Längswände vorn und hinten (f = ±6), Segmente bei s = 10..22
+    for fdir, fsign in ((FRONT, 1), (BACK, -1)):
+        for i, along in enumerate((10.0, 14.0, 18.0, 22.0)):
+            name = "Wand_Fenster_Hoch"
+            if ruined and (i >= 2 or (fsign < 0 and i == 1)):
+                name = "Wand_Bruch"
+            local(name, fsign * (6.0 - 0.45), sgn * along, 0, fdir, folder)
+            if name == "Wand_Bruch":
+                local("Wand_Niedrig", fsign * (6.0 - 0.45), sgn * along, 0, fdir, folder, scale=(1.0, 1.0, 1.4))
+        for along in (12.0, 16.0, 20.0):
+            if ruined and along > 14.0:
+                continue
+            local("Strebepfeiler", fsign * 6.0, sgn * along, 0, fdir, folder, scale=(1.0, 1.0, 1.2))
+    # Stirnwand mit Giebel
+    for along_f in (-4.0, 0.0, 4.0):
+        name = "Wand_Bruch" if ruined and along_f != -4.0 else "Wand_Fenster_Hoch"
+        local(name, along_f, sgn * (24.0 - 0.45), 0, side_dir, folder)
+    if not ruined:
+        local("Giebel", 0, sgn * (24.0 - 0.45), 12.0, side_dir, folder)
+    # Dach: First entlang des Flügels
+    for i, along in enumerate((10.0, 14.0, 18.0, 22.0)):
+        name = "Dach"
+        if ruined:
+            if i >= 2:
+                continue
+            name = "Dach_Bruch"
+        x, y = world(0, sgn * along)
+        part(name, x, y, CZ + 12.0, FRONT + 90.0, folder, label="Dach")
+    # Ruine: Trümmer im Flügel und davor
+    if ruined:
+        for i in range(7):
+            f = rnd.uniform(-9.0, 9.0)
+            s = sgn * rnd.uniform(14.0, 30.0)
+            x, y = world(f, s)
+            part(rnd.choice(("Truemmer_A", "Truemmer_B")), x, y, ground_at(x, y) - 0.2, rnd.uniform(0, 360), folder + "/Trümmer",
+                 scale=(rnd.uniform(0.9, 1.6),) * 3)
+        # das Gewölbe innen sieht man durch das offene Dach: Säulenreste und Platten
+        block(0, sgn * 17.0, -0.3, (11.0, 14.0, 0.4), FRONT, "MI_GA_Platten", folder, "Boden")
+        for along in (12.0, 20.0):
+            local("Saeule", 0, sgn * along, 0, FRONT, folder, scale=(1.0, 1.0, 0.55 if along > 15 else 1.2))
+    else:
+        block(0, sgn * 16.0, 11.6, (11.6, 15.6, 0.4), FRONT, "MI_GA_Stein", folder, "Decke", collision=False)
+
+
+# ---------------------------------------------------------------- Kreuzgang hinter dem Turm
+
+def cloister():
+    folder = "Kreuzgang"
+    rnd = random.Random(11)
+    f0, f1, s0, s1 = -14.0, -34.0, -12.0, 12.0
+    block((f0 + f1) / 2, 0, -0.25, (abs(f1 - f0) + 4, s1 - s0 + 4, 0.35), FRONT, "MI_GA_Platten", folder, "Hofpflaster")
+    missing = {3, 7, 12}
+    n = 0
+    for along in (-10.0, -6.0, -2.0, 2.0, 6.0, 10.0):          # Seiten entlang s (hinten)
+        for f, direction in ((f1, BACK),):
+            n += 1
+            if n not in missing:
+                local("Bogen", f, along, 0, direction, folder)
+    for along in (-16.0, -20.0, -24.0, -28.0, -32.0):           # Seiten entlang f
+        for s, direction in ((s0, RIGHT), (s1, LEFT)):
+            n += 1
+            if n in missing:
+                x, y = world(along, s)
+                part("Truemmer_B", x, y, ground_at(x, y) - 0.2, rnd.uniform(0, 360), folder)
+                continue
+            local("Bogen", along, s, 0, direction, folder)
+    for f, s in ((f1, s0), (f1, s1)):
+        local("Saeule", f, s, 0, FRONT, folder, scale=(1.0, 1.0, 0.95))
+    # Mitte: ein alter Lesestein mit Pult, Schnee drauf
+    local("Lesepult", (f0 + f1) / 2, 0, 0, FRONT, folder)
+    x, y = world((f0 + f1) / 2 + 1.5, 0)
+    lantern(x, y, CZ, FRONT, folder, "Hoflaterne", 260.0)
+
+
+# ---------------------------------------------------------------- Vorhof, Brunnen, Treppe, Damm
+
+def forecourt():
+    folder = "Vorhof"
+    f0, f1 = HALF + 1.0, 42.0
+    block((f0 + f1) / 2, 0, -0.25, (f1 - f0, 26.0, 0.35), FRONT, "MI_GA_Platten", folder, "Vorhofpflaster")
+    # Brüstungen an den Seiten und vorn (mit Lücke für die Treppe)
+    for f in (12.0, 16.0, 20.0, 24.0, 28.0, 32.0, 36.0, 40.0):
+        for s, direction in ((13.0, LEFT), (-13.0, RIGHT)):
+            local("Bruestung", f, s, 0, direction, folder)
+    for s in (-11.0, -7.0, 7.0, 11.0):
+        local("Bruestung", f1, s, 0, FRONT, folder)
+    # Statuenbrunnen (Platzhalter bis zum Tripo-Brunnen): Becken, Wasser, Säule mit Fiale, vier Laternen
+    fc = 25.0
+    block(fc, 0, 0, (7.0, 7.0, 0.9), FRONT, "MI_GA_Stein", folder + "/Brunnen", "Brunnenbecken", shape=CYLINDER)
+    water = block(fc, 0, 0.75, (6.2, 6.2, 0.1), FRONT, "MI_GA_Glas_Blau", folder + "/Brunnen", "Brunnenwasser", shape=CYLINDER,
+                  collision=False)
+    local("Saeule", fc, 0, 0.9, FRONT, folder + "/Brunnen", scale=(0.9, 0.9, 0.5), label="Brunnensäule")
+    local("Fiale", fc, 0, 4.9, FRONT, folder + "/Brunnen", scale=(1.1, 1.1, 1.1), label="Brunnenspitze (bis Tripo-Statue)")
+    for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+        x, y = world(fc + sf * 5.0, ss * 5.0)
+        lantern(x, y, CZ, FRONT + (0 if sf > 0 else 180), folder + "/Brunnen", "Brunnenlaterne", 300.0)
+    # Torbogen über der Treppe mit zwei Laternen (das Eisentor kommt später von Tripo)
+    local("Bogen", f1, 0, 0, FRONT, folder, scale=(1.9, 1.0, 1.35), label="Vorhoftor (bis Tripo-Eisentor)")
+    for s in (-5.2, 5.2):
+        x, y = world(f1 + 0.6, s)
+        lantern(x, y, CZ, FRONT, folder, "Torlaterne", 450.0)
+    # Laternen vor dem Turmtor
+    for s in (-3.2, 3.2):
+        x, y = world(HALF + 3.0, s)
+        lantern(x, y, CZ, FRONT, folder, "Turmtorlaterne", 420.0)
+    return f1
+
+
+def stairs(f_top):
+    """Treppenläufe vom Vorhof hinunter, bis der Turmweg erreicht ist"""
+    folder = "Treppe"
+    z = 0.0
+    f = f_top + 0.4
+    flights = 0
+    while flights < 6:
+        x_end, y_end = world(f + 4.0, 0)
+        g = ground_at(x_end, y_end) - CZ
+        if g > z - 1.0:
+            break
+        x, y = world(f + 2.0, 0)
+        # Treppe steigt nach +X: hinauf zum Turm = Richtung BACK
+        part("Treppe", x, y, CZ + z - 2.0, BACK, folder, scale=(1.0, 2.0, 1.0), label="Treppenlauf")
+        under = ground_at(x, y) - CZ
+        if under < z - 2.5:
+            block(f + 2.0, 0, under - 1.0, (4.0, 8.0, (z - 2.0) - under + 1.0), FRONT, "MI_GA_Stein", folder, "Treppenunterbau")
+        for s, direction in ((4.3, LEFT), (-4.3, RIGHT)):
+            xs, ys = world(f + 2.0, s)
+            part("Bruestung", xs, ys, CZ + z - 1.0, yaw_out(direction), folder, pitch=26.6 if direction == LEFT else -26.6,
+                 label="Treppenbrüstung")
+        z -= 2.0
+        f += 4.0
+        flights += 1
+    log("Treppe: {} Läufe bis {:.1f} m vor dem Turm, {:.1f} m".format(flights, f, CZ + z))
+    return f
+
+
+def causeway(f_start):
+    """Laternen entlang des Turmwegs bis zum Lager; Brüstung, wo der Weg über dem Graben liegt"""
+    folder = "Damm"
+    points = next(w for w in D["wege"] if w["name"] == "Turmweg")["points"]
+    # vom Lager zum Turm; feiner aufteilen
+    fine = []
+    for (ax, ay, az), (bx, by, bz) in zip(points, points[1:]):
+        n = max(1, int(math.hypot(bx - ax, by - ay) / 2.0))
+        for i in range(n):
+            t = i / n
+            fine.append((ax + (bx - ax) * t, ay + (by - ay) * t))
+    fine.append(points[-1][:2])
+    walked = 0.0
+    side = 1
+    lit = 0
+    rail = 0.0
+    spans = []
+    for (ax, ay), (bx, by) in zip(fine, fine[1:]):
+        seg = math.hypot(bx - ax, by - ay)
+        heading = math.atan2(by - ay, bx - ax)
+        nx, ny = -math.sin(heading), math.cos(heading)
+        # wie weit vor dem Turm (Turmrahmen)
+        f_here = (ax - CX) * U[0] + (ay - CY) * U[1]
+        if f_here < f_start + 1.0:
+            break
+        walked += seg
+        rail += seg
+        if walked >= 11.0:
+            walked = 0.0
+            on_bridge = ground_at(ax, ay) < EYE["spiegel"] + 3.5
+            off = 2.3 if on_bridge else 3.4
+            x, y = ax + nx * off * side, ay + ny * off * side
+            z = ground_at(ax, ay) + 0.3 + 1.22 if on_bridge else ground_at(x, y) - 0.1
+            lantern(x, y, z, math.degrees(heading) + (270 if side > 0 else 90), folder, "Dammlaterne")
+            side = -side
+            lit += 1
+        if rail >= 8.0:
+            rail = 0.0
+            mx, my = (ax + bx) / 2, (ay + by) / 2
+            if ground_at(mx, my) < EYE["spiegel"] + 3.5:
+                # Bogenbrücke über den Graben (Baukasten, 8 m je Feld): Fahrbahn knapp über dem Damm
+                part("Bruecke", mx, my, ground_at(mx, my) + 0.3, math.degrees(heading), folder, label="Bogenbrücke")
+                spans.append((mx, my))
+    log("Damm: {} Laternen, {} Brückenfelder".format(lit, len(spans)))
+
+
+# ---------------------------------------------------------------- Kraterrand: Ruinen
+
+def rim_ruins():
+    folder = "Ruinen am Kraterrand"
+    rnd = random.Random(23)
+    camp_a = math.atan2(LAGER["y"] - CY, LAGER["x"] - CX)
+    placed = 0
+    for i in range(9):
+        a = math.radians(150 + i * 22) + rnd.uniform(-0.08, 0.08)
+        if abs(math.atan2(math.sin(a - camp_a), math.cos(a - camp_a))) < 0.25:
+            continue                                            # das Lager frei lassen
+        r = EYE["radius"] + rnd.uniform(40, 55)
+        x, y = CX + math.cos(a) * r, CY + math.sin(a) * r
+        z = ground_at(x, y)
+        inward = math.degrees(a) + 180.0
+        if i % 3 == 0:
+            part("Ecktuermchen", x, y, z - 1.0, rnd.uniform(0, 360), folder, scale=(1.3, 1.3, rnd.uniform(0.7, 1.0)), label="Turmruine")
+        for k in range(rnd.randint(2, 3)):
+            off = (k - 1) * 4.0
+            px, py = x + math.cos(a + math.pi / 2) * off, y + math.sin(a + math.pi / 2) * off
+            name = rnd.choice(("Wand_Bruch", "Wand_Bruch", "Wand_Fenster"))
+            part(name, px, py, ground_at(px, py) - 0.6, yaw_out(inward), folder, label="Mauerrest",
+                 scale=(1.0, 1.0, 1.0 if name == "Wand_Bruch" else 0.7))
+        part(rnd.choice(("Truemmer_A", "Truemmer_B")), x + rnd.uniform(-5, 5), y + rnd.uniform(-5, 5), z - 0.3, rnd.uniform(0, 360), folder)
+        placed += 1
+    log("Kraterrand: {} Ruinen".format(placed))
+
+
+def main():
+    if not levels.load_level(LEVEL):
+        log("konnte " + LEVEL + " nicht öffnen")
+        return
+    world_ = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    try:
+        descs = unreal.WorldPartitionBlueprintLibrary.get_actor_descs()
+        unreal.WorldPartitionBlueprintLibrary.load_actors([d.guid for d in descs])
+    except Exception as error:  # noqa: BLE001
+        log("konnte nicht alle Actors laden: {}".format(error))
+    old = [a for a in editor.get_all_level_actors() if unreal.Name(TAG) in a.get_editor_property("tags")]
+    for actor in old:
+        editor.destroy_actor(actor)
+    log("{} alte Actors entfernt; Turm bei {:.0f}/{:.0f}, {:.1f} m, Front {:.0f} Grad".format(len(old), CX, CY, CZ, FRONT))
+    unit()
+    tower()
+    wing(1, False)
+    wing(-1, True)
+    cloister()
+    f_top = forecourt()
+    f_end = stairs(f_top)
+    causeway(f_end)
+    rim_ruins()
+    unreal.EditorLoadingAndSavingUtils.save_map(world_, LEVEL)
+    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    log("fertig: {}".format(counts))
+
+
+main()

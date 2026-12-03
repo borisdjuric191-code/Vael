@@ -91,7 +91,9 @@ void AVaelWeatherSnow::Tick(float DeltaSeconds)
 	const FVector Wind = Region->GetWind();
 
 	// New flakes, shifted against the wind so the drifting snow still covers the picture
-	Credit += Settings->SnowFlakesPerSecond * Strength * DeltaSeconds;
+	// Im Schneesturm kommen die Flocken viel dichter (04.12.2026: vorher wirkte er dünn)
+	const float Blizzard = FMath::Clamp(Strength - 1.0f, 0.0f, 1.6f) / 1.6f;
+	Credit += Settings->SnowFlakesPerSecond * Strength * (1.0f + 1.8f * Blizzard) * DeltaSeconds;
 	const FVector Upwind = -Wind * 1.4f;
 	while (Credit >= 1.0f)
 	{
@@ -108,6 +110,26 @@ void AVaelWeatherSnow::Tick(float DeltaSeconds)
 		const float Fall = Strength > 1.5f ? FMath::FRandRange(160.0f, 260.0f) : FMath::FRandRange(70.0f, 120.0f);
 		Flakes->Add(EVaelFlake::Snow, Start, Wind * 0.6f - FVector(0.0f, 0.0f, Fall), FMath::FRandRange(3.0f, 6.5f), GroundZ);
 	}
+
+	// Schneeverwehungen: im Schneesturm jagt der Wind Schnee dicht über den Boden, flach und schnell
+	DriftCredit += 260.0f * Blizzard * DeltaSeconds;
+	const FVector WindDir = Wind.GetSafeNormal2D();
+	while (DriftCredit >= 1.0f && !WindDir.IsNearlyZero())
+	{
+		DriftCredit -= 1.0f;
+		const float Angle = FMath::FRandRange(0.0f, UE_TWO_PI);
+		const float Out = SnowRadius * 0.8f * FMath::Sqrt(FMath::FRand());
+		const FVector Spot = Middle - WindDir * 900.0f + FVector(FMath::Cos(Angle) * Out, FMath::Sin(Angle) * Out, 0.0f);
+		FHitResult GroundHit;
+		if (!VaelGround::TraceGround(GetWorld(), Spot + FVector(0.0f, 0.0f, 3000.0f), Spot - FVector(0.0f, 0.0f, 5000.0f), GroundHit))
+		{
+			continue;
+		}
+		const FVector Start = GroundHit.Location + FVector(0.0f, 0.0f, FMath::FRandRange(15.0f, 140.0f));
+		const FVector Velocity = WindDir * FMath::FRandRange(900.0f, 1500.0f) + FVector(0.0f, 0.0f, FMath::FRandRange(-60.0f, 20.0f));
+		Flakes->Add(EVaelFlake::Snow, Start, Velocity, FMath::FRandRange(2.0f, 4.0f), GroundHit.Location.Z);
+	}
+	DriftCredit = FMath::Min(DriftCredit, 50.0f);
 
 	// The white haze of a blizzard rises and thins with it
 	const float TargetWhiteout = FMath::Clamp(Strength - 1.0f, 0.0f, 1.6f) / 1.6f * Settings->BlizzardWhiteout;

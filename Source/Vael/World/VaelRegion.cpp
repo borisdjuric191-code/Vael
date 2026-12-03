@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "World/VaelRegion.h"
+#include "World/VaelNordlicht.h"
 #include "World/VaelIndoorLevel.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -27,6 +28,7 @@
 #include "Vael.h"
 #include "VaelAssets.h"
 #include "World/VaelLightningStrike.h"
+#include "Magic/VaelLightningBolt.h"
 #include "World/VaelProgressSubsystem.h"
 #include "World/VaelWeatherSnow.h"
 #include "World/VaelWorldSettings.h"
@@ -137,6 +139,86 @@ void AVaelRegion::Tick(float DeltaSeconds)
 
 	TickWind(DeltaSeconds);
 	TickSnow(DeltaSeconds);
+	TickNordlicht(DeltaSeconds);
+	if (bBlitzeInSpitzen && Weather == EVaelWeather::Storm)
+	{
+		TickPeakLightning(DeltaSeconds);
+	}
+}
+
+void AVaelRegion::TickNordlicht(float DeltaSeconds)
+{
+	const bool bWanted = bNordlicht && Weather == EVaelWeather::Clear && HasPlayerInside();
+	if (bWanted && NordlichtLook == nullptr)
+	{
+		NordlichtLook = AVaelNordlicht::Spawn(this);
+	}
+	if (NordlichtLook != nullptr)
+	{
+		NordlichtLook->SetWanted(bWanted ? 1.0f : 0.0f);
+		if (!bWanted && NordlichtLook->IsFaded())
+		{
+			NordlichtLook->Destroy();
+			NordlichtLook = nullptr;
+		}
+	}
+}
+
+void AVaelRegion::TickPeakLightning(float DeltaSeconds)
+{
+	// die hohen Punkte der Region (Gipfel, Felsnadeln, Türme), alle halbe Minute neu gesucht, weil die Welt nachlädt
+	PeakTargetsRefresh -= DeltaSeconds;
+	if (PeakTargetsRefresh <= 0.0f)
+	{
+		PeakTargetsRefresh = 30.0f;
+		PeakTargets.Reset();
+		for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+		{
+			if (It->ActorHasTag(TEXT("VaelBlitzziel")) && Contains(It->GetActorLocation()))
+			{
+				PeakTargets.Add(*It);
+			}
+		}
+	}
+	PeakLightningCooldown -= DeltaSeconds;
+	if (PeakLightningCooldown > 0.0f || PeakTargets.IsEmpty())
+	{
+		return;
+	}
+	PeakLightningCooldown = FMath::FRandRange(2.5f, 7.0f) * (1.0f - 0.4f * GetCorruption() / 100.0f);
+
+	// ein Ziel, das ein Spieler sehen kann: nicht zu nah (das macht der echte Blitz), nicht zu weit
+	TArray<AActor*> Near;
+	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
+	{
+		const APawn* Pawn = It->Get() != nullptr ? It->Get()->GetPawn() : nullptr;
+		if (Pawn == nullptr || !Governs(Pawn->GetActorLocation()))
+		{
+			continue;
+		}
+		for (const TWeakObjectPtr<AActor>& Target : PeakTargets)
+		{
+			const float Distance = Target.IsValid() ? FVector::Dist2D(Target->GetActorLocation(), Pawn->GetActorLocation()) : UE_BIG_NUMBER;
+			if (Distance > 1500.0f && Distance < 16000.0f)
+			{
+				Near.AddUnique(Target.Get());
+			}
+		}
+	}
+	if (Near.IsEmpty())
+	{
+		return;
+	}
+	const AActor* Target = Near[FMath::RandRange(0, Near.Num() - 1)];
+	const FVector Top = Target->GetActorLocation();
+	const FVector Sky = Top + FVector(FMath::FRandRange(-1500.0f, 1500.0f), FMath::FRandRange(-1500.0f, 1500.0f), 9000.0f);
+	AVaelLightningBolt::Spawn(this, Sky, Top, FLinearColor(0.75f, 0.85f, 1.0f), 0.35f, 3.5f, true);
+	// manchmal schlägt gleich ein zweiter hinterher
+	if (FMath::FRand() < 0.35f)
+	{
+		AVaelLightningBolt::Spawn(this, Sky + FVector(400.0f, -300.0f, 0.0f), Top, FLinearColor(0.6f, 0.75f, 1.0f), 0.2f, 2.0f, false);
+	}
+	NotifyLightning();
 }
 
 void AVaelRegion::TickSnow(float DeltaSeconds)
