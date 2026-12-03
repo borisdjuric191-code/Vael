@@ -109,6 +109,8 @@ UVaelGrollhetzerData::UVaelGrollhetzerData()
 		{ TEXT("hals_1"), 20.0f }, { TEXT("hals_2"), 16.0f }, { TEXT("oberschenkel_l"), 16.0f }, { TEXT("oberschenkel_r"), 16.0f },
 		{ TEXT("schulterblatt_l"), 14.0f }, { TEXT("schulterblatt_r"), 14.0f }, { TEXT("schwanz_1"), 10.0f } };
 	WollPuff = 24.0f;
+	// Its leaps fling wool up into the thundercloud, which strikes down once it is thick
+	Kraft = EVaelSturmKraft::Wolkensprung;
 	MaxHealth = 55.0f;
 	MoveSpeed = 620.0f;
 	MoveClipSpeed = 480.0f;
@@ -232,7 +234,7 @@ UVaelSturmTesttierData::UVaelSturmTesttierData()
 namespace
 {
 	// Lets the Testtier try a power before the real models are in: 1 Schmiedstampfen, 2 Blitzdreieck, 3 Nadelschauer
-	TAutoConsoleVariable<int32> CVarSturmTestKraft(TEXT("vael.SturmTestKraft"), 0, TEXT("Power of the Sturmzinnen Testtier: 0 none, 1 Schmiedstampfen, 2 Blitzdreieck, 3 Nadelschauer"));
+	TAutoConsoleVariable<int32> CVarSturmTestKraft(TEXT("vael.SturmTestKraft"), 0, TEXT("Power of the Sturmzinnen Testtier: 0 none, 1 Schmiedstampfen, 2 Blitzdreieck, 3 Nadelschauer, 4 Wolkensprung"));
 }
 
 AVaelSturmTier::AVaelSturmTier()
@@ -248,7 +250,7 @@ EVaelSturmKraft AVaelSturmTier::GetKraft() const
 	}
 	if (Data->IsA<UVaelSturmTesttierData>())
 	{
-		return static_cast<EVaelSturmKraft>(FMath::Clamp(CVarSturmTestKraft.GetValueOnGameThread(), 0, 3));
+		return static_cast<EVaelSturmKraft>(FMath::Clamp(CVarSturmTestKraft.GetValueOnGameThread(), 0, 4));
 	}
 	return Data->Kraft;
 }
@@ -273,6 +275,37 @@ void AVaelSturmTier::Tick(float DeltaSeconds)
 	Super::Tick(DeltaSeconds);
 	TickWool();
 	TickDreieck(DeltaSeconds);
+	TickWolke(DeltaSeconds);
+}
+
+void AVaelSturmTier::TickWolke(float DeltaSeconds)
+{
+	WolkeUhr = FMath::Max(WolkeUhr - DeltaSeconds, 0.0f);
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data == nullptr || GetKraft() != EVaelSturmKraft::Wolkensprung || Wool == nullptr || IsDead() || WolkeUhr > 0.0f
+		|| Wool->GetStormPuffs() < Data->WolkeBlitzPuffs)
+	{
+		return;
+	}
+	// The thundercloud its wool built strikes whoever stands below it (a wide circle round where it hangs)
+	const FVector Cloud = Wool->GetStormCenter();
+	bool bStruck = false;
+	ForEachActivePlayer([&](AVaelCharacter* Player)
+	{
+		if (FVector::Dist2D(Player->GetActorLocation(), Cloud) < 900.0f)
+		{
+			bStruck = true;
+			AVaelLightningBolt::Spawn(this, Cloud, Player->GetActorLocation(), FLinearColor(0.55f, 0.95f, 0.9f), 0.35f, 1.5f, true, false);
+			if (!Player->IsDodging())
+			{
+				HitPlayer(Player, Data->WolkeBlitzSchaden * GetOutgoingDamageMultiplier(), EVaelElement::Air);
+			}
+		}
+	});
+	if (bStruck)
+	{
+		WolkeUhr = Data->WolkeBlitzTakt;
+	}
 }
 
 void AVaelSturmTier::OnAttackLanded(const FVaelNightAttack& Attack)

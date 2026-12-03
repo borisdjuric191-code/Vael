@@ -23,7 +23,9 @@ enum class EVaelSturmKraft : uint8
 	/** Donnerwiesel: three of them close a lightning triangle, whoever stands inside is struck */
 	Blitzdreieck,
 	/** Grabhirsch: it shakes itself, fine ice needles fly out all round */
-	Nadelschauer
+	Nadelschauer,
+	/** Grollhetzer: every leap flings wool up into its thundercloud; once it is thick enough, it strikes down at the prey */
+	Wolkensprung
 };
 
 UCLASS(BlueprintType)
@@ -59,6 +61,13 @@ public:
 	float DreieckSchaden = 7.0f;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
 	float DreieckTakt = 2.6f;
+	/** Wolkensprung: puffs the thundercloud needs before it strikes, damage of a strike, seconds between strikes */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	int32 WolkeBlitzPuffs = 6;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float WolkeBlitzSchaden = 9.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float WolkeBlitzTakt = 5.0f;
 };
 
 /** A creature of the Sturmzinnen: the night creature's walking, charging and dying, plus what is its own (the wool) */
@@ -87,6 +96,9 @@ private:
 	void TickDreieck(float DeltaSeconds);
 	void Schmiedstampfen();
 	void Nadelschauer();
+	void TickWolke(float DeltaSeconds);
+
+	float WolkeUhr = 0.0f;
 
 	float DreieckUhr = 0.0f;
 	bool bDreieckAngekuendigt = false;
