@@ -20,6 +20,51 @@ class UVaelSturmTierData : public UVaelNightCreatureData
 
 public:
 	UVaelSturmTierData();
+
+	/**
+	 *  Wool of living cloud (Grollhetzer): bone -> radius of the body around it (cm, at the model's size). Empty: none.
+	 *  Puffs per bone follow from the radius; WollPuff is the size of one puff (cm)
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wolle")
+	TMap<FName, float> Wolle;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wolle", meta = (ClampMin = 1))
+	float WollPuff = 34.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wolle")
+	FLinearColor WollFarbe = FLinearColor(0.035f, 0.038f, 0.05f);
+	/** Puffs torn off by a leap (Angriff) and by a hit taken */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wolle", meta = (ClampMin = 0))
+	int32 WollSprung = 4;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Wolle", meta = (ClampMin = 0))
+	int32 WollTreffer = 2;
+};
+
+/** A creature of the Sturmzinnen: the night creature's walking, charging and dying, plus what is its own (the wool) */
+UCLASS()
+class AVaelSturmTier : public AVaelNightCreature
+{
+	GENERATED_BODY()
+
+public:
+	AVaelSturmTier();
+	virtual void Tick(float DeltaSeconds) override;
+
+	/** Share of its cloud wool still on it (1 without wool) */
+	float GetWool() const;
+
+protected:
+	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
+	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
+	virtual void Die() override;
+
+private:
+	const UVaelSturmTierData* GetSturmData() const;
+	void TickWool();
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelWolkenwolleComponent> Wool;
+
+	bool bWoolTried = false;
+	FName LastAttackClip;
 };
 
 UCLASS(BlueprintType) class UVaelDonnerbockData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDonnerbockData(); };

@@ -1,6 +1,8 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Creatures/VaelSturmTier.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Creatures/VaelWolkenwolle.h"
 
 #define LOCTEXT_NAMESPACE "VaelSturmTier"
 
@@ -38,6 +40,7 @@ namespace
 
 UVaelSturmTierData::UVaelSturmTierData()
 {
+	CreatureClass = AVaelSturmTier::StaticClass();
 	AssetRegion = TEXT("Sturmzinnen");
 	DayAwareness = 1.0f;
 	NightAwareness = 1.1f;
@@ -87,7 +90,12 @@ UVaelGrollhetzerData::UVaelGrollhetzerData()
 	KindId = TEXT("Grollhetzer");
 	CompendiumId = KindId;
 	AssetName = TEXT("Grollhetzer");
-	// Pack runner of cloud wool: fast, light, leaps in
+	// Pack runner of cloud wool: fast, light, leaps in. Its wool is living cloud on the bones (Boris 2026-12-03): every
+	// leap and every hit tears puffs off, they shoot into the sky and gather above it into a thundercloud
+	Wolle = { { TEXT("becken"), 26.0f }, { TEXT("ruecken_1"), 28.0f }, { TEXT("ruecken_2"), 30.0f }, { TEXT("ruecken_3"), 30.0f },
+		{ TEXT("hals_1"), 20.0f }, { TEXT("hals_2"), 16.0f }, { TEXT("oberschenkel_l"), 16.0f }, { TEXT("oberschenkel_r"), 16.0f },
+		{ TEXT("schulterblatt_l"), 14.0f }, { TEXT("schulterblatt_r"), 14.0f }, { TEXT("schwanz_1"), 10.0f } };
+	WollPuff = 24.0f;
 	MaxHealth = 55.0f;
 	MoveSpeed = 620.0f;
 	MoveClipSpeed = 480.0f;
@@ -196,6 +204,92 @@ UVaelSturmTesttierData::UVaelSturmTesttierData()
 	CollisionHalfHeight = 65.0f;
 	Attacks.Add(Lunge(10.0f, 90.0f, 110.0f, 280.0f, EVaelElement::Earth));
 	Attacks.Add(Stomp(8.0f, 300.0f, EVaelElement::Earth));
+	// the test animal wears the Grollhetzer's wool, so the wool can be seen before the Grollhetzer model is in
+	Wolle = GetDefault<UVaelGrollhetzerData>()->Wolle;
+	WollPuff = 24.0f;
+}
+
+AVaelSturmTier::AVaelSturmTier()
+{
+}
+
+TSubclassOf<UVaelCreatureData> AVaelSturmTier::GetDefaultDataClass() const
+{
+	return UVaelSturmTierData::StaticClass();
+}
+
+const UVaelSturmTierData* AVaelSturmTier::GetSturmData() const
+{
+	return Cast<UVaelSturmTierData>(GetCreatureData());
+}
+
+float AVaelSturmTier::GetWool() const
+{
+	return Wool != nullptr ? Wool->GetWool() : 1.0f;
+}
+
+void AVaelSturmTier::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	TickWool();
+}
+
+void AVaelSturmTier::TickWool()
+{
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data == nullptr || Data->Wolle.Num() == 0)
+	{
+		return;
+	}
+	// The wool is laid once the model is there (it loads after the actor)
+	if (Wool == nullptr && !bWoolTried && GetMesh()->GetSkeletalMeshAsset() != nullptr && GetMesh()->GetNumBones() > 0)
+	{
+		bWoolTried = true;
+		Wool = NewObject<UVaelWolkenwolleComponent>(this);
+		Wool->SetupAttachment(RootComponent);
+		Wool->RegisterComponent();
+		TArray<UVaelWolkenwolleComponent::FWollKnochen> Knochen;
+		for (const TPair<FName, float>& Pair : Data->Wolle)
+		{
+			UVaelWolkenwolleComponent::FWollKnochen& K = Knochen.AddDefaulted_GetRef();
+			K.Bone = Pair.Key;
+			K.Radius = Pair.Value;
+			K.PuffSize = Data->WollPuff;
+			// about one puff per hand's width of body around the bone
+			K.Puffs = FMath::Clamp(FMath::RoundToInt(Pair.Value / 2.5f), 3, 14);
+		}
+		Wool->Init(GetMesh(), Knochen, Data->WollFarbe);
+	}
+	if (Wool == nullptr)
+	{
+		return;
+	}
+	// A leap tears wool off: the moment an attack begins
+	const FName Clip = GetCurrentAttackClip();
+	if (Clip != LastAttackClip && !Clip.IsNone())
+	{
+		Wool->Shed(Data->WollSprung, GetVelocity());
+	}
+	LastAttackClip = Clip;
+}
+
+void AVaelSturmTier::OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags)
+{
+	Super::OnDamageTaken(Damage, DamageTags);
+	const UVaelSturmTierData* Data = GetSturmData();
+	if (Wool != nullptr && Data != nullptr)
+	{
+		Wool->Shed(Data->WollTreffer);
+	}
+}
+
+void AVaelSturmTier::Die()
+{
+	if (Wool != nullptr)
+	{
+		Wool->ReleaseAll();
+	}
+	Super::Die();
 }
 
 namespace VaelSturmTier
