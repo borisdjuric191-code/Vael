@@ -34,6 +34,7 @@ ART = {
     "Grabhirsch": dict(rennen="galopp", gehen_dauer=1.4),
     "Mnemoth": dict(rennen="trab", gehen_dauer=1.9, rennen_dauer=1.0),
     "Schleiermahr": dict(rennen="galopp", gehen_dauer=1.5),
+    "Scherbenuhu": dict(vogel=True),
 }
 
 
@@ -87,6 +88,67 @@ def fuss(p, tier, key, dx=0.0, dz=0.0, dy=0.0, tuck=0.0):
     winkel = (tuck if bn["vorn"] else -tuck * 0.6, 0.0, 0.0)
     p.greifen(bn["oben"], bn["unten"], ziel, bn["pol"], bn["ende"], winkel)
     p.dazu(bn["zehe_bone"], beuge=-tuck * 0.5 if bn["vorn"] else tuck * 0.4)
+
+
+def fluegel(p, tier, schlag=0.0, falten=0.0):
+    """Wings, if the creature has them: schlag lifts them about the root (degrees, + up), falten swings the fingers
+    back against the body"""
+    for s, vz in (("l", 1.0), ("r", -1.0)):
+        if "fluegel_%s_1" % s not in tier.namen:
+            return
+        p.dazu("fluegel_%s_1" % s, seite=vz * schlag)
+        p.dazu("fluegel_%s_2" % s, seite=vz * schlag * 0.35)
+        for f in ("finger_a", "finger_b"):
+            if "%s_%s_1" % (f, s) in tier.namen:
+                p.dazu("%s_%s_1" % (f, s), wende=vz * falten, seite=vz * schlag * 0.2)
+                p.dazu("%s_%s_2" % (f, s), seite=vz * schlag * 0.15)
+
+
+def fliegen(tier):
+    """Hovering on beating wings: legs folded under, body bobbing against the beat"""
+    T = 0.9
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        w = math.sin(2 * math.pi * t / T)               # +1 wings up, -1 down
+        p.schieben("wurzel", z=0.55 * h - 0.06 * h * w)
+        for key, bn in tier.beine.items():
+            vorn = bn["vorn"]
+            p.dazu(bn["oben"], beuge=(25 if vorn else -30))
+            p.dazu(bn["unten"], beuge=(-55 if vorn else 60))
+            p.dazu(bn["ende"], beuge=(45 if vorn else -35))
+        for r in tier.ruecken:
+            p.dazu(r, beuge=-1.5 * w)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(-8 + 3 * w) / len(tier.hals))
+        p.dazu("kopf", beuge=6 - 3 * w)
+        fluegel(p, tier, schlag=5 + 45 * w, falten=10 * max(0.0, w))
+        schwanz_wiegen(p, tier, t, T, 0.5, hoch=-6 + 4 * w)
+        return p
+    return T, pose, True
+
+
+def mit_fluegeln(tier, aktion, dauer, pose_bei):
+    """The ground clips of a winged creature: wings breathe, lift as it runs, spread when it attacks, droop in death"""
+    def pose(t):
+        p = pose_bei(t)
+        if aktion == "Stehen_Idle":
+            fluegel(p, tier, schlag=3 * welle(t, dauer / 2), falten=2 * welle(t, dauer))
+        elif aktion == "Gehen":
+            fluegel(p, tier, schlag=3 * welle(t, dauer / 2, 0.2))
+        elif aktion == "Rennen":
+            fluegel(p, tier, schlag=8 + 12 * welle(t, dauer, 0.3))
+        elif aktion == "Angriff":
+            fluegel(p, tier, schlag=30 * huegel(t, 0.0, 0.45, 0.6, 1.0) - 20 * huegel(t, 0.55, 0.72, 0.85, 1.25))
+        elif aktion == "Stampfen":
+            fluegel(p, tier, schlag=35 * huegel(t, 0.1, 0.6, 0.7, 0.85) - 15 * huegel(t, 0.83, 0.86, 0.9, 1.2))
+        elif aktion == "Treffer":
+            fluegel(p, tier, schlag=15 * huegel(t, 0.0, 0.08, 0.15, 0.5), falten=8 * huegel(t, 0.0, 0.08, 0.15, 0.5))
+        elif aktion == "Tod":
+            fluegel(p, tier, schlag=-35 * rampe(t, 0.3, 1.6), falten=10 * rampe(t, 0.3, 1.6))
+        return p
+    return pose
 
 
 def schwanz_wiegen(p, tier, t, schleife, staerke=1.0, hoch=0.0):
@@ -297,6 +359,124 @@ def tod(tier):
     return D, pose, False
 
 
+# ---- birds (Scherbenuhu): flies like the Kahlschwinge; the model stands with its wings raised about 45 degrees,
+# so a wing lift of -45 holds them level, -80 is the bottom of the downbeat
+VOGEL_FLUG = 0.45
+
+
+def vogel_beine(p, tier, huefte=0.0, knie=0.0, fuss=0.0):
+    """thigh forward (+), knee bent (+), toes curled (+), both legs"""
+    for s in ("l", "r"):
+        p.dazu("oberschenkel_" + s, beuge=-huefte)
+        p.dazu("unterschenkel_" + s, beuge=knie)
+        p.dazu("mittelfuss_" + s, beuge=-knie * 0.5)
+        p.dazu("zehe_hinten_" + s, beuge=fuss)
+
+
+def vogel_kopf(p, t, T, staerke=1.0):
+    """An owl's head does not glide: it holds and snaps to the next listening turn"""
+    posen = [(0.0, 0.0), (0.22, 35.0), (0.45, -10.0), (0.7, -40.0), (0.88, 15.0)]
+    u = (t / T) % 1.0
+    for i, (a, w) in enumerate(posen):
+        b, w2 = posen[(i + 1) % len(posen)]
+        b = b if b > a else 1.0
+        if a <= u < b:
+            x = weich(min(1.0, (u - (b - 0.06)) / 0.06)) if u > b - 0.06 else 0.0
+            p.dazu("kopf", wende=staerke * (w + (w2 - w) * x))
+            return
+
+
+def vogel_flug(tier, t, T, neigung=0.0, kraft=1.0, schlag=0.36):
+    p = Pose()
+    ph = (t / schlag) % 1.0
+    # down fast (40 %), up slower
+    a = math.cos(math.pi * ph / 0.4) if ph < 0.4 else -math.cos(math.pi * (ph - 0.4) / 0.6)
+    steigen = -math.sin(2 * math.pi * (ph - 0.3))
+    p.schieben("wurzel", z=VOGEL_FLUG + 0.03 * kraft * steigen + 0.02 * unruhe(t, T, 4.0))
+    p.dazu("becken", beuge=neigung + 2 * steigen * kraft)
+    p.dazu("hals_1", beuge=-neigung * 0.6)
+    fluegel(p, tier, schlag=-40 + 38 * a * kraft, falten=8 * max(0.0, a))
+    vogel_beine(p, tier, huefte=20 - neigung * 0.5, knie=40, fuss=30)
+    schwanz_wiegen(p, tier, t, T, 0.4, hoch=-neigung * 0.3)
+    return p
+
+
+def vogel_clips(tier):
+    def stehen(t):
+        p = Pose()
+        atmen = welle(t, 2.0)
+        p.schieben("becken", z=0.004 * atmen)
+        p.dazu("ruecken_1", beuge=0.8 * atmen)
+        vogel_kopf(p, t, 4.0)
+        fluegel(p, tier, schlag=-12 + 3 * atmen, falten=2 * atmen)
+        schwanz_wiegen(p, tier, t, 4.0, 0.3)
+        return p
+
+    def fliegen(t):
+        p = vogel_flug(tier, t, 3.6)
+        vogel_kopf(p, t, 3.6, 0.6)
+        return p
+
+    def flug_vor(t):
+        return vogel_flug(tier, t, 1.44, neigung=40.0, kraft=1.2)
+
+    def angriff(t):
+        # swoops at the prey with the talons thrown forward, the wings beating down hard
+        hol = huegel(t, 0.0, 0.3, 0.38, 0.5)
+        stoss = huegel(t, 0.4, 0.55, 0.7, 1.0)
+        p = vogel_flug(tier, t, 1.08, neigung=-15 * hol + 25 * stoss, kraft=1.0 - 0.5 * hol)
+        p.schieben("wurzel", x=-0.08 * hol + 0.25 * stoss, z=0.08 * hol - 0.25 * stoss)
+        vogel_beine(p, tier, huefte=-10 * hol + 70 * stoss, knie=-30 * stoss, fuss=-40 * stoss + 50 * huegel(t, 0.62, 0.7, 0.8, 0.95))
+        fluegel(p, tier, schlag=40 * hol - 30 * stoss)
+        return p
+
+    def rufen(t):
+        # the call: rears up, wings wide, head thrust forward, the whole body shaking
+        hol = huegel(t, 0.0, 0.3, 0.38, 0.5)
+        ruf = huegel(t, 0.4, 0.52, 1.2, 1.5)
+        zittern = ruf * math.sin(2 * math.pi * t * 13)
+        p = vogel_flug(tier, t, 1.62, neigung=-10 * hol + 10 * ruf, kraft=1.0 - 0.8 * ruf)
+        p.dazu("ruecken_1", beuge=-10 * hol + 6 * ruf + 1.2 * zittern)
+        p.dazu("hals_1", beuge=-14 * hol + 24 * ruf)
+        p.dazu("kopf", beuge=-12 * hol - 4 * ruf + 2.5 * zittern, seite=3 * zittern)
+        fluegel(p, tier, schlag=25 * hol + 20 * ruf + 2 * zittern, falten=-6 * ruf)
+        return p
+
+    def treffer(t):
+        z = huegel(t, 0.0, 0.06, 0.1, 0.5)
+        p = vogel_flug(tier, 1.0 + t, 3.6, kraft=1.0 - 0.6 * z)
+        p.schieben("wurzel", x=-0.08 * z, z=-0.05 * z)
+        p.dazu("becken", beuge=-18 * z, seite=10 * z)
+        p.dazu("kopf", seite=14 * z, wende=20 * z)
+        fluegel(p, tier, schlag=-15 * z, falten=12 * z)
+        return p
+
+    def tod(t):
+        krampf = huegel(t, 0.0, 0.12, 0.3, 0.6)
+        faellt = rampe(t, 0.25, 1.05)
+        faellt = faellt * faellt
+        liegt = rampe(t, 0.95, 1.2)
+        p = vogel_flug(tier, 1.0 + t, 3.6, kraft=1.0 - rampe(t, 0.1, 0.5))
+        p.versatz = {}
+        p.schieben("wurzel", z=VOGEL_FLUG * (1 - faellt) + 0.06 * liegt, y=-0.05 * liegt)
+        p.dazu("wurzel", seite=-75 * liegt)
+        fluegel(p, tier, schlag=30 * krampf - 40 * liegt, falten=15 * liegt)
+        p.dazu("hals_1", beuge=20 * liegt)
+        p.dazu("kopf", wende=30 * liegt, seite=-15 * liegt)
+        vogel_beine(p, tier, huefte=30 * krampf + 30 * liegt, knie=50 * krampf, fuss=40 * liegt)
+        return p
+
+    return {
+        "Stehen_Idle": (4.0, stehen, True),
+        "Fliegen": (3.6, fliegen, True),
+        "Flug_Vor": (1.44, flug_vor, True),
+        "Angriff": (1.08, angriff, False),
+        "Rufen": (1.62, rufen, False),
+        "Treffer": (0.5, treffer, False),
+        "Tod": (2.2, tod, False),
+    }
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     name = args[0]
@@ -307,6 +487,18 @@ def main():
     if "neu" in args or not os.path.exists(gemein.ordner(name, "arbeit", datei)):
         datei = "02_skelett.blend"
     obj, arm = gemein.oeffnen(name, datei)
+    if art.get("vogel"):
+        tier = type("Vogel", (), {})()
+        tier.namen = {b.name for b in arm.data.bones}
+        tier.schwanz = sorted([n for n in tier.namen if n.startswith("schwanz_")], key=lambda n: int(n.split("_")[1]))
+        clips = vogel_clips(tier)
+        for aktion, (dauer, pose_bei, schleife) in clips.items():
+            bau.backen(name, arm, aktion, dauer, pose_bei, schleife)
+        bau.ruhe(arm)
+        gemein.speichern(name, "03_animationen.blend")
+        if "bilder" in args:
+            bilder(name, obj, arm, {a: c[0] for a, c in clips.items()})
+        return
     tier = Tier(arm)
     clips = {
         "Stehen_Idle": idle(tier),
@@ -318,6 +510,9 @@ def main():
         "Treffer": treffer(tier),
         "Tod": tod(tier),
     }
+    if "fluegel_l_1" in tier.namen:
+        clips = {a: (d, mit_fluegeln(tier, a, d, pb), sl) for a, (d, pb, sl) in clips.items()}
+        clips["Fliegen"] = fliegen(tier)
     for aktion, (dauer, pose_bei, schleife) in clips.items():
         bau.backen(name, arm, aktion, dauer, pose_bei, schleife)
     bau.ruhe(arm)

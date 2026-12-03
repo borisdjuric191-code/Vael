@@ -116,6 +116,7 @@ UCLASS(BlueprintType) class UVaelDonnerwieselData : public UVaelSturmTierData { 
 UCLASS(BlueprintType) class UVaelGrabhirschData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrabhirschData(); };
 UCLASS(BlueprintType) class UVaelMnemothData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelMnemothData(); };
 UCLASS(BlueprintType) class UVaelSchleiermahrData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSchleiermahrData(); };
+UCLASS(BlueprintType) class UVaelScherbenuhuData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelScherbenuhuData(); };
 /** Only to try the pipeline: the Rankenluchs mesh run through Tools/Sturmzinnen (delete with its assets) */
 UCLASS(BlueprintType) class UVaelSturmTesttierData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSturmTesttierData(); };
 

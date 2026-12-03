@@ -110,6 +110,35 @@ def starr_machen(name, P, w, namen, mitte):
     return w
 
 
+def innen_frei(name, P, w, namen, mitte):
+    """A chain with innen=y (wings) carries nothing closer to the middle than y on its side: heat reaches from the
+    lower finger into the veil on the flank, which then flew off with the wing"""
+    for en, e in tier_skelett.GELENKE[name].get("extras", {}).items():
+        if "innen" not in e:
+            continue
+        for s, vz in tier_skelett.SEITEN:
+            spalten = [i for i, n in enumerate(namen) if n.startswith(en + "_" + s)]
+            if not spalten:
+                continue
+            m = (P[:, 1] - mitte) * vz < e["innen"]
+            w[np.ix_(m, spalten)] = 0.0
+            gemein.log(name, "innen frei von %s_%s: %d Punkte" % (en, s, int(m.sum())))
+    # points that hung on the wing alone (a veil piece on the flank): the weights of the nearest point that still has
+    leer = w.sum(axis=1) < 1e-6
+    if leer.any():
+        from mathutils import kdtree
+        voll = np.where(~leer)[0]
+        baum = kdtree.KDTree(len(voll))
+        for k, i in enumerate(voll):
+            baum.insert(P[i], k)
+        baum.balance()
+        for i in np.where(leer)[0]:
+            _, k, _ = baum.find(P[i])
+            w[i] = w[voll[k]]
+        gemein.log(name, "innen nur am Fluegel, vom Nachbarn: %d Punkte" % int(leer.sum()))
+    return w / np.maximum(w.sum(axis=1, keepdims=True), 1e-9)
+
+
 DISTAL = ("unterarm_", "mittelhand_", "zehe_vorne_", "unterschenkel_", "mittelfuss_", "zehe_hinten_")
 PROXIMAL = {"oberarm_": "vorne_", "oberschenkel_": "hinten_"}
 
@@ -126,7 +155,16 @@ def klasse(knochen):
         return "H"
     if knochen in ("kopf", "kiefer"):
         return "K"
-    return "R"   # trunk: pelvis, back, neck, shoulder blades, tail
+    if knochen.startswith(("fluegel_", "finger_", "kralle_")):
+        return "F" if knochen.startswith("finger_") else "W"
+    if knochen.startswith("schwanz_"):
+        return "S"
+    if knochen == "becken" or knochen.startswith("ruecken_"):
+        return "T"
+    return "R"   # neck, shoulder blades, tail
+
+
+FEDER_FREI = False
 
 
 def bruecke(klassen):
@@ -134,9 +172,20 @@ def bruecke(klassen):
     leg with the trunk or another leg, a rigid horn with anything but the head"""
     if "H" in klassen and klassen - {"H", "K"}:
         return True
+    # a veil from the head welded on the chest (the neck lies between them); a wing welded on a leg
+    if "K" in klassen and "T" in klassen:
+        return True
+    if ("W" in klassen or "F" in klassen) and any(k[0] in "DP" for k in klassen):
+        return True
+    # trailing wing feathers lying on the tail
+    if "F" in klassen and "S" in klassen:
+        return True
+    # a bird's folded trailing feathers lie loose on its flank (a bat's membrane grows from it: not there)
+    if FEDER_FREI and "F" in klassen and klassen & {"T", "R"}:
+        return True
     beine = {k[1:] for k in klassen if k[0] in "DP"}
     unten = {k[1:] for k in klassen if k[0] == "D"}
-    if unten and ("R" in klassen or "K" in klassen or len(beine) > 1):
+    if unten and (klassen & {"R", "T", "S", "K"} or len(beine) > 1):
         return True
     return False
 
@@ -235,8 +284,11 @@ def main():
     w = bein_reichweite(arm, P, w, namen, BEIN_INNEN * beinhoehe, BEIN_AUSSEN * beinhoehe)
     w = gelenke_schaerfen(arm, P, w, namen, GELENK_BREITE * beinhoehe)
     mitte = float(arm.data.bones["becken"].head_local.y)
+    w = innen_frei(name, P, w, namen, mitte)
     w = starr_machen(name, P, w, namen, mitte)
     bau.gewichte_schreiben(obj, arm, namen, w)
+    global FEDER_FREI
+    FEDER_FREI = bool(tier_skelett.GELENKE[name].get("vogel"))
     if "trennen=0" not in args:
         bruecken_trennen(name, obj, arm, namen, w)
         P = gemein.punkte(obj)

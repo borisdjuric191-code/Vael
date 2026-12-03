@@ -116,8 +116,9 @@ UVaelGrollhetzerData::UVaelGrollhetzerData()
 	Kraft = EVaelSturmKraft::Wolkensprung;
 	MaxHealth = 55.0f;
 	MoveSpeed = 620.0f;
-	MoveClipSpeed = 480.0f;
-	WalkClipSpeed = 80.0f;
+	// ground speed of the baked clips (leg height 0.69 m): hop 4.05 m/s, walk 0.49 m/s
+	MoveClipSpeed = 405.0f;
+	WalkClipSpeed = 49.0f;
 	CollisionRadius = 40.0f;
 	CollisionHalfHeight = 65.0f;
 	KeepDistance = 300.0f;
@@ -135,8 +136,9 @@ UVaelDonnerwieselData::UVaelDonnerwieselData()
 	// Hunts in threes, quick bites; earth grounds it
 	MaxHealth = 45.0f;
 	MoveSpeed = 650.0f;
-	MoveClipSpeed = 420.0f;
-	WalkClipSpeed = 70.0f;
+	// ground speed of the baked clips (leg height 0.31 m): gallop 1.39 m/s, walk 0.22 m/s; it runs its clip fast
+	MoveClipSpeed = 139.0f;
+	WalkClipSpeed = 22.0f;
 	CollisionRadius = 34.0f;
 	CollisionHalfHeight = 50.0f;
 	KeepDistance = 320.0f;
@@ -159,8 +161,10 @@ UVaelGrabhirschData::UVaelGrabhirschData()
 	// Blind, hunts by sound: lowers its blood antler and charges; the stamp breaks into a whiteout
 	MaxHealth = 190.0f;
 	MoveSpeed = 470.0f;
-	MoveClipSpeed = 520.0f;
-	WalkClipSpeed = 140.0f;
+	// ground speed of the baked clips (leg height 1.25 m): gallop 5.6 m/s, walk 0.77 m/s
+	MoveClipSpeed = 560.0f;
+	WalkClipSpeed = 77.0f;
+	SwayBones = { TEXT("schwanz_1"), TEXT("schwanz_2") };
 	CollisionRadius = 70.0f;
 	CollisionHalfHeight = 140.0f;
 	KeepDistance = 420.0f;
@@ -181,8 +185,10 @@ UVaelMnemothData::UVaelMnemothData()
 	// Elite: a living grimoire of a mammoth. Tusk swing and a stomp that throws the ground up (spell mirroring later)
 	MaxHealth = 900.0f;
 	MoveSpeed = 280.0f;
-	MoveClipSpeed = 520.0f;
-	WalkClipSpeed = 160.0f;
+	// ground speed of the baked clips (leg height 2.3 m): trot 3.45 m/s, walk 1.04 m/s
+	MoveClipSpeed = 345.0f;
+	WalkClipSpeed = 104.0f;
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3"), TEXT("ruessel_4"), TEXT("ruessel_5") };
 	CollisionRadius = 160.0f;
 	CollisionHalfHeight = 250.0f;
 	KeepDistance = 380.0f;
@@ -203,8 +209,9 @@ UVaelSchleiermahrData::UVaelSchleiermahrData()
 	// Elite: the nightmare horse under its veil. Rears and comes down, the veil smothers (the veil throw comes later)
 	MaxHealth = 520.0f;
 	MoveSpeed = 540.0f;
-	MoveClipSpeed = 640.0f;
-	WalkClipSpeed = 150.0f;
+	// ground speed of the baked clips (leg height 1.52 m): gallop 6.8 m/s, walk 0.87 m/s
+	MoveClipSpeed = 683.0f;
+	WalkClipSpeed = 87.0f;
 	CollisionRadius = 80.0f;
 	CollisionHalfHeight = 150.0f;
 	KeepDistance = 380.0f;
@@ -213,6 +220,42 @@ UVaelSchleiermahrData::UVaelSchleiermahrData()
 	Attacks.Add(Lunge(22.0f, 170.0f, 160.0f, 340.0f, EVaelElement::Water));
 	Attacks.Add(Stomp(15.0f, 420.0f, EVaelElement::Water, 7.0f, 1.2f));
 	ElementMultipliers.Add(EVaelElement::Fire, 1.4f);
+}
+
+UVaelScherbenuhuData::UVaelScherbenuhuData()
+{
+	DisplayName = LOCTEXT("Scherbenuhu", "Scherbenuhu");
+	KindId = TEXT("Scherbenuhu");
+	CompendiumId = KindId;
+	AssetName = TEXT("Scherbenuhu");
+	// The prism owl flies the Kahlschwinge way: sits still until prey comes near, then hangs in the air on beating
+	// wings, swoops with the talons and calls (the call later becomes the sound blade, prisms flying into the aurora)
+	MaxHealth = 70.0f;
+	MoveSpeed = 560.0f;
+	// Flug_Vor flies in place: no stride to match, the speed at which it looks right
+	MoveClipSpeed = 520.0f;
+	CollisionRadius = 40.0f;
+	CollisionHalfHeight = 45.0f;
+	// the clips lift the body 0.45 m; the flight adds this on top
+	FlightHeight = 60.0f;
+	IdleClip = TEXT("Fliegen");
+	MoveClip = TEXT("Flug_Vor");
+	WalkClip = NAME_None;
+	LurkClip = TEXT("Stehen_Idle");
+	WakeRange = 900.0f;
+	KeepDistance = 360.0f;
+	KnockbackMultiplier = 1.2f;
+	LookMaxYaw = 70.0f;
+	BreathBone = TEXT("ruecken_1");
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3") };
+	// swoop with the talons: down out of the air at 0.62 s
+	Attacks.Add(MakeSturmAttack(TEXT("Angriff"), FVector2D(0.0f, 450.0f), 0.62f, 60.0f, 120.0f, 10.0f, 3.0f, 300.0f, EVaelElement::Water));
+	// the call: a ring of cold sound round it, stuns briefly; it stays up there
+	FVaelNightAttack Ruf = MakeSturmAttack(TEXT("Rufen"), FVector2D(150.0f, 650.0f), 0.6f, 0.0f, 550.0f, 6.0f, 9.0f, 0.0f, EVaelElement::Water, 0.6f);
+	Ruf.bStayHigh = true;
+	Attacks.Add(Ruf);
+	ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
+	ElementMultipliers.Add(EVaelElement::Air, 1.2f);
 }
 
 UVaelSturmTesttierData::UVaelSturmTesttierData()
@@ -547,7 +590,8 @@ namespace VaelSturmTier
 	{
 		return {
 			GetMutableDefault<UVaelDonnerbockData>(), GetMutableDefault<UVaelGrollhetzerData>(), GetMutableDefault<UVaelDonnerwieselData>(),
-			GetMutableDefault<UVaelGrabhirschData>(), GetMutableDefault<UVaelMnemothData>(), GetMutableDefault<UVaelSchleiermahrData>() };
+			GetMutableDefault<UVaelGrabhirschData>(), GetMutableDefault<UVaelMnemothData>(), GetMutableDefault<UVaelSchleiermahrData>(),
+			GetMutableDefault<UVaelScherbenuhuData>() };
 	}
 
 	UVaelSturmTierData* DataFromName(const FString& Name)

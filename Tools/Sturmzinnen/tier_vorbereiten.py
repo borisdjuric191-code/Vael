@@ -19,11 +19,12 @@ import gemein  # noqa: E402
 WESEN = {
     "Testtier": dict(dreiecke=60000, drehung_z=0.0, hoehe=1.3),
     "Donnerbock": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.9),
-    "Grollhetzer": dict(dreiecke=80000, drehung_z=0.0, hoehe=1.3),
+    # the cloud floating over its back goes: its wool is living cloud cards in the game (VaelWolkenwolle)
+    "Grollhetzer": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.3, entfernen=[((-0.08, -0.35, 1.06), (0.2, 0.35, 1.25))]),
     "Donnerwiesel": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.1),
     "Grabhirsch": dict(dreiecke=80000, drehung_z=180.0, hoehe=2.9),
     "Mnemoth": dict(dreiecke=80000, drehung_z=90.0, hoehe=5.0),
-    "Schleiermahr": dict(dreiecke=80000, drehung_z=180.0, hoehe=3.0),
+    "Schleiermahr": dict(dreiecke=80000, drehung_z=0.0, hoehe=3.0),
     "Scherbenuhu": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.2),
 }
 
@@ -32,6 +33,7 @@ def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     name = args[0]
     opt = dict(WESEN[name])
+    entfernen = opt.pop("entfernen", [])
     for a in args[1:]:
         if a.startswith("drehung="):
             opt["drehung_z"] = float(a.split("=")[1])
@@ -40,6 +42,16 @@ def main():
     for m in list(obj.modifiers):
         obj.modifiers.remove(m)
     obj.vertex_groups.clear()
+    # pieces that are not to be part of the body (boxes in metres after turning and scaling): their points go
+    if entfernen:
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(obj.data)
+        weg = [v for v in bm.verts if any(all(lo[i] <= v.co[i] <= hi[i] for i in range(3)) for lo, hi in entfernen)]
+        bmesh.ops.delete(bm, geom=weg, context="VERTS")
+        bm.to_mesh(obj.data)
+        bm.free()
+        gemein.log(name, "entfernt: %d Punkte" % len(weg))
     lo, hi = gemein.grenzen(obj)
     g = hi - lo
     gemein.speichern(name, "01_vorbereitet.blend")

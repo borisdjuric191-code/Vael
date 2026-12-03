@@ -60,6 +60,101 @@ GELENKE = {
         hals=2,
         extras={"horn": dict(k=(0.55, 0.18, 1.42), e=(0.62, 0.32, 1.62), eltern="kopf", spiegeln=True,
                              starr=((0.25, 0.14, 1.10), (0.90, 0.70, 1.80)))}),
+    # Tripo f77ed38a: a hare's head on a body of cloud lumps, thin front legs, kangaroo hind legs (knee forward, hock
+    # back, long foot) standing unevenly, long tail; the ears ride rigid on the head
+    "Grollhetzer": dict(
+        mitte=0.0, becken=(-0.22, 0.85), widerrist=(0.40, 0.92), kopf=(0.60, 1.00), schnauze=(0.77, 0.90),
+        schwanz=[(-0.30, 0.62), (-0.38, 0.45), (-0.45, 0.30), (-0.55, 0.20), (-0.72, 0.20)],
+        vorne=dict(schulterblatt=(0.42, 0.85), schulter=(0.40, 0.65), ellbogen=(0.34, 0.45), handgelenk=(0.39, 0.20),
+                   fessel=(0.41, 0.08), zehe=(0.48, 0.02)),
+        hinten_r=dict(huefte=(-0.12, 0.72), knie=(-0.05, 0.45), sprung=(-0.21, 0.20), fessel=(-0.05, 0.04),
+                      zehe=(0.06, 0.0)),
+        hinten_l=dict(huefte=(-0.12, 0.72), knie=(0.0, 0.43), sprung=(-0.11, 0.22), fessel=(0.0, 0.04),
+                      zehe=(0.13, 0.0)),
+        hals=2,
+        extras={"ohren": dict(k=(0.58, 0.0, 1.04), e=(0.58, 0.0, 1.30), eltern="kopf",
+                              starr=((0.42, -0.25, 1.04), (0.78, 0.25, 1.36)))}),
+    # Tripo 21efb845: long low body, short legs, a long tail rising up with a fork at its tip (own rigid part), the
+    # antler rigid on the head
+    "Donnerwiesel": dict(
+        mitte=-0.05, becken=(-0.30, 0.38), widerrist=(0.35, 0.42), kopf=(0.62, 0.45), schnauze=(0.78, 0.40),
+        schwanz=[(-0.38, 0.36), (-0.52, 0.33), (-0.65, 0.38), (-0.73, 0.50), (-0.73, 0.70), (-0.71, 0.88)],
+        vorne_r=dict(schulterblatt=(0.42, 0.40), schulter=(0.40, 0.30), ellbogen=(0.32, 0.18), handgelenk=(0.32, 0.10),
+                     fessel=(0.40, 0.04), zehe=(0.52, 0.0)),
+        vorne_l=dict(schulterblatt=(0.42, 0.40), schulter=(0.40, 0.30), ellbogen=(0.33, 0.18), handgelenk=(0.31, 0.10),
+                     fessel=(0.38, 0.04), zehe=(0.45, 0.0)),
+        hinten_r=dict(huefte=(-0.30, 0.32), knie=(-0.18, 0.22), sprung=(-0.28, 0.12), fessel=(-0.17, 0.03),
+                      zehe=(-0.06, 0.0)),
+        hinten_l=dict(huefte=(-0.30, 0.32), knie=(-0.12, 0.26), sprung=(-0.22, 0.12), fessel=(-0.21, 0.03),
+                      zehe=(-0.15, 0.0)),
+        hals=2,
+        extras={"geweih": dict(k=(0.62, 0.0, 0.55), e=(0.62, 0.0, 0.80), eltern="kopf",
+                               starr=((0.45, -0.35, 0.56), (0.82, 0.35, 0.90))),
+                "schwanzgabel": dict(k=(-0.71, 0.0, 0.88), e=(-0.71, 0.0, 1.10), eltern="schwanz_5",
+                                     starr=((-0.85, -0.25, 0.88), (-0.55, 0.25, 1.20)))}),
+    # Tripo e49ac2d0: tall white stag, long neck up to the head, a huge blood-red antler hung with ice threads (all
+    # rigid on the head), right hind leg further back
+    "Grabhirsch": dict(
+        mitte=-0.03, becken=(-0.70, 1.45), widerrist=(0.25, 1.62), kopf=(0.55, 2.05), schnauze=(0.98, 1.95),
+        hals_mitte=(0.42, 1.85), hals=3,
+        schwanz=[(-0.92, 1.42), (-1.00, 1.30), (-1.03, 1.20)],
+        vorne=dict(schulterblatt=(0.30, 1.55), schulter=(0.20, 1.20), ellbogen=(0.15, 1.00), handgelenk=(0.15, 0.55),
+                   fessel=(0.17, 0.12), zehe=(0.30, 0.01)),
+        hinten_r=dict(huefte=(-0.75, 1.30), knie=(-0.66, 0.98), sprung=(-0.90, 0.62), fessel=(-0.90, 0.12),
+                      zehe=(-0.83, 0.0)),
+        hinten_l=dict(huefte=(-0.75, 1.30), knie=(-0.62, 0.98), sprung=(-0.85, 0.58), fessel=(-0.76, 0.12),
+                      zehe=(-0.66, 0.0)),
+        extras={"geweih": dict(k=(0.50, 0.0, 2.15), e=(0.50, 0.0, 2.60), eltern="kopf",
+                               starr=[((-0.40, -1.0, 2.12), (1.15, 1.0, 3.05)), ((-0.40, -1.0, 1.98), (0.25, 1.0, 2.12))])}),
+    # Tripo 4be3c35f: a 5 m mammoth under a war saddle, braids hanging from the head; the trunk a chain of its own
+    # (measured off the mesh), the four tusks (two per side) rigid on the head
+    "Mnemoth": dict(
+        mitte=0.0, becken=(-2.30, 2.70), widerrist=(0.20, 3.20), kopf=(1.30, 3.40), schnauze=(2.10, 2.60), hals=2,
+        schwanz=[(-3.25, 2.00), (-3.40, 1.60), (-3.47, 1.20), (-3.47, 0.90)],
+        vorne=dict(schulterblatt=(0.40, 3.00), schulter=(0.35, 2.20), ellbogen=(0.30, 1.40), handgelenk=(0.35, 0.60),
+                   fessel=(0.38, 0.25), zehe=(0.55, 0.02)),
+        hinten=dict(huefte=(-2.30, 2.40), knie=(-2.20, 1.50), sprung=(-2.45, 0.70), fessel=(-2.40, 0.25),
+                    zehe=(-2.20, 0.02)),
+        extras={"ruessel": dict(kette=[(2.05, 0.0, 2.40), (2.00, 0.0, 1.90), (1.92, 0.0, 1.40), (1.95, 0.0, 1.00),
+                                       (2.20, 0.0, 0.70), (2.45, 0.0, 0.42)], eltern="kopf"),
+                "hauer": dict(k=(1.90, 0.35, 2.30), e=(2.60, 0.55, 1.60), eltern="kopf", spiegeln=True,
+                              starr=((1.70, 0.22, 0.30), (3.75, 1.40, 3.20)))}),
+    # Tripo d668736d: a gaunt winged horse under a lace veil, bat wings swept back (a short arm up to the wrist claw,
+    # two fingers back through the membrane), hind legs apart; measured off the mesh
+    "Schleiermahr": dict(
+        mitte=0.0, becken=(-0.90, 1.72), widerrist=(0.45, 1.95), kopf=(1.50, 2.55), schnauze=(1.85, 1.85),
+        hals_mitte=(1.00, 2.35), hals=3,
+        schwanz=[(-1.05, 1.75), (-1.30, 1.40), (-1.50, 1.10), (-1.72, 0.86), (-1.90, 0.82)],
+        vorne=dict(schulterblatt=(0.50, 1.80), schulter=(0.66, 1.40), ellbogen=(0.50, 1.08), handgelenk=(0.50, 0.58),
+                   fessel=(0.50, 0.14), zehe=(0.62, 0.01)),
+        hinten_l=dict(huefte=(-0.95, 1.65), knie=(-0.82, 1.20), sprung=(-1.12, 0.80), fessel=(-1.10, 0.14),
+                      zehe=(-1.00, 0.01)),
+        hinten_r=dict(huefte=(-0.92, 1.65), knie=(-0.72, 1.20), sprung=(-0.97, 0.78), fessel=(-0.88, 0.14),
+                      zehe=(-0.80, 0.01)),
+        extras={"fluegel": dict(kette=[(0.05, 0.25, 2.08), (0.30, 0.65, 2.55), (0.55, 1.03, 2.86)], eltern="ruecken_3",
+                                spiegeln=True, innen=0.22),
+                "kralle": dict(k=(0.55, 1.03, 2.86), e=(0.62, 1.00, 3.00), eltern="fluegel_{s}_2", spiegeln=True,
+                               starr=((0.40, 0.88, 2.72), (0.85, 1.25, 3.10))),
+                "finger_a": dict(kette=[(0.55, 1.03, 2.86), (-0.40, 1.32, 2.62), (-1.00, 1.45, 2.25), (-1.40, 1.40, 1.60)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.45),
+                "finger_b": dict(kette=[(0.55, 1.03, 2.86), (-0.30, 0.95, 2.20), (-0.90, 0.85, 1.75)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.45)}),
+    # Tripo 87ecbfec: an owl standing with its wings raised high (prisms round the face, on the chest, in rows on the
+    # wings and the tail); the bird way: two legs, the wing a chain along the arm to the tip, a second chain down the
+    # trailing feathers; read off 01_vorne/01_seite and the mesh slices
+    "Scherbenuhu": dict(
+        vogel=True,
+        becken=((0.00, 0.0, 0.20), (0.04, 0.0, 0.32)), ruecken=[(0.04, 0.0, 0.32), (0.09, 0.0, 0.44)],
+        hals=[(0.09, 0.0, 0.44), (0.14, 0.0, 0.53)], kopf=((0.14, 0.0, 0.53), (0.26, 0.0, 0.72)),
+        schwanz=[(-0.04, 0.0, 0.24), (-0.16, 0.05, 0.13), (-0.28, 0.12, 0.04), (-0.36, 0.18, 0.01)],
+        bein_l=[(0.03, 0.09, 0.28), (0.10, 0.11, 0.19), (0.06, 0.12, 0.10), (0.10, 0.12, 0.03), (0.22, 0.13, 0.01)],
+        bein_r=[(0.03, -0.08, 0.28), (0.10, -0.09, 0.19), (0.06, -0.09, 0.10), (0.10, -0.09, 0.03), (0.22, -0.09, 0.01)],
+        extras={"fluegel": dict(kette=[(0.0, 0.12, 0.52), (0.0, 0.30, 0.78), (0.03, 0.44, 0.95), (0.08, 0.74, 1.16)],
+                                eltern="ruecken_1", spiegeln=True, innen=0.14),
+                "finger_a": dict(kette=[(0.0, 0.30, 0.78), (-0.04, 0.42, 0.55), (-0.06, 0.38, 0.30)],
+                                 eltern="fluegel_{s}_1", spiegeln=True, innen=0.17),
+                "finger_b": dict(kette=[(0.03, 0.44, 0.95), (0.0, 0.62, 0.75), (-0.02, 0.70, 0.55)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.2)}),
 }
 
 
@@ -76,8 +171,34 @@ def bein_y(P, x, z, mitte, s, r):
     return float(np.median(P[m, 1]))
 
 
+def vogel_plan(g):
+    """A bird standing on two legs (Scherbenuhu, the Kahlschwinge way): pelvis, back, neck, head, legs with the hind
+    leg's names (so the leg tools treat them as legs), tail chain; wings come as extras"""
+    def v(q, s=1.0):
+        return Vector((q[0], s * q[1], q[2]))
+    plan = {"wurzel": K((0, 0, 0), (0, 0, 0.25 * g["kopf"][1][2]), gewicht=False)}
+    plan["becken"] = K(v(g["becken"][0]), v(g["becken"][1]), "wurzel")
+    bau.kette(plan, "ruecken", [v(q) for q in g["ruecken"]], "becken")
+    rn = "ruecken_%d" % (len(g["ruecken"]) - 1)
+    bau.kette(plan, "hals", [v(q) for q in g["hals"]], rn)
+    plan["kopf"] = K(v(g["kopf"][0]), v(g["kopf"][1]), "hals_%d" % (len(g["hals"]) - 1), radius=1.3)
+    bau.kette(plan, "schwanz", [v(q) for q in g["schwanz"]], "becken")
+    for s, vz in SEITEN:
+        b = g["bein_" + s]
+        namen = ("oberschenkel_", "unterschenkel_", "mittelfuss_", "zehe_hinten_")
+        eltern = "becken"
+        for i, n in enumerate(namen):
+            plan[n + s] = K(v(b[i]), v(b[i + 1]), eltern)
+            eltern = n + s
+    return plan
+
+
 def plan_bauen(name, P):
     g = GELENKE[name]
+    if g.get("vogel"):
+        plan, mitte = vogel_plan(g), 0.0
+        extras_bauen(g, plan, mitte)
+        return plan, mitte
     hoehe = float(P[:, 2].max())
     r = max(0.03, 0.045 * hoehe)
     mitte = g["mitte"] if "mitte" in g else mitte_y(P, (g["becken"][0] + g["widerrist"][0]) / 2, (g["becken"][1] + g["widerrist"][1]) / 2)
@@ -125,18 +246,23 @@ def plan_bauen(name, P):
         plan["mittelfuss_" + s] = K(kh[2], kh[3], "unterschenkel_" + s)
         plan["zehe_hinten_" + s] = K(kh[3], kh[4], "mittelfuss_" + s)
         gemein.log(name, "Bein %s: vorne y %.3f, hinten y %.3f (Mitte %.3f)" % (s, yv, yh, mitte))
+    extras_bauen(g, plan, mitte)
+    return plan, mitte
+
+
+def extras_bauen(g, plan, mitte):
     for en, e in g.get("extras", {}).items():
         if "kette" in e:     # a chain (wing, trunk, braid): points from the root outwards
             seiten = SEITEN if e.get("spiegeln") else (("", 1.0),)
             for s, vz in seiten:
                 pts = [Vector((q[0], mitte + vz * q[1], q[2])) for q in e["kette"]]
-                bau.kette(plan, en + ("_" + s if s else ""), pts, e["eltern"])
+                bau.kette(plan, en + ("_" + s if s else ""), pts, e["eltern"].replace("{s}", s))
             continue
         seiten = SEITEN if e.get("spiegeln") else (("", 1.0),)
         for s, vz in seiten:
             k = Vector((e["k"][0], mitte + vz * e["k"][1], e["k"][2]))
             ende = Vector((e["e"][0], mitte + vz * e["e"][1], e["e"][2]))
-            eltern = e["eltern"] + ("_" + s if e.get("eltern_seite") else "")
+            eltern = e["eltern"].replace("{s}", s) + ("_" + s if e.get("eltern_seite") else "")
             plan[en + ("_" + s if s else "")] = K(k, ende, eltern)
     return plan, mitte
 
