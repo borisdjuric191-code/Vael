@@ -5715,6 +5715,16 @@ void UVaelCheatManager::VaelOrden(const FString& Rang, int32 Count)
 	UE_LOG(LogVael, Log, TEXT("VaelOrden: %d x %s"), Spawned, *Rang);
 }
 
+void UVaelCheatManager::VaelSturmAkt(const FString& Clip)
+{
+	int32 Played = 0;
+	for (TActorIterator<AVaelSturmTier> It(GetWorld()); It; ++It)
+	{
+		Played += It->PlayEigenheit(FName(*Clip)) ? 1 : 0;
+	}
+	UE_LOG(LogVael, Display, TEXT("VaelSturmAkt %s: %d creature(s)"), *Clip, Played);
+}
+
 void UVaelCheatManager::VaelSturm(const FString& Name, int32 Count)
 {
 	APlayerController* PlayerController = GetOuterAPlayerController();

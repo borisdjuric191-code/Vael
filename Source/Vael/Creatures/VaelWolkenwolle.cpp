@@ -85,7 +85,10 @@ void UVaelWolkenwolleComponent::Init(USkeletalMeshComponent* InMesh, const TArra
 			Out = (Out + Up * 0.5f).GetSafeNormal();
 			const FVector OnBone = Along * FMath::FRandRange(0.05f, 0.95f);
 			const FVector Side = (Out - Along.GetSafeNormal() * FVector::DotProduct(Out, Along.GetSafeNormal())).GetSafeNormal();
-			Puff.Local = OnBone + Side * Knochen.Radius * Scale * FMath::FRandRange(0.45f, 0.85f);
+			// sits on the body, its outer half standing out of the skin
+			Puff.Local = OnBone + Side * Knochen.Radius * Scale * FMath::FRandRange(0.55f, 0.9f);
+			// loose puffs further out trail more softly
+			Puff.Spring = FMath::FRandRange(38.0f, 75.0f);
 			Puff.Size = Knochen.PuffSize * FMath::FRandRange(0.75f, 1.2f) * Scale;
 			Puff.Phase = FMath::FRandRange(0.0f, UE_TWO_PI);
 			Puff.Back = 1.0f;
@@ -159,7 +162,7 @@ void UVaelWolkenwolleComponent::Shed(int32 Count, const FVector& Push)
 		Puff.bOn = false;
 		Puff.Back = 0.0f;
 		FFree& Free = Flying.AddDefaulted_GetRef();
-		Free.Place = PuffWorld(Puff);
+		Free.Place = Puff.bPlaced ? Puff.Place : PuffWorld(Puff);
 		Free.Velocity = Push * 0.5f + FVector(FMath::FRandRange(-90.0f, 90.0f), FMath::FRandRange(-90.0f, 90.0f), FMath::FRandRange(520.0f, 780.0f));
 		Free.Size = Puff.Size;
 		// the puff's card flies on; the body gets a fresh one when it grows back
@@ -207,16 +210,75 @@ void UVaelWolkenwolleComponent::TickComponent(float DeltaTime, ELevelTick TickTy
 		}
 	}
 
-	// The wool on the body: breathes a little, grown back ones swell in
+	// how fast the body goes: the wind of its running plucks at the wool
+	if (DeltaTime > 0.0f)
+	{
+		OwnerVelocity = LastOwnerPlace.IsZero() ? FVector::ZeroVector : (Home - LastOwnerPlace) / DeltaTime;
+	}
+	LastOwnerPlace = Home;
+
+	// The wool on the body (Boris 2026-12-03): it sits on the skeleton, it is not part of it. Every puff hangs on a
+	// soft spring after its place on the bone, a little late, so the fluff wobbles and swings after every hop and
+	// landing. Breathes a little, grown back ones swell in
+	const float Step = FMath::Min(DeltaTime, 1.0f / 30.0f);
 	for (FPuff& Puff : Puffs)
 	{
 		if (!Puff.bOn || Puff.Card == INDEX_NONE)
 		{
+			Puff.bPlaced = false;
 			continue;
+		}
+		const FVector Target = PuffWorld(Puff);
+		if (!Puff.bPlaced || FVector::DistSquared(Puff.Place, Target) > FMath::Square(150.0f))
+		{
+			Puff.Place = Target;
+			Puff.Velocity = FVector::ZeroVector;
+			Puff.bPlaced = true;
+		}
+		for (float Left = DeltaTime; Left > 0.0f; Left -= Step)
+		{
+			const float Dt = FMath::Min(Step, Left);
+			// critically damped a little under: one soft overshoot, then still
+			const float K = Puff.Spring;
+			Puff.Velocity += ((Target - Puff.Place) * K - Puff.Velocity * (1.3f * FMath::Sqrt(K))) * Dt;
+			Puff.Place += Puff.Velocity * Dt;
 		}
 		Puff.Back = FMath::Min(1.0f, Puff.Back + DeltaTime / 1.5f);
 		const float Breath = 1.0f + 0.06f * FMath::Sin(Time * 1.7f + Puff.Phase);
-		Cards->SetCard(Puff.Card, PuffWorld(Puff), Puff.Size * Breath * (0.3f + 0.7f * Puff.Back), 0.95f * Puff.Back);
+		Cards->SetCard(Puff.Card, Puff.Place, Puff.Size * Breath * (0.3f + 0.7f * Puff.Back), 0.95f * Puff.Back);
+	}
+
+	// Now and then the wind plucks a small wisp off the top of the wool; faster running, more wisps
+	FetzenClock -= DeltaTime * (1.0f + OwnerVelocity.Size2D() / 300.0f);
+	if (FetzenClock <= 0.0f && RegrowSeconds < 1e8f)
+	{
+		FetzenClock = FetzenTakt * FMath::FRandRange(0.6f, 2.0f);
+		const int32 From = FMath::RandRange(0, Puffs.Num() - 1);
+		if (Puffs.IsValidIndex(From) && Puffs[From].bOn && Puffs[From].bPlaced && Puffs[From].Back > 0.9f)
+		{
+			FFetzen& Wisp = Fetzen.AddDefaulted_GetRef();
+			Wisp.Place = Puffs[From].Place + FVector(0.0f, 0.0f, Puffs[From].Size * 0.3f);
+			Wisp.Velocity = -OwnerVelocity * 0.25f + FVector(FMath::FRandRange(-25.0f, 25.0f), FMath::FRandRange(-25.0f, 25.0f), FMath::FRandRange(25.0f, 60.0f));
+			Wisp.Size = Puffs[From].Size * FMath::FRandRange(0.3f, 0.45f);
+			Wisp.Life = FMath::FRandRange(1.2f, 2.2f);
+			Wisp.Card = TakeCard(Cards, SpareCards, Wisp.Place, Wisp.Size, 0.0f);
+		}
+	}
+	for (int32 Index = Fetzen.Num() - 1; Index >= 0; --Index)
+	{
+		FFetzen& Wisp = Fetzen[Index];
+		Wisp.Age += DeltaTime;
+		Wisp.Velocity *= FMath::Exp(-0.8f * DeltaTime);
+		Wisp.Place += Wisp.Velocity * DeltaTime;
+		const float Life = Wisp.Age / Wisp.Life;
+		if (Life >= 1.0f)
+		{
+			Cards->SetCard(Wisp.Card, Wisp.Place, 1.0f, 0.0f);
+			SpareCards.Add(Wisp.Card);
+			Fetzen.RemoveAtSwap(Index, EAllowShrinking::No);
+			continue;
+		}
+		Cards->SetCard(Wisp.Card, Wisp.Place, Wisp.Size * (1.0f + Life * 0.8f), 0.8f * FMath::Min(Life * 8.0f, 1.0f) * (1.0f - Life));
 	}
 
 	// Torn-off puffs shoot up, slow down, swell and join the thundercloud

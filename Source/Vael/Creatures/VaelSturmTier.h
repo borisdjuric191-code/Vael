@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Creatures/VaelNightCreature.h"
+#include "Magic/VaelElementTypes.h"
 #include "VaelSturmTier.generated.h"
 
 /**
@@ -25,7 +26,9 @@ enum class EVaelSturmKraft : uint8
 	/** Grabhirsch: it shakes itself, fine ice needles fly out all round */
 	Nadelschauer,
 	/** Grollhetzer: every leap flings wool up into its thundercloud; once it is thick enough, it strikes down at the prey */
-	Wolkensprung
+	Wolkensprung,
+	/** Scherbenuhu: climbs, spreads its wings and calls; an aurora curtain falls round its prey, cold burns inside */
+	Polarlicht
 };
 
 UCLASS(BlueprintType)
@@ -79,6 +82,60 @@ public:
 	FLinearColor VarianteBLeucht = FLinearColor::Black;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
 	FLinearColor VarianteBLeuchtB = FLinearColor::Black;
+
+	/**
+	 *  Its own ways (Boris 2026-12-03): clips of tier_clips.py it plays now and then while it stands at rest (the owl
+	 *  also while it sits waiting), one of them every EigenheitPause seconds
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
+	TArray<FName> Eigenheiten;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
+	FVector2D EigenheitPause = FVector2D(6.0f, 14.0f);
+
+	/**
+	 *  What moves on its skin without bones (vertex colour R of tier_bewegung.py, World Position Offset of
+	 *  M_Sturm_Kreatur): loose mass swings after the jolts of its body, on a spring (cm per m/s² of the pelvis, the
+	 *  spring's stiffness and damping), and flutters in the wind (cm at rest, more as it runs)
+	 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float Schwapp = 0.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0.1))
+	float SchwappFeder = 40.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float SchwappDaempfung = 5.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float Wind = 0.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float WindLauf = 0.0f;
+
+	/** The forge in it (Donnerbock): steam rises off its back, the air shimmers round it, the seams go red-hot and the
+	 *  back spikes ring (vertex colour G) as it heats up running, shuddering and stomping */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
+	bool bSchmiede = false;
+
+	/** Its weight (Mnemoth): every footfall shakes the view of players near (1 = a heavy blow) out to TrittWeite cm,
+	 *  and throws up dust */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float TrittBeben = 0.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart", meta = (ClampMin = 0))
+	float TrittWeite = 1600.0f;
+
+	/** It remembers the spells it sees (Mnemoth): each one is cut into its tusks as a sign in the spell's colour, and
+	 *  the signs of that element light up whenever a player near casts it */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
+	bool bZeichenGedaechtnis = false;
+
+	/** Sparks jump between its fur and the spikes of its back while it plays this clip (Donnerwiesel: Rolle) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Eigenart")
+	FName FunkenClip;
+
+	/** Polarlicht: the curtain's radius (cm), damage every half second inside, how long it hangs */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float PolarlichtRadius = 320.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float PolarlichtSchaden = 4.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Kraft")
+	float PolarlichtDauer = 3.2f;
 };
 
 /** A creature of the Sturmzinnen: the night creature's walking, charging and dying, plus what is its own (the wool) */
@@ -91,6 +148,9 @@ public:
 	AVaelSturmTier();
 	virtual void Tick(float DeltaSeconds) override;
 
+	/** Plays one of its own clips now (tier_clips.py acts: Beben, Rolle, Putzen_L ...); false if it has no such clip */
+	bool PlayEigenheit(FName Clip);
+
 	/** Share of its cloud wool still on it (1 without wool) */
 	float GetWool() const;
 
@@ -99,6 +159,7 @@ protected:
 	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
 	virtual void Die() override;
 	virtual void OnAttackLanded(const FVaelNightAttack& Attack) override;
+	virtual void TickBehavior(float DeltaSeconds) override;
 
 private:
 	const UVaelSturmTierData* GetSturmData() const;
@@ -121,6 +182,78 @@ private:
 	bool bVarianteGewaehlt = false;
 	void TickVariante();
 	FName LastAttackClip;
+
+	// ---- its own ways (VaelSturmEigenart.cpp)
+	void TickEigenart(float DeltaSeconds);
+	void TickEigenheit(float DeltaSeconds);
+	void TickSchwapp(float DeltaSeconds);
+	void TickSchmiede(float DeltaSeconds);
+	void TickTritte();
+	void TickZeichen(float DeltaSeconds);
+	void TickFunken(float DeltaSeconds);
+	void SetMaterialScalar(FName Name, float Value);
+	void SetMaterialVector(FName Name, const FLinearColor& Value);
+	void SpielerZauber(EVaelCastResult Result, const class UVaelFormula* Formula, TWeakObjectPtr<AActor> Caster);
+	void TickPolarlicht(float DeltaSeconds);
+	bool IstRuhig() const;
+	void Polarlicht();
+	FLinearColor GetAuroraA() const;
+	FLinearColor GetAuroraB() const;
+
+	/** The clip of its own it plays, when it ends, when the next comes */
+	FName EigenClip;
+	float EigenEnde = 0.0f;
+	float EigenNaechste = 0.0f;
+	float EigenStart = 0.0f;
+
+	/** The spring of its loose mass (world cm) and the pelvis it swings after */
+	FVector SchwappOrt = FVector::ZeroVector;
+	FVector SchwappTempo = FVector::ZeroVector;
+	FVector BeckenAlt = FVector::ZeroVector;
+	FVector BeckenTempoAlt = FVector::ZeroVector;
+	bool bBeckenBekannt = false;
+
+	/** The forge: heat 0..1, steam and shimmer cards */
+	float Hitze = 0.0f;
+	float DampfUhr = 0.0f;
+	struct FDampf
+	{
+		FVector Ort = FVector::ZeroVector;
+		FVector Tempo = FVector::ZeroVector;
+		float Alter = 0.0f;
+		float Leben = 1.0f;
+		float Groesse = 20.0f;
+		bool bFlimmern = false;
+	};
+	TArray<FDampf> Dampf;
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelCloudCardsComponent> DampfKarten;
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelCloudCardsComponent> FlimmerKarten;
+
+	/** Footfalls: whether each foot was up */
+	bool bFussOben[4] = { false, false, false, false };
+
+	/** The signs on its tusks: per slot colour, depth (0..1, cut in over a second) and flash; the 16 x 1 texture */
+	FLinearColor ZeichenFarbe[16];
+	float ZeichenTiefe[16] = {};
+	float ZeichenZiel[16] = {};
+	float ZeichenBlitz[16] = {};
+	EVaelElement ZeichenElement[16] = {};
+	bool bZeichenGeaendert = false;
+	float ZeichenSuchUhr = 0.0f;
+	TArray<TWeakObjectPtr<class UVaelElementComponent>> ZeichenQuellen;
+	UPROPERTY(Transient)
+	TObjectPtr<class UTexture2D> ZeichenTextur;
+
+	float FunkenUhr = 0.0f;
+	bool bAuroraB = false;
+
+	/** The aurora curtain hanging now: where, until when, the next burn; a curtain called by the cheat comes later */
+	FVector PolarOrt = FVector::ZeroVector;
+	float PolarEnde = 0.0f;
+	float PolarTakt = 0.0f;
+	float PolarAusloesen = 0.0f;
 };
 
 UCLASS(BlueprintType) class UVaelDonnerbockData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDonnerbockData(); };

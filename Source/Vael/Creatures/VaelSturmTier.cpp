@@ -99,6 +99,11 @@ UVaelDonnerbockData::UVaelDonnerbockData()
 	GlowRest = 0.15f;
 	GlowPulse = 0.1f;
 	GlowAttack = 1.2f;
+	// Its own ways (Boris 2026-12-03): the forge in it steams and shimmers, the seams go red, the back spikes ring;
+	// now and then it shudders all over (Beben) and the spikes rattle hard
+	bSchmiede = true;
+	Eigenheiten = { TEXT("Beben") };
+	EigenheitPause = FVector2D(7.0f, 14.0f);
 }
 
 UVaelGrollhetzerData::UVaelGrollhetzerData()
@@ -121,9 +126,19 @@ UVaelGrollhetzerData::UVaelGrollhetzerData()
 	Kraft = EVaelSturmKraft::Wolkensprung;
 	MaxHealth = 55.0f;
 	MoveSpeed = 620.0f;
-	// ground speed of the baked clips (leg height 0.69 m): hop 4.05 m/s, walk 0.49 m/s
-	MoveClipSpeed = 405.0f;
-	WalkClipSpeed = 49.0f;
+	// ground speed of the baked clips (leg height 0.69 m): kangaroo bounds 3.13 m/s, hopping 0.64 m/s
+	MoveClipSpeed = 313.0f;
+	WalkClipSpeed = 64.0f;
+	// Its own ways (Boris 2026-12-03): hops like a hare and bounds like a kangaroo (tier_clips.py), flicks its ears,
+	// wags its tail, sits up on its hind legs to look round and scratches itself; the wool trails its bones
+	TwitchBones = { TEXT("ohren") };
+	SwayBones = { TEXT("schwanz_1"), TEXT("schwanz_2"), TEXT("schwanz_3") };
+	SwayAngle = 7.0f;
+	Eigenheiten = { TEXT("Aufrichten"), TEXT("Kratzen") };
+	EigenheitPause = FVector2D(5.0f, 11.0f);
+	Schwapp = 0.5f;
+	Wind = 0.6f;
+	WindLauf = 1.5f;
 	CollisionRadius = 40.0f;
 	CollisionHalfHeight = 65.0f;
 	KeepDistance = 300.0f;
@@ -156,6 +171,13 @@ UVaelDonnerwieselData::UVaelDonnerwieselData()
 	GlowPulse = 0.25f;
 	GlowPeriod = 1.4f;
 	GlowAttack = 1.5f;
+	// Its own ways (Boris 2026-12-03): its long tail swishes to and fro; now and then it leaps up, rolls itself into a
+	// ball in the air (sparks jumping between its fur and the spikes of its back) and opens again as it lands
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3"), TEXT("schwanz_4") };
+	SwayAngle = 9.0f;
+	Eigenheiten = { TEXT("Rolle") };
+	EigenheitPause = FVector2D(5.0f, 10.0f);
+	FunkenClip = TEXT("Rolle");
 }
 
 UVaelGrabhirschData::UVaelGrabhirschData()
@@ -210,6 +232,19 @@ UVaelMnemothData::UVaelMnemothData()
 	Attacks.Add(Lunge(35.0f, 260.0f, 240.0f, 200.0f, EVaelElement::Earth, 4.0f));
 	Attacks.Add(Stomp(25.0f, 560.0f, EVaelElement::Earth, 9.0f, 0.8f));
 	ElementMultipliers.Add(EVaelElement::Fire, 1.25f);
+	// Its own ways (Boris 2026-12-03): it walks massively, the ground shakes under every step; its braids and hair
+	// swing (vertex colour R of tier_bewegung.py), the trunk sways; it raises its trunk and trumpets. It remembers
+	// the spells it sees and cuts their signs into its tusks in their element's colour
+	Eigenheiten = { TEXT("Trompeten") };
+	EigenheitPause = FVector2D(9.0f, 18.0f);
+	Schwapp = 1.6f;
+	SchwappFeder = 22.0f;
+	SchwappDaempfung = 3.2f;
+	Wind = 1.0f;
+	WindLauf = 2.0f;
+	TrittBeben = 0.3f;
+	TrittWeite = 1800.0f;
+	bZeichenGedaechtnis = true;
 }
 
 UVaelSchleiermahrData::UVaelSchleiermahrData()
@@ -225,9 +260,18 @@ UVaelSchleiermahrData::UVaelSchleiermahrData()
 	// Elite: the nightmare horse under its veil. Rears and comes down, the veil smothers (the veil throw comes later)
 	MaxHealth = 520.0f;
 	MoveSpeed = 540.0f;
-	// ground speed of the baked clips (leg height 1.52 m): gallop 6.8 m/s, walk 0.87 m/s
+	// ground speed of the baked clips (leg height 1.52 m): gallop 6.8 m/s, elegant walk 0.9 m/s
 	MoveClipSpeed = 683.0f;
-	WalkClipSpeed = 87.0f;
+	WalkClipSpeed = 90.0f;
+	// Its own ways (Boris 2026-12-03): an elegant horse's walk with its wings folded; it rears up on its hind legs
+	// pawing the air (Steigen), spreads its wings wide and folds them again; the veil flows in the wind
+	Eigenheiten = { TEXT("Steigen"), TEXT("Fluegel_Strecken") };
+	EigenheitPause = FVector2D(7.0f, 14.0f);
+	Schwapp = 0.8f;
+	SchwappFeder = 30.0f;
+	SchwappDaempfung = 3.5f;
+	Wind = 2.5f;
+	WindLauf = 5.0f;
 	CollisionRadius = 80.0f;
 	CollisionHalfHeight = 150.0f;
 	KeepDistance = 380.0f;
@@ -270,6 +314,17 @@ UVaelScherbenuhuData::UVaelScherbenuhuData()
 	FVaelNightAttack Ruf = MakeSturmAttack(TEXT("Rufen"), FVector2D(150.0f, 650.0f), 0.6f, 0.0f, 550.0f, 6.0f, 9.0f, 0.0f, EVaelElement::Water, 0.6f);
 	Ruf.bStayHigh = true;
 	Attacks.Add(Ruf);
+	// Polarlicht (Boris 2026-12-03): it climbs, spreads its wings and calls; an aurora curtain falls out of the sky
+	// round its prey, cold burns and slows whoever stays inside
+	FVaelNightAttack Licht = MakeSturmAttack(TEXT("Polarlicht"), FVector2D(200.0f, 1100.0f), 1.35f, 0.0f, -1000.0f, 0.0f, 12.0f, 0.0f, EVaelElement::Water);
+	// (the blow itself hits nobody: HitRadius below zero; the curtain burns, OnAttackLanded)
+	Licht.bStayHigh = true;
+	Attacks.Add(Licht);
+	Kraft = EVaelSturmKraft::Polarlicht;
+	// Its own ways while it sits waiting: turns its head far round and to the side the way owls do, lifts a wing and
+	// preens inside it with its beak
+	Eigenheiten = { TEXT("Kopfdrehen"), TEXT("Putzen_L"), TEXT("Putzen_R") };
+	EigenheitPause = FVector2D(4.0f, 9.0f);
 	ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
 	ElementMultipliers.Add(EVaelElement::Air, 1.2f);
 	// its prisms carry an aurora (material M_Sturm_Kreatur): A green and blue, every third one B pink, gold and white
@@ -343,6 +398,7 @@ void AVaelSturmTier::Tick(float DeltaSeconds)
 	TickVariante();
 	TickDreieck(DeltaSeconds);
 	TickWolke(DeltaSeconds);
+	TickEigenart(DeltaSeconds);
 }
 
 void AVaelSturmTier::TickVariante()
@@ -367,6 +423,7 @@ void AVaelSturmTier::TickVariante()
 	{
 		return;
 	}
+	bAuroraB = true;
 	for (int32 Slot = 0; Slot < GetMesh()->GetNumMaterials(); ++Slot)
 	{
 		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(GetMesh()->GetMaterial(Slot)))
@@ -411,6 +468,11 @@ void AVaelSturmTier::OnAttackLanded(const FVaelNightAttack& Attack)
 {
 	Super::OnAttackLanded(Attack);
 	const UVaelSturmTierData* Data = GetSturmData();
+	if (Data != nullptr && Attack.Clip == TEXT("Polarlicht"))
+	{
+		Polarlicht();
+		return;
+	}
 	if (Data == nullptr || Attack.Clip != TEXT("Stampfen"))
 	{
 		return;

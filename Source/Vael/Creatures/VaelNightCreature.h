@@ -418,6 +418,10 @@ protected:
 	void Loop(FName Clip, float BlendTime = 0.45f);
 	void TurnTowards(const FVector& Location, float DeltaSeconds);
 
+	/** The looping clip it last chose (idle, walk, run ...) and whether it is on its way somewhere */
+	FName GetLoopClip() const { return LoopClip; }
+	bool IsMovingNow() const { return bMoving; }
+
 	/** Who it is after, and its size against the model */
 	TWeakObjectPtr<AActor> Prey;
 	float Size = 1.0f;

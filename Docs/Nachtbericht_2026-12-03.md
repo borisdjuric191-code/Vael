@@ -92,6 +92,42 @@ Dabei ist mir aufgefallen:
 - Adern, Rippen und Schmutz beim Schleiermahr sind nur so weit da, wie sie in der Tripo-Textur stecken. Eigene Masken dafür gibt es nicht.
 - Das Glutpfützen-Material (geschmolzenes Metall) beim Schmiedstampfen fehlt noch.
 
+## 5b. Eigene Bewegungen (Nachmittag 03.12.)
+
+Jedes Tier hat jetzt neben dem Vierbeiner-Gang eigene Bewegungen. Wenn es ruhig steht und kein Spieler in der Nähe ist, spielt es alle paar Sekunden eine davon. Die Eule tut das nur, solange sie sitzt.
+
+Zum Anschauen:
+- `vael.SturmZahm 1` macht die Tiere zahm: Sie ignorieren dich und machen nur ihre Eigenheiten.
+- `VaelSturmAkt <Clip>` lässt alle Sturmtiere sofort einen Clip spielen. Die Clips stehen in der Tabelle.
+
+| Tier | Clips (tier_clips.py) | Was sonst noch läuft |
+|---|---|---|
+| Donnerbock | `Beben`: schüttelt sich, Kopf und Rückenstacheln rattern | Die Stacheln vibrieren immer leicht und beim Beben stark (Vertex-Farbe G, `Beben`). Die Nähte zwischen den Platten glühen rot, je heißer er wird: Laufen, Angriff, Beben (`Hitze`, `Key1Heiss`). Dampf steigt vom Rücken. Hitzeschwaden steigen vom Boden um ihn herum. |
+| Mammut (Mnemoth) | `Trompeten`: hebt den Rüssel und trompetet, die Luft bebt | Gang ist schwer (`schwer`). Bei jedem Tritt zittert der Boden: Staub und ein Kamera-Wackeln, das mit der Entfernung abnimmt. Zöpfe und Haare schwappen nach (Feder auf dem Becken-Ruck) und wehen im Wind. Der Rüssel schwingt mit. **Zeichen:** Jeder Zauber, den ein Spieler in seiner Nähe wirkt, wird als Zeichen in der Farbe seines Elements in die Stoßzähne geritzt. Das Zeichen blitzt beim Einritzen auf. Danach leuchten alle Zeichen desselben Elements wieder auf, sobald jemand es wirkt. Der Platz eines Zauberzeichens auf dem Zahn ist immer derselbe. Ein paar alte Zeichen trägt es schon von Anfang an. Die Zeichen sind die 16 Zeichen aus `T_Mnemoth_Zahnzeichen` (keine Runen, Zeichen_Regeln.md). |
+| Schleiermahr | `Steigen`: bäumt sich auf und rudert mit den Vorderhufen. `Fluegel_Strecken`: Flügel weit auf, dann wieder an | Eleganter Pferdeschritt mit angelegten Flügeln. Der Schleier weht im Wind, stärker im Lauf. |
+| Scherbenuhu | `Kopfdrehen`: dreht den Kopf weit über die Schulter nach hinten und legt ihn schräg. `Putzen_L/R`: hebt einen Flügel und putzt mit dem Schnabel innen | **Neuer Angriff `Polarlicht`:** Die Eule steigt auf, breitet die Flügel und ruft. Um ihre Beute fällt ein Polarlicht-Vorhang aus dem Himmel: grün-blau, bei Variante B rosa-gold. Wer drinnen steht, bekommt alle 0,5 s Kälteschaden und wird verlangsamt (Abklingzeit 12 s). |
+| Grollhetzer | `Aufrichten`: setzt sich auf die Hinterbeine und schaut. `Kratzen`: kratzt sich mit dem Hinterlauf | Gehen ist Hoppeln wie ein Hase, Rennen sind Sprünge wie ein Känguru. Die Ohren zucken, der Schwanz wedelt. **Die Wolle** sitzt jetzt auf dem Skelett: Jeder Bausch hängt an einer weichen Feder hinter seinem Knochen und schwingt nach jedem Sprung nach. Der Wind zupft immer wieder kleine Fetzen ab, beim Rennen mehr. |
+| Donnerwiesel | `Rolle`: springt hoch, rollt sich in der Luft zur Kugel und öffnet sich zur Landung | Der lange Schwanz wedelt. Während der Rolle springen Funken zwischen Fell und Rückenfortsätzen hin und her. |
+
+![Donnerbock beim Beben](Bilder/Sturm_Bewegung_Donnerbock_Beben.png)
+![Mnemoth: Feuerzeichen auf den Stoßzähnen](Bilder/Sturm_Bewegung_Mnemoth_Zeichen.png)
+![Schleiermahr steigt](Bilder/Sturm_Bewegung_Schleiermahr_Steigen.png)
+![Scherbenuhu dreht den Kopf](Bilder/Sturm_Bewegung_Scherbenuhu_Kopfdrehen.png)
+![Polarlicht um den Spieler (Variante B)](Bilder/Sturm_Bewegung_Scherbenuhu_Polarlicht.png)
+![Grollhetzer richtet sich auf](Bilder/Sturm_Bewegung_Grollhetzer_Aufrichten.png)
+![Donnerwiesel rollt sich, mit Funken](Bilder/Sturm_Bewegung_Donnerwiesel_Rolle.png)
+
+Dabei ist mir aufgefallen:
+- Die Nähte des Donnerbocks kommen nicht aus der Textur, dort ist kaum Rot. `tier_bewegung.py` berechnet deshalb die Spalten zwischen den Platten aus der Geometrie (Verdeckung, ohne Fell, Kopf und Stacheln) und legt sie in die Vertex-Farbe B. In Ruhe glühen sie dunkelrot, beim Beben hell.
+- Beim Grollhetzer hängt über dem Rücken ein dunkler Dunst aus Wolkenkarten. Den gab es schon vor dieser Runde.
+- Kamera-Wackeln, Zopf-Schwappen und Woll-Nachschwingen sieht man auf Standbildern kaum. Am besten im Spiel anschauen.
+
+Technik:
+- `tier_bewegung.py` schreibt die Vertex-Farbe „Bewegung“: R markiert lose Masse (Zöpfe, Haar, Schleier, Wolle), G steife Spitzen (Stacheln), B die Nähte des Donnerbocks. Dazu kommt die UV-Map „Zeichen“ auf den Stoßzähnen.
+- `M_Sturm_Kreatur` liest beides in World Position Offset und Emissive.
+- Gesteuert wird das in `Source/Vael/Creatures/VaelSturmEigenart.cpp`.
+- Den Polarlicht-Vorhang zeichnet `AVaelPolarlicht` mit dem Material `M_Sturm_Polarlicht` (`Tools/Sturmzinnen/polarlicht_material.py`).
+
 ## 6. Offen
 
 - Der Schleiermahr hat einen Fliegen-Clip, nutzt ihn im Spiel aber noch nicht: Er läuft und springt wie ein Pferd. Fliegen braucht eigene Logik (Abheben, Schleierwurf).
@@ -102,4 +138,4 @@ Dabei ist mir aufgefallen:
 
 ## 7. Smoke-Test
 
-`-VaelSmokeTest` nach dem letzten Build und Import: **0 Fehler, 0 Warnungen**.
+`-VaelSmokeTest` nach dem letzten Build und Import: **0 Fehler, 0 Warnungen**. Auch nach den eigenen Bewegungen (Nachmittag): **0 Fehler, 0 Warnungen**, keine Material-Compilerfehler.

@@ -16,6 +16,12 @@ four textures as M_Kreatur_Master (BaseColor, Normal, Roughness, Metallic), so M
   Key2Rau, Key2RauAn
   MarkStaerke, MarkFarbe        the violet mark rim of the creature master (set by the game)
   HautFarbe, HautDurch          (Haut only) subsurface colour and strength
+  Hitze, Key1Heiss              (game) heat: key 1 glows towards Key1Heiss (the Donnerbock's seams red-hot)
+  Zeichen, ZeichenFarben        the signs on the Mnemoth's tusks (UV 1): the band texture, and a 16 x 1 texture the
+                                game fills with each sign's colour (rgb) and depth (a)
+  Schwapp, Wind, WindRichtung,  World Position Offset from the vertex colour of tier_bewegung.py: R swings after the
+  WindTempo, WindWelle,         body (Schwapp, a world offset from the game) and flutters (Wind cm), G trembles
+  Beben, BebenWelle             (Beben cm)
 
 Run in the editor (05_unreal_import calls einrichten(name) for every Sturmzinnen creature after its import):
     UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Tools/Sturmzinnen/sturm_material.py [Name ...]"
@@ -36,7 +42,7 @@ EINSTELLUNG = {
     # the blacksmith ram: dark plate; the rust-red seams glow like a forge, flaring as it rears to stomp
     "Donnerbock": dict(
         Key1Farbe=(0.26, 0.12, 0.10), Key1Weite=0.11, Key1Leucht=(4.0, 1.1, 0.25), Key1Ruhe=0.35,
-        RauMal=1.0, MetallMal=1.0),
+        Key1Heiss=(6.0, 0.35, 0.06), RauMal=1.0, MetallMal=1.0),
     # cloud wool and bare bones: the baked colour pulled to storm grey, the pale bones glow turquoise, the eyes white
     "Grollhetzer": dict(
         Entsaettigen=1.0, Tint=(0.62, 0.64, 0.68), RauMal=1.6, RauPlus=0.15, MetallMal=0.0,
@@ -73,7 +79,8 @@ STANDARD = dict(Entsaettigen=0.0, Tint=(1.0, 1.0, 1.0), RauMal=1.0, RauPlus=0.0,
                 Key1Farbe=WEIT_WEG, Key1Weite=0.1, Key1Leucht=(0.0, 0.0, 0.0), Key1Ruhe=0.0, Key1Rau=0.5, Key1RauAn=0.0,
                 Key2Farbe=WEIT_WEG, Key2Weite=0.1, Key2Leucht=(0.0, 0.0, 0.0), Key2LeuchtB=(0.0, 0.0, 0.0),
                 Key2Ruhe=0.0, Key2Tempo=0.5, Key2Rau=0.5, Key2RauAn=0.0,
-                HautFarbe=(0.9, 0.35, 0.35), HautDurch=0.5)
+                HautFarbe=(0.9, 0.35, 0.35), HautDurch=0.5, Key1Heiss=(0.0, 0.0, 0.0),
+                WindTempo=5.0, WindRichtung=(0.3, 1.0, 0.25), WindWelle=(0.035, 0.025, 0.06))
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
@@ -204,7 +211,66 @@ def eltern_bauen(name, haut):
     mark = mal(mal(skalar("MarkStaerke", 0.0), farbe("MarkFarbe", (0.55, 0.12, 1.0)), "", "RGB"), fres)
     leucht = plus(plus(leucht1, leucht2), mark)
 
+    # heat (Donnerbock, set by the game): the seams turn from forge-orange to red-hot and glow harder
+    hitze = skalar("Hitze", 0.0)
+    # the red-hot seams: key 1 and the gaps between the plates (vertex colour B of tier_bewegung.py)
+    # (squared: only the deep middle of a gap glows; heat squared: dark at rest, red-hot when it shudders)
+    vc_naht = neu(unreal.MaterialExpressionVertexColor)
+    naht = plus(m1, mal(vc_naht, vc_naht, "B", "B"))
+    leucht = plus(leucht, mal(mal(satt(naht), farbe("Key1Heiss", (0.0, 0.0, 0.0)), "", "RGB"), mal(mal(hitze, hitze), konst(1.6))))
+
+    # the signs scratched into the Mnemoth's tusks: UV map 1 runs along them (u) and round them (v), -1 elsewhere.
+    # Slot = column (8 along a band of the sign texture) + 8 * row (2 round the tusk); a 16 x 1 texture from the game
+    # holds per slot the colour of the spell it saw (rgb, brighter while it flashes) and how deep it is cut (a)
+    uv1 = neu(unreal.MaterialExpressionTextureCoordinate)
+    uv1.set_editor_property("coordinate_index", 1)
+    zu = op(unreal.MaterialExpressionComponentMask, uv1, ea="")
+    for k, an in (("r", True), ("g", False), ("b", False), ("a", False)):
+        zu.set_editor_property(k, an)
+    zv = op(unreal.MaterialExpressionComponentMask, uv1, ea="")
+    for k, an in (("r", False), ("g", True), ("b", False), ("a", False)):
+        zv.set_editor_property(k, an)
+    auf_zahn = satt(mal(plus(zv, konst(0.5)), konst(100.0)))
+    # both sampled as sRGB colour: the engine's Black default is sRGB (a linear sampler would not compile with it)
+    zeichen = textur("Zeichen", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, "/Engine/EngineResources/Black")
+    mel.connect_material_expressions(uv1, "", zeichen, "UVs")
+    spalte = op(unreal.MaterialExpressionFloor, mal(op(unreal.MaterialExpressionFrac, zu, ea=""), konst(8.0)), ea="")
+    reihe = op(unreal.MaterialExpressionFloor, mal(zv, konst(2.0)), ea="")
+    platz = plus(spalte, mal(reihe, konst(8.0)))
+    slot_u = mal(plus(platz, konst(0.5)), konst(1.0 / 16.0))
+    slot_uv = op(unreal.MaterialExpressionAppendVector, slot_u, konst(0.5))
+    farben = textur("ZeichenFarben", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR, "/Engine/EngineResources/Black")
+    mel.connect_material_expressions(slot_uv, "", farben, "UVs")
+    tief = mal(mal(farben, auf_zahn, "A"), zeichen, "", "R")
+    # cut in: the stroke darkens the tusk; lit: its colour shines from the stroke and softly round it
+    grund = mal(grund, plus(konst(1.0), mal(tief, konst(-0.65))))
+    strich = mal(zeichen, konst(1.0), "R")
+    zeichen_licht = mal(mal(farben, mal(plus(strich, mal(zeichen, konst(0.5), "G")), auf_zahn), "RGB"),
+                        plus(konst(1.0), glut))
+    zeichen_licht = mal(zeichen_licht, skalar("ZeichenLeucht", 6.0))
+    leucht = plus(leucht, zeichen_licht)
+
+    # movement on the skin (Tools/Sturmzinnen/tier_bewegung.py): vertex colour R = loose mass, G = stiff points
+    vc = neu(unreal.MaterialExpressionVertexColor)
+    welt_wpo = neu(unreal.MaterialExpressionWorldPosition)
+    # R swings after the body (Schwapp: a world offset in cm the game springs after the body's jolts) ...
+    schwapp = mal(farbe("Schwapp", (0.0, 0.0, 0.0)), vc, "RGB", "R")
+    # ... and flutters in the wind: a ripple running over it, along WindRichtung, Wind cm strong
+    w_phase = plus(mal(zeit, skalar("WindTempo", 5.0)),
+                   op(unreal.MaterialExpressionDotProduct, welt_wpo, farbe("WindWelle", (0.035, 0.025, 0.06)), "", "RGB"))
+    flattern = mal(mal(farbe("WindRichtung", (0.3, 1.0, 0.25)), mal(_sinus(neu, mel, w_phase), skalar("Wind", 0.0)), "RGB"),
+                   vc, "", "R")
+    # G rings: a fast tremble, Beben cm at the tips
+    b_phase_x = plus(mal(zeit, konst(61.0)), mal(op(unreal.MaterialExpressionDotProduct, welt_wpo, farbe("BebenWelle", (0.13, 0.07, 0.02)), "", "RGB"), konst(1.0)))
+    b_phase_y = plus(mal(zeit, konst(53.0)), konst(1.7))
+    zitter = op(unreal.MaterialExpressionAppendVector,
+                op(unreal.MaterialExpressionAppendVector, _sinus(neu, mel, b_phase_x), _sinus(neu, mel, b_phase_y)),
+                mal(_sinus(neu, mel, plus(b_phase_x, konst(2.3))), konst(0.3)))
+    beben = mal(mal(zitter, skalar("Beben", 0.0)), vc, "", "G")
+    wpo = plus(plus(schwapp, flattern), beben)
+
     mel.connect_material_property(grund, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    mel.connect_material_property(wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     mel.connect_material_property(tn, "RGB", unreal.MaterialProperty.MP_NORMAL)
     mel.connect_material_property(rau, "", unreal.MaterialProperty.MP_ROUGHNESS)
     mel.connect_material_property(metall, "", unreal.MaterialProperty.MP_METALLIC)
@@ -254,6 +320,15 @@ def einrichten(name):
             mel.set_material_instance_texture_parameter_value(mi, param, tex)
         else:
             log("T_%s_%s fehlt" % (name, art))
+    # the Mnemoth's tusks carry the band of signs (the game cuts them in one by one)
+    pfad = "%s/%s/T_%s_Zahnzeichen" % (KREATUREN, name, name)
+    zeichen = eal.load_asset(pfad) if eal.does_asset_exist(pfad) else None
+    if zeichen:
+        # sampled as sRGB colour (see Zeichen above)
+        if not zeichen.get_editor_property("srgb"):
+            zeichen.set_editor_property("srgb", True)
+            eal.save_loaded_asset(zeichen)
+        mel.set_material_instance_texture_parameter_value(mi, "Zeichen", zeichen)
     werte = dict(STANDARD)
     werte.update({k: v for k, v in e.items() if k != "haut"})
     for k, v in werte.items():

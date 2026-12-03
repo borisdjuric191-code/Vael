@@ -354,6 +354,11 @@ public:
 	UFUNCTION(Exec)
 	void VaelSturm(const FString& Name = TEXT("Donnerbock"), int32 Count = 1);
 
+	/** Every Sturmzinnen creature about plays one of its own clips now (Beben, Rolle, Trompeten, Steigen,
+	 *  Fluegel_Strecken, Aufrichten, Kratzen, Kopfdrehen, Putzen_L, Polarlicht ...); vael.SturmZahm 1 keeps them calm */
+	UFUNCTION(Exec)
+	void VaelSturmAkt(const FString& Clip);
+
 	/** Spawns Schürfameisen 6 m in front of the player: ore of the colony (Rosteisen, Salzspat, Kernerz …), how many,
 	 *  1 = Ahnenpanzer (old, elite, big crystals), 1 = enslaved by the Kobolde (attacks; free ants only fight back) */
 	UFUNCTION(Exec)

@@ -62,6 +62,8 @@ public:
 	float StormHeight = 380.0f;
 	/** Seconds a puff of the thundercloud lasts before it thins away */
 	float StormLife = 22.0f;
+	/** Seconds between two small wisps the wind plucks off the wool (at random up to twice as long) */
+	float FetzenTakt = 0.9f;
 
 private:
 	struct FPuff
@@ -72,6 +74,20 @@ private:
 		float Phase = 0.0f;
 		bool bOn = true;
 		float Back = 0.0f;                     // regrowing: 0 bare .. 1 grown
+		int32 Card = INDEX_NONE;
+		FVector Place = FVector::ZeroVector;   // where it hangs now (world): it trails its bone on a soft spring
+		FVector Velocity = FVector::ZeroVector;
+		float Spring = 60.0f;
+		bool bPlaced = false;
+	};
+	/** A small wisp plucked off the wool by the wind: drifts away and thins out */
+	struct FFetzen
+	{
+		FVector Place = FVector::ZeroVector;
+		FVector Velocity = FVector::ZeroVector;
+		float Size = 10.0f;
+		float Age = 0.0f;
+		float Life = 1.6f;
 		int32 Card = INDEX_NONE;
 	};
 	struct FFree
@@ -91,6 +107,10 @@ private:
 	TArray<FPuff> Puffs;
 	TArray<FFree> Flying;
 	TArray<FFree> Storm;
+	TArray<FFetzen> Fetzen;
+	float FetzenClock = 1.0f;
+	FVector OwnerVelocity = FVector::ZeroVector;
+	FVector LastOwnerPlace = FVector::ZeroVector;
 	TArray<int32> SpareCards;
 	TArray<int32> SpareStormCards;
 	FVector StormCenter = FVector::ZeroVector;

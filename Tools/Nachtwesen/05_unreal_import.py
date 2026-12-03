@@ -139,9 +139,11 @@ def modell(name, ziel, export):
     ui.set_editor_property("import_animations", True)
     ui.set_editor_property("create_physics_asset", True)
     ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", False)
-    # The Kobold gear carries its colours as vertex colours
+    # The Kobold gear carries its colours as vertex colours; the Sturmzinnen creatures what moves on their skin
+    # (Tools/Sturmzinnen/tier_bewegung.py: R swings, G rings)
     ui.skeletal_mesh_import_data.set_editor_property(
-        "vertex_color_import_option", unreal.VertexColorImportOption.REPLACE if name.startswith("K_") else unreal.VertexColorImportOption.IGNORE)
+        "vertex_color_import_option", unreal.VertexColorImportOption.REPLACE if name.startswith("K_") or name in STURMZINNEN
+        else unreal.VertexColorImportOption.IGNORE)
     ui.skeletal_mesh_import_data.set_editor_property("convert_scene", True)
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", os.path.join(export, "SK_%s.fbx" % name))
