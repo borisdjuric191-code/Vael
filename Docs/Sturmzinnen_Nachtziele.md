@@ -79,13 +79,13 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
 
 ### E · Leben
 
-- [ ] **E1** Die 7 Sturmtiere sinnvoll nach Gebiet verteilen.
+- [x] **E1** Die 7 Sturmtiere sinnvoll nach Gebiet verteilen.
 - [ ] **E2** Die neuen Tripo-Kreaturen exportieren und durch die Kreaturenfabrik bringen:
   - Bannkatze
   - Lawinenschrat
   - Sturmhulda
   - Wolkenschlund, soweit machbar (Nacharbeit siehe Gedächtnis)
-- [ ] **E3** Die Sturmzinnen-Pflanzen dicht nach Gebiet und Höhe streuen:
+- [x] **E3** Die Sturmzinnen-Pflanzen dicht nach Gebiet und Höhe streuen:
   - Blitzbart
   - Bücherschwamm, vor allem an der Akademie
   - Firnglut

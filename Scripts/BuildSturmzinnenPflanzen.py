@@ -63,37 +63,37 @@ def lin(hex_code, strength=1.0):
 # mask: (weights r, g, b), threshold, softness - in linear colour, tested on the textures (masks preview in the night log)
 # glow: colour, strength; pulse: speed (turns per s), share; flicker: share; gloss/metal: on mask A
 PLANTS = {
-    "Raureifdorn": {"zone": "hoerner", "places": 11, "group": (2, 4), "spread": 6.0,
+    "Raureifdorn": {"zone": "hoerner", "places": 18, "group": (2, 4), "spread": 6.0,
                     "a": ((1, 0, -1), 0.05, 0.15), "glow_a": ("ffb0c8", 6.0), "pulse": (0.12, 0.3),
                     "b": ((0.333, 0.333, 0.333), 0.75, 0.15), "glow_b": ("cfe8ff", 0.25), "gloss_a": 0.0, "sway": 0.8,
                     # the ice: blue far above red; milky light comes through it
                     "c": ((-1, 0, 1), 0.3, 0.15), "glow_c": ("9ad8ff", 0.15), "glow_c2": "c8e8ff", "through_c": 0.8,
                     "through_colour": "bfe6ff"},
-    "Blitzbart": {"zone": "kiefer", "places": 11, "group": (2, 4), "spread": 6.0, "rock": True,
+    "Blitzbart": {"zone": "kiefer", "places": 18, "group": (2, 4), "spread": 6.0, "rock": True,
                   "a": ((0.333, 0.333, 0.333), 0.82, 0.1), "glow_a": ("d8f0ff", 5.0), "flicker": 0.6, "pulse": (0.3, 0.2),
                   "b": ((-0.5, 0.2, 0.6), 0.25, 0.2), "glow_b": ("9ad8ff", 0.6), "sway": 1.6},
-    "Kliffsegel": {"zone": "kueste", "places": 9, "group": (1, 3), "spread": 5.0, "rock": True,
+    "Kliffsegel": {"zone": "kueste", "places": 14, "group": (1, 3), "spread": 5.0, "rock": True,
                    "a": ((1, 0, -1), 0.3, 0.2), "glow_a": ("ffd060", 1.0), "pulse": (0.1, 0.25), "sway": 5.0, "sway_speed": 0.55,
                    "through": 0.6, "through_colour": "ffc0c8"},   # the skins glow rose against the light
-    "Glasurbluete": {"zone": "akademie", "places": 9, "group": (2, 4), "spread": 4.0,
+    "Glasurbluete": {"zone": "akademie", "places": 14, "group": (2, 4), "spread": 4.0,
                      "a": ((1, -1, 0), 0.15, 0.2), "glow_a": ("ffb0b8", 0.12), "gloss_a": 0.12, "gloss_share": 0.85,
                      "b": ((0, 1, -1), 0.3, 0.2), "glow_b": ("ffd070", 1.5), "tint": "fff0f0", "sway": 1.2},
-    "Orgelrohr": {"zone": "kiefer", "places": 6, "group": (1, 3), "spread": 5.0,
+    "Orgelrohr": {"zone": "kiefer", "places": 10, "group": (1, 3), "spread": 5.0,
                   "a": ((1, 0, -1), 0.15, 0.2), "glow_a": ("ff5a48", 4.0), "pulse": (0.18, 0.35), "sway": 1.4,
                   "through": 0.35, "through_colour": "e8f0ff"},   # bone pipes a little translucent
-    "Buecherschwamm": {"zone": "akademie", "places": 7, "group": (1, 3), "spread": 3.0,
+    "Buecherschwamm": {"zone": "bibliothek", "places": 19, "group": (1, 3), "spread": 3.0,
                        "a": ((0.5, 0.5, -1), 0.36, 0.1), "glow_a": ("ffcc66", 0.08), "metal_a": 0.6, "gloss_a": 0.35,
                        "gloss_share": 0.5, "pulse": (0.08, 0.4), "sway": 0.3},
-    "Firnlilie": {"zone": "hoerner", "places": 6, "group": (1, 3), "spread": 5.0,
+    "Firnlilie": {"zone": "hoerner", "places": 10, "group": (1, 3), "spread": 5.0,
                   "a": ((1, -1, 0), 0.08, 0.12), "glow_a": ("ff6ab4", 8.0), "pulse": (0.1, 0.35),
                   "sway": 2.2, "sway_speed": 0.4,
                   # the bells (only above 40 % of the height, the leaves stay dark): dark ice with a wandering aurora
                   "c": ((-1, 0, 1), 0.06, 0.08), "c_from": 0.4, "glow_c": ("40e8c0", 0.6), "glow_c2": "b060ff",
                   "through_c": 0.45, "through_colour": "3a5aa0"},
-    "Firnglut": {"zone": "hoerner", "places": 4, "group": (1, 1), "spread": 0.0,
+    "Firnglut": {"zone": "hoerner", "places": 6, "group": (1, 1), "spread": 0.0,
                  "a": ((1, 0, -1), 0.4, 0.3), "glow_a": ("ff7a30", 1.2), "flicker": 0.35, "pulse": (0.25, 0.2),
                  "b": ((0, 1, -1), 0.45, 0.2), "glow_b": ("ffd060", 2.5), "sway": 0.6, "through_a": 0.9, "through_colour": "ffa070"},
-    "Schweigedorn": {"zone": "pilger", "places": 4, "group": (1, 2), "spread": 3.0,
+    "Schweigedorn": {"zone": "pilger", "places": 6, "group": (1, 2), "spread": 3.0,
                      "a": ((1, -0.5, -0.5), 0.18, 0.15), "glow_a": ("c01030", 1.2), "pulse": (0.07, 0.5),
                      "tint": "c8a0c8", "sway": 0.9, "sway_speed": 0.25},
     "Sturmauge": {"zone": "traenen", "places": 1, "group": (1, 1), "spread": 0.0,
@@ -548,6 +548,10 @@ def in_zone(zone, x, y):
         d = math.hypot(x - ex, y - ey)
         archive = place_named("Archiv")
         return (r + 25.0 < d < r + 150.0 and y > ey - 60.0) or math.hypot(x - archive[0], y - archive[1]) < 90.0
+    if zone == "bibliothek":    # Bücherschwamm (Nachtziel E3): vor allem an der Akademie selbst - Kuppe um den Turm, Kreuzgang, Ruinenflügel
+        ex, ey, r = EYE
+        d = math.hypot(x - ex, y - ey)
+        return 14.0 < d < 43.0 or in_zone("akademie", x, y)
     if zone == "pilger":        # along the Seherpfad up to the Ordenswache (Vorposten des Ordens vor dem Auge)
         line = next(w for w in D["wege"] if w["name"] == "Seherpfad")["points"]
         best = min(math.hypot(x - p[0], y - p[1]) for p in line)
@@ -594,7 +598,7 @@ def spots(world, name, plan, taken_all):
     xs = (2902.0, NORTH_M)
     ys = (3767.0, EAST_M)
     groups, taken, tries = [], [], 0
-    spacing = 35.0 if zone in ("akademie", "pilger") else 50.0     # metres between two places of one kind
+    spacing = 14.0 if zone == "bibliothek" else 30.0 if zone in ("akademie", "pilger") else 40.0     # metres between two places of one kind
     while len(groups) < plan["places"] and tries < 60000:
         tries += 1
         x, y = rng.uniform(*xs), rng.uniform(*ys)
