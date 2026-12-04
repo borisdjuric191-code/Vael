@@ -240,35 +240,221 @@ def tower():
 # "mehr wie eine Akademie mit mehreren Türmen" (Moodboard Akademie): verschieden hohe Rundtürme mit spitzen Schieferhelmen um
 # den Bergfried, nicht symmetrisch. Geschosse 8 m, jedes verdreht, damit die Fenster nicht übereinander stehen.
 
-def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0):
+TUERME = {}          # Name: (f, s, Oberkante über der Kuppe, Abstand Mitte bis Wand)
+
+
+def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0, z0=None, erker=()):
+    """Rundturm aus 8-m-Geschossen. z0 = Fuß über der Kuppe (None: auf der Kuppe, Sockel bis in den Hang); erker = Liste von
+    (Richtung im Turmrahmen in Grad, Höhe unter der Oberkante) für Erkertürmchen, die aus dem Turm wachsen"""
     rnd = random.Random(int(f * 7 + s * 13))
     x, y = world(f, s)
     boden = ground_at(x, y)
-    if boden < CZ - 0.5:                                         # Sockel bis in den Hang
-        block(f, s, boden - CZ - 1.5, (8.4, 8.4, CZ - boden + 1.6), FRONT, "MI_GA_Stein", folder, label + " Sockel", shape=CYLINDER)
+    if z0 is None:
+        z0 = 0.0
+        if boden < CZ - 0.5:                                     # Sockel bis in den Hang
+            block(f, s, boden - CZ - 1.5, (8.4, 8.4, CZ - boden + 1.6), FRONT, "MI_GA_Stein", folder, label + " Sockel", shape=CYLINDER)
     if stumpf:
-        local("Rundturm_Stumpf", f, s, 0, FRONT + phase, folder, label=label + " (eingestürzt)")
+        local("Rundturm_Stumpf", f, s, z0, FRONT + phase, folder, label=label + " (eingestürzt)")
         for _ in range(4):
             px, py = world(f + rnd.uniform(-7, 7), s + rnd.uniform(-7, 7))
             part(rnd.choice(("Truemmer_A", "Truemmer_B")), px, py, ground_at(px, py) - 0.2, rnd.uniform(0, 360), folder + "/Trümmer",
                  scale=(rnd.uniform(0.8, 1.4),) * 3)
-        return
+        return z0
     for g in range(geschosse):
-        local("Rundturm_Fuss" if g == 0 else "Rundturm", f, s, g * 8.0, FRONT + phase + g * rnd.uniform(70, 140), folder, label=label)
-    top = geschosse * 8.0
+        local("Rundturm_Fuss" if g == 0 else "Rundturm", f, s, z0 + g * 8.0, FRONT + phase + g * rnd.uniform(70, 140), folder, label=label)
+    top = z0 + geschosse * 8.0
     local("Rundturm_Kranz", f, s, top, FRONT + phase, folder, label=label + " Kranz")
     if helm:
         local("Kegelhelm", f, s, top + 0.9, FRONT + phase + 90.0, folder, label=label + " Helm")
         blitzziel(f, s, top + 0.9 + 16.0, "Blitzziel " + label)
+    for richtung, unter in erker:
+        d = math.radians(richtung)
+        local("Erker", f + math.cos(d) * (3.2 - 0.25), s + math.sin(d) * (3.2 - 0.25), top - unter, FRONT + richtung, folder,
+              label=label + " Erker")
+    TUERME[label] = (f, s, top, 2.9)
+    return top
+
+
+def viereckturm(f, s, geschosse, folder, label, krone="helm", phase=0.0):
+    """Eckiger Turm 8 x 8 m aus den Wandteilen, Fenster unregelmäßig, oben Wehrgang mit Pechnasen; Krone: Turmhelm oder vier
+    Ecktürmchen"""
+    rnd = random.Random(int(f * 11 - s * 5))
+    x, y = world(f, s)
+    boden = ground_at(x, y)
+    if boden < CZ - 0.5:
+        block(f, s, boden - CZ - 1.5, (8.6, 8.6, CZ - boden + 1.6), FRONT + phase, "MI_GA_Stein", folder, label + " Sockel")
+    for k in range(4):
+        direction = FRONT + phase + k * 90.0
+        d = math.radians(direction - FRONT)
+        nf, ns, tf, ts = math.cos(d), math.sin(d), -math.sin(d), math.cos(d)
+        for along in (-2.0, 2.0):
+            pf, ps = f + nf * 3.55 + tf * along, s + ns * 3.55 + ts * along
+            for g in range(geschosse):
+                local("Wand_Fenster" if rnd.random() < (0.3 if g == 0 else 0.45) else "Wand", pf, ps, g * 8.0, direction, folder, label=label)
+            local("Maschikuli", pf, ps, geschosse * 8.0, direction, folder + "/Krone", label=label + " Wehrgang")
+    top = geschosse * 8.0
+    block(f, s, top - 0.4, (7.4, 7.4, 0.5), FRONT + phase, "MI_GA_Platten", folder + "/Krone", label + " Plattform")
+    if krone == "helm":
+        local("Turmhelm", f, s, top, FRONT + phase, folder + "/Krone", scale=(0.72, 0.72, 0.8), label=label + " Helm")
+        blitzziel(f, s, top + 18.0, "Blitzziel " + label)
+    else:
+        for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
+            d = math.radians(phase)
+            cf, cs = sf * 3.5, ss * 3.5
+            local("Ecktuermchen", f + cf * math.cos(d) - cs * math.sin(d), s + cf * math.sin(d) + cs * math.cos(d), top, FRONT + phase,
+                  folder + "/Krone", scale=(0.62, 0.62, 0.7), label=label + " Ecktürmchen")
+    TUERME[label] = (f, s, top, 3.6)
+    return top
 
 
 def tuerme():
     """die Türme um den Bergfried: Flügelturm, Sternturm hinter dem Flügel, zwei Türme am Kreuzgang, Turmstumpf am Bruch"""
     rundturm(6.6, 11.0, 3, "Rundtürme/Flügelturm", "Flügelturm")
-    rundturm(-6.8, 24.5, 5, "Rundtürme/Sternturm", "Sternturm", phase=30.0)
+    rundturm(-6.8, 24.5, 5, "Rundtürme/Sternturm", "Sternturm", phase=30.0, erker=((150.0, 9.0),))
     rundturm(-36.0, 14.0, 2, "Rundtürme/Kreuzgangturm", "Kreuzgangturm", phase=60.0)
-    rundturm(-36.0, -14.0, 4, "Rundtürme/Archivturm", "Archivturm", phase=200.0)
+    rundturm(-36.0, -14.0, 4, "Rundtürme/Archivturm", "Archivturm", phase=200.0, erker=((-60.0, 7.0), (200.0, 15.0)))
     rundturm(8.5, -21.0, 0, "Rundtürme/Bruchturm", "Bruchturm", stumpf=True, phase=20.0)
+
+
+# ---------------------------------------------------------------- Die ganze Insel bis zum Graben (04.12. abends)
+# Boris: "nutze die ganze kleine Insel bis zum Burggraben … eine Befestigung ans Wasser und eine Brücke … verzweige einzelne
+# Türme oder verbinde Türme mit kleinen Brückchen". Die Kuppe ist bis 45 m flach, bei 55 m steht man am Wasser, der Graben
+# reicht bis 112 m, dahinter der Kraterrand (34-46 m).
+
+RING = 55.0                    # Ringmauer am Wasser
+MAUER_OBEN = 5.0               # Mauerkrone über der Kuppe
+BRUECKE_WINKEL = -40.0         # Brücke zum Archivweg (Turmrahmen, Grad)
+BRUECKE_DECK = 0.5
+
+
+def im_rahmen(winkel, r, quer=0.0):
+    a = math.radians(winkel)
+    return r * math.cos(a) - quer * math.sin(a), r * math.sin(a) + quer * math.cos(a)
+
+
+def fuss(f, s):
+    """Fußhöhe über der Kuppe für Bauten am Wasser"""
+    x, y = world(f, s)
+    return ground_at(x, y) - CZ - 1.5
+
+
+def ringmauer():
+    folder = "Ringmauer"
+    rnd = random.Random(55)
+    n = 86
+    schritt = 360.0 / n
+    breite = 2 * RING * math.sin(math.radians(schritt / 2)) / 4.0
+    gesetzt = 0
+    for i in range(n):
+        w = i * schritt
+        rel = (w + 180.0) % 360.0 - 180.0
+        if abs(rel) < 8.0 or abs(rel - BRUECKE_WINKEL) < 7.5:      # Tore
+            continue
+        f, s = im_rahmen(w, RING)
+        f2, s2 = im_rahmen(w, RING + 1.0)
+        z0 = min(fuss(f, s), fuss(f2, s2))
+        hoehe = MAUER_OBEN - z0
+        if hoehe < 2.0:
+            continue
+        sz = hoehe / 16.0
+        oben = "Wand_Fenster" if rnd.random() < 0.12 else "Wand"
+        local("Wand", f, s, z0, FRONT + w, folder, scale=(breite, 1.0, sz), label="Ringmauer")
+        local(oben, f, s, z0 + 8.0 * sz, FRONT + w, folder, scale=(breite, 1.0, sz), label="Ringmauer")
+        local("Maschikuli", f, s, MAUER_OBEN, FRONT + w, folder + "/Wehrgang", scale=(breite, 1.0, 1.0), label="Wehrgang")
+        gesetzt += 1
+    # Mauertürme: (Winkel, Geschosse, Helm, Erker)
+    for w, g, helm, erker in ((35, 4, True, True), (80, 3, False, False), (125, 5, True, True), (165, 3, True, False),
+                              (205, 4, True, True), (240, 2, False, False), (275, 0, False, False)):
+        f, s = im_rahmen(w, RING)
+        label = "Mauerturm {}".format(w)
+        rundturm(f, s, g, folder + "/Türme", label, helm=helm, stumpf=(g == 0), phase=w * 1.7, z0=fuss(f, s),
+                 erker=((float(w) + 35.0, 7.0),) if erker else ())
+    log("Ringmauer: {} Felder".format(gesetzt))
+
+
+def tore():
+    """Haupttor über der Treppe und Brückentor zum Archivweg: je zwei Rundtürme, dazwischen ein hoher Spitzbogen mit Wehrgang"""
+    folder = "Tore"
+    for quer in (-8.5, 8.5):
+        f, s = im_rahmen(0.0, RING, quer)
+        rundturm(f, s, 3, folder + "/Haupttor", "Torturm {}".format("links" if quer > 0 else "rechts"), phase=quer * 9, z0=fuss(f, s),
+                 erker=((quer * 10.6, 6.0),))
+    f, s = im_rahmen(0.0, RING)
+    local("Bogen", f, s, -8.5, FRONT, folder + "/Haupttor", scale=(2.0, 1.4, 1.83), label="Haupttor")
+    local("Maschikuli", f, s, MAUER_OBEN, FRONT, folder + "/Haupttor", scale=(2.4, 1.0, 1.0), label="Haupttor Wehrgang")
+    for quer in (-6.5, 6.5):
+        f, s = im_rahmen(BRUECKE_WINKEL, RING, quer)
+        rundturm(f, s, 3, folder + "/Brückentor", "Brückentor {}".format("links" if quer > 0 else "rechts"), helm=quer > 0,
+                 phase=quer * 13, z0=fuss(f, s))
+    f, s = im_rahmen(BRUECKE_WINKEL, RING)
+    local("Bogen", f, s, BRUECKE_DECK, FRONT + BRUECKE_WINKEL, folder + "/Brückentor", scale=(1.3, 1.4, 1.0), label="Brückentor")
+    local("Maschikuli", f, s, BRUECKE_DECK + 7.4, FRONT + BRUECKE_WINKEL, folder + "/Brückentor", scale=(1.6, 1.0, 1.0),
+          label="Brückentor Wehrgang")
+
+
+def grabenbruecke():
+    """Steinbrücke über den Graben zum Kraterrand (Archivweg): 8-m-Bogenfelder auf Pfeilern mit Eisbrechern, Laternen"""
+    folder = "Grabenbrücke"
+    heading = FRONT + BRUECKE_WINKEL
+    felder = pfeiler = 0
+    r = 46.0
+    seite = 1
+    while r < 140.0:
+        f, s = im_rahmen(BRUECKE_WINKEL, r + 4.0)
+        x, y = world(f, s)
+        if ground_at(x, y) > CZ + BRUECKE_DECK + 0.5 and r > 100.0:
+            break                                                # am Kraterrand angekommen
+        part("Bruecke", x, y, CZ + BRUECKE_DECK, heading, folder, label="Grabenbrücke")
+        felder += 1
+        pf, ps = im_rahmen(BRUECKE_WINKEL, r + 8.0)
+        px, py = world(pf, ps)
+        if ground_at(px, py) < CZ + BRUECKE_DECK - 9.0:
+            part("Brueckenpfeiler", px, py, CZ + BRUECKE_DECK - 9.0, heading, folder, label="Brückenpfeiler")
+            pfeiler += 1
+        if felder % 2 == 0 and RING + 4 < r < 125:
+            lf, ls = im_rahmen(BRUECKE_WINKEL, r + 4.0, 2.3 * seite)
+            lx, ly = world(lf, ls)
+            lantern(lx, ly, CZ + BRUECKE_DECK + 1.22, heading + (90 if seite > 0 else -90), folder, "Brückenlaterne")
+            seite = -seite
+        r += 8.0
+    log("Grabenbrücke: {} Felder, {} Pfeiler, bis {:.0f} m".format(felder, pfeiler, r))
+
+
+def inselbauten():
+    """Vierecktürme auf der Kuppe, einer davon als Brückenkopf"""
+    folder = "Inseltürme"
+    viereckturm(30.0, 28.0, 3, folder + "/Schülerturm", "Schülerturm", "helm", phase=12.0)
+    viereckturm(-20.0, 36.0, 4, folder + "/Glockenhaus", "Wächterturm", "ecken", phase=-20.0)
+    bf, bs = im_rahmen(BRUECKE_WINKEL, 37.0, -8.0)
+    viereckturm(bf, bs, 2, folder + "/Brückenkopf", "Brückenkopf", "helm", phase=BRUECKE_WINKEL)
+    viereckturm(-44.0, 0.0, 3, folder + "/Hinterturm", "Hinterturm", "ecken")
+
+
+def stege():
+    """kleine Brücken zwischen den Türmen, unter der Krone des niedrigeren Turms"""
+    folder = "Stege"
+    paare = (("Schülerturm", "Mauerturm 35"), ("Wächterturm", "Mauerturm 125"), ("Kreuzgangturm", "Mauerturm 165"),
+             ("Archivturm", "Mauerturm 205"), ("Sternturm", "Wächterturm"), ("Hinterturm", "Kreuzgangturm"),
+             ("Hinterturm", "Archivturm"), ("Brückenkopf", "Brückentor rechts"))
+    n = 0
+    for a, b in paare:
+        if a not in TUERME or b not in TUERME:
+            log("Steg fehlt: {} - {}".format(a, b))
+            continue
+        fa, sa, ta, ia = TUERME[a]
+        fb, sb, tb, ib = TUERME[b]
+        d = math.hypot(fb - fa, sb - sa)
+        span = d - ia - ib + 1.0
+        if span < 2.0:
+            continue
+        z = min(ta, tb) - 2.2
+        ux, uy = (fb - fa) / d, (sb - sa) / d
+        mf, ms = fa + ux * (ia + span / 2 - 0.5), sa + uy * (ia + span / 2 - 0.5)
+        x, y = world(mf, ms)
+        richtung = FRONT + math.degrees(math.atan2(uy, ux))
+        part("Steg", x, y, CZ + z, richtung, folder, scale=(span / 8.0, 1.0, 1.0), label="Steg {} - {}".format(a, b))
+        n += 1
+    log("Stege: {}".format(n))
 
 
 # ---------------------------------------------------------------- Flügel
@@ -517,6 +703,11 @@ def main():
     wing(-1, True)
     tuerme()
     cloister()
+    ringmauer()
+    tore()
+    grabenbruecke()
+    inselbauten()
+    stege()
     f_top = forecourt()
     f_end = stairs(f_top)
     causeway(f_end)

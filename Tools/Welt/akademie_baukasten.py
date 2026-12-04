@@ -1107,14 +1107,62 @@ def rundturm_stumpf():
     k.finish()
 
 
+def erker():
+    """Erkertürmchen, das aus einem Turm herauswächst (Boris 04.12.: "verzweige auch einzelne Türme"): steinerne Kragkonsole
+    als umgekehrter Kegel, runder Schaft mit Schlitzfenstern, spitzer Schieferhelm mit Goldspitze. Ursprung an der Turmwand,
+    das Türmchen steht nach -Y hinaus; 4,5 m Schaft über dem Ursprung, Konsole 2,6 m darunter"""
+    k = Kit("SM_GA_Erker")
+    c = (0.0, -1.15, 0.0)
+    r = 1.2
+    k.lathe([(0.0, -2.6), (0.35, -2.2), (0.8, -1.2), (r * 1.08, -0.2), (r * 1.08, 0.0)], c, STEIN, 12)
+    k.lathe([(r * 1.08, 0.0), (r, 0.0), (r, 4.5), (r * 1.1, 4.5), (r * 1.1, 4.8), (0.0, 4.8)], c, STEIN, 12)
+    k.box((0.0, -0.1, 1.8), (1.6, 1.4, 4.2), STEIN)                                               # Anschluss an die Turmwand
+    for a in (0.0, 60.0, -60.0):                                                                  # Schlitzfenster
+        n0 = len(k.bm.verts)
+        k.box((0.0, -r - 0.01, 2.6), (0.14, 0.06, 0.95), GLAS)
+        _drehen(k, n0, math.radians(a))
+        k.bm.verts.ensure_lookup_table()
+        for v in k.bm.verts[n0:]:
+            v.co.y += c[1]
+    k.prism([(r * 1.04 * math.cos(2 * math.pi * i / 12), c[1] + r * 1.04 * math.sin(2 * math.pi * i / 12)) for i in range(12)], 4.25, 4.33, GOLD)
+    k.lathe([(r * 1.2, 4.8), (r * 0.95, 5.3), (r * 0.45, 7.2), (0.05, 9.2), (0.0, 9.3)], c, DACH, 12)
+    for i in range(0, 12, 3):
+        a = 2 * math.pi * i / 12
+        goldrippe(k, (c[0] + math.cos(a) * r * 1.17, c[1] + math.sin(a) * r * 1.17, 4.85), (c[0], c[1], 9.2), 0.035, 0.5,
+                  aussen=(math.cos(a), math.sin(a), 0.4))
+    k.lathe([(0.0, 9.2), (0.07, 9.3), (0.07, 9.7), (0.15, 9.85), (0.0, 10.1)], c, GOLD, 8)
+    k.finish()
+
+
+def steg():
+    """Schmale Brücke zwischen zwei Türmen, 8 m lang (X, beim Setzen auf die Spannweite gestreckt), 2,6 m breit: Gehweg oben
+    bei 0, Brüstung mit kleinen Zinnen, darunter ein flacher Bogen mit Rippen"""
+    k = Kit("SM_GA_Steg")
+    unten = [(x / 10.0, -0.5 - 1.6 * (x / 40.0) ** 2) for x in range(36, -37, -4)]
+    k.slab([(-4.0, 0.0), (4.0, 0.0), (4.0, -2.1)] + unten + [(-4.0, -2.1)], [], -1.1, 1.1, STEIN)
+    for y in (-1.15, 1.15):
+        k.box((0, y, 0.5), (8.0, 0.32, 1.0), STEIN)
+        for x in (-3.0, -1.0, 1.0, 3.0):
+            k.box((x, y, 1.2), (0.7, 0.34, 0.45), STEIN)
+        k.box((0, y * 1.07, -0.12), (8.0, 0.08, 0.06), GOLD)
+    for x in (-3.0, -1.0, 1.0, 3.0):                                                              # Gurtrippen unter dem Bogen
+        z = -0.5 - 1.6 * (x / 4.0) ** 2
+        k.box((x, 0, z - 0.08), (0.3, 2.3, 0.2), STEIN)
+    k.finish()
+
+
+VERFALL["SM_GA_Steg"] = (1.0, 0.8, False)
+NEU_2 = [erker, steg]
+
+
 VERFALL.update({"SM_GA_Rundturm": (1.4, 1.8, False), "SM_GA_Rundturm_Fuss": (1.6, 2.0, False), "SM_GA_Maschikuli": (1.0, 0.8, False),
                 "SM_GA_Rundturm_Stumpf": (2.0, 2.0, False)})
-NEU = [lambda: rundturm(), lambda: rundturm("SM_GA_Rundturm_Fuss", True), rundturm_kranz, kegelhelm, maschikuli, rundturm_stumpf]
+NEU = [lambda: rundturm(), lambda: rundturm("SM_GA_Rundturm_Fuss", True), rundturm_kranz, kegelhelm, maschikuli, rundturm_stumpf] + NEU_2
 
 
 if __name__ == "__main__":
-    if len(args) > 1 and args[1] == "neu":
-        for build in NEU:
+    if len(args) > 1 and args[1] in ("neu", "neu2"):
+        for build in (NEU if args[1] == "neu" else NEU_2):
             build()
         log("fertig")
         sys.exit(0)

@@ -297,3 +297,37 @@ Boris und seine Partnerin: „nicht so wie ein Kirchenturm bzw. Kirchengebäude,
 **Noch offen:**
 - Die Innenfenster im Seherturm-Level sind nicht im Bild geprüft.
 - Die Tripo-Kapelle am zerstörten Flügel hat noch Strebepfeiler-Formen.
+
+## Fünfter Durchgang: die ganze Insel bis zum Graben
+
+Boris: „nutze die ganze kleine Insel bis zum Burggraben … eine Befestigung ans Wasser und eine Brücke … verzweige auch einzelne Türme oder verbinde Türme mit kleinen Brückchen.“
+
+**Gelände:**
+- Die Kuppe ist bis 45 m flach (34 m hoch).
+- Bei 55 m steht man am Wasser (24 m).
+- Der Graben reicht bis 112 m, dahinter steigt der Kraterrand auf 34–46 m.
+
+**Neu im Baukasten:**
+- `SM_GA_Erker`: ein Erkertürmchen auf einer Kragkonsole mit eigenem spitzen Helm, das aus einem Turm herauswächst.
+- `SM_GA_Steg`: eine schmale Brücke mit Zinnenbrüstung und flachem Rippenbogen. Sie wird beim Setzen auf die Spannweite gestreckt.
+
+**Insel** (`BuildAkademieAussen.py`):
+- **Ringmauer am Wasser** (r = 55 m): 79 Mauerfelder vom Wasser bis 5 m über die Kuppe, oben ein Wehrgang mit Pechnasen.
+- **Mauertürme:** sieben Stück, 2–5 Geschosse vom Wasser aus, teils mit Helm, teils mit Zinnenkranz, einer eingestürzt, einige mit Erker.
+- **Haupttor über der Treppe:** zwei Tortürme mit Erkern, dazwischen ein hoher Spitzbogen.
+- **Brückentor und Grabenbrücke** zum Archivweg: 11 Bogenfelder auf 8 Pfeilern mit Eisbrechern, dazu Laternen.
+- **Vier eckige Türme auf der Kuppe:**
+  - Schülerturm
+  - Wächterturm
+  - Brückenkopf
+  - Hinterturm
+- **Acht Stege** verbinden Türme, unter der Krone des niedrigeren Turms. Der Hinterturm, der Kreuzgangturm und der Archivturm bilden zusammen ein Netz.
+
+![Tag](Bilder/Insel1204_Tag.jpg)
+![Von hinten](Bilder/Insel1204_Hinten.jpg)
+![Seite mit Brücke](Bilder/Insel1204_Seite.jpg)
+![Nacht](Bilder/Insel1204_Nacht.jpg)
+
+**Noch offen:**
+- Die Stege sind nicht begehbar angebunden: Die Türme haben innen keine Türen und keine Treppen.
+- Die Mauer ist nicht auf Kollision und Laufwege geprüft.
