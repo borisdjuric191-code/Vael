@@ -724,6 +724,107 @@ void AVaelSturmTier::Die()
 	Super::Die();
 }
 
+// The three of 2026-12-04 (Nachtziel E2): built like the seven above; their signature powers (ban a spell, avalanche
+// roar, storm hunt) come later, for now they walk, charge, stomp, die and move their own way
+UVaelBannkatzeData::UVaelBannkatzeData()
+{
+	CreatureClass = AVaelBannkatze::StaticClass();
+	DisplayName = LOCTEXT("Bannkatze", "Bannkatze");
+	KindId = TEXT("Bannkatze");
+	CompendiumId = KindId;
+	AssetName = TEXT("Bannkatze");
+	// Schneefamilie, normal enemy: the abandoned Akademie familiar, a six-legged serpent cat. Quick, bites and pounces
+	MaxHealth = 120.0f;
+	MoveSpeed = 560.0f;
+	// ground speed of the baked clips: gallop 2.53 m/s, walk 0.40 m/s
+	MoveClipSpeed = 253.0f;
+	WalkClipSpeed = 40.0f;
+	CollisionRadius = 45.0f;
+	CollisionHalfHeight = 62.0f;
+	SwayBones = { TEXT("schwanz_5"), TEXT("schwanz_6") };
+	KeepDistance = 300.0f;
+	KnockbackMultiplier = 0.6f;
+	Attacks.Add(Lunge(14.0f, 100.0f, 110.0f, 360.0f, EVaelElement::Water, 2.5f));
+	Attacks.Add(Stomp(10.0f, 260.0f, EVaelElement::Water, 8.0f));
+	ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
+	GlowRest = 0.2f;
+	GlowPulse = 0.15f;
+	GlowAttack = 0.9f;
+	Eigenheiten = { TEXT("Schnuppern") };
+	EigenheitPause = FVector2D(6.0f, 12.0f);
+	Wind = 0.6f;
+}
+
+UVaelLawinenschratData::UVaelLawinenschratData()
+{
+	CreatureClass = AVaelLawinenschrat::StaticClass();
+	DisplayName = LOCTEXT("Lawinenschrat", "Lawinenschrat");
+	KindId = TEXT("Lawinenschrat");
+	CompendiumId = KindId;
+	AssetName = TEXT("Lawinenschrat");
+	// Elite of the Schneefamilie: a 4 m knuckle walker (ape, yak, ground sloth) whose roar sets the slope going.
+	// For now: a heavy charge and a ground punch that stuns; the roar wave and the avalanche come later
+	MaxHealth = 800.0f;
+	MoveSpeed = 300.0f;
+	// ground speed of the baked clips: trot 2.70 m/s, walk 0.86 m/s
+	MoveClipSpeed = 270.0f;
+	WalkClipSpeed = 86.0f;
+	CollisionRadius = 130.0f;
+	CollisionHalfHeight = 170.0f;
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3") };
+	KeepDistance = 380.0f;
+	KnockbackMultiplier = 0.08f;
+	AggroRange = 1800.0f;
+	TurnRate = 80.0f;
+	Attacks.Add(Lunge(30.0f, 220.0f, 220.0f, 260.0f, EVaelElement::Earth, 4.0f));
+	Attacks.Add(Stomp(22.0f, 520.0f, EVaelElement::Water, 9.0f, 0.8f));
+	ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
+	GlowRest = 0.1f;
+	GlowPulse = 0.2f;
+	GlowAttack = 1.2f;
+	Eigenheiten = { TEXT("Bruellen"), TEXT("Beben") };
+	EigenheitPause = FVector2D(8.0f, 16.0f);
+	Schwapp = 1.2f;
+	Wind = 1.0f;
+	WindLauf = 1.8f;
+	TrittBeben = 0.25f;
+	StreifRadius = 1500.0f;
+	StreifPause = FVector2D(10.0f, 20.0f);
+}
+
+UVaelSturmhuldaData::UVaelSturmhuldaData()
+{
+	CreatureClass = AVaelSturmhulda::StaticClass();
+	DisplayName = LOCTEXT("Sturmhulda", "Sturmhulda");
+	KindId = TEXT("Sturmhulda");
+	CompendiumId = KindId;
+	AssetName = TEXT("Sturmhulda");
+	// Elite of the thunder family: leads the wild hunt, a gaunt hag-wolf with gliding membranes and lightning burns.
+	// For now: long lunges and a shaking stomp; gliding, hail and the hunt's howl come later
+	MaxHealth = 520.0f;
+	MoveSpeed = 640.0f;
+	// ground speed of the baked clips: gallop 4.13 m/s, walk 0.69 m/s
+	MoveClipSpeed = 413.0f;
+	WalkClipSpeed = 69.0f;
+	CollisionRadius = 70.0f;
+	CollisionHalfHeight = 95.0f;
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3"), TEXT("schwanz_4") };
+	KeepDistance = 420.0f;
+	KnockbackMultiplier = 0.25f;
+	AggroRange = 2000.0f;
+	Attacks.Add(Lunge(24.0f, 150.0f, 160.0f, 520.0f, EVaelElement::Air, 3.0f));
+	Attacks.Add(Stomp(16.0f, 420.0f, EVaelElement::Air, 8.0f, 0.4f));
+	ElementMultipliers.Add(EVaelElement::Earth, 1.3f);
+	GlowRest = 0.3f;
+	GlowPulse = 0.3f;
+	GlowPeriod = 2.5f;
+	GlowAttack = 1.5f;
+	Eigenheiten = { TEXT("Heulen") };
+	EigenheitPause = FVector2D(9.0f, 16.0f);
+	Wind = 1.4f;
+	WindLauf = 2.4f;
+}
+
 TSubclassOf<UVaelCreatureData> AVaelDonnerbock::GetDefaultDataClass() const { return UVaelDonnerbockData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelGrollhetzer::GetDefaultDataClass() const { return UVaelGrollhetzerData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelDonnerwiesel::GetDefaultDataClass() const { return UVaelDonnerwieselData::StaticClass(); }
@@ -731,6 +832,9 @@ TSubclassOf<UVaelCreatureData> AVaelGrabhirsch::GetDefaultDataClass() const { re
 TSubclassOf<UVaelCreatureData> AVaelMnemoth::GetDefaultDataClass() const { return UVaelMnemothData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelSchleiermahr::GetDefaultDataClass() const { return UVaelSchleiermahrData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelScherbenuhu::GetDefaultDataClass() const { return UVaelScherbenuhuData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelBannkatze::GetDefaultDataClass() const { return UVaelBannkatzeData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelLawinenschrat::GetDefaultDataClass() const { return UVaelLawinenschratData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelSturmhulda::GetDefaultDataClass() const { return UVaelSturmhuldaData::StaticClass(); }
 
 void AVaelSturmTier::OnConstruction(const FTransform& Transform)
 {
@@ -769,7 +873,8 @@ namespace VaelSturmTier
 		return {
 			GetMutableDefault<UVaelDonnerbockData>(), GetMutableDefault<UVaelGrollhetzerData>(), GetMutableDefault<UVaelDonnerwieselData>(),
 			GetMutableDefault<UVaelGrabhirschData>(), GetMutableDefault<UVaelMnemothData>(), GetMutableDefault<UVaelSchleiermahrData>(),
-			GetMutableDefault<UVaelScherbenuhuData>() };
+			GetMutableDefault<UVaelScherbenuhuData>(), GetMutableDefault<UVaelBannkatzeData>(), GetMutableDefault<UVaelLawinenschratData>(),
+			GetMutableDefault<UVaelSturmhuldaData>() };
 	}
 
 	UVaelSturmTierData* DataFromName(const FString& Name)

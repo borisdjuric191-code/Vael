@@ -46,6 +46,11 @@ ART = {
     "Schleiermahr": dict(rennen="galopp", gehen_dauer=1.5, elegant=True, anlegen=(-30.0, 28.0), aufbaeumen=42.0,
                          akte=["Steigen", "Fluegel_Strecken"]),
     "Scherbenuhu": dict(vogel=True),
+    # 2026-12-04: the avalanche brute knuckle-walks heavily and roars; the storm hag lopes long and howls the hunt up;
+    # the six-legged serpent cat walks low and sniffs (its middle legs follow the front pair in the game skeleton)
+    "Lawinenschrat": dict(rennen="trab", gehen_dauer=1.8, rennen_dauer=1.0, schwer=True, akte=["Bruellen", "Beben"]),
+    "Sturmhulda": dict(rennen="galopp", gehen_dauer=1.3, rennen_dauer=0.7, ruecken=1.3, akte=["Heulen"]),
+    "Bannkatze": dict(rennen="galopp", gehen_dauer=1.2, schwanz=1.6, akte=["Schnuppern"]),
 }
 
 
@@ -210,6 +215,14 @@ def gang(p, tier, t, T, phasen, duty, schritt, hub, tuck):
             dz = hub * math.sin(math.pi * q)
             tk = tuck * math.sin(math.pi * min(1.0, q * 1.2))
         fuss(p, tier, key, dx=dx, dz=dz, tuck=tk)
+        # a middle leg pair (Bannkatze): no IK, its chain swings with the opposite hind leg's phase and folds in swing
+        mk = {"hr": "mittelbein_l", "hl": "mittelbein_r"}.get(key)
+        if mk and mk + "_1" in tier.namen:
+            schwing = 0.0 if u < duty else math.sin(math.pi * (u - duty) / (1 - duty))
+            vor = (0.5 - u / duty) if u < duty else (-0.5 + weich((u - duty) / (1 - duty)))
+            p.dazu(mk + "_1", beuge=-40 * vor * schritt / max(tier.beinhoehe, 0.01))
+            p.dazu(mk + "_2", beuge=25 * schwing)
+            p.dazu(mk + "_3", beuge=-20 * schwing)
         if key[0] == "v":
             vorn_hub += dz / 2
         else:
@@ -667,6 +680,53 @@ def trompeten(tier):
     return D, pose, False
 
 
+def bruellen(tier):
+    """Lawinenschrat: rears its chest up and back (the armour bands spread in the game), then thrusts the head forward
+    and roars with the jaw wide open; the whole body trembles with it (the pressure wave in the game)"""
+    D = 3.2
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        atmen = huegel(t, 0.2, 1.0, 1.3, 1.5)
+        ruf = huegel(t, 1.3, 1.45, 2.5, 2.9)
+        zitter = ruf * (math.sin(2 * math.pi * 13 * t) + 0.4 * math.sin(2 * math.pi * 19 * t))
+        p.schieben("becken", x=-0.04 * h * atmen + 0.03 * h * ruf, z=0.02 * h * atmen - 0.015 * h * ruf)
+        for r in tier.ruecken:
+            p.dazu(r, beuge=-4 * atmen + 3 * ruf + 0.5 * zitter)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(-8 * atmen + 10 * ruf) / len(tier.hals))
+        p.dazu("kopf", beuge=-10 * atmen + 6 * ruf + 1.5 * zitter, wende=1.5 * zitter)
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-6 * atmen - 30 * ruf)
+        schwanz_wiegen(p, tier, t, D, 0.5)
+        stand(p, tier)
+        return p
+    return D, pose, False
+
+
+def heulen(tier):
+    """Sturmhulda: stretches the neck up and howls to call the hunt, the jaw opens slowly, the head sways"""
+    D = 3.0
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        hoch = huegel(t, 0.2, 0.8, 2.2, 2.8)
+        ruf = huegel(t, 0.8, 1.0, 2.0, 2.3)
+        p.schieben("becken", x=-0.04 * h * hoch, z=-0.03 * h * hoch)
+        p.dazu("becken", beuge=-4 * hoch)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=-22 * hoch / len(tier.hals))
+        p.dazu("kopf", beuge=-18 * hoch, wende=4 * ruf * math.sin(2 * math.pi * 0.9 * t))
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-20 * ruf)
+        schwanz_wiegen(p, tier, t, D, 0.6, hoch=4 * hoch)
+        stand(p, tier)
+        return p
+    return D, pose, False
+
+
 def steigen(tier):
     """Schleiermahr: rises high on its hind legs, paws the air with the front hooves in turn, wings half open for
     balance, comes down softly"""
@@ -823,7 +883,7 @@ def rolle(tier):
     return D, pose, False
 
 
-AKTE = {"Beben": beben, "Trompeten": trompeten, "Steigen": steigen, "Fluegel_Strecken": fluegel_strecken,
+AKTE = {"Bruellen": bruellen, "Heulen": heulen, "Beben": beben, "Trompeten": trompeten, "Steigen": steigen, "Fluegel_Strecken": fluegel_strecken,
         "Aufrichten": aufrichten, "Kratzen": kratzen, "Rolle": rolle, "Schnuppern": schnuppern, "Maennchen": maennchen}
 
 

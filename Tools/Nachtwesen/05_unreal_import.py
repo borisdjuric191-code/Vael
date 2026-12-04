@@ -27,7 +27,8 @@ REGION = {"Schleimgaenger": "Eisenschlund", "Schleimkratzer": "Eisenschlund", "H
 
 
 # Sturmzinnen creatures (Tools/Sturmzinnen, 2026-12-03): new skin baked in Blender, its normal map is OpenGL green
-STURMZINNEN = ("Testtier", "Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhirsch", "Mnemoth", "Schleiermahr", "Scherbenuhu")
+STURMZINNEN = ("Testtier", "Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhirsch", "Mnemoth", "Schleiermahr", "Scherbenuhu",
+               "Bannkatze", "Lawinenschrat", "Sturmhulda")
 
 
 def region(name):

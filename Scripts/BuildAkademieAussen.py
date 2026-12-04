@@ -5,7 +5,7 @@ Akademie am Auge, außen (Nachtziel C2, 04.12.2026): der Seherturm aus dem Gotik
             Ecktürmchen und großer blauer Helm mit Goldspitze (später die Tripo-Krone)
   Flügel    links heil (Fenster warm, blaues Schieferdach), rechts eingestürzt (Bruchwände, offenes Dach, Trümmer)
   Kreuzgang hinter dem Turm, zum Teil eingestürzt
-  Vorhof    Platten, Brüstungen, Statuenbrunnen (Platzhalter bis C3), Torbogen mit Laternen über der Treppe
+  Vorhof    Platten, Brüstungen, Statuenbrunnen und Eisentor (Tripo, C3) mit Laternen über der Treppe
   Damm      Treppen hinunter zum Turmweg, Laternen mit warmem Licht bis zum Lager, Brüstung über dem Graben
   Kraterrand Ruinen der alten Akademie (statt der Platzhaltertürme)
 Eigener Tag "VaelAkademie": BuildSturmzinnen räumt das nicht weg und umgekehrt. Danach BuildSeherturm (Eingang am Tor).
@@ -225,8 +225,9 @@ def tower():
     for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         local("Ecktuermchen", sf * (HALF - 1.2), ss * (HALF - 1.2), 48.0, FRONT, folder + "/Krone", label="Ecktürmchen")
         blitzziel(sf * (HALF - 1.2), ss * (HALF - 1.2), 67.4, "Blitzziel Ecktürmchen")
-    local("Turmhelm", 0, 0, 48.0, FRONT, folder + "/Krone", scale=(1.15, 1.15, 1.2), label="Turmhelm (bis Tripo-Krone)")
-    blitzziel(0, 0, 48.0 + 23.4 * 1.2, "Blitzziel Turmspitze")
+    # C3: die Tripo-Krone (Sternwarten-Kuppel, 16 x 16 m Fuß, 22 m hoch) statt des Kit-Helms
+    local("Prunk_Kuppel", 0, 0, 48.0, FRONT, folder + "/Krone", label="Turmkrone (Tripo)")
+    blitzziel(0, 0, 48.0 + 22.0, "Blitzziel Turmspitze")
     # Banner der alten Akademie neben dem Tor
     for s in (-5.6, 5.6):
         local("Banner", HALF + 0.7, s, 6.0, FRONT, folder, collision=False, label="Akademiebanner")
@@ -329,18 +330,14 @@ def forecourt():
             local("Bruestung", f, s, 0, direction, folder)
     for s in (-11.0, -7.0, 7.0, 11.0):
         local("Bruestung", f1, s, 0, FRONT, folder)
-    # Statuenbrunnen (Platzhalter bis zum Tripo-Brunnen): Becken, Wasser, Säule mit Fiale, vier Laternen
+    # Statuenbrunnen (C3: Tripo, 7 m Becken mit Statue) und vier Laternen
     fc = 25.0
-    block(fc, 0, 0, (7.0, 7.0, 0.9), FRONT, "MI_GA_Stein", folder + "/Brunnen", "Brunnenbecken", shape=CYLINDER)
-    water = block(fc, 0, 0.75, (6.2, 6.2, 0.1), FRONT, "MI_GA_Glas_Blau", folder + "/Brunnen", "Brunnenwasser", shape=CYLINDER,
-                  collision=False)
-    local("Saeule", fc, 0, 0.9, FRONT, folder + "/Brunnen", scale=(0.9, 0.9, 0.5), label="Brunnensäule")
-    local("Fiale", fc, 0, 4.9, FRONT, folder + "/Brunnen", scale=(1.1, 1.1, 1.1), label="Brunnenspitze (bis Tripo-Statue)")
+    local("Prunk_Brunnen", fc, 0, 0, FRONT, folder + "/Brunnen", label="Statuenbrunnen (Tripo)")
     for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
         x, y = world(fc + sf * 5.0, ss * 5.0)
         lantern(x, y, CZ, FRONT + (0 if sf > 0 else 180), folder + "/Brunnen", "Brunnenlaterne", 300.0)
-    # Torbogen über der Treppe mit zwei Laternen (das Eisentor kommt später von Tripo)
-    local("Bogen", f1, 0, 0, FRONT, folder, scale=(1.9, 1.0, 1.35), label="Vorhoftor (bis Tripo-Eisentor)")
+    # Eisentor über der Treppe (C3: Tripo, 8 m breit zwischen zwei Kalksteinpfeilern) mit zwei Laternen
+    local("Prunk_Tor", f1, 0, 0, FRONT, folder, label="Vorhoftor (Tripo-Eisentor)")
     for s in (-5.2, 5.2):
         x, y = world(f1 + 0.6, s)
         lantern(x, y, CZ, FRONT, folder, "Torlaterne", 450.0)

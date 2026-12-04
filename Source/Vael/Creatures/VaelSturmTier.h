@@ -305,6 +305,9 @@ UCLASS() class AVaelGrabhirsch : public AVaelSturmTier { GENERATED_BODY() protec
 UCLASS() class AVaelMnemoth : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 UCLASS() class AVaelSchleiermahr : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 UCLASS() class AVaelScherbenuhu : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelBannkatze : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelLawinenschrat : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelSturmhulda : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 
 UCLASS(BlueprintType) class UVaelDonnerbockData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDonnerbockData(); };
 UCLASS(BlueprintType) class UVaelGrollhetzerData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrollhetzerData(); };
@@ -313,6 +316,9 @@ UCLASS(BlueprintType) class UVaelGrabhirschData : public UVaelSturmTierData { GE
 UCLASS(BlueprintType) class UVaelMnemothData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelMnemothData(); };
 UCLASS(BlueprintType) class UVaelSchleiermahrData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSchleiermahrData(); };
 UCLASS(BlueprintType) class UVaelScherbenuhuData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelScherbenuhuData(); };
+UCLASS(BlueprintType) class UVaelBannkatzeData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelBannkatzeData(); };
+UCLASS(BlueprintType) class UVaelLawinenschratData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelLawinenschratData(); };
+UCLASS(BlueprintType) class UVaelSturmhuldaData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSturmhuldaData(); };
 /** Only to try the pipeline: the Rankenluchs mesh run through Tools/Sturmzinnen (delete with its assets) */
 UCLASS(BlueprintType) class UVaelSturmTesttierData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSturmTesttierData(); };
 

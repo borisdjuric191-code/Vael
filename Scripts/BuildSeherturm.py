@@ -319,7 +319,8 @@ def baue_etage(e, alle, welt_tor):
                         collision=False)
             elif ch == "R":
                 box(CYLINDER, akademie, x, y, 0.0, (220.0, 220.0, 120.0), folder + "/Einrichtung", "Sockel des Relikts")
-                box(SPHERE, nid, x, y, 140.0, (90.0, 90.0, 90.0), folder + "/Einrichtung", "Relikt (Platzhalter)", collision=False)
+                # C3: das Relikt (Tripo-Augenlinse, 1,5 m) auf dem Sockel, die Linse zur Tür
+                teil("Prunk_Relikt", x, y, 120.0, 0.0, folder + "/Einrichtung", "Relikt (Augenlinse)", collision=False)
                 light(x, y, 260.0, folder + "/Licht", "Reliktschein", (0.6, 0.85, 1.0), 600.0, 2000.0, shadows=True)
             elif ch in "UD":
                 ziel_n = e.n + (1 if ch == "U" else -1)

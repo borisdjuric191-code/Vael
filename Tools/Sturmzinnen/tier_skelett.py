@@ -155,6 +155,56 @@ GELENKE = {
                                  eltern="fluegel_{s}_1", spiegeln=True, innen=0.17),
                 "finger_b": dict(kette=[(0.03, 0.44, 0.95), (0.0, 0.62, 0.75), (-0.02, 0.70, 0.55)],
                                  eltern="fluegel_{s}_2", spiegeln=True, innen=0.2)}),
+    # Tripo ea6e75c3 (2026-12-04): 4 m hunched knuckle walker, ape face with a long muzzle, huge hump of slate plates,
+    # yak horns (rigid on the head), right arm forward; read off 01_seite and the leg slices of the mesh
+    "Lawinenschrat": dict(
+        mitte=0.0, becken=(-1.30, 1.85), widerrist=(0.60, 2.55), kopf=(1.30, 2.30), schnauze=(1.62, 1.55),
+        kiefer=((1.38, 1.80), (1.60, 1.45)),
+        schwanz=[(-1.70, 1.55), (-1.85, 1.30), (-1.92, 1.05), (-1.97, 0.82)],
+        vorne_r=dict(schulterblatt=(0.65, 2.35), schulter=(0.70, 1.85), ellbogen=(0.78, 1.20), handgelenk=(0.98, 0.50),
+                     fessel=(1.05, 0.15), zehe=(1.20, 0.02)),
+        vorne_l=dict(schulterblatt=(0.60, 2.35), schulter=(0.62, 1.85), ellbogen=(0.45, 1.20), handgelenk=(0.38, 0.50),
+                     fessel=(0.36, 0.15), zehe=(0.50, 0.02)),
+        hinten_r=dict(huefte=(-1.30, 1.75), knie=(-1.15, 1.10), sprung=(-1.45, 0.55), fessel=(-1.38, 0.15),
+                      zehe=(-1.20, 0.02)),
+        hinten_l=dict(huefte=(-1.30, 1.75), knie=(-1.20, 1.10), sprung=(-1.60, 0.50), fessel=(-1.50, 0.15),
+                      zehe=(-1.30, 0.02)),
+        hals=2,
+        extras={"horn": dict(k=(1.30, 0.38, 2.45), e=(1.70, 1.50, 2.70), eltern="kopf", spiegeln=True,
+                             starr=((1.00, 0.38, 1.55), (2.05, 1.70, 3.00)))}),
+    # Tripo c7148012 (2026-12-04): gaunt hyena/maned-wolf hag with a bare skull head, long mane, gliding membranes
+    # close to the body whose rear end runs into the tail (it rides on the tail chain); right legs nearer the camera
+    "Sturmhulda": dict(
+        mitte=0.0, becken=(-0.60, 1.15), widerrist=(0.50, 1.30), kopf=(1.06, 1.60), schnauze=(1.44, 1.40),
+        kiefer=((1.18, 1.42), (1.42, 1.34)),
+        schwanz=[(-0.75, 1.10), (-0.95, 0.95), (-1.20, 0.80), (-1.42, 0.75)],
+        vorne_l=dict(schulterblatt=(0.50, 1.30), schulter=(0.40, 0.98), ellbogen=(0.34, 0.66), handgelenk=(0.64, 0.22),
+                     fessel=(0.72, 0.08), zehe=(0.86, 0.01)),
+        vorne_r=dict(schulterblatt=(0.50, 1.30), schulter=(0.38, 0.98), ellbogen=(0.26, 0.66), handgelenk=(0.42, 0.22),
+                     fessel=(0.50, 0.08), zehe=(0.62, 0.01)),
+        hinten_l=dict(huefte=(-0.60, 1.10), knie=(-0.42, 0.78), sprung=(-0.66, 0.40), fessel=(-0.46, 0.09),
+                      zehe=(-0.30, 0.01)),
+        hinten_r=dict(huefte=(-0.62, 1.10), knie=(-0.60, 0.78), sprung=(-0.92, 0.40), fessel=(-0.86, 0.09),
+                      zehe=(-0.74, 0.01)),
+        hals=2, extras={}),
+    # Tripo 212981db (2026-12-04): six-legged serpent cat, long low body, curled tail up to the fan, right front paw
+    # raised; the MIDDLE pair are chains of their own on the middle of the back (mittelbein_l/_r), swung by tier_clips
+    "Bannkatze": dict(
+        mitte=0.0, becken=(-0.45, 0.62), widerrist=(0.50, 0.72), kopf=(0.75, 1.16), schnauze=(0.93, 1.09),
+        kiefer=((0.82, 1.04), (0.91, 1.00)), hals_mitte=(0.62, 0.86), hals=3,
+        schwanz=[(-0.55, 0.55), (-0.72, 0.40), (-0.86, 0.50), (-0.85, 0.72), (-0.70, 0.90), (-0.56, 1.05), (-0.62, 1.20)],
+        vorne_r=dict(schulterblatt=(0.52, 0.72), schulter=(0.48, 0.55), ellbogen=(0.45, 0.38), handgelenk=(0.60, 0.20),
+                     fessel=(0.65, 0.08), zehe=(0.70, 0.02)),
+        vorne_l=dict(schulterblatt=(0.52, 0.72), schulter=(0.48, 0.55), ellbogen=(0.40, 0.36), handgelenk=(0.38, 0.18),
+                     fessel=(0.44, 0.06), zehe=(0.56, 0.01)),
+        hinten_l=dict(huefte=(-0.45, 0.58), knie=(-0.42, 0.38), sprung=(-0.60, 0.22), fessel=(-0.55, 0.07),
+                      zehe=(-0.48, 0.01)),
+        hinten_r=dict(huefte=(-0.42, 0.58), knie=(-0.30, 0.38), sprung=(-0.38, 0.18), fessel=(-0.26, 0.07),
+                      zehe=(-0.16, 0.01)),
+        extras={"mittelbein_l": dict(kette=[(0.0, 0.10, 0.62), (-0.04, 0.12, 0.38), (0.0, 0.12, 0.18), (0.08, 0.12, 0.05),
+                                            (0.16, 0.12, 0.01)], eltern="ruecken_1"),
+                "mittelbein_r": dict(kette=[(0.02, -0.10, 0.62), (0.04, -0.12, 0.38), (0.07, -0.12, 0.18), (0.14, -0.12, 0.05),
+                                            (0.21, -0.12, 0.01)], eltern="ruecken_1")}),
 }
 
 

@@ -65,11 +65,12 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
   - Brücke
   - Tor
 - [x] **C2** Der Platzhalter-Turm wird durch einen Seherturm aus dem Baukasten ersetzt. Dazu kommen Vorhof, Damm mit Laternen, Tor und warm leuchtende Fenster.
-- [ ] **C3** **Tripo-Prunkstücke**, zusammen höchstens 200 Credits:
+- [x] **C3** **Tripo-Prunkstücke**, zusammen höchstens 200 Credits:
   - Turmkrone oder Sternwarten-Kuppel
   - Statuenbrunnen
   - Eisentor
   - Relikt (Augenlinse)
+  - *Erledigt 04.12.: alle vier für 180 Credits erzeugt, exportiert, ohne Retopo auf 20–60 k Dreiecke reduziert, mit Nanite in Unreal und an die Stelle der Platzhalter gesetzt (Krone auf dem Turm, Brunnen im Vorhof, Eisentor über der Treppe, Relikt auf Etage 6).*
 
 ### D · Akademie innen
 
@@ -80,11 +81,12 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
 ### E · Leben
 
 - [x] **E1** Die 7 Sturmtiere sinnvoll nach Gebiet verteilen.
-- [ ] **E2** Die neuen Tripo-Kreaturen exportieren und durch die Kreaturenfabrik bringen:
+- [x] **E2** Die neuen Tripo-Kreaturen exportieren und durch die Kreaturenfabrik bringen:
   - Bannkatze
   - Lawinenschrat
   - Sturmhulda
   - Wolkenschlund, soweit machbar (Nacharbeit siehe Gedächtnis)
+  - *Erledigt 04.12.: Bannkatze (6 Beine; das mittlere Paar schwingt im Gang mit, ohne eigenes Fuß-IK), Lawinenschrat (eigener Clip Brüllen) und Sturmhulda (eigener Clip Heulen) sind im Spiel, je 2 Plätze in L_Vael. Ihre Spezialkräfte kommen später. Wolkenschlund: nur exportiert (Vael_Quellen/Wolkenschlund/02_tripo), der Rest der Nacharbeitsliste ist offen.*
 - [x] **E3** Die Sturmzinnen-Pflanzen dicht nach Gebiet und Höhe streuen:
   - Blitzbart
   - Bücherschwamm, vor allem an der Akademie

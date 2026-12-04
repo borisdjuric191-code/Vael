@@ -26,6 +26,10 @@ WESEN = {
     "Mnemoth": dict(dreiecke=80000, drehung_z=90.0, hoehe=5.0),
     "Schleiermahr": dict(dreiecke=80000, drehung_z=0.0, hoehe=3.0),
     "Scherbenuhu": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.2),
+    # 2026-12-04: the three new ones (Bannkatze six-legged serpent cat, Lawinenschrat 4 m knuckle walker, Sturmhulda)
+    "Bannkatze": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.3),
+    "Lawinenschrat": dict(dreiecke=80000, drehung_z=90.0, hoehe=3.4),
+    "Sturmhulda": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.9),
 }
 
 

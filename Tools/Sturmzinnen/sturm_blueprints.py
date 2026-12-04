@@ -8,7 +8,8 @@ only places a stiff mesh.
 import unreal
 
 KREATUREN = "/Game/Vael/Kreaturen/Sturmzinnen"
-NAMEN = ["Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhirsch", "Mnemoth", "Schleiermahr", "Scherbenuhu"]
+NAMEN = ["Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhirsch", "Mnemoth", "Schleiermahr", "Scherbenuhu",
+         "Bannkatze", "Lawinenschrat", "Sturmhulda"]
 eal = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 

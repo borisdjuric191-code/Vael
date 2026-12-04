@@ -72,6 +72,11 @@ EINSTELLUNG = {
         Key2Ruhe=0.9, Key2Tempo=0.7, Key2Rau=0.08, Key2RauAn=1.0,
         Key1Farbe=(0.88, 0.83, 0.78), Key1Weite=0.08, Key1Leucht=(1.2, 0.8, 1.0), Key1Ruhe=0.25,
         Key1Rau=0.1, Key1RauAn=1.0),
+    # 2026-12-04, Schneefamilie: frost on the pale fur of the serpent cat and on the avalanche brute's pelt
+    "Bannkatze": dict(FrostStaerke=0.35, FrostFarbe=(0.85, 0.93, 1.0)),
+    "Lawinenschrat": dict(FrostStaerke=0.45, FrostFarbe=(0.82, 0.9, 1.0), Entsaettigen=0.15),
+    # thunder elite: the pale blue-white lightning burns and membrane veins glow, flaring when she strikes
+    "Sturmhulda": dict(Key1Farbe=(0.70, 0.82, 0.92), Key1Weite=0.12, Key1Leucht=(1.2, 1.8, 3.0), Key1Ruhe=0.3),
 }
 
 STANDARD = dict(Entsaettigen=0.0, Tint=(1.0, 1.0, 1.0), RauMal=1.0, RauPlus=0.0, MetallMal=1.0,

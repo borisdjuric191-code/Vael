@@ -8,6 +8,9 @@ Die sieben Sturmtiere in den Gebieten der Sturmzinnen (Nachtziel E1, 04.12.2026)
   Mnemoth       Horngletscher und Eisfeld (groß, langsam, allein)
   Schleiermahr  Kraterrand ums Auge und die Akademie (nachts)
   Scherbenuhu   Doppeluhu-Horste und das Archiv im Fels
+  Bannkatze     die Ruinen um die Akademie (verwilderte Akademie-Vertraute, zu zweit)
+  Lawinenschrat Schneehänge unter den Hörnern (allein, Elite)
+  Sturmhulda    führt die Wilde Jagd: bei einem Grollhetzer-Rudel und beim Blitzfeld (Elite)
 
 Je Platz ein AVaelCreatureSpawner (Tag VaelSZTiere, Ordner Sturmzinnen/Tiere); ein neuer Lauf ersetzt nur das.
   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script=Scripts/PlaceSturmtiere.py
@@ -55,6 +58,9 @@ PLAETZE = [
     ("Mnemoth", unreal.VaelMnemothData, [(4860, 5470), (5150, 5660)], 1, 0.0),
     ("Schleiermahr", unreal.VaelSchleiermahrData, [(4100, 4900), (3830, 4900), (4040, 5180)], 1, 0.0),
     ("Scherbenuhu", unreal.VaelScherbenuhuData, [(4470, 6000), (3810, 5480)], 2, 5.0),
+    ("Bannkatze", unreal.VaelBannkatzeData, [(3980, 4760), (3870, 5060)], 2, 4.0),
+    ("Lawinenschrat", unreal.VaelLawinenschratData, [(4300, 5750), (4640, 5250)], 1, 0.0),
+    ("Sturmhulda", unreal.VaelSturmhuldaData, [(3180, 5830), (3260, 5090)], 1, 0.0),
 ]
 
 
