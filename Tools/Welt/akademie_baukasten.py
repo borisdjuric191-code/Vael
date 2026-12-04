@@ -349,7 +349,7 @@ def spitzhaube(k, w, z_apex, z_spring, y, d=0.22):
         m = (fuss + top) / 2
         L = (top - fuss).length + 0.25
         pitch = math.atan2(top.z - fuss.z, abs(top.x - fuss.x))
-        k.box(m, (L, d, 0.26), STEIN, yaw=0.0, pitch=-pitch * sx)
+        k.box(m, (L, d, 0.26), STEIN, yaw=0.0, pitch=pitch * sx)
         k.box((sx * (hw + 0.05), y, z_spring + 0.25), (0.5, d + 0.06, 0.22), STEIN)                     # Schulterstein
     k.lathe([(0.0, 0.0), (0.12, 0.05), (0.15, 0.22), (0.07, 0.35), (0.0, 0.42)], (top.x, top.y, top.z - 0.05), STEIN, 8)
 
@@ -960,8 +960,165 @@ def orden_klammer():
     k.finish()
 
 
+# ---------------------------------------------------------------- Burgtürme (04.12. abends)
+# Boris' Partnerin: "nicht wie ein Kirchenturm bzw. Kirchengebäude, sondern mehr wie eine Akademie mit mehreren Türmen" -
+# Moodboard "Akademie": eine Gruppe verschieden hoher Rund- und Ecktürme mit schlanken, spitzen Schieferhelmen, Wehrgänge mit
+# Pechnasen, der Hauptturm nicht in der Mitte. Dafür stapelbare Rundturm-Geschosse (8 m), ein Kranz mit Pechnasen und Zinnen,
+# ein spitzer Kegelhelm mit Goldgraten wie am Tripo-Turmhelm, ein Wehrgang für die eckigen Türme und ein Rundturm-Stumpf.
+
+RT = 3.2           # Radius der Rundtürme (6,4 m Durchmesser)
+
+
+def _ring(r, n=16, phase=0.0):
+    """Vieleck um die Mitte; eine Seite zeigt genau nach -Y (vorn)"""
+    return [(r * math.cos(-math.pi / 2 + math.pi / n + phase + i * 2 * math.pi / n), r * math.sin(-math.pi / 2 + math.pi / n + phase + i * 2 * math.pi / n))
+            for i in range(n)]
+
+
+def _drehen(k, n0, winkel):
+    """alle seit n0 angelegten Punkte um Z drehen (die Formen werden vorn gebaut und dann an ihren Platz gedreht)"""
+    k.bm.verts.ensure_lookup_table()
+    rot = Matrix.Rotation(winkel, 3, "Z")
+    for v in k.bm.verts[n0:]:
+        v.co = rot @ v.co
+
+
+def _rundfenster(k, winkel, z0, w, spring, r=RT):
+    """Spitzbogenfenster auf der Rundung: tiefe Steinlaibung, Bleiglas, Mittelpfosten, Sohlbank, Spitzhaube"""
+    n0 = len(k.bm.verts)
+    yf = -r * math.cos(math.pi / 16)
+    k.slab(lancet(w + 0.42, spring, 10, 0.0, z0 - 0.14), [lancet(w, spring, 10, 0.0, z0)], yf - 0.24, yf + 0.05, STEIN)
+    k.slab(lancet(w, spring, 10, 0.0, z0), [], yf - 0.06, yf - 0.03, GLAS)
+    k.box((0.0, yf - 0.12, z0 + spring * 0.55), (0.09, 0.1, spring * 1.1), STEIN)                 # Mittelpfosten
+    k.box((0.0, yf - 0.3, z0 - 0.12), (w + 0.6, 0.32, 0.2), STEIN)                               # Sohlbank
+    apex = max(p[1] for p in lancet(w + 0.42, spring, 10, 0.0, z0 - 0.14))
+    spitzhaube(k, w + 0.42, apex, z0 + spring, yf - 0.3, d=0.18)
+    _drehen(k, n0, winkel)
+
+
+def rundturm(name="SM_GA_Rundturm", fuss=False):
+    """Rundturm-Geschoss, 8 m hoch, Ø 6,4 m, zwei Fenster und Schießscharten in verschiedener Höhe; stapelbar, beim Stapeln
+    verdreht stellen, dann sitzen die Fenster nie übereinander"""
+    k = Kit(name)
+    k.prism(_ring(RT), 0.0, 8.0, STEIN, cap_bottom=False)
+    k.prism(_ring(RT * 1.05), 7.55, 7.9, STEIN)                                                  # Gurtgesims
+    k.prism(_ring(RT * 1.055), 7.52, 7.56, GOLD)                                                 # alte Goldlinie
+    if fuss:                                                                                      # Anlauf: der Turm wächst aus dem Fels
+        k.prism(_ring(RT * 1.28), 0.0, 3.2, STEIN, top_scale=0.8)
+        k.prism(_ring(RT * 1.02), 3.2, 3.5, STEIN)
+    _rundfenster(k, 0.0, 4.2 if fuss else 2.0, 0.8, 1.9)
+    _rundfenster(k, math.radians(157.5), 4.6, 0.62, 1.2)
+    for a in (67.5, 247.5):                                                                       # Schießscharten
+        n0 = len(k.bm.verts)
+        yf = -RT * math.cos(math.pi / 16)
+        k.box((0, yf - 0.06, 3.2), (0.42, 0.2, 1.5), STEIN)
+        k.box((0, yf - 0.17, 3.2), (0.1, 0.04, 1.1), GLAS)
+        _drehen(k, n0, math.radians(a))
+    k.finish()
+
+
+def rundturm_kranz():
+    """Kranz oben auf dem Rundturm: Pechnasen (gestufte Konsolen), vorkragende Brüstung, Zinnen; 2,9 m hoch"""
+    k = Kit("SM_GA_Rundturm_Kranz")
+    R2 = RT + 0.7
+    n = 16
+    seite = 2 * R2 * math.sin(math.pi / n) + 0.06
+    for i in range(n):
+        a = -math.pi / 2 + i * 2 * math.pi / n
+        c, s = math.cos(a), math.sin(a)
+        for rr, zz, tief, hh in ((RT + 0.12, 0.25, 0.3, 0.5), (RT + 0.32, 0.6, 0.55, 0.3)):     # Konsole, zwei Stufen
+            k.box((c * rr, s * rr, zz), (tief, 0.34, hh), STEIN, yaw=a)
+        k.box((c * (R2 - 0.2), s * (R2 - 0.2), 1.45), (0.42, seite, 1.1), STEIN, yaw=a)        # Brüstung
+        if i % 2 == 0:
+            k.box((c * (R2 - 0.2), s * (R2 - 0.2), 2.4), (0.42, seite * 0.92, 0.85), STEIN, yaw=a)  # Zinne
+        k.box((c * (R2 - 0.18), s * (R2 - 0.18), 0.94), (0.5, seite, 0.12), STEIN, yaw=a)      # Gesims unter der Brüstung
+    k.prism(_ring(R2 - 0.3), 0.75, 0.9, STEIN)                                                   # Wehrgang
+    k.finish()
+
+
+def kegelhelm():
+    """Spitzer Schieferhelm für die Rundtürme, 14 m hoch, unten ausgestellt, Goldgrate wie am Tripo-Turmhelm, zwei Gauben"""
+    k = Kit("SM_GA_Kegelhelm")
+    R, H = RT + 0.2, 14.0
+    prof = [(R * 1.06, 0.0), (R * 0.93, 0.55), (R * 0.8, 1.6), (R * 0.56, 5.0), (R * 0.3, 9.0), (R * 0.06, 13.2), (0.0, H)]
+    k.lathe(prof, (0, 0, 0), DACH, 16)
+    k.face([Vector((math.cos(2 * math.pi * s / 16) * R * 1.06, math.sin(2 * math.pi * s / 16) * R * 1.06, 0.0)) for s in reversed(range(16))], DACH)
+    for i in range(0, 16, 2):
+        a = 2 * math.pi * i / 16
+        c, s = math.cos(a), math.sin(a)
+        pts = [Vector((c * r * 1.015, s * r * 1.015, z)) for r, z in prof[1:-1]] + [Vector((0, 0, H - 0.1))]
+        for p, q in zip(pts, pts[1:]):
+            goldrippe(k, p, q, 0.05, 0.6, aussen=(c, s, 0.4))
+    for z in (1.6, 5.0):                                                                           # Goldringe
+        r = R * (0.8 if z < 2 else 0.56) * 1.01
+        k.prism([(r * math.cos(2 * math.pi * s / 16), r * math.sin(2 * math.pi * s / 16)) for s in range(16)], z - 0.06, z + 0.06, GOLD)
+    for winkel in (0.0, math.pi):                                                                  # Gauben mit spitzem Dach
+        n0 = len(k.bm.verts)
+        y = -R * 0.72
+        k.box((0, y, 2.6), (0.9, 1.0, 1.4), STEIN)
+        k.slab(lancet(0.5, 0.6, 6, 0.0, 2.1), [], y - 0.52, y - 0.48, GLAS)
+        k.face([Vector((-0.5, y - 0.5, 3.3)), Vector((0.5, y - 0.5, 3.3)), Vector((0.0, y - 0.5, 4.0))], DACH)
+        k.face([Vector((-0.5, y - 0.5, 3.3)), Vector((0.0, y - 0.5, 4.0)), Vector((0.0, y + 0.6, 3.6)), Vector((-0.5, y + 0.6, 3.0))], DACH)
+        k.face([Vector((0.5, y - 0.5, 3.3)), Vector((0.5, y + 0.6, 3.0)), Vector((0.0, y + 0.6, 3.6)), Vector((0.0, y - 0.5, 4.0))], DACH)
+        _drehen(k, n0, winkel)
+    k.lathe([(0.0, H - 0.2), (0.12, H), (0.12, H + 0.6), (0.26, H + 0.85), (0.26, H + 1.1), (0.0, H + 1.5)], (0, 0, 0), GOLD, 10)
+    k.box((0, 0, H + 2.1), (0.07, 0.07, 1.4), GOLD)
+    k.lathe([(0.0, -0.18), (0.16, 0.0), (0.0, 0.18)], (0, 0, H + 2.85), GOLD, 8)                   # Stern / Kugel der Akademie
+    k.finish()
+
+
+def maschikuli():
+    """Wehrgang für die eckigen Türme, 4 m: Pechnasen unter einer vorkragenden Zinnenbrüstung; sitzt oben auf der Wand
+    (z = 0 auf der Mauerkrone), Außenseite -Y"""
+    k = Kit("SM_GA_Maschikuli")
+    for x in (-1.6, -0.8, 0.0, 0.8, 1.6):
+        k.box((x, -0.6, -0.45), (0.36, 0.3, 0.6), STEIN)
+        k.box((x, -0.82, 0.0), (0.36, 0.62, 0.34), STEIN)
+    k.box((0, -0.95, 0.75), (4.02, 0.42, 1.2), STEIN)                                             # Brüstung
+    k.box((0, -0.97, 0.2), (4.02, 0.5, 0.12), STEIN)
+    k.box((0, -1.2, 1.1), (4.02, 0.02, 0.05), GOLD)
+    for x in (-1.25, 1.25):                                                                      # Zinnen
+        k.box((x, -0.95, 1.75), (1.1, 0.42, 0.85), STEIN)
+    k.box((0, -0.3, 0.1), (4.02, 1.6, 0.25), STEIN)                                              # Wehrgang
+    k.finish()
+
+
+def rundturm_stumpf():
+    """eingestürzter Rundturm: hohle Mauer aus 16 Stücken mit gezackter Oberkante, innen dunkel"""
+    k = Kit("SM_GA_Rundturm_Stumpf")
+    rnd = random.Random(31)
+    n = 16
+    seite = 2 * RT * math.sin(math.pi / n) + 0.1
+    for i in range(n):
+        a = -math.pi / 2 + i * 2 * math.pi / n
+        hoehe = max(1.0, 9.0 - abs(math.sin(a * 0.5 + 0.6)) * 7.0 + rnd.uniform(-1.2, 1.2))
+        k.box((math.cos(a) * (RT - 0.4), math.sin(a) * (RT - 0.4), hoehe / 2), (0.8, seite, hoehe), STEIN, yaw=a)
+        for _ in range(2):                                                                        # lose Steine oben
+            s = rnd.uniform(0.25, 0.5)
+            k.box((math.cos(a) * (RT - 0.4), math.sin(a) * (RT - 0.4), hoehe + s * 0.3), (s, s * 1.2, s * 0.7), STEIN,
+                  yaw=a + rnd.uniform(-0.4, 0.4), pitch=rnd.uniform(-0.3, 0.3))
+    k.prism(_ring(RT * 1.25), 0.0, 2.2, STEIN, top_scale=0.84)
+    _rundfenster(k, 0.0, 3.0, 0.8, 1.9, r=RT - 0.1)
+    for i in range(8):                                                                           # Schutt um den Fuß
+        s = rnd.uniform(0.5, 1.1)
+        a = rnd.uniform(0, 2 * math.pi)
+        r = rnd.uniform(RT + 0.6, RT + 2.6)
+        k.box((math.cos(a) * r, math.sin(a) * r, s * 0.3), (s, s * 0.8, s * 0.6), STEIN, yaw=rnd.uniform(0, 3), pitch=rnd.uniform(-0.3, 0.3))
+    k.finish()
+
+
+VERFALL.update({"SM_GA_Rundturm": (1.4, 1.8, False), "SM_GA_Rundturm_Fuss": (1.6, 2.0, False), "SM_GA_Maschikuli": (1.0, 0.8, False),
+                "SM_GA_Rundturm_Stumpf": (2.0, 2.0, False)})
+NEU = [lambda: rundturm(), lambda: rundturm("SM_GA_Rundturm_Fuss", True), rundturm_kranz, kegelhelm, maschikuli, rundturm_stumpf]
+
+
 if __name__ == "__main__":
-    builds = [wand, lambda: wand_fenster(), lambda: wand_fenster("SM_GA_Wand_Fenster_Hoch", h=12.0, w_win=2.0, spring=6.2, z_win=1.6),
+    if len(args) > 1 and args[1] == "neu":
+        for build in NEU:
+            build()
+        log("fertig")
+        sys.exit(0)
+    builds = NEU + [wand, lambda: wand_fenster(), lambda: wand_fenster("SM_GA_Wand_Fenster_Hoch", h=12.0, w_win=2.0, spring=6.2, z_win=1.6),
               wand_bruch, wand_fenster_bruch, wand_niedrig, wand_rosette, strebepfeiler, fiale_teil, ecktuermchen, turmhelm,
               lambda: dach(), lambda: dach("SM_GA_Dach_Bruch", True), giebel, gesims, lambda: saeule(), lambda: saeule("SM_GA_Saeule_Hoch", 12.0),
               bogen, treppe, lambda: bruestung(), bruecke, brueckenpfeiler, tor, laterne, boden, boden_bruch,

@@ -246,3 +246,54 @@ Boris: „die Farbe des Tripo-Modells für das Dach … überall hin verteilen i
 
 **Noch offen:**
 - Die Tripo-Prunkstücke selbst (Kapelle, Kuppel, Turmhelm) leuchten nachts noch nicht in ihren Fenstern.
+
+## Vierter Durchgang: Zauberschule statt Kirche, Scherbenglas
+
+Boris und seine Partnerin: „nicht so wie ein Kirchenturm bzw. Kirchengebäude, sondern mehr wie eine Akademie mit mehreren Türmen … die Außenfenster sehen noch zu sauber aus … das, was ein Mosaik ausmacht, sind die Zusammensetzungen aus unperfekten Teilen … in der Nacht Licht durchscheinen.“
+
+**Moodboard „Akademie“, noch einmal angesehen** (27 von 31 Pins, nur als Anregung):
+- Burg-Schulen auf Felsspornen: eine Gruppe aus 5–8 Türmen verschiedener Höhe, runde und eckige.
+- Schlanke, spitze Schieferhelme, Ecktürmchen, Wehrgänge mit Zinnen.
+- Der Hauptturm steht nicht in der Mitte, Flügel staffeln sich am Fels.
+- Kein langes Kirchenschiff, keine Rosette, keine Strebebögen.
+
+**Neue Baukastenteile** (`Tools/Welt/akademie_baukasten.py`):
+- `SM_GA_Rundturm` und `SM_GA_Rundturm_Fuss`: 8-m-Geschosse, Ø 6,4 m, stapelbar und je Geschoss verdreht. Der Fuß hat einen Anlauf.
+- `SM_GA_Rundturm_Kranz`: Pechnasen, vorkragende Brüstung, Zinnen.
+- `SM_GA_Kegelhelm`: spitzer Schieferhelm (14 m) mit Goldgraten wie am Tripo-Turmhelm, Gauben und Goldstern.
+- `SM_GA_Maschikuli`: Wehrgang für eckige Türme.
+- `SM_GA_Rundturm_Stumpf`: eingestürzter Rundturm.
+- Fehler behoben: Die Spitzhauben über allen Fenstern standen auf dem Kopf (V statt Spitze).
+
+**Umbau** (`Scripts/BuildAkademieAussen.py`, nichts verworfen):
+- **Bergfried:** Der Seherturm hat keine Fensterrose, keine Strebepfeiler und keine gleichförmigen Fensterreihen mehr. Er bekommt unregelmäßige Fenster je Seite und oben einen Wehrgang. Kuppel und Ecktürmchen bleiben.
+- **Fünf Rundtürme:**
+  - Flügelturm am heilen Flügel (41 m)
+  - Sternturm hinter dem Flügel (57 m)
+  - Kreuzgangturm (33 m)
+  - Archivturm (49 m)
+  - eingestürzter Bruchturm am zerstörten Flügel
+- Strebepfeiler und Fialen am Flügel sind weg.
+
+**Fenster aus Scherben** (`Tools/Welt/akademie_texturen.py scherben()`):
+- **Form:**
+  - unregelmäßige Scherben verschiedener Größe mit leicht verbogenen Kanten
+  - ein Teil der Scherben ist noch einmal schräg geteilt (Keile)
+  - die Bleiruten sind verschieden breit und haben Oxidkruste
+- **Verwitterung:**
+  - Schlieren und Blasen im Glas
+  - gesprungene Scherben
+  - blasse, später ersetzte Scherben
+  - einzelne fehlende Scherben
+  - Schmutzschleier, Laufspuren unter den Ruten, milchige Korrosion
+- **Außenfenster:** Scherben etwa 13 cm groß. Tags dunkel und schmutzig, nachts leuchtet das Glas viermal so stark wie vorher, farbig durch das Mosaik. Die blassen Ersatzscherben leuchten am hellsten.
+- **Innenfenster (Seherturm):** größere Scherben in den Farben der Tripo-Rosette, weniger Schmutz.
+
+![Tag](Bilder/Akademie1204_Tag.jpg)
+![Nacht](Bilder/Akademie1204_Nacht.jpg)
+![Scherbenglas tags](Bilder/Scherben1204_Tag.jpg)
+![Scherbenglas nachts](Bilder/Scherben1204_Nacht.jpg)
+
+**Noch offen:**
+- Die Innenfenster im Seherturm-Level sind nicht im Bild geprüft.
+- Die Tripo-Kapelle am zerstörten Flügel hat noch Strebepfeiler-Formen.

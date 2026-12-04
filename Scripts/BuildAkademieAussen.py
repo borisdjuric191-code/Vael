@@ -188,38 +188,36 @@ def face_walls(direction, offset_f, offset_s, rows, folder, skip=()):
                 continue
             f = offset_f + nf * depth + tf * along
             s = offset_s + ns * depth + ts * along
-            local(name, f, s, z, direction, folder)
+            if name == "Wand12":                                # glatte Wand im 12-m-Geschoss
+                local("Wand", f, s, z, direction, folder, scale=(1.0, 1.0, 1.5))
+            else:
+                local(name, f, s, z, direction, folder)
 
 
 def tower():
     folder = "Seherturm"
     # Sockel: etwas breiter, dunkler Stein, damit der Turm nicht auf der Kuppe schwebt
     block(0, 0, -1.5, (17.6, 17.6, 2.0), FRONT, "MI_GA_Stein", folder, "Turmsockel")
-    upper = [(24.0, "Wand_Fenster"), (32.0, "Wand"), (40.0, "Wand_Fenster")]
+    # 04.12. abends: keine gleichmäßigen Viererreihen hoher Fenster mehr (wirkte wie ein Kirchturm), sondern unregelmäßig
+    # verteilte Fenster wie an einem Burgturm, je Seite anders
+    rnd = random.Random(41)
+    def reihe(hoch):
+        while True:
+            r = [rnd.choice(("Wand_Fenster_Hoch", "Wand12", "Wand12") if hoch else ("Wand_Fenster", "Wand", "Wand")) for _ in range(4)]
+            if 1 <= sum(n.startswith("Wand_Fenster") for n in r) <= 2:
+                return r
     for direction in (FRONT, BACK, LEFT, RIGHT):
-        rows = [(0.0, "Wand_Fenster_Hoch"), (12.0, "Wand_Fenster_Hoch")] + upper
+        rows = [(0.0, reihe(True)), (12.0, reihe(True)), (24.0, reihe(False)), (32.0, reihe(False)), (40.0, reihe(False))]
         skip = ()
         if direction == FRONT:
-            skip = ((0.0, 1), (0.0, 2), (12.0, 1), (12.0, 2))
+            skip = ((0.0, 1), (0.0, 2))
         face_walls(direction, 0, 0, rows, folder, skip)
-    # Front: Portal (auf 8 m Breite und 12 m Höhe gestreckt) und darüber die Fensterrose
+    # Front: Portal (auf 8 m Breite und 12 m Höhe gestreckt). 04.12. abends: keine Fensterrose und keine Strebepfeiler mehr
+    # ("keine Kirche"), der Turm ist jetzt der Bergfried der Akademie mit Wehrgang und Pechnasen
     local("Tor", HALF - 0.2, 0, 0, FRONT, folder, scale=(8.0 / 7.0, 1.0, 1.25), label="Turmtor")
-    local("Wand_Rosette", HALF - 0.55, 0, 12.0, FRONT, folder, label="Fensterrose")
-    # Strebepfeiler: Ecken (über Eck je zwei) und zwischen den Segmenten, untere 12 m
+    # Wehrgang mit Pechnasen und Zinnen oben
     for direction in (FRONT, BACK, LEFT, RIGHT):
-        d = math.radians(direction - FRONT)
-        nf, ns = math.cos(d), math.sin(d)
-        tf, ts = -ns, nf
-        spots = (-7.5, 7.5) if direction == FRONT else (-7.5, -0.0, 7.5)
-        if direction in (LEFT, RIGHT):
-            spots = ()                                   # dort schließen die Flügel an
-        for along in spots:
-            local("Strebepfeiler", nf * HALF + tf * along, ns * HALF + ts * along, 0, direction, folder, scale=(1.0, 1.0, 1.25))
-            local("Strebepfeiler", nf * HALF + tf * along, ns * HALF + ts * along, 24.0, direction, folder, scale=(0.8, 0.7, 0.8),
-                  label="Strebepfeiler oben")
-    # Gesims und Zinnen oben
-    for direction in (FRONT, BACK, LEFT, RIGHT):
-        face_walls(direction, 0, 0, [(48.0, "Gesims")], folder + "/Krone")
+        face_walls(direction, 0, 0, [(48.0, "Maschikuli")], folder + "/Krone")
     block(0, 0, 47.6, (15.2, 15.2, 0.5), FRONT, "MI_GA_Platten", folder + "/Krone", "Turmdach (Plattform)")
     # Ecktürmchen und Helm
     for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):
@@ -236,6 +234,41 @@ def tower():
         d = math.radians(direction - FRONT)
         local("Orden_Klammer", math.cos(d) * (HALF + 0.1) - math.sin(d) * along, math.sin(d) * (HALF + 0.1) + math.cos(d) * along, z,
               direction, folder + "/Orden", collision=False, label="Ordensklammer")
+
+
+# ---------------------------------------------------------------- Rundtürme (04.12. abends)
+# "mehr wie eine Akademie mit mehreren Türmen" (Moodboard Akademie): verschieden hohe Rundtürme mit spitzen Schieferhelmen um
+# den Bergfried, nicht symmetrisch. Geschosse 8 m, jedes verdreht, damit die Fenster nicht übereinander stehen.
+
+def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0):
+    rnd = random.Random(int(f * 7 + s * 13))
+    x, y = world(f, s)
+    boden = ground_at(x, y)
+    if boden < CZ - 0.5:                                         # Sockel bis in den Hang
+        block(f, s, boden - CZ - 1.5, (8.4, 8.4, CZ - boden + 1.6), FRONT, "MI_GA_Stein", folder, label + " Sockel", shape=CYLINDER)
+    if stumpf:
+        local("Rundturm_Stumpf", f, s, 0, FRONT + phase, folder, label=label + " (eingestürzt)")
+        for _ in range(4):
+            px, py = world(f + rnd.uniform(-7, 7), s + rnd.uniform(-7, 7))
+            part(rnd.choice(("Truemmer_A", "Truemmer_B")), px, py, ground_at(px, py) - 0.2, rnd.uniform(0, 360), folder + "/Trümmer",
+                 scale=(rnd.uniform(0.8, 1.4),) * 3)
+        return
+    for g in range(geschosse):
+        local("Rundturm_Fuss" if g == 0 else "Rundturm", f, s, g * 8.0, FRONT + phase + g * rnd.uniform(70, 140), folder, label=label)
+    top = geschosse * 8.0
+    local("Rundturm_Kranz", f, s, top, FRONT + phase, folder, label=label + " Kranz")
+    if helm:
+        local("Kegelhelm", f, s, top + 0.9, FRONT + phase + 90.0, folder, label=label + " Helm")
+        blitzziel(f, s, top + 0.9 + 16.0, "Blitzziel " + label)
+
+
+def tuerme():
+    """die Türme um den Bergfried: Flügelturm, Sternturm hinter dem Flügel, zwei Türme am Kreuzgang, Turmstumpf am Bruch"""
+    rundturm(6.6, 11.0, 3, "Rundtürme/Flügelturm", "Flügelturm")
+    rundturm(-6.8, 24.5, 5, "Rundtürme/Sternturm", "Sternturm", phase=30.0)
+    rundturm(-36.0, 14.0, 2, "Rundtürme/Kreuzgangturm", "Kreuzgangturm", phase=60.0)
+    rundturm(-36.0, -14.0, 4, "Rundtürme/Archivturm", "Archivturm", phase=200.0)
+    rundturm(8.5, -21.0, 0, "Rundtürme/Bruchturm", "Bruchturm", stumpf=True, phase=20.0)
 
 
 # ---------------------------------------------------------------- Flügel
@@ -255,10 +288,6 @@ def wing(sgn, ruined):
             local(name, fsign * (6.0 - 0.45), sgn * along, 0, fdir, folder)
             if name == "Wand_Bruch":
                 local("Wand_Niedrig", fsign * (6.0 - 0.45), sgn * along, 0, fdir, folder, scale=(1.0, 1.0, 1.4))
-        for along in (12.0, 16.0, 20.0):
-            if ruined and along > 14.0:
-                continue
-            local("Strebepfeiler", fsign * 6.0, sgn * along, 0, fdir, folder, scale=(1.0, 1.0, 1.2))
     # Stirnwand mit Giebel
     for along_f in (-4.0, 0.0, 4.0):
         name = "Wand_Bruch" if ruined and along_f != -4.0 else "Wand_Fenster_Hoch"
@@ -292,10 +321,8 @@ def wing(sgn, ruined):
         block(0, sgn * 16.0, 11.6, (11.6, 15.6, 0.4), FRONT, "MI_GA_Stein", folder, "Decke", collision=False)
         # 04.12. mittags: Bausteine aus der zerlegten Tripo-Kuppel auf der Traufe (Balustrade 8 m, Fialen auf den Strebepfeilern)
         for fdir, fsign in ((FRONT, 1), (BACK, -1)):
-            for along in (12.0, 20.0):
+            for along in ((20.0,) if fsign > 0 else (12.0, 20.0)):          # vorn bei 8..14 steht der Flügelturm
                 local("PM_Balustrade", fsign * 5.55, sgn * along, 12.0, fdir, folder + "/Tripo-Bausteine", label="Traufbalustrade (Tripo)")
-            for along in (8.0, 16.0, 24.0):
-                local("PM_Fiale", fsign * 5.55, sgn * along, 12.0, fdir, folder + "/Tripo-Bausteine", label="Fiale (Tripo)")
         # Treppenturm am Flügelende: vier hohe Fensterwände je Seite zwei, oben das Tripo-Turmgeschoss mit Schuppenhelm
         tf, ts = 0.0, sgn * 28.0
         block(tf, ts, -6.0, (8.6, 8.6, 6.1), FRONT, "MI_GA_Stein", folder + "/Treppenturm", "Treppenturm-Sockel")
@@ -488,6 +515,7 @@ def main():
     tower()
     wing(1, False)
     wing(-1, True)
+    tuerme()
     cloister()
     f_top = forecourt()
     f_end = stairs(f_top)

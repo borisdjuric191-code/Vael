@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 N = 1024
-OUT = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "eigen" else "C:/Projekte/Vael_Quellen/Akademie/texturen"
+OUT = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] not in ("eigen", "glas") else "C:/Projekte/Vael_Quellen/Akademie/texturen"
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(404)
 
@@ -620,7 +620,129 @@ def bruchstein(name, seed, lage=0.5, breite=0.72, quer=0.62, fuge=5, fase=40, ka
 
 
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# Bleiglas aus unperfekten Scherben (Boris 04.12. abends: "die Außenfenster sehen noch zu sauber aus … die Mosaikfenster sollen
+# nicht zu perfekt rechteckig sein, sondern wirklich das, was ein Mosaik ausmacht: die Zusammensetzung aus unperfekten Teilen …
+# in der Nacht soll Licht durchscheinen"). Keine Raster- und keine glatten Voronoi-Zellen mehr:
+#   - Scherben verschieden groß (Dichtefeld), Zellgrenzen verbogen (verzerrte Abfrage), ein Teil der Scherben noch einmal
+#     schräg geteilt (Keile und Dreiecke wie beim Zuschneiden von Hand)
+#   - Bleiruten verschieden breit und dunkel, mit weißlicher Oxidkruste
+#   - Glas: Schlieren je Scherbe in eigener Richtung, Blasen, zum Blei hin dunkler; einzelne Scherben gesprungen, einzelne
+#     später ersetzt (blasser, heller - die leuchten nachts am stärksten), wenige fehlen ganz
+#   - Verwitterung: Schmutzschleier, Laufspuren unter den Ruten, milchige Korrosionsflecken
+# Die Farbe leuchtet im Material (LeuchtTextur), Blei und Schmutz bleiben dunkel. Kachel = 2 x 2 m, 2048 px.
+
+def scherben(name, seed, palette, gewichte, n_punkte, schmutz=1.0, ersetzt=0.04, fehlt=0.015, gesprungen=0.12,
+             blei=(0.20, 0.19, 0.17), blei_breite=4.0, M=2048):
+    from scipy import ndimage as ndi
+    from scipy.spatial import cKDTree
+    r = np.random.default_rng(seed)
+    # Punkte nach Dichtefeld: wo es hoch ist, kleine Scherben
+    dichte = _rauschen(M, 160, seed + 1)
+    pts = []
+    while len(pts) < n_punkte:
+        p = r.uniform(0, M, 2)
+        if r.random() < 0.35 + 0.3 * np.tanh(dichte[int(p[0]), int(p[1])]):
+            pts.append(p)
+    pts = np.array(pts)
+    S = len(pts)
+    kopien = np.concatenate([pts + np.array([dy, dx]) for dy in (-M, 0, M) for dx in (-M, 0, M)])
+    baum = cKDTree(kopien)
+    yy, xx = np.mgrid[0:M, 0:M].astype(np.float32)
+    # verbogene Kanten: Abfragepunkt mit weichem Rauschen verschieben
+    wy = _rauschen(M, 70, seed + 2) * 3.0 + _rauschen(M, 10, seed + 3) * 0.7
+    wx = _rauschen(M, 70, seed + 4) * 3.0 + _rauschen(M, 10, seed + 5) * 0.7
+    q = np.dstack([(yy + wy) % M, (xx + wx) % M]).reshape(-1, 2)
+    d, i = baum.query(q, k=2, workers=-1)
+    gap = (d[:, 1] - d[:, 0]).reshape(M, M)
+    sid = (i[:, 0] % S).reshape(M, M)
+    pos = kopien[i[:, 0]].reshape(M, M, 2)
+    lx, ly = (xx + wx) - pos[..., 1], (yy + wy) - pos[..., 0]
+    del q, d, i, pos
+    # Teilungsschnitte: gerade Linie schräg durch einen Teil der Scherben
+    teil = r.random(S) < 0.38
+    ang = r.uniform(0, np.pi, S)
+    lin = np.cos(ang)[sid] * lx + np.sin(ang)[sid] * ly + r.normal(0, 6, S)[sid]
+    schnitt = teil[sid]
+    kid = sid * 2 + ((lin > 0) & schnitt).astype(int)                 # Scherben-ID nach dem Schnitt
+    kante = np.minimum(gap / 2.0, np.where(schnitt, np.abs(lin), 1e9))  # Abstand zur nächsten Rute
+    breite = blei_breite * (0.75 + 0.5 * (_rauschen(M, 90, seed + 6) * 0.5 + 0.5).clip(0, 1.2))
+    rute = np.clip(1 - (kante - breite / 2) / 1.0, 0, 1)
+    K = S * 2
+    # Glasfarbe je Scherbe
+    wahl = r.choice(len(palette), K, p=np.array(gewichte) / np.sum(gewichte))
+    col = np.array(palette, float)[wahl] * r.uniform(0.78, 1.12, (K, 1))
+    neu = r.random(K) < ersetzt                                        # später ersetzte, blasse Scherben
+    col[neu] = np.array([0.62, 0.58, 0.44]) * r.uniform(0.85, 1.1, (neu.sum(), 1))
+    weg = r.random(K) < fehlt
+    farbe = col[kid]
+    # Schlieren je Scherbe in eigener Richtung, dazu weiches Wolkenrauschen
+    sang = r.uniform(0, np.pi, K)[kid]
+    streif = np.sin((np.cos(sang) * xx + np.sin(sang) * yy) / r.uniform(5, 14, K)[kid] + _rauschen(M, 30, seed + 7) * 1.6)
+    wolke = _rauschen(M, 40, seed + 8)
+    farbe = farbe * (0.86 + 0.08 * streif + 0.1 * wolke)[..., None]
+    farbe = farbe * (0.62 + 0.38 * np.clip((kante - breite / 2) / 22.0, 0, 1))[..., None]   # zum Blei hin dunkler
+    blasen = _rauschen(M, 1.2, seed + 9) > 4.1
+    farbe = np.where(blasen[..., None], np.minimum(farbe * 1.6 + 0.05, 1), farbe)
+    # Sprünge: geknickte, verästelte Linien durch einzelne Scherben
+    sprung = np.zeros((M, M), bool)
+    for k in np.flatnonzero(r.random(S) < gesprungen):
+        cy, cx = pts[k]
+        a = r.uniform(0, 2 * np.pi)
+        for aa in (a, a + np.pi):
+            y, x = cy, cx
+            for _ in range(int(r.uniform(12, 45))):
+                aa += r.normal(0, 0.07)
+                y, x = y + np.sin(aa) * 2.0, x + np.cos(aa) * 2.0
+                iy, ix = int(y) % M, int(x) % M
+                if sid[iy, ix] != k:
+                    break
+                sprung[iy, ix] = True
+                if r.random() < 0.06:
+                    aa += r.choice([-1, 1]) * r.uniform(0.5, 1.0)
+    sprung = ndi.binary_dilation(sprung, iterations=1)
+    farbe = farbe * (1 - 0.55 * sprung)[..., None]
+    # fehlende Scherben: dunkles Loch mit Splitterrand
+    loch = weg[kid] & (kante > breite / 2 + 3 + 4 * _rauschen(M, 3, seed + 10).clip(0, None))
+    farbe = np.where(loch[..., None], np.array([0.02, 0.02, 0.025]), farbe)
+    # Blei: dunkel, fleckig, weißliche Oxidkruste
+    oxid = np.clip(_rauschen(M, 6, seed + 11) - 1.8, 0, 1) * 0.5
+    bleifarbe = np.array(blei) * (0.8 + 0.3 * wolke.clip(-1, 1))[..., None] + oxid[..., None] * np.array([0.42, 0.42, 0.40])
+    alb = farbe * (1 - rute[..., None]) + bleifarbe * rute[..., None]
+    # Verwitterung: Schmutzschleier, Laufspuren unter den Ruten, milchige Korrosion
+    schleier = np.clip(_rauschen(M, 120, seed + 12) * 0.5 + 0.2, 0, 1) * schmutz
+    lauf = ndi.uniform_filter1d(ndi.gaussian_filter(rute, 1.0), 90, axis=0, origin=-44, mode="wrap") * schmutz
+    lauf = lauf * np.clip(_rauschen(M, 3.0, seed + 13) * 0.5 + 0.6, 0, 1) * np.clip(_rauschen(M, 60, seed + 14) + 0.6, 0, 1)
+    dreck = np.clip(schleier * 0.55 + lauf * 0.6, 0, 0.85)
+    alb = alb * (1 - dreck[..., None]) + np.array([0.16, 0.15, 0.13]) * dreck[..., None]
+    korr = np.clip(_rauschen(M, 4.0, seed + 15) * 0.5 - 0.9, 0, 1) * np.clip(_rauschen(M, 90, seed + 16), 0, 1) * schmutz
+    alb = alb + korr[..., None] * np.array([0.35, 0.36, 0.36]) * (1 - rute[..., None])
+    # Höhe: Ruten erhaben, Glas leicht wellig, Sprünge als Rillen, Löcher tief
+    h = rute * 0.8 + (1 - rute) * (0.12 + 0.03 * wolke + 0.015 * streif) - 0.08 * sprung - 0.15 * loch
+    save(name, alb, h, 4.0)
+    print("AKADEMIE %s: %d Scherben, %d ersetzt, %d fehlen" % (name, K, int(neu.sum()), int(weg.sum())))
+
+
+def fensterglas_scherben():
+    """Außenfenster: Tripo-Blau in unregelmäßigen Scherben, verwittert; nachts warm von innen"""
+    palette = [[0.10, 0.16, 0.46], [0.14, 0.22, 0.55], [0.07, 0.11, 0.34], [0.24, 0.38, 0.70], [0.18, 0.30, 0.48],
+               [0.50, 0.36, 0.12], [0.42, 0.09, 0.09], [0.20, 0.32, 0.30]]
+    scherben("T_GA_Fensterglas", 301, palette, [0.27, 0.24, 0.15, 0.11, 0.08, 0.06, 0.04, 0.05], 360, schmutz=1.0, blei_breite=6.5)
+
+
+def mosaik_scherben():
+    """Innenfenster (Seherturm): Tripo-Farben der Rosette, größere Scherben, weniger Schmutz (innen)"""
+    palette = [[0.10, 0.18, 0.52], [0.06, 0.10, 0.36], [0.20, 0.36, 0.72], [0.70, 0.50, 0.16],
+               [0.55, 0.10, 0.08], [0.40, 0.08, 0.10], [0.32, 0.48, 0.80], [0.12, 0.26, 0.55]]
+    scherben("T_GA_Mosaik", 302, palette, [0.24, 0.18, 0.12, 0.07, 0.10, 0.05, 0.10, 0.14], 300, schmutz=0.45, ersetzt=0.03,
+             fehlt=0.008, blei=(0.30, 0.26, 0.18), blei_breite=7.0)
+
+
 if __name__ == "__main__":
+    if "glas" in sys.argv:           # nur die beiden Gläser
+        fensterglas_scherben()
+        mosaik_scherben()
+        sys.exit(0)
     if "eigen" in sys.argv:          # die alten, selbst erzeugten Steine
         quader()
         schiefer()
@@ -629,6 +751,6 @@ if __name__ == "__main__":
         bruchstein("T_GA_Quader", 201)
         bruchstein("T_GA_Platten", 211, lage=0.66, breite=0.75, quer=0.85, fuge=10, fase=34, kaputt=0.8, flach=1.0, ton=0.97, licht_st=0.4, ziel=(0.66, 0.635, 0.575))
         schiefer_tripo()
-        fensterglas()
+    fensterglas_scherben()
     holz()
-    mosaik()
+    mosaik_scherben()

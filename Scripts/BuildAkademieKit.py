@@ -248,8 +248,8 @@ def main():
         "Gold": instance("MI_GA_Gold", master, tex, texture=None, farbe=(0.75, 0.55, 0.22), rauheit=0.38, metall=1.0, russ=0.35, moos=0.0, schnee=0.5),
         # Bleiglas-Mosaik (Boris 04.12.: Fenster zu einfach, Mosaikfenster): warmes Licht hinter farbigem Glas
         # Fenster wie die Tripo-Fenster: tiefblaue Scheiben mit Messingsprossen; tags dunkel spiegelnd, nachts von innen warm
-        "Glas": instance("MI_GA_Glas", master, tex, texture="T_GA_Fensterglas", kachel=1.0, farbe=(1.0, 1.0, 1.0), rauheit=0.1, russ=0.0,
-                         moos=0.0, schnee=0.0, leuchten=(1.0, 0.86, 0.66), staerke=1.1, flacker=1.0, leuchttextur=1.0, tag=0.03, nachts=1.0),
+        "Glas": instance("MI_GA_Glas", master, tex, texture="T_GA_Fensterglas", kachel=0.5, farbe=(1.0, 1.0, 1.0), rauheit=0.1, russ=0.0,
+                         moos=0.0, schnee=0.0, leuchten=(1.0, 0.8, 0.55), staerke=4.0, flacker=1.0, leuchttextur=1.0, tag=0.04, nachts=1.0),
         "Dach": instance("MI_GA_Dach", master, tex, texture="T_GA_Schiefer", farbe=(1.0, 1.0, 1.0), rauheit=0.45, russ=0.15, moos=0.1, schnee=0.22),
         "Holz": instance("MI_GA_Holz", master, tex, texture="T_GA_Holz", farbe=(0.55, 0.5, 0.48), rauheit=0.75, russ=0.3, moos=0.1, schnee=0.6),
         "Stoff": instance("MI_GA_Stoff", master, tex, texture=None, farbe=(0.06, 0.13, 0.32), rauheit=0.95, russ=0.35, moos=0.0, schnee=0.3),
@@ -258,7 +258,7 @@ def main():
     }
     special = {
         # Mosaik in Tripo-Farben (Rosette der Fassade) für die Innenfenster: tags vom Tageslicht durchleuchtet, nachts nur Mondschimmer
-        "Glas_Blau": instance("MI_GA_Glas_Blau", master, tex, texture="T_GA_Mosaik", kachel=0.6, farbe=(1.0, 1.0, 1.0), rauheit=0.1, russ=0.0,
+        "Glas_Blau": instance("MI_GA_Glas_Blau", master, tex, texture="T_GA_Mosaik", kachel=0.4, farbe=(1.0, 1.0, 1.0), rauheit=0.1, russ=0.0,
                               moos=0.0, schnee=0.0, leuchten=(1.0, 0.97, 0.92), staerke=1.3, flacker=0.0, leuchttextur=1.0, tag=1.0, nachts=0.18),
         "Wachs": instance("MI_GA_Wachs", master, tex, texture=None, farbe=(0.85, 0.8, 0.68), rauheit=0.6, russ=0.1, moos=0.0, schnee=0.0),
         "Einband": instance("MI_GA_Einband", master, tex, texture="T_GA_Holz", kachel=3.0, farbe=(0.5, 0.16, 0.1), rauheit=0.7, russ=0.3, moos=0.0, schnee=0.0),
