@@ -101,7 +101,9 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
 
 ### F · Abschluss
 
-- [ ] **F1** Screenshots aus dem Spiel: Gebiete, jede Wetterlage, die Akademie außen und innen.
-- [ ] **F2** Kurzer Bericht für den Morgen: was fertig ist, was offen ist und was nur Platzhalter ist.
+- [x] **F1** Screenshots aus dem Spiel: Gebiete, jede Wetterlage, die Akademie außen und innen.
+  *Erledigt 04.12.: 19 Bilder in Docs/Bilder/Nacht1204_*.jpg*
+- [x] **F2** Kurzer Bericht für den Morgen: was fertig ist, was offen ist und was nur Platzhalter ist.
+  *Erledigt 04.12.: Docs/Nachtbericht_2026-12-04.md*
 
 **Reihenfolge:** B1 → A → C1/C2 → D → B2–B5 → E → C3 → F. Wenn die Zeit knapp wird, ist Fertiges in jedem Fall committet.
