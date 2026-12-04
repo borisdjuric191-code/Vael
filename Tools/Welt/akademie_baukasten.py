@@ -1017,9 +1017,12 @@ def rundturm(name="SM_GA_Rundturm", fuss=False):
     k.finish()
 
 
-def rundturm_kranz():
-    """Kranz oben auf dem Rundturm: Pechnasen (gestufte Konsolen), vorkragende Brüstung, Zinnen; 2,9 m hoch"""
-    k = Kit("SM_GA_Rundturm_Kranz")
+def rundturm_kranz(name="SM_GA_Rundturm_Kranz", bruch=False):
+    """Kranz oben auf dem Rundturm: Pechnasen (gestufte Konsolen), vorkragende Brüstung, Zinnen; 2,9 m hoch.
+    bruch: ein Stück Brüstung samt Konsolen abgestürzt, einzelne Zinnen abgebrochen, Schutt auf dem Wehrgang"""
+    k = Kit(name)
+    rnd = random.Random(19)
+    luecke = (5, 6, 7) if bruch else ()
     R2 = RT + 0.7
     n = 16
     seite = 2 * R2 * math.sin(math.pi / n) + 0.06
@@ -1027,29 +1030,62 @@ def rundturm_kranz():
         a = -math.pi / 2 + i * 2 * math.pi / n
         c, s = math.cos(a), math.sin(a)
         for rr, zz, tief, hh in ((RT + 0.12, 0.25, 0.3, 0.5), (RT + 0.32, 0.6, 0.55, 0.3)):     # Konsole, zwei Stufen
+            if i == 6 and rr > RT + 0.2:
+                continue
             k.box((c * rr, s * rr, zz), (tief, 0.34, hh), STEIN, yaw=a)
+        if i in luecke:                                                                          # abgestürzt: nur ein Stumpf
+            if i != 6:
+                k.box((c * (R2 - 0.2), s * (R2 - 0.2), 1.0 + 0.15 * rnd.random()), (0.42, seite * 0.7, 0.3 + 0.3 * rnd.random()), STEIN,
+                      yaw=a + rnd.uniform(-0.15, 0.15), pitch=rnd.uniform(-0.2, 0.2))
+            continue
         k.box((c * (R2 - 0.2), s * (R2 - 0.2), 1.45), (0.42, seite, 1.1), STEIN, yaw=a)        # Brüstung
         if i % 2 == 0:
-            k.box((c * (R2 - 0.2), s * (R2 - 0.2), 2.4), (0.42, seite * 0.92, 0.85), STEIN, yaw=a)  # Zinne
+            if bruch and i in (2, 12):                                                           # abgebrochene Zinne
+                k.box((c * (R2 - 0.2), s * (R2 - 0.2), 2.12), (0.42, seite * 0.6, 0.3), STEIN, yaw=a + 0.2, pitch=0.25)
+            else:
+                k.box((c * (R2 - 0.2), s * (R2 - 0.2), 2.4), (0.42, seite * 0.92, 0.85), STEIN, yaw=a)  # Zinne
         k.box((c * (R2 - 0.18), s * (R2 - 0.18), 0.94), (0.5, seite, 0.12), STEIN, yaw=a)      # Gesims unter der Brüstung
     k.prism(_ring(R2 - 0.3), 0.75, 0.9, STEIN)                                                   # Wehrgang
+    if bruch:                                                                                    # Schutt auf dem Wehrgang
+        for _ in range(9):
+            a = rnd.uniform(-0.3, 1.6)
+            r = rnd.uniform(1.0, R2 - 0.6)
+            g = rnd.uniform(0.2, 0.5)
+            k.box((math.cos(a) * r, math.sin(a) * r, 0.9 + g * 0.3), (g, g * 0.8, g * 0.6), STEIN, yaw=rnd.uniform(0, 3), pitch=rnd.uniform(-0.4, 0.4))
     k.finish()
 
 
-def kegelhelm():
-    """Spitzer Schieferhelm für die Rundtürme, 14 m hoch, unten ausgestellt, Goldgrate wie am Tripo-Turmhelm, zwei Gauben"""
-    k = Kit("SM_GA_Kegelhelm")
+def kegelhelm(name="SM_GA_Kegelhelm", bruch=False):
+    """Spitzer Schieferhelm für die Rundtürme, 14 m hoch, unten ausgestellt, Goldgrate wie am Tripo-Turmhelm, zwei Gauben.
+    bruch: Sturmloch in der Schieferhaut (Sparren sichtbar, innen dunkel), Spitze schief"""
+    k = Kit(name)
     R, H = RT + 0.2, 14.0
     prof = [(R * 1.06, 0.0), (R * 0.93, 0.55), (R * 0.8, 1.6), (R * 0.56, 5.0), (R * 0.3, 9.0), (R * 0.06, 13.2), (0.0, H)]
+    if bruch:
+        prof = [(R * 1.06, 0.0), (R * 0.93, 0.55), (R * 0.8, 1.6), (R * 0.68, 3.2), (R * 0.56, 5.0), (R * 0.43, 7.0), (R * 0.3, 9.0),
+                (R * 0.06, 13.2), (0.0, H)]
     k.lathe(prof, (0, 0, 0), DACH, 16)
+    loch = lambda a, z: bruch and -0.15 < a < 1.0 and 1.7 < z < 8.6
+    if bruch:
+        weg = [f for f in k.bm.faces if f.material_index == DACH and loch(math.atan2(f.calc_center_median().y, f.calc_center_median().x),
+                                                                                f.calc_center_median().z)]
+        bmesh.ops.delete(k.bm, geom=weg, context="FACES")
+        k.lathe([(r * 0.93, z) for r, z in prof[:-1]] + [(0.0, H - 0.6)], (0, 0, 0), DUNKEL, 16)   # dunkles Inneres
+        for a in (0.1, 0.45, 0.8):                                                               # Sparren im Loch
+            k.tube([(math.cos(a) * R * 0.8, math.sin(a) * R * 0.8, 1.6), (math.cos(a) * R * 0.3, math.sin(a) * R * 0.3, 9.0)], 0.09, HOLZ, 6)
+        for z in (3.2, 5.0, 7.0):
+            r = R * {3.2: 0.68, 5.0: 0.56, 7.0: 0.43}[z]
+            k.tube([(math.cos(-0.1) * r, math.sin(-0.1) * r, z), (math.cos(0.95) * r, math.sin(0.95) * r, z)], 0.06, HOLZ, 6)
     k.face([Vector((math.cos(2 * math.pi * s / 16) * R * 1.06, math.sin(2 * math.pi * s / 16) * R * 1.06, 0.0)) for s in reversed(range(16))], DACH)
     for i in range(0, 16, 2):
         a = 2 * math.pi * i / 16
+        if bruch and -0.15 < a < 1.0:
+            continue
         c, s = math.cos(a), math.sin(a)
         pts = [Vector((c * r * 1.015, s * r * 1.015, z)) for r, z in prof[1:-1]] + [Vector((0, 0, H - 0.1))]
         for p, q in zip(pts, pts[1:]):
             goldrippe(k, p, q, 0.05, 0.6, aussen=(c, s, 0.4))
-    for z in (1.6, 5.0):                                                                           # Goldringe
+    for z in (1.6, 5.0) if not bruch else (1.6,):                                                 # Goldringe
         r = R * (0.8 if z < 2 else 0.56) * 1.01
         k.prism([(r * math.cos(2 * math.pi * s / 16), r * math.sin(2 * math.pi * s / 16)) for s in range(16)], z - 0.06, z + 0.06, GOLD)
     for winkel in (0.0, math.pi):                                                                  # Gauben mit spitzem Dach
@@ -1062,23 +1098,45 @@ def kegelhelm():
         k.face([Vector((0.5, y - 0.5, 3.3)), Vector((0.5, y + 0.6, 3.0)), Vector((0.0, y + 0.6, 3.6)), Vector((0.0, y - 0.5, 4.0))], DACH)
         _drehen(k, n0, winkel)
     k.lathe([(0.0, H - 0.2), (0.12, H), (0.12, H + 0.6), (0.26, H + 0.85), (0.26, H + 1.1), (0.0, H + 1.5)], (0, 0, 0), GOLD, 10)
-    k.box((0, 0, H + 2.1), (0.07, 0.07, 1.4), GOLD)
-    k.lathe([(0.0, -0.18), (0.16, 0.0), (0.0, 0.18)], (0, 0, H + 2.85), GOLD, 8)                   # Stern / Kugel der Akademie
+    if bruch:                                                                                    # Spitze vom Sturm geknickt
+        k.box((0.25, 0, H + 1.9), (0.07, 0.07, 1.4), GOLD, pitch=0.5)
+    else:
+        k.box((0, 0, H + 2.1), (0.07, 0.07, 1.4), GOLD)
+        k.lathe([(0.0, -0.18), (0.16, 0.0), (0.0, 0.18)], (0, 0, H + 2.85), GOLD, 8)               # Stern / Kugel der Akademie
     k.finish()
 
 
-def maschikuli():
+def maschikuli(name="SM_GA_Maschikuli", bruch=False):
     """Wehrgang für die eckigen Türme, 4 m: Pechnasen unter einer vorkragenden Zinnenbrüstung; sitzt oben auf der Wand
-    (z = 0 auf der Mauerkrone), Außenseite -Y"""
-    k = Kit("SM_GA_Maschikuli")
+    (z = 0 auf der Mauerkrone), Außenseite -Y. bruch: Brüstung zur Hälfte abgestürzt, eine Konsole fehlt, Schutt"""
+    k = Kit(name)
+    rnd = random.Random(23)
     for x in (-1.6, -0.8, 0.0, 0.8, 1.6):
+        if bruch and x > 0.5:
+            continue
         k.box((x, -0.6, -0.45), (0.36, 0.3, 0.6), STEIN)
         k.box((x, -0.82, 0.0), (0.36, 0.62, 0.34), STEIN)
-    k.box((0, -0.95, 0.75), (4.02, 0.42, 1.2), STEIN)                                             # Brüstung
-    k.box((0, -0.97, 0.2), (4.02, 0.5, 0.12), STEIN)
-    k.box((0, -1.2, 1.1), (4.02, 0.02, 0.05), GOLD)
-    for x in (-1.25, 1.25):                                                                      # Zinnen
-        k.box((x, -0.95, 1.75), (1.1, 0.42, 0.85), STEIN)
+    if bruch:
+        k.box((-1.0, -0.95, 0.75), (2.02, 0.42, 1.2), STEIN)
+        x = 0.0
+        while x < 2.0:                                                                           # gezackte Bruchkante
+            w = rnd.uniform(0.25, 0.5)
+            k.box((x + w / 2, -0.95, 0.15 + rnd.uniform(0.1, 0.9) * (1 - x / 2.4) / 2), (w, 0.42, rnd.uniform(0.2, 1.0) * (1 - x / 2.4)), STEIN,
+                  pitch=rnd.uniform(-0.15, 0.15))
+            x += w
+        k.box((-1.0, -0.97, 0.2), (2.02, 0.5, 0.12), STEIN)
+        k.box((-1.0, -1.2, 1.1), (2.02, 0.02, 0.05), GOLD)
+        k.box((-1.25, -0.95, 1.75), (1.1, 0.42, 0.85), STEIN)
+        for _ in range(6):
+            g = rnd.uniform(0.2, 0.45)
+            k.box((rnd.uniform(-1.6, 1.8), rnd.uniform(-0.6, 0.3), 0.22 + g * 0.3), (g, g * 0.8, g * 0.6), STEIN, yaw=rnd.uniform(0, 3),
+                  pitch=rnd.uniform(-0.4, 0.4))
+    else:
+        k.box((0, -0.95, 0.75), (4.02, 0.42, 1.2), STEIN)                                         # Brüstung
+        k.box((0, -0.97, 0.2), (4.02, 0.5, 0.12), STEIN)
+        k.box((0, -1.2, 1.1), (4.02, 0.02, 0.05), GOLD)
+        for x in (-1.25, 1.25):                                                                  # Zinnen
+            k.box((x, -0.95, 1.75), (1.1, 0.42, 0.85), STEIN)
     k.box((0, -0.3, 0.1), (4.02, 1.6, 0.25), STEIN)                                              # Wehrgang
     k.finish()
 
@@ -1153,16 +1211,22 @@ def steg():
 
 VERFALL["SM_GA_Steg"] = (1.0, 0.8, False)
 NEU_2 = [erker, steg]
+# Verfall (04.12. abends, Boris: "mit einigen Details, abgebröckelten Teilen verbessern")
+VERFALL.update({"SM_GA_Rundturm": (2.2, 2.6, False), "SM_GA_Rundturm_Fuss": (2.4, 2.8, False), "SM_GA_Maschikuli": (1.6, 1.2, False),
+                "SM_GA_Maschikuli_Bruch": (2.0, 1.4, False), "SM_GA_Steg": (1.6, 1.2, False)})
+NEU_3 = [lambda: rundturm_kranz("SM_GA_Rundturm_Kranz_Bruch", True), lambda: kegelhelm("SM_GA_Kegelhelm_Bruch", True),
+         lambda: maschikuli("SM_GA_Maschikuli_Bruch", True), lambda: rundturm(), lambda: rundturm("SM_GA_Rundturm_Fuss", True),
+         maschikuli, steg]
 
 
-VERFALL.update({"SM_GA_Rundturm": (1.4, 1.8, False), "SM_GA_Rundturm_Fuss": (1.6, 2.0, False), "SM_GA_Maschikuli": (1.0, 0.8, False),
+VERFALL.update({"SM_GA_Rundturm": (2.2, 2.6, False), "SM_GA_Rundturm_Fuss": (2.4, 2.8, False), "SM_GA_Maschikuli": (1.6, 1.2, False),
                 "SM_GA_Rundturm_Stumpf": (2.0, 2.0, False)})
 NEU = [lambda: rundturm(), lambda: rundturm("SM_GA_Rundturm_Fuss", True), rundturm_kranz, kegelhelm, maschikuli, rundturm_stumpf] + NEU_2
 
 
 if __name__ == "__main__":
-    if len(args) > 1 and args[1] in ("neu", "neu2"):
-        for build in (NEU if args[1] == "neu" else NEU_2):
+    if len(args) > 1 and args[1] in ("neu", "neu2", "neu3"):
+        for build in {"neu": NEU, "neu2": NEU_2, "neu3": NEU_3}[args[1]]:
             build()
         log("fertig")
         sys.exit(0)

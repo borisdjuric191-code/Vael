@@ -243,7 +243,7 @@ def tower():
 TUERME = {}          # Name: (f, s, Oberkante über der Kuppe, Abstand Mitte bis Wand)
 
 
-def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0, z0=None, erker=()):
+def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0, z0=None, erker=(), kranz_bruch=False, helm_bruch=False):
     """Rundturm aus 8-m-Geschossen. z0 = Fuß über der Kuppe (None: auf der Kuppe, Sockel bis in den Hang); erker = Liste von
     (Richtung im Turmrahmen in Grad, Höhe unter der Oberkante) für Erkertürmchen, die aus dem Turm wachsen"""
     rnd = random.Random(int(f * 7 + s * 13))
@@ -263,14 +263,19 @@ def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0,
     for g in range(geschosse):
         local("Rundturm_Fuss" if g == 0 else "Rundturm", f, s, z0 + g * 8.0, FRONT + phase + g * rnd.uniform(70, 140), folder, label=label)
     top = z0 + geschosse * 8.0
-    local("Rundturm_Kranz", f, s, top, FRONT + phase, folder, label=label + " Kranz")
+    local("Rundturm_Kranz_Bruch" if kranz_bruch else "Rundturm_Kranz", f, s, top, FRONT + phase, folder, label=label + " Kranz")
     if helm:
-        local("Kegelhelm", f, s, top + 0.9, FRONT + phase + 90.0, folder, label=label + " Helm")
+        local("Kegelhelm_Bruch" if helm_bruch else "Kegelhelm", f, s, top + 0.9, FRONT + phase + 90.0, folder, label=label + " Helm")
         blitzziel(f, s, top + 0.9 + 16.0, "Blitzziel " + label)
     for richtung, unter in erker:
         d = math.radians(richtung)
         local("Erker", f + math.cos(d) * (3.2 - 0.25), s + math.sin(d) * (3.2 - 0.25), top - unter, FRONT + richtung, folder,
               label=label + " Erker")
+    for _ in range(rnd.randint(1, 3)):                           # heruntergefallene Steine am Fuß
+        a = rnd.uniform(0, 2 * math.pi)
+        px, py = world(f + math.cos(a) * rnd.uniform(4.5, 6.5), s + math.sin(a) * rnd.uniform(4.5, 6.5))
+        part(rnd.choice(("Truemmer_A", "Truemmer_B")), px, py, ground_at(px, py) - 0.3, rnd.uniform(0, 360), folder + "/Schutt",
+             scale=(rnd.uniform(0.4, 0.8),) * 3)
     TUERME[label] = (f, s, top, 2.9)
     return top
 
@@ -322,6 +327,8 @@ def tuerme():
 # reicht bis 112 m, dahinter der Kraterrand (34-46 m).
 
 RING = 55.0                    # Ringmauer am Wasser
+BRESCHEN = (100.0, 188.0, 257.0)   # eingestürzte Mauerstücke (Winkel im Turmrahmen)
+TREPPEN = (57.0, 145.0, 222.0, 297.0)   # Aufgänge zum Wehrgang
 MAUER_OBEN = 5.0               # Mauerkrone über der Kuppe
 BRUECKE_WINKEL = -40.0         # Brücke zum Archivweg (Turmrahmen, Grad)
 BRUECKE_DECK = 0.5
@@ -357,10 +364,30 @@ def ringmauer():
         if hoehe < 2.0:
             continue
         sz = hoehe / 16.0
-        oben = "Wand_Fenster" if rnd.random() < 0.12 else "Wand"
+        # 04.12. abends ("abgebröckelte Teile"): drei Breschen, daneben abgestürzte Wehrgänge, sonst ab und zu ein Bruch
+        bresche = min(abs((w - b + 180.0) % 360.0 - 180.0) for b in BRESCHEN)
+        oben = "Wand_Bruch" if bresche < 2.5 else ("Wand_Fenster" if rnd.random() < 0.12 else "Wand")
         local("Wand", f, s, z0, FRONT + w, folder, scale=(breite, 1.0, sz), label="Ringmauer")
-        local(oben, f, s, z0 + 8.0 * sz, FRONT + w, folder, scale=(breite, 1.0, sz), label="Ringmauer")
-        local("Maschikuli", f, s, MAUER_OBEN, FRONT + w, folder + "/Wehrgang", scale=(breite, 1.0, 1.0), label="Wehrgang")
+        local(oben, f, s, z0 + 8.0 * sz, FRONT + w, folder, scale=(breite, 1.0, sz), label="Ringmauer" if bresche >= 2.5 else "Bresche")
+        if bresche >= 2.5:
+            gebrochen = bresche < 7.0 or rnd.random() < 0.18
+            local("Maschikuli_Bruch" if gebrochen else "Maschikuli", f, s, MAUER_OBEN, FRONT + w, folder + "/Wehrgang",
+                  scale=(breite * (1 if rnd.random() < 0.5 else -1), 1.0, 1.0), label="Wehrgang")
+        else:                                                    # Schutt der Bresche, innen und außen bis ins Wasser
+            for r in (RING - 3.0, RING + 2.5, RING + 5.0):
+                for _ in range(2):
+                    bf, bs = im_rahmen(w + rnd.uniform(-2.5, 2.5), r)
+                    bx, by = world(bf, bs)
+                    part(rnd.choice(("Truemmer_A", "Truemmer_B")), bx, by, ground_at(bx, by) - 0.4, rnd.uniform(0, 360), folder + "/Schutt",
+                         scale=(rnd.uniform(0.8, 1.5),) * 3)
+        if rnd.random() < 0.3:                                   # einzelne Steine im Wasser vor der Mauer
+            bf, bs = im_rahmen(w + rnd.uniform(-2, 2), RING + rnd.uniform(2.5, 7.0))
+            bx, by = world(bf, bs)
+            part(rnd.choice(("Truemmer_A", "Truemmer_B")), bx, by, ground_at(bx, by) - 0.3, rnd.uniform(0, 360), folder + "/Schutt",
+                 scale=(rnd.uniform(0.4, 0.9),) * 3)
+        if rnd.random() < 0.06:
+            local("Orden_Klammer", *im_rahmen(w, RING + 0.5), z0 + 8.0 * sz + 2.0, FRONT + w, folder + "/Orden", collision=False,
+                  label="Ordensklammer")
         gesetzt += 1
     # Mauertürme: (Winkel, Geschosse, Helm, Erker)
     for w, g, helm, erker in ((35, 4, True, True), (80, 3, False, False), (125, 5, True, True), (165, 3, True, False),
@@ -368,7 +395,7 @@ def ringmauer():
         f, s = im_rahmen(w, RING)
         label = "Mauerturm {}".format(w)
         rundturm(f, s, g, folder + "/Türme", label, helm=helm, stumpf=(g == 0), phase=w * 1.7, z0=fuss(f, s),
-                 erker=((float(w) + 35.0, 7.0),) if erker else ())
+                 erker=((float(w) + 35.0, 7.0),) if erker else (), kranz_bruch=w in (80, 240, 205), helm_bruch=w in (165, 205))
     log("Ringmauer: {} Felder".format(gesetzt))
 
 
@@ -382,14 +409,47 @@ def tore():
     f, s = im_rahmen(0.0, RING)
     local("Bogen", f, s, -8.5, FRONT, folder + "/Haupttor", scale=(2.0, 1.4, 1.83), label="Haupttor")
     local("Maschikuli", f, s, MAUER_OBEN, FRONT, folder + "/Haupttor", scale=(2.4, 1.0, 1.0), label="Haupttor Wehrgang")
+    for quer in (-5.6, 5.6):                                     # Banner der Akademie, eins zerrissen (zur Hälfte gestaucht)
+        bf, bs = im_rahmen(0.0, RING + 1.0, quer)
+        local("Banner", bf, bs, -1.0, FRONT, folder + "/Haupttor", collision=False, scale=(1.0, 1.0, 1.0 if quer > 0 else 0.6),
+              label="Torbanner")
     for quer in (-6.5, 6.5):
         f, s = im_rahmen(BRUECKE_WINKEL, RING, quer)
         rundturm(f, s, 3, folder + "/Brückentor", "Brückentor {}".format("links" if quer > 0 else "rechts"), helm=quer > 0,
-                 phase=quer * 13, z0=fuss(f, s))
+                 phase=quer * 13, z0=fuss(f, s), kranz_bruch=quer < 0)
     f, s = im_rahmen(BRUECKE_WINKEL, RING)
     local("Bogen", f, s, BRUECKE_DECK, FRONT + BRUECKE_WINKEL, folder + "/Brückentor", scale=(1.3, 1.4, 1.0), label="Brückentor")
     local("Maschikuli", f, s, BRUECKE_DECK + 7.4, FRONT + BRUECKE_WINKEL, folder + "/Brückentor", scale=(1.6, 1.0, 1.0),
           label="Brückentor Wehrgang")
+
+
+def wehrgangtreppen():
+    """Aufgänge von der Kuppe auf den Wehrgang (Boris: "verschiedene Treppenaufgänge … dass man ebenenversetzt kämpfen kann"):
+    drei Läufe hinaus zur Mauer, gemauerter Unterbau bis in den Hang, Brüstung an der offenen Seite"""
+    folder = "Wehrgangtreppen"
+    laeufe = 3
+    steig = MAUER_OBEN / laeufe
+    r0 = RING - 0.45 - 4.0 * laeufe
+    for w in TREPPEN:
+        for i in range(laeufe):
+            r = r0 + 2.0 + 4.0 * i
+            f, s = im_rahmen(w, r)
+            x, y = world(f, s)
+            z = i * steig
+            part("Treppe", x, y, CZ + z, FRONT + w, folder, scale=(1.0, 0.85, steig / 2.0), label="Wehrgangtreppe")
+            unter = ground_at(x, y) - CZ
+            if unter < z - 0.2:
+                block(f, s, unter - 1.0, (4.0, 3.2, z - unter + 1.0), FRONT + w, "MI_GA_Stein", folder, "Treppenunterbau")
+            bf, bs = im_rahmen(w, r, 1.75)
+            bx, by = world(bf, bs)
+            part("Bruestung", bx, by, CZ + z + steig / 2.0 - 0.1, FRONT + w, folder, pitch=math.degrees(math.atan2(steig, 4.0)),
+                 label="Treppenbrüstung")
+        # Podest am Fuß, damit der Lauf nicht in der Luft beginnt
+        f, s = im_rahmen(w, r0 - 1.0)
+        x, y = world(f, s)
+        unter = ground_at(x, y) - CZ
+        block(f, s, unter - 1.0, (2.2, 3.4, -unter + 1.0 + 0.05), FRONT + w, "MI_GA_Platten", folder, "Treppenpodest")
+    log("Wehrgangtreppen: {}".format(len(TREPPEN)))
 
 
 def grabenbruecke():
@@ -704,6 +764,7 @@ def main():
     tuerme()
     cloister()
     ringmauer()
+    wehrgangtreppen()
     tore()
     grabenbruecke()
     inselbauten()

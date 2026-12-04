@@ -331,3 +331,26 @@ Boris: „nutze die ganze kleine Insel bis zum Burggraben … eine Befestigung a
 **Noch offen:**
 - Die Stege sind nicht begehbar angebunden: Die Türme haben innen keine Türen und keine Treppen.
 - Die Mauer ist nicht auf Kollision und Laufwege geprüft.
+
+## Sechster Durchgang: Verfall und Treppen zum Wehrgang
+
+Boris: „die Optik … noch mit einigen Details, abgebröckelten Teilen verbessern … cool wäre, wenn verschiedene Treppenaufgänge wären, ähnlich wie in Diablo, dass man ebenenversetzt kämpfen kann.“
+
+**Bruchteile im Baukasten** (`akademie_baukasten.py -- <out> neu3`):
+- `SM_GA_Rundturm_Kranz_Bruch`: ein Stück der Brüstung mitsamt Konsole ist abgestürzt, Zinnen sind abgebrochen, Schutt liegt auf dem Wehrgang.
+- `SM_GA_Kegelhelm_Bruch`: ein Sturmloch in der Schieferhaut mit sichtbaren Sparren und dunklem Inneren, die Goldspitze ist geknickt.
+- `SM_GA_Maschikuli_Bruch`: die Brüstung ist halb abgestürzt, die Bruchkante gezackt, eine Konsole fehlt, Schutt liegt auf dem Gang.
+- Mehr Krater und vorstehende Bruchsteine an Rundtürmen, Wehrgängen und Stegen.
+
+**Auf der Insel:**
+- **Breschen:** Drei Stellen der Ringmauer sind eingestürzt. Ihr Schutt liegt innen, außen und bis ins Wasser.
+- **Wehrgang:** Neben den Breschen und an etwa jedem fünften Feld ist er abgestürzt. Einzelne Steine liegen im Wasser, dazu kommen Ordensklammern.
+- **Türme:** Vier Turmkränze und zwei Helme sind beschädigt. Am Fuß der Türme auf der Kuppe liegt Schutt.
+- **Haupttor:** zwei Banner, eins davon zerrissen.
+- **Treppen zum Wehrgang:** vier Aufgänge mit je drei Läufen von der Kuppe auf 5 m, mit Unterbau, Podest und Brüstung. Der Wehrgang hat Kollision (Form als Kollision), man kann also oben kämpfen. Die Breschen unterbrechen ihn.
+
+![Treppe zum Wehrgang](Bilder/Verfall1204_Treppe.jpg)
+![Bresche](Bilder/Verfall1204_Bresche.jpg)
+
+**Noch offen:**
+- Begehbarkeit und Navmesh für Gegner sind im Spiel nicht geprüft.
