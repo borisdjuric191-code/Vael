@@ -212,18 +212,27 @@ def wall_base(k, w=4.0, h=8.0, d=0.9, holes=(), top=None):
 
 
 def window_fill(k, w, spring, x0, z0, d):
-    """Maßwerk in einem Spitzbogenfenster: Pfosten, Kreis im Bogen, Glas dahinter"""
-    k.box((x0, 0, z0 + spring / 2 + 0.3), (0.14, d * 0.5, spring + 0.6), STEIN)       # Mittelpfosten
-    ring_z = z0 + spring + w * 0.42
-    k.slab(circle(x0, ring_z, w * 0.24, 16), [circle(x0, ring_z, w * 0.17, 16)], -0.12, 0.12, STEIN)
-    for sx in (-1, 1):                                                             # zwei kleine Spitzbögen unter dem Kreis
-        sub = lancet(w * 0.42, spring * 0.92, 6, x0 + sx * w * 0.22, z0)
-        k.slab(sub + [(x0 + sx * w * 0.22 - w * 0.21, z0)], [], -0.06, 0.06, GLAS) if False else None
-    glass = lancet(w * 0.98, spring, 10, x0, z0)
+    """Maßwerk in einem Spitzbogenfenster (04.12.: reicher): zwei Lanzetten, darüber ein Kreis mit Vierpass, Mittelpfosten,
+    dahinter Bleiglas-Mosaik (Glas-Slot trägt T_GA_Mosaik)"""
+    glass = lancet(w * 0.98, spring, 12, x0, z0)
     k.slab(glass, [], 0.02, 0.06, GLAS)
-    # Bleiruten: waagrechte Streifen
-    for zz in [z0 + 0.6 + i * 0.7 for i in range(int(spring / 0.7))]:
-        k.box((x0, -0.0, zz), (w * 0.96, 0.05, 0.04), DUNKEL)
+    sub_w = w * 0.40
+    subs = [lancet(sub_w, spring * 0.96, 8, x0 + sx * w * 0.235, z0 + 0.04) for sx in (-1, 1)]
+    ring_z = z0 + spring + w * 0.6
+    ring = circle(x0, ring_z, w * 0.17, 20)
+    # Maßwerkplatte: das ganze Fenster in Stein, ausgespart die beiden Lanzetten und der Kreis
+    k.slab(lancet(w * 0.99, spring, 12, x0, z0), subs + [ring], -0.09, 0.01, STEIN)
+    # Vierpass im Kreis
+    lobes = [circle(x0 + dx * w * 0.075, ring_z + dz * w * 0.075, w * 0.05, 12) for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1))]
+    k.slab(circle(x0, ring_z, w * 0.171, 20), lobes, -0.06, 0.0, STEIN)
+    # Nasen (Dreipass-Anklang) in den Lanzettköpfen: kleine Steinkugeln am Bogen
+    for sx in (-1, 1):
+        cx = x0 + sx * w * 0.235
+        for zz in (z0 + spring * 0.96 + 0.04 + sub_w * 0.35,):
+            for side in (-1, 1):
+                k.box((cx + side * sub_w * 0.33, -0.05, zz - sub_w * 0.12), (0.07, 0.08, 0.07), STEIN)
+    # Goldene Rosette in der Mitte des Vierpasses
+    k.slab(circle(x0, ring_z, w * 0.035, 10), [], -0.1, -0.06, GOLD)
 
 
 def wand():
@@ -546,6 +555,64 @@ def truemmer(name, seed):
     k.finish()
 
 
+def wand_fenster_bruch():
+    """Fensterwand mit abgebrochener Ecke (Boris 04.12.: abgebrochene Wandteile): Oberkante links gezackt bis 5 m herab,
+    das Fenster selbst bleibt, das Maßwerk ist halb ausgebrochen, Brocken davor"""
+    k = Kit("SM_GA_Wand_Fenster_Bruch")
+    rnd = random.Random(17)
+    w_win, spring, z_win = 1.7, 3.4, 1.4
+    hole = lancet(w_win, spring, 10, 0.0, z_win)
+    top = [(-2.0, 0.0), (2.0, 0.0), (2.0, 8.0), (1.2, 8.0)]
+    x = 1.2
+    while x > -2.0:
+        x -= rnd.uniform(0.25, 0.6)
+        xx = max(x, -2.0)
+        floor = 6.6 if abs(xx) < 1.15 else 4.6
+        top.append((xx, max(floor, rnd.uniform(floor, 7.9) - (1.4 if xx < -1.2 else 0.0))))
+    top.append((-2.0, 4.8))
+    k.slab(top, [hole], -0.45, 0.45, STEIN)
+    k.box((0, -0.57, 0.35), (4.0, 0.3, 0.7), STEIN)
+    k.slab(lancet(w_win + 0.5, spring, 10, 0.0, z_win - 0.15), [hole], -0.62, -0.45, STEIN)
+    k.box((0, -0.62, z_win - 0.12), (w_win + 0.7, 0.35, 0.24), STEIN)
+    # halbes Maßwerk: rechte Lanzette steht noch, links nur Stümpfe, Glas nur noch in Scherben rechts
+    k.slab(lancet(w_win * 0.48, spring * 0.96, 8, w_win * 0.25, z_win), [lancet(w_win * 0.38, spring * 0.92, 8, w_win * 0.25, z_win + 0.05)],
+           -0.09, 0.01, STEIN)
+    k.slab(lancet(w_win * 0.44, spring * 0.92, 8, w_win * 0.25, z_win + 0.05), [], 0.02, 0.05, GLAS)
+    k.box((0, 0, z_win + 0.9), (0.14, 0.4, 1.8), STEIN, roll=0.05)
+    for i in range(9):
+        sz = rnd.uniform(0.25, 0.8)
+        k.box((rnd.uniform(-2.2, 0.8), rnd.uniform(-2.0, -0.7), sz * 0.3), (sz * 1.3, sz, sz * 0.6), STEIN,
+              yaw=rnd.uniform(0, 3), pitch=rnd.uniform(-0.4, 0.4), roll=rnd.uniform(-0.3, 0.3))
+    k.finish()
+
+
+def boden_bruch():
+    """4 x 4 m Boden mit gesprungenen, gekippten und fehlenden Platten und Schutt in den Löchern"""
+    k = Kit("SM_GA_Boden_Bruch")
+    rnd = random.Random(23)
+    for i in range(4):
+        for j in range(4):
+            mat = STEIN if (i + j) % 2 == 0 else DUNKEL
+            cx, cy = -1.5 + i, -1.5 + j
+            roll = rnd.random()
+            if roll < 0.12:                                        # fehlt: Loch mit Schutt
+                k.box((cx, cy, -0.25), (0.97, 0.97, 0.1), DUNKEL)
+                for _ in range(3):
+                    sz = rnd.uniform(0.15, 0.35)
+                    k.box((cx + rnd.uniform(-0.3, 0.3), cy + rnd.uniform(-0.3, 0.3), -0.18), (sz, sz * 0.8, sz * 0.5), STEIN,
+                          yaw=rnd.uniform(0, 3), pitch=rnd.uniform(-0.5, 0.5))
+            elif roll < 0.35:                                      # gesprungen: zwei Hälften, eine abgesackt
+                cut = rnd.uniform(-0.25, 0.25)
+                k.box((cx - 0.245 + cut / 2, cy, -0.1), (0.475 + cut, 0.97, 0.2), mat, yaw=rnd.uniform(-0.02, 0.02))
+                k.box((cx + 0.245 + cut / 2, cy, -0.14), (0.475 - cut, 0.97, 0.2), mat, pitch=rnd.uniform(-0.08, 0.08),
+                      roll=rnd.uniform(-0.05, 0.05))
+            elif roll < 0.5:                                       # gekippt
+                k.box((cx, cy, -0.08), (0.97, 0.97, 0.2), mat, pitch=rnd.uniform(-0.07, 0.07), roll=rnd.uniform(-0.07, 0.07))
+            else:
+                k.box((cx, cy, -0.1 + rnd.uniform(-0.015, 0.015)), (0.97, 0.97, 0.2), mat, yaw=rnd.uniform(-0.01, 0.01))
+    k.finish()
+
+
 # ---------------------------------------------------------------- innen
 
 def regal(name="SM_GA_Regal", books=True):
@@ -742,9 +809,9 @@ def orden_klammer():
 
 if __name__ == "__main__":
     builds = [wand, lambda: wand_fenster(), lambda: wand_fenster("SM_GA_Wand_Fenster_Hoch", h=12.0, w_win=2.0, spring=6.2, z_win=1.6),
-              wand_bruch, wand_niedrig, wand_rosette, strebepfeiler, fiale_teil, ecktuermchen, turmhelm,
+              wand_bruch, wand_fenster_bruch, wand_niedrig, wand_rosette, strebepfeiler, fiale_teil, ecktuermchen, turmhelm,
               lambda: dach(), lambda: dach("SM_GA_Dach_Bruch", True), giebel, gesims, lambda: saeule(), lambda: saeule("SM_GA_Saeule_Hoch", 12.0),
-              bogen, treppe, lambda: bruestung(), bruecke, brueckenpfeiler, tor, laterne, boden,
+              bogen, treppe, lambda: bruestung(), bruecke, brueckenpfeiler, tor, laterne, boden, boden_bruch,
               lambda: truemmer("SM_GA_Truemmer_A", 1), lambda: truemmer("SM_GA_Truemmer_B", 2),
               lambda: regal(), lambda: regal("SM_GA_Regal_Leer", False), kanzel, lesepult, lambda: teppich(),
               lambda: teppich("SM_GA_Teppich_Lang", 12.0, 2.8), kerzenstaender, kronleuchter, wendeltreppe, galerie, buecherstapel,

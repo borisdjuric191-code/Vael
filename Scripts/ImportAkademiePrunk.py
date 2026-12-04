@@ -9,7 +9,7 @@ import unreal
 
 QUELLE = "C:/Projekte/Vael_Quellen/Akademie_Prunk"
 ZIEL = "/Game/Vael/Welt/Akademie/Teile"
-TEILE = ("Kuppel", "Brunnen", "Tor", "Relikt")
+TEILE = ("Kuppel", "Brunnen", "Tor", "Relikt", "Fassade", "Turmhelm", "Bibliothek", "Ruine")
 eal = unreal.EditorAssetLibrary
 
 
@@ -64,5 +64,50 @@ for teil in TEILE:
     box = mesh.get_bounding_box()
     log("%s: %.0f x %.0f x %.0f cm, Material %s" % (teil, box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z,
                                                    mesh.get_material(0).get_name() if mesh.get_material(0) else "-"))
+    eal.save_loaded_asset(mesh)
+unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+
+
+# Module aus der zerlegten Tripo-Kuppel (Tools/Welt/akademie_module.py, Boris 04.12.: "Wir zerlegen das"): ohne eigenes
+# Material, alle tragen das Material der Kuppel (dieselbe Textur), Nanite an
+MODULE = os.path.join(QUELLE, "Module", "export")
+kuppel = eal.load_asset(ZIEL + "/SM_GA_Prunk_Kuppel")
+kuppel_mat = kuppel.get_material(0) if kuppel else None
+for fbx in sorted(f for f in os.listdir(MODULE) if f.endswith(".fbx")) if os.path.isdir(MODULE) else []:
+    name = os.path.splitext(fbx)[0]
+    ui = unreal.FbxImportUI()
+    ui.set_editor_property("import_mesh", True)
+    ui.set_editor_property("import_as_skeletal", False)
+    ui.set_editor_property("import_materials", False)
+    ui.set_editor_property("import_textures", False)
+    ui.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH)
+    sm = ui.get_editor_property("static_mesh_import_data")
+    sm.set_editor_property("combine_meshes", True)
+    sm.set_editor_property("auto_generate_collision", True)
+    sm.set_editor_property("generate_lightmap_u_vs", False)
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", os.path.join(MODULE, fbx))
+    task.set_editor_property("destination_path", ZIEL)
+    task.set_editor_property("destination_name", name)
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", True)
+    task.set_editor_property("options", ui)
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+    mesh = eal.load_asset(ZIEL + "/" + name)
+    if mesh is None:
+        log("Modul nicht importiert: " + name)
+        continue
+    if kuppel_mat:
+        for i in range(len(mesh.get_editor_property("static_materials"))):
+            mesh.set_material(i, kuppel_mat)
+    try:
+        nan = mesh.get_editor_property("nanite_settings")
+        nan.set_editor_property("enabled", True)
+        mesh.set_editor_property("nanite_settings", nan)
+    except Exception as error:  # noqa: BLE001
+        log("Nanite: %s" % error)
+    box = mesh.get_bounding_box()
+    log("Modul %s: %.0f x %.0f x %.0f cm" % (name, box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z))
     eal.save_loaded_asset(mesh)
 unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

@@ -250,6 +250,8 @@ def wing(sgn, ruined):
             name = "Wand_Fenster_Hoch"
             if ruined and (i >= 2 or (fsign < 0 and i == 1)):
                 name = "Wand_Bruch"
+            elif ruined and i == 1:
+                name = "Wand_Fenster_Bruch"                    # 04.12.: abgebrochene Ecke, halbes Maßwerk
             local(name, fsign * (6.0 - 0.45), sgn * along, 0, fdir, folder)
             if name == "Wand_Bruch":
                 local("Wand_Niedrig", fsign * (6.0 - 0.45), sgn * along, 0, fdir, folder, scale=(1.0, 1.0, 1.4))
@@ -284,8 +286,26 @@ def wing(sgn, ruined):
         block(0, sgn * 17.0, -0.3, (11.0, 14.0, 0.4), FRONT, "MI_GA_Platten", folder, "Boden")
         for along in (12.0, 20.0):
             local("Saeule", 0, sgn * along, 0, FRONT, folder, scale=(1.0, 1.0, 0.55 if along > 15 else 1.2))
+        # Kapellenruine (Tripo) schließt den eingestürzten Flügel ab
+        local("Prunk_Ruine", 1.0, sgn * 30.0, 0, side_dir, folder, label="Kapellenruine (Tripo)")
     else:
         block(0, sgn * 16.0, 11.6, (11.6, 15.6, 0.4), FRONT, "MI_GA_Stein", folder, "Decke", collision=False)
+        # 04.12. mittags: Bausteine aus der zerlegten Tripo-Kuppel auf der Traufe (Balustrade 8 m, Fialen auf den Strebepfeilern)
+        for fdir, fsign in ((FRONT, 1), (BACK, -1)):
+            for along in (12.0, 20.0):
+                local("PM_Balustrade", fsign * 5.55, sgn * along, 12.0, fdir, folder + "/Tripo-Bausteine", label="Traufbalustrade (Tripo)")
+            for along in (8.0, 16.0, 24.0):
+                local("PM_Fiale", fsign * 5.55, sgn * along, 12.0, fdir, folder + "/Tripo-Bausteine", label="Fiale (Tripo)")
+        # Treppenturm am Flügelende: vier hohe Fensterwände je Seite zwei, oben das Tripo-Turmgeschoss mit Schuppenhelm
+        tf, ts = 0.0, sgn * 28.0
+        block(tf, ts, -6.0, (8.6, 8.6, 6.1), FRONT, "MI_GA_Stein", folder + "/Treppenturm", "Treppenturm-Sockel")
+        for direction in (FRONT, BACK, side_dir):
+            d = math.radians(direction - FRONT)
+            nf, ns = math.cos(d), math.sin(d)
+            for along in (-2.0, 2.0):
+                local("Wand_Fenster_Hoch", tf + nf * 3.55 - ns * along, ts + ns * 3.55 + nf * along, 0, direction, folder + "/Treppenturm")
+        local("Prunk_Turmhelm", tf, ts, 12.0, side_dir, folder + "/Treppenturm", label="Treppenturm-Helm (Tripo)")
+        blitzziel(tf, ts, 12.0 + 17.0, "Blitzziel Treppenturm")
 
 
 # ---------------------------------------------------------------- Kreuzgang hinter dem Turm

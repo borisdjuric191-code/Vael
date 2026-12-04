@@ -121,3 +121,41 @@ Abgearbeitet wurde die Liste in [Sturmzinnen_Nachtziele.md](Sturmzinnen_Nachtzie
 - **Frostspat und Eisblöcke**: einfache Quader (siehe Bild).
 - Tiefe Wolken bzw. Nebel nahe der Kamera beim Bannkatzen-Platz.
 - Die Nahaufnahme vom Lawinenschrat ist zu nah gewählt.
+
+---
+
+# Nachtrag 4. Dezember mittags: Steinoptik ausgebaut
+
+Auf Boris' Rückmeldung hin (Kuppel zerlegen, mehr Details, die Steinoptik auf die Region ausdehnen, noch einmal 200 Tripo-Credits, Nadelbäume aus Fab):
+
+**Tripo, Runde 2:** 4 Modelle à 45 Credits = **180 von 200** (Kontostand 10390 → 10210), ohne Retopo:
+
+| Teil | Wo |
+| --- | --- |
+| Kapelle mit Rosette und Portal | Glockenkapelle bei den Sturmglocken |
+| Turmgeschoss mit Schuppenhelm | Treppenturm am heilen Flügel; Wetterwarte |
+| Bibliothekswand mit Galerie, Wendeltreppe, Leiter | dreimal an der Nordmauer der Bibliothek (Etage 1) |
+| Kapellenruine | Ende des eingestürzten Flügels; Frostspat-Bruch; Doppeluhu-Horste |
+
+**Kuppel zerlegt** (keine Credits) in sechs Bausteine mit derselben Textur: Arkade (8 m), Eckpfeiler mit Fiale, Balustrade (8 m), Fiale, Prunkfenster, Kuppel allein. Eingesetzt als Traufbalustrade und Fialen am heilen Flügel, als Arkadenreste an Ordenswache und Archiv, als Eckpfeiler an der Zahnreihe und als 24 Wegschreine an den Lagern und am Hauptweg.
+
+**Details am Baukasten:**
+- Quadersteine mit Haarrissen, abgeplatzten Kanten, Poren und einzelnen ausgebrochenen Steinen.
+- Bodenplatten gesprungen und zersplittert; neues Teil `Boden_Bruch` mit fehlenden und gekippten Platten.
+- Neues Teil `Wand_Fenster_Bruch`: Fensterwand mit abgebrochener Ecke und halbem Maßwerk.
+- Fenster: echtes Maßwerk (zwei Lanzetten, Kreis mit Vierpass, goldene Rosette) und **Bleiglas-Mosaik** in Sturmblau, Gold, Bernstein und wenig Rot, das von innen leuchtet.
+- Schiefer als Fischschuppen mit einzelnen fehlenden Schuppen.
+
+![Akademie mit Treppenturm](Bilder/Mittag1204_Akademie_Treppenturm.jpg)
+![Treppenturm mit Tripo-Helm](Bilder/Mittag1204_Treppenturm_Helm.jpg)
+![Kapellenruine am eingestürzten Flügel](Bilder/Mittag1204_Kapellenruine.jpg)
+![Mosaikfenster nachts](Bilder/Mittag1204_Mosaikfenster_Nacht.jpg)
+![Glockenkapelle](Bilder/Mittag1204_Glockenkapelle.jpg)
+![Wetterwarte](Bilder/Mittag1204_Wetterwarte.jpg)
+![Ordenswache](Bilder/Mittag1204_Ordenswache.jpg)
+![Bibliothek mit Tripo-Regalwänden](Bilder/Mittag1204_Bibliothek_Tripo.jpg)
+
+**Offen:**
+- **Nadelbäume:** „Megaplants: Norway Spruce“ von Quixel ist auf Fab kostenlos, aber nur als Unreal-Paket über das Fab-Fenster im Editor oder den Epic Launcher zu holen, und Fab will dafür Boris' Epic-Anmeldung. Sobald die Fichte im Projekt liegt, kommen Schnee auf die Nadeln und das Streuen statt der eigenen Tannen.
+- Die Trümmerbrocken des Baukastens sind noch kantige Quader.
+- Die Mosaikfenster leuchten auch tagsüber recht kräftig.

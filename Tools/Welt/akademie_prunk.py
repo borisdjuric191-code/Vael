@@ -19,6 +19,11 @@ TEILE = {
     "Brunnen": dict(dreiecke=50000, mass="x", wert=7.0),
     "Tor": dict(dreiecke=40000, mass="x", wert=8.0),
     "Relikt": dict(dreiecke=20000, mass="z", wert=1.5),
+    # Runde 2 (Boris 04.12. mittags, nochmal 200 Credits): Front liegt schon auf -Y, nicht drehen
+    "Fassade": dict(dreiecke=70000, mass="z", wert=15.0, drehen=False),      # Kapelle mit Rosette und Portal
+    "Turmhelm": dict(dreiecke=60000, mass="x", wert=8.0, drehen=False),      # Turmgeschoss mit Schuppenhelm
+    "Bibliothek": dict(dreiecke=70000, mass="x", wert=8.0, drehen=False),    # Regalwand mit Galerie und Wendeltreppe
+    "Ruine": dict(dreiecke=70000, mass="x", wert=10.0, drehen=False),        # Kapellenruine für die Region
 }
 
 
@@ -54,7 +59,7 @@ def teil(name):
         bpy.ops.object.modifier_apply(modifier=mod.name)
     lo, hi = grenzen(obj)
     g = hi - lo
-    if g.y > g.x * 1.15:      # long side along X (a gate spans X, faces -Y)
+    if o.get("drehen", True) and g.y > g.x * 1.15:      # long side along X (a gate spans X, faces -Y)
         obj.data.transform(Matrix.Rotation(math.radians(90), 4, "Z"))
     lo, hi = grenzen(obj)
     obj.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
@@ -62,6 +67,9 @@ def teil(name):
     g = hi - lo
     s = o["wert"] / (g.x if o["mass"] == "x" else g.z)
     obj.data.transform(Matrix.Scale(s, 4))
+    # Tripo-Front liegt in Blender auf -Y, kommt in Unreal aber hinten an (04.12.: Regalwände zeigten ihre Rückseite):
+    # um 180 Grad drehen, dann gilt die Baukasten-Regel "Front zeigt nach yaw - 90" auch für die Tripo-Teile
+    obj.data.transform(Matrix.Rotation(math.pi, 4, "Z"))
     for p in obj.data.polygons:
         p.use_smooth = True
     obj.name = obj.data.name = "SM_GA_Prunk_" + name

@@ -366,8 +366,14 @@ def baue_etage(e, alle, welt_tor):
                 teil("Teppich", x, y, 2.0, 0.0, folder + "/Einrichtung", "Teppichläufer", scale=(1.0, 1.0, 1.0), collision=False)
             r -= 1
             laenge += 1
-    # Galerien an der Nordmauer (Bibliothek und höher): schmale Holzböden mit Brüstung über den Regalen
-    if e.n >= 1:
+    # Bibliothek (Etage 1): drei Tripo-Regalwände mit Galerie, Wendeltreppe und Leiter an der Nordmauer (04.12. mittags);
+    # Rücken an die Mauer (Norden = +X), Front nach Süden
+    if e.n == 1:
+        for r, c in ((1, 12), (2, 8), (2, 16)):
+            x, y = e.pos(r, c)
+            teil("Prunk_Bibliothek", x + S / 2 - 178.0, y, 0.0, 270.0, folder + "/Einrichtung", "Bibliothekswand (Tripo)")
+    # Galerien an der Nordmauer (höher als die Bibliothek, die hat ihre eigene): schmale Holzböden mit Brüstung über den Regalen
+    if e.n >= 2:
         n = 0
         for r in range(e.h):
             for c in range(e.w):
