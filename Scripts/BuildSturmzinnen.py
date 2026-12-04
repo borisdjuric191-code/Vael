@@ -599,7 +599,8 @@ def main():
     land.set_editor_property("tags", [unreal.Name(TAG)])
 
     # Kratersee im Auge
-    sea_mat = unreal.load_asset("/Game/VFX/Water/Materials/MI_Water_Meer") or mat["water"]
+    # echtes Wasser (BuildGrabenwasser.py), sonst das alte
+    sea_mat = unreal.load_asset("/Game/Vael/Welt/Akademie/Materialien/M_GA_Grabenwasser") or unreal.load_asset("/Game/VFX/Water/Materials/MI_Water_Meer") or mat["water"]
     eye = D["auge"]
     lake = shape(PLANE, sea_mat, {"x": eye["x"], "y": eye["y"], "z": eye["spiegel"]}, (2.0 * eye["radius"] + 30.0, 2.0 * eye["radius"] + 30.0, 1.0),
                  "Orte/Auge", "Kratersee", collision=False)
@@ -616,6 +617,9 @@ def main():
     area.set_editor_property("element", unreal.VaelElement.WATER)
     area.set_editor_property("radius", eye["radius"] * M)
     area.set_editor_property("extinguishable", False)
+    disc = area.get_component_by_class(unreal.StaticMeshComponent)   # das Wasser ist die Ebene "Graben", keine Platzhalterscheibe
+    if disc is not None:
+        disc.set_editor_property("visible", False)
 
     for name, p in D["lager"].items():
         camp(p, name, mat)

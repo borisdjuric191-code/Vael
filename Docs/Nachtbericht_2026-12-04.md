@@ -405,3 +405,28 @@ Boris: „die Optik … noch mit einigen Details, abgebröckelten Teilen verbess
 - **Bergfried und Türme:** Ob die Pechnasen dort auch verdreht sind, ist nicht gemessen. Die Ecktürmchen verdecken die Krone, ein Blick im Spiel klärt das.
 - **Umgekehrter Fall nicht getestet:** Gegner oben, Spieler unten. Laut Code geht er dann über die Treppe hinab.
 - **Wahrnehmung:** Sichelpuppen bemerken den Spieler bei Tag nur etwa 9 m weit. Oben auf der Mauer ist er für sie dann oft schon außer Sicht.
+
+## Neunter Durchgang: Drachenspeier-Entwurf und echtes Wasser im Burggraben
+
+**Drachenspeier (eigenes Design statt Gargoyles):**
+- In Tripo ist ein Entwurfsblatt mit vier Varianten entstanden (1 Bild, 10 Credits). Alle Varianten haben Sandstein, Sturmzinnen-Hörner, ein geschlossenes drittes Auge und Goldadern:
+  1. ein junger Schreier;
+  2. ein alter Speier mit abgebrochenem Horn und Moos;
+  3. ein Speier, der sich mit den Vorderklauen in die Konsole krallt;
+  4. ein Ouroboros, der sich um die Konsole windet und in den eigenen Schwanz beißt (Urdrachin).
+- Die Quelle liegt in `Vael_Quellen/Akademie/Drachenspeier/01_konzept`.
+- Das 3D-Modell ist noch nicht gemacht. Es kostet etwa 60 Credits pro Variante, und Boris wählt die Variante aus.
+
+![Drachenspeier-Entwürfe](Bilder/Drachenspeier1204_Entwuerfe.jpg)
+
+**Burggraben:**
+- Neues Material `M_GA_Grabenwasser` mit Unreals Wasser-Shading (Single Layer Water):
+  - Licht wird gebrochen und mit der Tiefe verschluckt. Am Ufer ist das Wasser türkis und klar, Brocken und Grund sind durch die Oberfläche zu sehen. In der Tiefe ist es dunkel.
+  - Zwei ziehende Wellenschichten und eine feine Kräuselung. Der Himmel spiegelt sich.
+  - Schaum dort, wo das Wasser an Mauerfuß, Ufer und Brocken stößt.
+- Die blaue Platzhalterscheibe der Spielfläche „Graben (Wasser)“ ist ausgeblendet. Die Fläche selbst bleibt, man wird dort also weiter nass und kann Wasser schöpfen.
+- `Scripts/BuildGrabenwasser.py` baut das Material und tauscht es auf den Flächen „Graben“ und „Tränenrinne“. `BuildSturmzinnen.py` nimmt es beim nächsten Lauf selbst.
+- **Fehler beim ersten Versuch:** Das Material wurde nicht übersetzt. Beim Neuaufbau blieb der alte Wasserausgang stehen, das Material hatte damit zwei, und Unreal zeigte stattdessen sein graues Standardmaterial. Jetzt wird das Material bei jedem Lauf neu angelegt.
+
+![Graben am Mauerfuß](Bilder/Graben1204_Ufer.jpg)
+![Graben von oben](Bilder/Graben1204_Fern.jpg)
