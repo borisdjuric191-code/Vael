@@ -326,6 +326,34 @@ def wall_base(k, w=4.0, h=8.0, d=0.9, holes=(), top=None):
         k.box((0, d / 2 + 0.1, h - 0.35), (w, 0.26, 0.3), STEIN)
 
 
+def goldrippe(k, a, b, r=0.07, abstand=0.7, aussen=None):
+    """Goldene Rippe wie an den Graten des Tripo-Turmhelms: Rundstab mit Knoten und nach außen stehenden Krabben (Blattknollen)"""
+    a, b = Vector(a), Vector(b)
+    k.tube([a, b], r, GOLD, 8)
+    L = (b - a).length
+    n = max(1, int(L / abstand))
+    for i in range(1, n):
+        p = a + (b - a) * (i / n)
+        k.lathe([(0.0, -r * 1.3), (r * 1.7, -r * 0.6), (r * 1.7, r * 0.6), (0.0, r * 1.3)], p, GOLD, 6)        # Knoten
+        if aussen is not None and i % 2 == 1:
+            o = Vector(aussen).normalized()
+            k.lathe([(0.0, 0.0), (r * 1.6, r * 0.8), (r * 1.2, r * 2.8), (0.0, r * 3.6)], p + o * r * 0.5, GOLD, 6)  # Krabbe
+
+
+def spitzhaube(k, w, z_apex, z_spring, y, d=0.22):
+    """Spitze Steinhaube über einem Fenster wie am Tripo-Turmhelm: zwei schräge Balken, Schultersteine, Kreuzblume oben"""
+    hw = w / 2 + 0.38
+    top = Vector((0.0, y, z_apex + 0.55))
+    for sx in (-1, 1):
+        fuss = Vector((sx * hw, y, z_spring + 0.35))
+        m = (fuss + top) / 2
+        L = (top - fuss).length + 0.25
+        pitch = math.atan2(top.z - fuss.z, abs(top.x - fuss.x))
+        k.box(m, (L, d, 0.26), STEIN, yaw=0.0, pitch=-pitch * sx)
+        k.box((sx * (hw + 0.05), y, z_spring + 0.25), (0.5, d + 0.06, 0.22), STEIN)                     # Schulterstein
+    k.lathe([(0.0, 0.0), (0.12, 0.05), (0.15, 0.22), (0.07, 0.35), (0.0, 0.42)], (top.x, top.y, top.z - 0.05), STEIN, 8)
+
+
 def window_fill(k, w, spring, x0, z0, d):
     """Maßwerk in einem Spitzbogenfenster (04.12.: reicher): zwei Lanzetten, darüber ein Kreis mit Vierpass, Mittelpfosten,
     dahinter Bleiglas-Mosaik (Glas-Slot trägt T_GA_Mosaik)"""
@@ -366,6 +394,9 @@ def wand_fenster(name="SM_GA_Wand_Fenster", h=8.0, w_win=1.7, spring=3.4, z_win=
     frame_o = lancet(w_win + 0.5, spring, 10, 0.0, z_win - 0.15)
     k.slab(frame_o, [hole], -0.62, -0.45, STEIN)
     k.box((0, -0.62, z_win - 0.12), (w_win + 0.7, 0.35, 0.24), STEIN)                  # Sohlbank
+    apex = max(p[1] for p in frame_o)
+    if apex + 0.95 < h - 0.6:                                                           # Platz bis zum Gesims
+        spitzhaube(k, w_win + 0.5, apex, z_win + spring, -0.66)
     k.finish()
 
 
@@ -460,6 +491,8 @@ def ecktuermchen():
         c = Vector((math.cos(a) * 1.42, math.sin(a) * 1.42, 0))
         k.box((c.x, c.y, 9.4), (0.12, 0.35, 1.4), GLAS, yaw=a)
     k.pyramid([(x * 1.12, y * 1.12) for x, y in octo], 12.0, 18.5, DACH)
+    for x, y in octo:
+        goldrippe(k, (x * 1.13, y * 1.13, 12.0), (0, 0, 18.4), 0.045, 0.55, aussen=(x, y, 0.5))
     k.lathe([(0.0, 18.4), (0.1, 18.5), (0.1, 19.0), (0.2, 19.2), (0.0, 19.5)], (0, 0, 0), GOLD, 8)
     k.finish()
 
@@ -471,6 +504,8 @@ def turmhelm():
     octo = [(R * math.cos(math.pi / 8 + i * math.pi / 4), R * math.sin(math.pi / 8 + i * math.pi / 4)) for i in range(8)]
     k.prism([(x * 1.05, y * 1.05) for x, y in octo], 0.0, 0.6, STEIN)
     k.pyramid(octo, 0.6, 20.0, DACH)
+    for x, y in octo:                                                                    # goldene Gratrippen wie am Tripo-Helm
+        goldrippe(k, (x * 1.01, y * 1.01, 0.6), (0, 0, 19.9), 0.09, 0.9, aussen=(x, y, 1.2))
     for z, s in ((6.0, 0.72), (12.0, 0.42)):                                             # Goldringe
         k.prism([(x * s * 1.01, y * s * 1.01) for x, y in octo], z, z + 0.15, GOLD)
     for i in range(0, 8, 2):                                                             # Gauben
@@ -500,7 +535,10 @@ def dach(name="SM_GA_Dach", broken=False):
         k.face([a, b, c, d] if side < 0 else [b, a, d, c], DACH)
         off = Vector((0, 0, -0.25))
         k.face([b + off, a + off, d + off, c + off] if side < 0 else [a + off, b + off, c + off, d + off], DACH)
-    k.box((0, 0, 6.05), (4.0, 0.35, 0.3), GOLD if not broken else DUNKEL)               # Firstband
+    if broken:
+        k.box((0, 0, 6.05), (4.0, 0.35, 0.3), DUNKEL)
+    else:
+        goldrippe(k, (-2.0, 0, 6.12), (2.0, 0, 6.12), 0.1, 0.66, aussen=(0, 0, 1))         # Firstrippe wie am Tripo-Helm
     k.finish()
 
 

@@ -5,6 +5,8 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
+#include "Kismet/KismetMaterialLibrary.h"
+#include "Materials/MaterialParameterCollection.h"
 #include "Save/VaelSaveGame.h"
 #include "UI/VaelNoticeSubsystem.h"
 #include "Vael.h"
@@ -187,6 +189,21 @@ void UVaelTimeOfDay::Tick(float DeltaTime)
 	}
 
 	CoolAir(DeltaTime);
+	PushToMaterials(World);
+}
+
+void UVaelTimeOfDay::PushToMaterials(UWorld* World)
+{
+	// Akademie-Fenster (04.12.2026): Außenglas leuchtet nachts, Innenglas tags - die Materialien lesen "Nacht" aus MPC_Vael_Welt
+	if (WorldParams == nullptr)
+	{
+		WorldParams = LoadObject<UMaterialParameterCollection>(nullptr, TEXT("/Game/Vael/Welt/MPC_Vael_Welt.MPC_Vael_Welt"));
+		if (WorldParams == nullptr)
+		{
+			return;
+		}
+	}
+	UKismetMaterialLibrary::SetScalarParameterValue(World, WorldParams, TEXT("Nacht"), GetNightFactor());
 }
 
 void UVaelTimeOfDay::OnPhaseBegins(EVaelDayPhase NewPhase)

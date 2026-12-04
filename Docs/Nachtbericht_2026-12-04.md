@@ -221,3 +221,28 @@ Boris: „noch zu perfekt … sehr wiederholend … es fehlen abgebröckelte Tei
 **Noch offen:**
 - Die geometrischen Ausbrüche sieht man erst aus der Nähe.
 - Die Mosaikfenster sind bei Tag zu grell.
+
+## Dritter Durchgang: Dächer, Fenster, Tag und Nacht
+
+Boris: „die Farbe des Tripo-Modells für das Dach … überall hin verteilen in diesem Stil … das gleiche für Fenster … die Mosaikfenster mit Tag und Licht.“
+
+**Dächer wie der Tripo-Turmhelm:**
+- Die Schieferschuppen tragen jetzt die echten türkisblauen Tripo-Schuppen mit eingebranntem Licht. `MI_GA_Dach` hat Farbe 1 und weniger Schnee, damit das Türkis durchkommt.
+- Goldene Krabbenrippen (Rundstab mit Knoten und Blattknollen) laufen an allen Graten von Turmhelm und Ecktürmchen und am First der Satteldächer.
+
+**Fenster wie die Tripo-Fenster:**
+- Neue Textur `T_GA_Fensterglas`: tiefblaue Scheiben verschiedener Tönung, selten Bernstein und Rot, dazu Messingsprossen.
+- An den Fensterwänden sitzen Spitzhauben aus Stein mit Kreuzblume, wo Platz bis zum Gesims ist.
+- Die Mosaike (Innenfenster) haben jetzt die Farben der Tripo-Rosette: tiefes Blau, Rot, wenig Bernstein, Messingbleie.
+
+**Tag und Nacht:**
+- Neue `MPC_Vael_Welt` mit „Nacht“. `UVaelTimeOfDay` schreibt den Nachtfaktor jeden Frame hinein (C++).
+- **Außenfenster:** tags dunkles, spiegelndes Glas, nachts leuchten sie von innen.
+- **Innenfenster:** tags vom Tageslicht durchleuchtet, nachts nur ein Mondschimmer.
+
+![Tag](Bilder/Fenster1204_Tag.jpg)
+![Nacht](Bilder/Fenster1204_Nacht.jpg)
+![Wand und Fenster nah](Bilder/Fenster1204_Nah.jpg)
+
+**Noch offen:**
+- Die Tripo-Prunkstücke selbst (Kapelle, Kuppel, Turmhelm) leuchten nachts noch nicht in ihren Fenstern.

@@ -118,6 +118,24 @@ def import_textures():
     return out
 
 
+MPC_PATH = "/Game/Vael/Welt/MPC_Vael_Welt"
+
+
+def welt_parameter():
+    """MPC_Vael_Welt: 'Nacht' (0 Tag .. 1 Nacht) setzt UVaelTimeOfDay jeden Frame; Materialien lesen es für Tag/Nacht"""
+    if assets.does_asset_exist(MPC_PATH):
+        mpc = unreal.load_asset(MPC_PATH)
+    else:
+        mpc = tools.create_asset("MPC_Vael_Welt", "/Game/Vael/Welt", unreal.MaterialParameterCollection,
+                                 unreal.MaterialParameterCollectionFactoryNew())
+    p = unreal.CollectionScalarParameter()
+    p.set_editor_property("parameter_name", "Nacht")
+    p.set_editor_property("default_value", 0.0)
+    mpc.set_editor_property("scalar_parameters", [p])
+    assets.save_loaded_asset(mpc, False)
+    return mpc
+
+
 def master_material(tex):
     path = MATS + "/M_Akademie"
     if assets.does_asset_exist(path):
@@ -179,6 +197,11 @@ def master_material(tex):
     # Bleiglas (04.12.): mit LeuchtTextur 1 leuchtet die Textur selbst (Mosaikfarben), die Bleiruten bleiben dunkel
     tex_glow = g.lerp(g.const(1.0, 3), g.mul(3, g.mask(base_tex, 4, r=True, g=True, b=True), g.const(2.0, 4)), g.scalar("LeuchtTextur", 0.0, 4), 2)
     glow = g.mul(1, glow, tex_glow)
+    # Tag und Nacht (04.12. nachmittags): Außenfenster sind tags dunkles, spiegelndes Glas und leuchten nachts von innen;
+    # Innenfenster leuchten tags (Tageslicht dahinter) und nachts nur schwach (Mond)
+    nacht = g.node(unreal.MaterialExpressionCollectionParameter, 3, collection=welt_parameter(), parameter_name="Nacht")
+    tageszeit = g.lerp(g.scalar("TagLeuchten", 1.0, 3), g.scalar("NachtLeuchten", 1.0, 3), nacht, 2)
+    glow = g.mul(1, glow, tageszeit)
     library.connect_material_property(glow, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     library.recompile_material(material)
     assets.save_loaded_asset(material, False)
@@ -186,7 +209,8 @@ def master_material(tex):
 
 
 def instance(name, parent, tex, texture="T_GA_Quader", kachel=None, farbe=(0.78, 0.76, 0.72), rauheit=0.85, metall=0.0,
-             russ=0.5, moos=0.4, schnee=0.8, leuchten=(0.0, 0.0, 0.0), staerke=0.0, flacker=0.0, flach=0.0, leuchttextur=0.0, wechsel=None):
+             russ=0.5, moos=0.4, schnee=0.8, leuchten=(0.0, 0.0, 0.0), staerke=0.0, flacker=0.0, flach=0.0, leuchttextur=0.0, wechsel=None,
+             tag=1.0, nachts=1.0):
     # Bruchstein und Platten sind 4-m-Kacheln (Kachel 0,5) und bekommen die großen Tonflecken
     stein = texture in ("T_GA_Quader", "T_GA_Platten")
     if kachel is None:
@@ -204,7 +228,8 @@ def instance(name, parent, tex, texture="T_GA_Quader", kachel=None, farbe=(0.78,
         library.set_material_instance_texture_parameter_value(mi, "Textur", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
         flach = 1.0
     for k, v in (("Kachel", kachel), ("Rauheit", rauheit), ("Metall", metall), ("Russ", russ), ("Moos", moos), ("Schnee", schnee),
-                 ("LeuchtStaerke", staerke), ("FlackerTempo", flacker), ("NormalFlach", flach), ("LeuchtTextur", leuchttextur), ("Wechsel", wechsel)):
+                 ("LeuchtStaerke", staerke), ("FlackerTempo", flacker), ("NormalFlach", flach), ("LeuchtTextur", leuchttextur), ("Wechsel", wechsel),
+                 ("TagLeuchten", tag), ("NachtLeuchten", nachts)):
         library.set_material_instance_scalar_parameter_value(mi, k, v)
     library.set_material_instance_vector_parameter_value(mi, "Farbe", unreal.LinearColor(farbe[0], farbe[1], farbe[2], 1.0))
     library.set_material_instance_vector_parameter_value(mi, "Leuchten", unreal.LinearColor(leuchten[0], leuchten[1], leuchten[2], 1.0))
@@ -222,17 +247,19 @@ def main():
         "Dunkel": instance("MI_GA_Dunkel", master, tex, texture=None, farbe=(0.05, 0.05, 0.06), rauheit=0.5, metall=0.7, russ=0.2, moos=0.0, schnee=0.6),
         "Gold": instance("MI_GA_Gold", master, tex, texture=None, farbe=(0.75, 0.55, 0.22), rauheit=0.38, metall=1.0, russ=0.35, moos=0.0, schnee=0.5),
         # Bleiglas-Mosaik (Boris 04.12.: Fenster zu einfach, Mosaikfenster): warmes Licht hinter farbigem Glas
-        "Glas": instance("MI_GA_Glas", master, tex, texture="T_GA_Mosaik", kachel=0.4, farbe=(0.12, 0.12, 0.14), rauheit=0.15, russ=0.0, moos=0.0,
-                         schnee=0.0, leuchten=(1.0, 0.8, 0.6), staerke=1.6, flacker=1.3, leuchttextur=1.0),
-        "Dach": instance("MI_GA_Dach", master, tex, texture="T_GA_Schiefer", farbe=(0.24, 0.36, 0.55), rauheit=0.55, russ=0.3, moos=0.15, schnee=0.45),
+        # Fenster wie die Tripo-Fenster: tiefblaue Scheiben mit Messingsprossen; tags dunkel spiegelnd, nachts von innen warm
+        "Glas": instance("MI_GA_Glas", master, tex, texture="T_GA_Fensterglas", kachel=1.0, farbe=(1.0, 1.0, 1.0), rauheit=0.1, russ=0.0,
+                         moos=0.0, schnee=0.0, leuchten=(1.0, 0.86, 0.66), staerke=1.1, flacker=1.0, leuchttextur=1.0, tag=0.03, nachts=1.0),
+        "Dach": instance("MI_GA_Dach", master, tex, texture="T_GA_Schiefer", farbe=(1.0, 1.0, 1.0), rauheit=0.45, russ=0.15, moos=0.1, schnee=0.22),
         "Holz": instance("MI_GA_Holz", master, tex, texture="T_GA_Holz", farbe=(0.55, 0.5, 0.48), rauheit=0.75, russ=0.3, moos=0.1, schnee=0.6),
         "Stoff": instance("MI_GA_Stoff", master, tex, texture=None, farbe=(0.06, 0.13, 0.32), rauheit=0.95, russ=0.35, moos=0.0, schnee=0.3),
         "Glut": instance("MI_GA_Glut", master, tex, texture=None, farbe=(0.1, 0.05, 0.0), rauheit=0.9, russ=0.0, moos=0.0, schnee=0.0,
                          leuchten=(1.0, 0.55, 0.18), staerke=25.0, flacker=7.0),
     }
     special = {
-        "Glas_Blau": instance("MI_GA_Glas_Blau", master, tex, texture="T_GA_Mosaik", kachel=0.4, farbe=(0.05, 0.07, 0.12), rauheit=0.15, russ=0.0,
-                              moos=0.0, schnee=0.0, leuchten=(0.55, 0.7, 1.0), staerke=2.4, flacker=0.6, leuchttextur=1.0),
+        # Mosaik in Tripo-Farben (Rosette der Fassade) für die Innenfenster: tags vom Tageslicht durchleuchtet, nachts nur Mondschimmer
+        "Glas_Blau": instance("MI_GA_Glas_Blau", master, tex, texture="T_GA_Mosaik", kachel=0.6, farbe=(1.0, 1.0, 1.0), rauheit=0.1, russ=0.0,
+                              moos=0.0, schnee=0.0, leuchten=(1.0, 0.97, 0.92), staerke=1.3, flacker=0.0, leuchttextur=1.0, tag=1.0, nachts=0.18),
         "Wachs": instance("MI_GA_Wachs", master, tex, texture=None, farbe=(0.85, 0.8, 0.68), rauheit=0.6, russ=0.1, moos=0.0, schnee=0.0),
         "Einband": instance("MI_GA_Einband", master, tex, texture="T_GA_Holz", kachel=3.0, farbe=(0.5, 0.16, 0.1), rauheit=0.7, russ=0.3, moos=0.0, schnee=0.0),
         "Siegel": instance("MI_GA_Siegel", master, tex, texture=None, farbe=(0.35, 0.02, 0.02), rauheit=0.4, russ=0.0, moos=0.0, schnee=0.0,

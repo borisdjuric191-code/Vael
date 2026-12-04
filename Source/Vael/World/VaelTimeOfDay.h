@@ -97,6 +97,12 @@ private:
 	/** The air cools around the players at night */
 	void CoolAir(float DeltaTime);
 
+	/** Writes the night factor into MPC_Vael_Welt ("Nacht") so materials can follow day and night */
+	void PushToMaterials(UWorld* World);
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialParameterCollection> WorldParams;
+
 	EVaelDayPhase Phase = EVaelDayPhase::Day;
 
 	/** Seconds since the current phase began */

@@ -235,7 +235,7 @@ def mosaik():
     """Bleiglas: Voronoi-Scherben in Sturmblau, Tiefblau, altem Gold, Bernstein und wenig Rot, dunkle Bleiruten dazwischen.
     Die Farbe leuchtet im Material (Leuchten x Textur), die Ruten bleiben dunkel. Eine Kachel = 2 x 2 m."""
     r = np.random.default_rng(77)
-    pts = r.uniform(0, N, (260, 2))
+    pts = r.uniform(0, N, (170, 2))
     pts = np.concatenate([pts + np.array([dy, dx]) for dy in (-N, 0, N) for dx in (-N, 0, N)])   # kachelbar
     y, x = np.mgrid[0:N, 0:N].astype(float)
     best = np.full((N, N), 1e9)
@@ -245,16 +245,17 @@ def mosaik():
         dd = (y - py) ** 2 + (x - px_) ** 2
         closer = dd < best
         second = np.where(closer, best, np.minimum(second, dd))
-        idx = np.where(closer, i % 260, idx)
+        idx = np.where(closer, i % 170, idx)
         best = np.minimum(best, dd)
     gap = np.sqrt(second) - np.sqrt(best)
-    palette = np.array([[0.10, 0.28, 0.75], [0.06, 0.14, 0.50], [0.22, 0.48, 0.90], [0.85, 0.62, 0.18],
-                        [0.95, 0.75, 0.30], [0.70, 0.10, 0.08], [0.55, 0.70, 0.95], [0.12, 0.35, 0.62]])
-    weights = np.array([0.22, 0.16, 0.14, 0.14, 0.10, 0.06, 0.10, 0.08])
-    col = palette[r.choice(len(palette), 260, p=weights)][idx]
+    # Tripo-Palette wie die Rosette der Fassade: tiefes Blau vorherrschend, Rot, wenig Bernstein (04.12. nachmittags)
+    palette = np.array([[0.10, 0.18, 0.52], [0.06, 0.10, 0.36], [0.20, 0.36, 0.72], [0.70, 0.50, 0.16],
+                        [0.55, 0.10, 0.08], [0.40, 0.08, 0.10], [0.32, 0.48, 0.80], [0.12, 0.26, 0.55]])
+    weights = np.array([0.24, 0.18, 0.12, 0.07, 0.10, 0.05, 0.10, 0.14])
+    col = palette[r.choice(len(palette), 170, p=weights)][idx]
     col = col * (0.75 + 0.25 * tile_noise(18, 3, 78))[:, :, None]
-    lead = np.clip(1 - (gap - 2.0) / 1.5, 0, 1)
-    alb = col * (1 - lead[:, :, None]) + 0.03 * lead[:, :, None]
+    lead = np.clip(1 - (gap - 5.0) / 2.0, 0, 1)
+    alb = col * (1 - lead[:, :, None]) + np.array([0.45, 0.37, 0.22]) * lead[:, :, None]   # Messingbleie wie bei Tripo
     h = 1 - lead
     save("T_GA_Mosaik", alb, h, 5.0)
 
@@ -406,27 +407,23 @@ def platten_tripo():
 
 
 def schiefer_tripo():
-    """Fischschuppen wie bisher verlegt, aber jede Schuppe ist eine echte Tripo-Schuppe vom Turmhelm (Helligkeit, Flecken,
-    Kantenbruch). Die Farbe bleibt im Material (MI_GA_Dach), die Textur trägt nur die Helligkeit."""
-    from scipy import ndimage as ndi
-    lib = bibliothek("schuppen", rand=0.18)
+    """Fischschuppen wie am Tripo-Turmhelm (Boris 04.12.: "die Farbe des Tripo-Modells für das Dach … überall hin verteilen"):
+    jede Schuppe ist eine echte Tripo-Schuppe mit ihrem Türkisblau, ihren Flecken und Kanten; jede Schuppe ist oben dunkler
+    und in der Mitte hell, die Unterkante wirft einen Saum (Licht eingebrannt wie bei Tripo). Im Material bleibt Farbe = 1."""
+    lib = bibliothek("schuppen", rand=0.18, angleich=0.45)
     G = 48
-    stack = []
-    for l in lib:
-        lum = l["rgb"] @ np.array([0.3, 0.59, 0.11])
-        lum = lum / max(lum[l["m"]].mean(), 1e-3)
-        stack.append(_resize(np.clip(lum * 0.5, 0, 1), G, G) * 2)
-    stack = np.array(stack)
+    stack = np.array([_resize(l["rgb"], G, G) for l in lib])
     px = N / 2.0
     rows = 10
     rh = N / rows
     w = 0.2 * px
     y, x = np.mgrid[0:N, 0:N].astype(float)
     h = np.zeros((N, N))
-    alb = np.full((N, N), 0.28)
+    luecke = np.array([0.06, 0.11, 0.14])
+    alb = np.ones((N, N, 3)) * luecke
     r = np.random.default_rng(5)
-    tone_tab = r.uniform(0.75, 1.0, 100000)
-    missing_tab = r.random(100000) < 0.035
+    tone_tab = r.uniform(0.82, 1.12, 100000)
+    missing_tab = r.random(100000) < 0.0
     lib_tab = r.integers(0, len(stack), 100000)
     for row in range(rows, -1, -1):
         off = (w / 2) * (row % 2)
@@ -439,12 +436,41 @@ def schiefer_tripo():
         u = np.clip(((cx + 1) / 2 * (G - 1)).astype(int), 0, G - 1)
         v = np.clip((ly * (G - 1)).astype(int), 0, G - 1)
         echt = stack[lib_tab[idx], v, u]
-        rim = np.clip((bottom - ly) * 12, 0, 1) * np.clip((1 - np.abs(cx)) * 10, 0, 1)
-        hh = 0.3 + 0.7 * ly * rim + 0.15 * (echt - 1)
+        rim = np.clip((bottom - ly) * 9, 0, 1) * np.clip((1 - np.abs(cx)) * 8, 0, 1)
+        licht = (0.55 + 0.6 * np.clip(ly * 1.6, 0, 1)) * (0.55 + 0.45 * rim)
+        hh = 0.3 + 0.7 * ly * rim
         h = np.where(inside, hh, h)
-        alb = np.where(inside, 0.62 * tone_tab[idx] * np.clip(echt, 0.6, 1.3) * (0.85 + 0.15 * rim), alb)
-    save("T_GA_Schiefer", np.dstack([alb, alb, alb]), h, 6.0)
+        alb = np.where(inside[..., None], echt * (tone_tab[idx] * licht)[..., None], alb)
+    ziel = np.array([0.29, 0.47, 0.55])                                   # Mittel der Turmhelm-Schuppen
+    alb = alb * (ziel / alb.reshape(-1, 3).mean(0))
+    save("T_GA_Schiefer", alb, h, 6.0)
 
+
+def fensterglas():
+    """Fensterglas wie in den Tripo-Fenstern: tiefblaue Scheiben verschiedener Tönung, einzelne hellblaue, bernsteinfarbene und
+    rote, in einem Raster aus Messingsprossen. Eine Kachel = 2 x 2 m. Bei Tag ist das Glas dunkel und spiegelt, bei Nacht
+    leuchtet die Textur selbst (LeuchtTextur 1, Nacht aus MPC_Vael_Welt)."""
+    px = N / 2.0
+    r = np.random.default_rng(91)
+    pw, ph = N // 4, N // 3                                              # kachelbar: 0,5 x 0,67 m wie die Tripo-Scheiben
+    y, x = np.mgrid[0:N, 0:N]
+    cx, cy = x // pw, y // ph
+    pane = (cy * 97 + cx) % 100000
+    lx, ly = x % pw, y % ph
+    d = np.minimum(np.minimum(lx, pw - 1 - lx), np.minimum(ly, ph - 1 - ly)).astype(float)
+    farben = np.array([[0.10, 0.16, 0.46], [0.14, 0.22, 0.55], [0.08, 0.12, 0.36], [0.24, 0.38, 0.70],
+                       [0.42, 0.34, 0.16], [0.40, 0.10, 0.10]])
+    gew = np.array([0.36, 0.30, 0.18, 0.11, 0.03, 0.02])
+    wahl = r.choice(len(farben), 100000, p=gew)
+    col = farben[wahl][pane] * r.uniform(0.85, 1.1, 100000)[pane][..., None]
+    schlieren = tile_noise(6, 3, 92)
+    col = col * (0.82 + 0.3 * schlieren)[..., None]
+    col = col * (0.75 + 0.25 * np.clip(d / 30.0, 0, 1))[..., None]          # zum Rand hin dunkler (Kitt, Schatten)
+    sprosse = d < 6
+    messing = np.array([0.66, 0.55, 0.32]) * (0.7 + 0.3 * np.clip(1 - np.abs(d - 3) / 3, 0, 1))[..., None]
+    alb = np.where(sprosse[..., None], messing, col)
+    h = np.where(sprosse, 0.6 + 0.4 * np.clip(1 - np.abs(d - 3) / 3, 0, 1), 0.1 + 0.05 * schlieren)
+    save("T_GA_Fensterglas", alb, h, 6.0)
 
 
 # ---------------------------------------------------------------------------------------------------------------------------
@@ -603,5 +629,6 @@ if __name__ == "__main__":
         bruchstein("T_GA_Quader", 201)
         bruchstein("T_GA_Platten", 211, lage=0.66, breite=0.75, quer=0.85, fuge=10, fase=34, kaputt=0.8, flach=1.0, ton=0.97, licht_st=0.4, ziel=(0.66, 0.635, 0.575))
         schiefer_tripo()
+        fensterglas()
     holz()
     mosaik()
