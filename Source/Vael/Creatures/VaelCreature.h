@@ -240,7 +240,7 @@ protected:
 	/** Calls the function for every player in the level who isn't down */
 	void ForEachActivePlayer(TFunctionRef<void(AVaelCharacter*)> Function) const;
 
-	/** Horizontal distance to another actor */
+	/** Horizontal distance to another actor; on another level (height difference over 2.5 m) the straight distance */
 	float GetDistanceTo2D(const AActor* Other) const;
 
 	/** Walks or flies in a horizontal direction at the given speed in cm/s */

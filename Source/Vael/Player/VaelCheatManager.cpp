@@ -13,6 +13,7 @@
 #include "UI/VaelWorldMap.h"
 #include "World/VaelProgressSubsystem.h"
 #include "World/VaelTravel.h"
+#include "World/VaelWalkNet.h"
 #include "World/VaelIndoorLevel.h"
 #include "World/VaelBalance.h"
 #include "World/VaelRefugiumClutch.h"
@@ -5881,4 +5882,90 @@ void UVaelCheatManager::VaelErzmutter(int32 Modus)
 		UVaelCombatStatics::DealDamage(nullptr, Mother, Mother->GetHealth() * 10.0f + 1000.0f, EVaelElement::Earth);
 	}
 	UE_LOG(LogVael, Log, TEXT("VaelErzmutter: Modus %d, %d crystals"), Modus, Mother->GetCrystalCount());
+}
+
+void UVaelCheatManager::VaelTreppenTest(const FString& Kind, int32 Count, float X, float Y, float PX, float PY, float Seconds)
+{
+	// first the place streams in, then the player goes up, then the creatures come
+	FTimerHandle Up;
+	GetWorld()->GetTimerManager().SetTimer(Up, FTimerDelegate::CreateWeakLambda(this, [this, PX, PY]()
+	{
+		VaelTeleport(PX, PY);
+	}), 10.0f, false);
+	FTimerHandle Later;
+	GetWorld()->GetTimerManager().SetTimer(Later, FTimerDelegate::CreateWeakLambda(this, [this, Kind, Count, X, Y, Seconds]()
+	{
+		APlayerController* Controller = GetOuterAPlayerController();
+		APawn* Player = Controller != nullptr ? Controller->GetPawn() : nullptr;
+		if (Player == nullptr)
+		{
+			return;
+		}
+		TSet<AVaelCreature*> Before;
+		for (TActorIterator<AVaelCreature> It(GetWorld()); It; ++It)
+		{
+			Before.Add(*It);
+		}
+		VaelSpawn(Kind, Count);
+		TArray<TWeakObjectPtr<AVaelCreature>> Fresh;
+		for (TActorIterator<AVaelCreature> It(GetWorld()); It; ++It)
+		{
+			if (Before.Contains(*It))
+			{
+				continue;
+			}
+			// on the ground: the first hit looking down from high above
+			const FVector Spot(X * 100.0f + Fresh.Num() * 150.0f, Y * 100.0f, Player->GetActorLocation().Z + 5000.0f);
+			FHitResult Hit;
+			FCollisionQueryParams Params;
+			Params.AddIgnoredActor(*It);
+			Params.AddIgnoredActor(Player);
+			const float Ground = GetWorld()->LineTraceSingleByChannel(Hit, Spot, Spot - FVector(0.0f, 0.0f, 20000.0f), ECC_Visibility, Params)
+				? Hit.ImpactPoint.Z : Player->GetActorLocation().Z;
+			It->SetActorLocation(FVector(Spot.X, Spot.Y, Ground + It->GetSimpleCollisionHalfHeight() + 10.0f), false, nullptr, ETeleportType::TeleportPhysics);
+			Fresh.Add(*It);
+		}
+		for (TActorIterator<AVaelWalkNet> It(GetWorld()); It; ++It)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("TreppenTest: Wegnetz %s mit %d Punkten, %d Verbindungen, bei z %.0f"), *It->GetName(), It->Points.Num(), It->Links.Num(),
+				It->GetActorLocation().Z);
+		}
+		UE_LOG(LogTemp, Warning, TEXT("TreppenTest: %d %s unten, Spieler bei %.0f/%.0f z %.0f"), Fresh.Num(), *Kind,
+			Player->GetActorLocation().X / 100.0f, Player->GetActorLocation().Y / 100.0f, Player->GetActorLocation().Z);
+		TWeakObjectPtr<APawn> WeakPlayer(Player);
+		TSharedRef<float> Elapsed = MakeShared<float>(0.0f);
+		TSharedRef<TSet<int32>> Reached = MakeShared<TSet<int32>>();
+		TSharedRef<FTimerHandle> Tick = MakeShared<FTimerHandle>();
+		GetWorld()->GetTimerManager().SetTimer(*Tick, FTimerDelegate::CreateWeakLambda(this, [this, Fresh, WeakPlayer, Elapsed, Reached, Tick, Seconds]()
+		{
+			*Elapsed += 1.0f;
+			const APawn* Hero = WeakPlayer.Get();
+			FString Line;
+			for (int32 Index = 0; Index < Fresh.Num(); ++Index)
+			{
+				const AVaelCreature* Creature = Fresh[Index].Get();
+				if (Creature == nullptr || Hero == nullptr)
+				{
+					Line += TEXT(" -");
+					continue;
+				}
+				const FVector Here = Creature->GetActorLocation();
+				const float Up = Here.Z - Creature->GetSimpleCollisionHalfHeight() - (Hero->GetActorLocation().Z - Hero->GetSimpleCollisionHalfHeight());
+				const float Far = FVector::Dist2D(Here, Hero->GetActorLocation());
+				if (FMath::Abs(Up) < 60.0f && Far < 400.0f)
+				{
+					Reached->Add(Index);
+				}
+				const FVector Step = AVaelWalkNet::Route(GetWorld(), Here, Hero->GetActorLocation());
+				Line += FString::Printf(TEXT(" [%d: Hoehe %+.0f, Abstand %.0f, Kapsel %.0f, bei %.2f/%.2f z %.0f, Weg nach %.2f/%.2f z %.0f]"), Index, Up, Far, Creature->GetSimpleCollisionRadius(), Here.X / 100.0f,
+					Here.Y / 100.0f, Here.Z - Creature->GetSimpleCollisionHalfHeight(), Step.X / 100.0f, Step.Y / 100.0f, Step.Z);
+			}
+			UE_LOG(LogTemp, Warning, TEXT("TreppenTest %2.0fs:%s"), *Elapsed, *Line);
+			if (*Elapsed >= Seconds)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("TreppenErgebnis: %d von %d oben beim Spieler angekommen"), Reached->Num(), Fresh.Num());
+				GetWorld()->GetTimerManager().ClearTimer(*Tick);
+			}
+		}), 1.0f, true);
+	}), 14.0f, false);
 }

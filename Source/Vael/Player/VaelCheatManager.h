@@ -169,6 +169,13 @@ public:
 	UFUNCTION(Exec)
 	void VaelTodTest(const FString& Way = TEXT("normal"), const FString& Kind = TEXT("Kriecher"), int32 Count = 3);
 
+	/** Creatures find the stairs: after 10 s (the place streams in) puts the player at PX/PY (m, e.g. onto a wall walk), then
+	 *  Count creatures of a kind on the ground at X/Y (m). Logs "TreppenTest" every second (height and distance of each) and at
+	 *  the end how many reached the player's level. Example: VaelTreppenTest Kriecher 3 3919.06 4976.85 3907.73 4973.21 30 */
+	UFUNCTION(Exec)
+	void VaelTreppenTest(const FString& Kind = TEXT("Kriecher"), int32 Count = 3, float X = 0.0f, float Y = 0.0f, float PX = 0.0f,
+		float PY = 0.0f, float Seconds = 30.0f);
+
 	/** Turns the player into a mage, a Floromant or the engineer (stand-in): "Magier", "Floromant" or "Ingenieur", then "Mann" or "Frau". Example: VaelKlasse Floromant Frau */
 	UFUNCTION(Exec)
 	void VaelKlasse(const FString& Class, const FString& Look);

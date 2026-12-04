@@ -49,6 +49,7 @@
 #include "World/VaelRegion.h"
 #include "Save/VaelSaveSubsystem.h"
 #include "World/VaelSafeZone.h"
+#include "World/VaelWalkNet.h"
 #include "World/VaelWorldSettings.h"
 #include "World/VaelGround.h"
 #include "World/VaelFireComponent.h"
@@ -931,7 +932,14 @@ void AVaelCreature::ForEachActivePlayer(TFunctionRef<void(AVaelCharacter*)> Func
 
 float AVaelCreature::GetDistanceTo2D(const AActor* Other) const
 {
-	return Other != nullptr ? FVector::Dist2D(GetActorLocation(), Other->GetActorLocation()) : UE_BIG_NUMBER;
+	if (Other == nullptr)
+	{
+		return UE_BIG_NUMBER;
+	}
+	// On another level (on a wall walk above, at the foot of it below) the height counts too, so nothing bites up the wall
+	const FVector Here = GetActorLocation();
+	const FVector There = Other->GetActorLocation();
+	return FMath::Abs(Here.Z - There.Z) > 250.0f ? FVector::Dist(Here, There) : FVector::Dist2D(Here, There);
 }
 
 void AVaelCreature::MoveInDirection(const FVector& Direction, float Speed)
@@ -955,7 +963,10 @@ void AVaelCreature::MoveInDirection(const FVector& Direction, float Speed)
 
 void AVaelCreature::MoveTowards(const FVector& Location, float Speed)
 {
-	MoveInDirection(Location - GetActorLocation(), Speed);
+	// Walking creatures take the stairs to goals on another level (wall walks of the Akademie); flying ones go straight
+	const bool bFlying = GetCharacterMovement() != nullptr && GetCharacterMovement()->IsFlying();
+	const FVector Goal = bFlying ? Location : AVaelWalkNet::Route(GetWorld(), GetActorLocation(), Location);
+	MoveInDirection(Goal - GetActorLocation(), Speed);
 }
 
 void AVaelCreature::FaceTowards(const FVector& Location)

@@ -379,8 +379,29 @@ Boris: „die Optik … noch mit einigen Details, abgebröckelten Teilen verbess
 ![Bresche](Bilder/Schutt1204_Bresche.jpg)
 ![Fernsicht](Bilder/Schutt1204_Fern.jpg)
 
-**Treppen und Wehrgang geprüft:**
-- **Geometrie:** Die Stufen sind etwa 0,14 m hoch, der letzte Tritt auf den Wehrgang 0,23 m. Die Figur steigt bis 0,45 m, die Treppen sind also begehbar. Teile haben Form-als-Kollision.
-- **Abtastung per Strahl im Commandlet:** Sie traf nur das Gelände, Treppen und Mauer nicht, weil Kollision dort nicht aktiv ist. Das Ergebnis ist daher nicht aussagekräftig. Ein Lauf im Spiel steht noch aus.
-- **Gegner:** Sie gehen derzeit geradlinig auf ihr Ziel zu (`AVaelCreature::MoveTowards`). Es gibt kein Navmesh. Steht der Spieler oben auf dem Wehrgang, laufen Gegner unten gegen die Mauer und finden die Treppe nicht.
-- **Für Kämpfe auf zwei Ebenen nötig:** Navmesh (oder ein einfaches Wegpunktnetz über die Treppen) und Gegner, die dem Pfad folgen. Das ist eine eigene Aufgabe.
+**Treppen und Wehrgang:**
+- Geprüft im Spiel und behoben, siehe achter Durchgang.
+
+## Achter Durchgang: Gegner nehmen die Treppen
+
+**Wegnetz über Treppen und Wehrgang (`AVaelWalkNet`, neu in `Source/Vael/World`):**
+- Das Bauskript legt ein unsichtbares Netz an: je Aufgang Treppenfuß und Punkte alle 1,5 m bis auf die Mauerkrone, auf dem Wehrgang alle 2 m einer. Türme, Tore und Breschen unterbrechen den Wehrgang. Insgesamt sind es 142 Punkte.
+- **Wann das Netz greift:** wenn ein laufender Gegner oder sein Ziel oben steht. Er läuft dann über den günstigsten Aufgang, sonst wie bisher geradeaus. Fliegende Gegner fliegen weiter direkt. Verwendet wird das Netz in `AVaelCreature::MoveTowards`, also von allen Arten, die so verfolgen, zum Beispiel Puppe, Kriecher, Madenhund, Raupe und Ameise.
+- **Entfernung zum Ziel:** Bei mehr als 2,5 m Höhenunterschied zählt jetzt der gerade Abstand. Ein Gegner unten an der Mauer beißt also nicht mehr durch 5 m Mauer nach oben, sondern geht die Treppe hoch. Fernkämpfer schießen weiterhin von unten.
+
+**Dabei gefunden und behoben:**
+- Die Wehrgangbrüstung der Ringmauer und der beiden Torwehrgänge war um 180° verdreht. Zinnen und Pechnasen standen zur Hofseite, zum Wasser war der Gang offen.
+- Die Brüstung versperrte außerdem jeden Treppenkopf: 2 m Mauer zwischen oberster Stufe und Gang. Ein Spieler wäre dort ebenfalls nicht hinaufgekommen.
+- Jetzt stehen die Zinnen zum Graben. Der Übergang ist glatt: oberste Stufe 38,86 m, Mauerkrone 39,0 m, Gang 39,22 m.
+
+**Test im Spiel (`VaelTreppenTest`, neuer Testbefehl):**
+- **Aufbau:** Der Spieler steht auf dem Wehrgang. Zwei Sichelpuppen erscheinen unten im Hof, 10 m daneben, ohne geraden Weg nach oben.
+- **Ergebnis:** Beide gehen zum Treppenfuß, steigen hinauf, biegen auf den Wehrgang ab und kämpfen dort. Ergebnis 2 von 2 in zwei Läufen.
+
+![Aufstieg](Bilder/Treppe1204_Aufstieg.jpg)
+![Kampf auf dem Wehrgang](Bilder/Treppe1204_Kampf.jpg)
+
+**Noch offen:**
+- **Bergfried und Türme:** Ob die Pechnasen dort auch verdreht sind, ist nicht gemessen. Die Ecktürmchen verdecken die Krone, ein Blick im Spiel klärt das.
+- **Umgekehrter Fall nicht getestet:** Gegner oben, Spieler unten. Laut Code geht er dann über die Treppe hinab.
+- **Wahrnehmung:** Sichelpuppen bemerken den Spieler bei Tag nur etwa 9 m weit. Oben auf der Mauer ist er für sie dann oft schon außer Sicht.

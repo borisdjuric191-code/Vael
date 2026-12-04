@@ -377,7 +377,9 @@ def ringmauer():
             gebrochen = bresche < 7.0 or rnd.random() < 0.18
             if gebrochen:
                 BRUCH.append((f, s, 0.8, 5.0))
-            local("Maschikuli_Bruch" if gebrochen else "Maschikuli", f, s, MAUER_OBEN, FRONT + w, folder + "/Wehrgang",
+            # 04.12. nachts nachgemessen: so gedreht stand die Zinnenbrüstung auf der Hofseite und versperrte die Treppen; um 180°
+            # gedreht stehen Brüstung und Pechnasen zum Graben, der Gang auf der Mauerkrone ist von innen offen
+            local("Maschikuli_Bruch" if gebrochen else "Maschikuli", f, s, MAUER_OBEN, FRONT + w + 180.0, folder + "/Wehrgang",
                   scale=(breite * (1 if rnd.random() < 0.5 else -1), 1.0, 1.0), label="Wehrgang")
         else:                                                    # Schutt der Bresche, innen und außen bis ins Wasser
             BRUCH.append((f, s, 3.0, 12.0))
@@ -415,7 +417,7 @@ def tore():
                  erker=((quer * 10.6, 6.0),))
     f, s = im_rahmen(0.0, RING)
     local("Bogen", f, s, -8.5, FRONT, folder + "/Haupttor", scale=(2.0, 1.4, 1.83), label="Haupttor")
-    local("Maschikuli", f, s, MAUER_OBEN, FRONT, folder + "/Haupttor", scale=(2.4, 1.0, 1.0), label="Haupttor Wehrgang")
+    local("Maschikuli", f, s, MAUER_OBEN, FRONT + 180.0, folder + "/Haupttor", scale=(2.4, 1.0, 1.0), label="Haupttor Wehrgang")
     for quer in (-5.6, 5.6):                                     # Banner der Akademie, eins zerrissen (zur Hälfte gestaucht)
         bf, bs = im_rahmen(0.0, RING + 1.0, quer)
         local("Banner", bf, bs, -1.0, FRONT, folder + "/Haupttor", collision=False, scale=(1.0, 1.0, 1.0 if quer > 0 else 0.6),
@@ -426,7 +428,7 @@ def tore():
                  phase=quer * 13, z0=fuss(f, s), kranz_bruch=quer < 0)
     f, s = im_rahmen(BRUECKE_WINKEL, RING)
     local("Bogen", f, s, BRUECKE_DECK, FRONT + BRUECKE_WINKEL, folder + "/Brückentor", scale=(1.3, 1.4, 1.0), label="Brückentor")
-    local("Maschikuli", f, s, BRUECKE_DECK + 7.4, FRONT + BRUECKE_WINKEL, folder + "/Brückentor", scale=(1.6, 1.0, 1.0),
+    local("Maschikuli", f, s, BRUECKE_DECK + 7.4, FRONT + BRUECKE_WINKEL + 180.0, folder + "/Brückentor", scale=(1.6, 1.0, 1.0),
           label="Brückentor Wehrgang")
 
 
@@ -569,6 +571,64 @@ def schutt():
             part("Brocken_%d" % rnd.randint(1, 4), bx, by, CZ + MAUER_OBEN + 0.22, rnd.uniform(0, 360), folder + "/Wehrgang",
                  scale=(0.6,) * 3, collision=False, label="Brocken")
     log("Schutt: {} aus {} Bruchstellen".format(zahl, len(quellen)))
+
+
+def wegnetz():
+    """Wegpunkte über Treppen und Wehrgang für die Gegner (AVaelWalkNet; Boris 04.12. abends: Gegner sollen die Treppen finden).
+    Unten reicht der Treppenfuß (von überall auf der Kuppe geradeaus erreichbar); oben ein Punkt je Mauerfeld, unterbrochen von
+    Türmen, Toren und Breschen. Ein Gegner, dessen Ziel auf dem Wehrgang steht, läuft so über den nächsten Aufgang hinauf."""
+    n = 86
+    schritt = 360.0 / n
+    tuerme = [35.0, 80.0, 125.0, 165.0, 205.0, 240.0, 275.0]
+    tuerme += [math.degrees(math.atan2(q, RING)) for q in (-8.5, 8.5)]
+    tuerme += [BRUECKE_WINKEL + math.degrees(math.atan2(q, RING)) for q in (-6.5, 6.5)]
+    def nah(w, liste, grenze):
+        return any(abs((w - t + 180.0) % 360.0 - 180.0) < grenze for t in liste)
+    punkte, boden, kanten = [], [], []
+    def punkt(f, s, z, unten=False):
+        x, y = world(f, s)
+        punkte.append(unreal.Vector(x * M, y * M, z * M))
+        boden.append(unten)
+        return len(punkte) - 1
+    oben = {}
+    for i in range(n):
+        w = i * schritt
+        rel = (w + 180.0) % 360.0 - 180.0
+        if abs(rel) < 8.0 or abs(rel - BRUECKE_WINKEL) < 7.5 or nah(w, BRESCHEN, 2.5) or nah(w, tuerme, 4.6):
+            continue
+        f, s = im_rahmen(w, RING)
+        f2, s2 = im_rahmen(w, RING + 1.0)
+        if MAUER_OBEN - min(fuss(f, s), fuss(f2, s2)) < 2.0:
+            continue
+        oben[i] = punkt(*im_rahmen(w, RING - 0.1), CZ + MAUER_OBEN + 0.05)
+    # Mitte der Mauerkrone (0,9 m breit, innen 54,55 m), dazu ein Punkt zwischen je zwei Feldern: alle 2 m einer
+    winkel = {}
+    for i in list(oben):
+        winkel[oben[i]] = i * schritt
+        j = (i + 1) % n
+        if j in oben:
+            mitte = punkt(*im_rahmen((i + 0.5) * schritt, RING - 0.1), CZ + MAUER_OBEN + 0.05)
+            winkel[mitte] = (i + 0.5) * schritt
+            kanten += [(oben[i], mitte), (mitte, oben[j])]
+    r0 = RING - 0.45 - 12.0
+    for w in TREPPEN:
+        f, s = im_rahmen(w, r0 - 1.0)
+        x, y = world(f, s)
+        kette = [punkt(f, s, max(ground_at(x, y), CZ) + 0.05, unten=True)]
+        for k in range(9):                                       # alle 1,5 m auf der Treppenachse
+            r = r0 + 0.25 + 1.5 * k
+            kette.append(punkt(*im_rahmen(w, r), CZ + (r - r0) / 12.0 * MAUER_OBEN + 0.05))
+        kette.append(punkt(*im_rahmen(w, RING - 0.1), CZ + MAUER_OBEN + 0.05))   # ganz auf die Mauerkrone, erst dann abbiegen
+        kanten += list(zip(kette, kette[1:]))
+        anschluss = [k for k, a in winkel.items() if abs(((a - w) + 180.0) % 360.0 - 180.0) < schritt * 0.51]
+        kanten += [(kette[-1], k) for k in anschluss]
+        log("Wegnetz: Treppe {} an {} Wehrgangpunkte".format(int(w), len(anschluss)))
+    netz = spawn(unreal.VaelWalkNet, CX, CY, CZ, "Wegnetz", "Wegnetz Treppen und Wehrgang")
+    netz.set_editor_property("points", punkte)
+    netz.set_editor_property("links", [unreal.IntPoint(a, b) for a, b in kanten])
+    netz.set_editor_property("ground", boden)
+    netz.set_editor_property("radius", 9000.0)
+    log("Wegnetz: {} Punkte, {} Verbindungen".format(len(punkte), len(kanten)))
 
 
 def stege():
@@ -851,6 +911,7 @@ def main():
     inselbauten()
     stege()
     schutt()
+    wegnetz()
     f_top = forecourt()
     f_end = stairs(f_top)
     causeway(f_end)
