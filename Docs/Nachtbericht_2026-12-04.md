@@ -159,3 +159,32 @@ Auf Boris' Rückmeldung hin (Kuppel zerlegen, mehr Details, die Steinoptik auf d
 - **Nadelbäume:** „Megaplants: Norway Spruce“ von Quixel ist auf Fab kostenlos, aber nur als Unreal-Paket über das Fab-Fenster im Editor oder den Epic Launcher zu holen, und Fab will dafür Boris' Epic-Anmeldung. Sobald die Fichte im Projekt liegt, kommen Schnee auf die Nadeln und das Streuen statt der eigenen Tannen.
 - Die Trümmerbrocken des Baukastens sind noch kantige Quader.
 - Die Mosaikfenster leuchten auch tagsüber recht kräftig.
+
+---
+
+# Nachtrag 4. Dezember nachmittags: Baukasten aus Tripo-Steinen
+
+Boris: „ersetze deine Blöcke durch die Steine aus Tripo … schneide wirklich Ziegel für Ziegel heraus, damit wir das als eigenes Design verwenden können.“
+
+**Befund:** Bei Tripo sind die Steine nur in die Farbtextur gemalt, die Geometrie darunter ist glatt. Darum werden die Steine aus der Textur geschnitten und nicht aus dem Netz.
+
+**Ablauf (ohne Credits):**
+1. `Tools/Welt/akademie_erfassen.py` nimmt Fassade, Kuppel, Ruine und Turmhelm orthografisch und unbeleuchtet auf: Farbe plus 16-bit-Tiefe, 200 Pixel je Meter, 13 Ansichten.
+2. `Tools/Welt/akademie_steine.py` findet die Fugen (dunkle schmale Täler, dazu Tiefensprünge) und schneidet jeden Stein einzeln mit Maske aus. Glas, Gold, Moos und Schatten sortiert es aus.
+   - Ergebnis in `Vael_Quellen/Akademie/steine/`: **400 Mauersteine, 48 Bodenplatten, 38 Schieferschuppen**, je Art mit `steine.json` (Maße, Ton, Füllgrad, Quelle) und Kontrollbildern.
+3. `akademie_texturen.py` verlegt diese echten Steine neu im Verband des Baukastens (Kachel 2 × 2 m):
+   - **Quader:** 6 Lagen à 0,33 m wie an Ruine und Fassade, aus den 71 saubersten Mauersteinen. Fugen fein und hell, die Abplatzer und gemalten Risse der Tripo-Steine bleiben. Die Normalmap kommt aus Steinform und Rissen.
+   - **Bodenplatten:** aus den Ruinenplatten und denselben Mauersteinen.
+   - **Schiefer:** Fischschuppen, jede eine Tripo-Schuppe vom Turmhelm.
+   - Die alten, selbst erzeugten Steine gibt es weiter mit `akademie_texturen.py eigen`.
+4. Die Steinmaterialien lassen jetzt die Tripo-Farbe durch (`MI_GA_Stein` Farbe 1,0). Baukasten und Tripo-Teile haben damit denselben Stein.
+
+![Ausgeschnittene Steine an der Ruine (jede Farbe ein Stein)](Bilder/Stein1204_Ausgeschnitten_Ruine.jpg)
+![Neue Texturen: Quader, Platten, Schiefer](Bilder/Stein1204_Neue_Texturen.jpg)
+![Akademie mit Tripo-Steinen](Bilder/Stein1204_Akademie_Tripo_Steine.jpg)
+![Baukastenwand nah](Bilder/Stein1204_Wand_nah.jpg)
+
+**Grenzen:**
+- Tripo-Texturen haben nur 2048 Pixel für das ganze Modell. Die Steine sind darum weich und werden in der Kachel etwa 2,5-fach vergrößert. Aus der Nähe tragen die Normalmap und das feine Rauschen die Schärfe.
+- Über große Flächen sieht man die 2-m-Kachel noch leicht.
+- Die Bleiglas-Mosaike wirken bei Tag grell.

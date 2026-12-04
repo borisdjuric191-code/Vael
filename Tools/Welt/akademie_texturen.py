@@ -19,7 +19,7 @@ import numpy as np
 from PIL import Image
 
 N = 1024
-OUT = sys.argv[1] if len(sys.argv) > 1 else "C:/Projekte/Vael_Quellen/Akademie/texturen"
+OUT = sys.argv[1] if len(sys.argv) > 1 and sys.argv[1] != "eigen" else "C:/Projekte/Vael_Quellen/Akademie/texturen"
 os.makedirs(OUT, exist_ok=True)
 rng = np.random.default_rng(404)
 
@@ -259,9 +259,202 @@ def mosaik():
     save("T_GA_Mosaik", alb, h, 5.0)
 
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# Tripo-Steine (Boris 04.12.2026: "ersetze deine Blöcke durch die Steine aus Tripo"). Die Steinbibliothek aus
+# Tools/Welt/akademie_steine.py enthält jeden Stein der Tripo-Prunkstücke einzeln (200 px je Meter, Farbe + Maske).
+# Hier werden diese echten Steine im Verband der Baukasten-Kachel (2 x 2 m) neu verlegt: jeder Platz bekommt einen Tripo-Stein
+# ähnlicher Form, mit seiner eigenen Farbe, seinen Flecken, Rissen und Kanten. Höhe und Normalmap kommen aus seiner Form
+# (Fase aus der Maske) und den gemalten Rissen und Flecken (Hochpass der Helligkeit).
+
+STEINE = "C:/Projekte/Vael_Quellen/Akademie/steine"
+
+
+def bibliothek(art, fuell=0.0, streu=1.0, rand=0.0, angleich=0.5):
+    import json
+    from scipy import ndimage as ndi
+    info = json.load(open(os.path.join(STEINE, art, "steine.json"), encoding="utf-8"))
+    lib = []
+    for s in info:
+        if s["fuell"] < fuell or s["streu"] > streu:          # nur saubere, gleichmäßig beleuchtete Steine
+            continue
+        a = np.asarray(Image.open(os.path.join(STEINE, art, s["datei"]))).astype(float) / 255
+        m = ndi.binary_fill_holes(a[..., 3] > 0.5)
+        if rand:                                             # Rand abschneiden (Schuppen: Nachbarschuppen am Rand)
+            hh, ww = m.shape
+            dy, dx = int(hh * rand), int(ww * rand)
+            a, m = a[dy:hh - dy, dx:ww - dx], m[dy:hh - dy, dx:ww - dx]
+        if m.sum() < 60:
+            continue
+        # Farbe in die Ränder auffüllen (nächster Steinpixel), damit beim Skalieren keine Fuge hineinblutet
+        idx = ndi.distance_transform_edt(~m, return_distances=False, return_indices=True)
+        rgb = a[..., :3][idx[0], idx[1]]
+        lib.append({"rgb": rgb, "m": m, "w": s["breite_m"], "h": s["hoehe_m"], "q": s["quelle"]})
+    # Einheitlich machen: jeder Stein behält Helligkeit und Flecken, der Farbstich wird zur Hälfte an den Mittelwert gezogen
+    mittel = np.median([l["rgb"][l["m"]].mean(0) for l in lib], axis=0)
+    for l in lib:
+        eigen = l["rgb"][l["m"]].mean(0)
+        rgb = l["rgb"] - (eigen - mittel * eigen.mean() / mittel.mean()) * angleich
+        # Helligkeit zur Hälfte an die Mitte ziehen (die Erfassungen von Ruine und Fassade sind verschieden hell)
+        l["rgb"] = np.clip(rgb * (1 + angleich * (mittel.mean() / eigen.mean() - 1)), 0, 1)
+    print("AKADEMIE Bibliothek %s: %d Tripo-Steine" % (art, len(lib)))
+    return lib
+
+
+def _passend(lib, w, h, r, zuletzt):
+    """Tripo-Stein mit ähnlichem Seitenverhältnis und ähnlicher Größe; zufällig unter den acht besten, keiner zweimal kurz nacheinander"""
+    asp = np.log(w / h)
+    score = np.array([abs(np.log(l["w"] / l["h"]) - asp) + 0.35 * abs(np.log(l["w"] * l["h"] / (w * h))) + (9 if i in zuletzt else 0)
+                      for i, l in enumerate(lib)])
+    i = int(r.choice(np.argsort(score)[:8]))
+    zuletzt.append(i)
+    del zuletzt[:-12]
+    return lib[i]
+
+
+def _resize(arr, w, h, mode=Image.BICUBIC):
+    if arr.ndim == 2:
+        return np.asarray(Image.fromarray((arr * 255).astype(np.uint8)).resize((w, h), mode)).astype(float) / 255
+    return np.asarray(Image.fromarray((np.clip(arr, 0, 1) * 255).astype(np.uint8)).resize((w, h), mode)).astype(float) / 255
+
+
+def verlegen(lib, plaetze, seed, fuge_px, rand_px, fase_px, relief, moertel=0.62):
+    """plaetze: (x0, y0, w, h) in Pixeln, x und y dürfen über den Rand laufen (kachelbar). Gibt Albedo, Höhe, Stein-Id zurück."""
+    from scipy import ndimage as ndi
+    r = np.random.default_rng(seed)
+    mortar = np.median([l["rgb"][l["m"]].mean(0) for l in lib], axis=0) * moertel
+    alb = np.ones((N, N, 3)) * mortar
+    h = np.zeros((N, N))
+    ids = np.zeros((N, N), np.int32)
+    zuletzt = []
+    for k, (x0, y0, w, hh) in enumerate(plaetze, start=1):
+        iw, ih = int(w - 2 * fuge_px), int(hh - 2 * fuge_px)
+        if iw < 8 or ih < 8:
+            continue
+        l = _passend(lib, w, hh, r, zuletzt)
+        rgb, m = l["rgb"], l["m"].astype(float)
+        if r.random() < 0.5:
+            rgb, m = rgb[:, ::-1], m[:, ::-1]
+        rgb = _resize(rgb, iw, ih)
+        # Umriss: Rechteck, aber die echte Tripo-Kante frisst sich hinein (abgeplatzte Ecken und Kanten bleiben erhalten)
+        mm = _resize(m, iw, ih, Image.BILINEAR) > 0.5
+        mm = ndi.binary_dilation(mm, iterations=rand_px) & np.pad(np.ones((ih - 2, iw - 2), bool), 1)
+        mm = ndi.binary_fill_holes(mm)
+        d = ndi.distance_transform_edt(mm)
+        lum = rgb @ np.array([0.3, 0.59, 0.11])
+        hp = lum - ndi.gaussian_filter(lum, 10)
+        hs = np.where(mm, 0.55 + 0.35 * np.sqrt(np.clip(d / fase_px, 0, 1)) + relief * hp, 0.0)
+        ys = (np.arange(ih) + int(y0 + fuge_px)) % N
+        xs = (np.arange(iw) + int(x0 + fuge_px)) % N
+        sub = np.ix_(ys, xs)
+        a_old, h_old, i_old = alb[sub], h[sub], ids[sub]
+        alb[sub] = np.where(mm[..., None], rgb, a_old)
+        h[sub] = np.where(mm, hs, h_old)
+        ids[sub] = np.where(mm, k, i_old)
+    return alb, h, ids
+
+
+def quader_tripo():
+    """Quadermauerwerk aus Tripo-Mauersteinen: 6 Lagen je 2 m (0,33 m wie an Ruine und Fassade), Steine 0,35-1,05 m"""
+    px = N / 2.0
+    r = np.random.default_rng(101)
+    lib = bibliothek("quader", fuell=0.82, streu=0.07, angleich=0.9)
+    plaetze = []
+    lagen = 6
+    for row in range(lagen):
+        y0, y1 = round(row * N / lagen), round((row + 1) * N / lagen)
+        start = r.uniform(0, N)
+        pos = 0.0
+        while pos < N - 0.3 * px:
+            w = r.uniform(0.3, 0.55) * px if r.random() < 0.15 else r.uniform(0.45, 1.05) * px
+            if N - pos - w < 0.3 * px:
+                w = N - pos
+            plaetze.append((start + pos, y0, w, y1 - y0))
+            pos += w
+    # Fugen fein und hell wie an den Tripo-Wänden (ca. 1 cm), nur große Abplatzer der Tripo-Steine bleiben
+    alb, h, ids = verlegen(lib, plaetze, 102, 1.5, 9, 12, 1.4, moertel=0.8)
+    fine = tile_noise(40, 3, 3)
+    stone = ids > 0
+    alb = alb * (0.95 + 0.05 * fine)[..., None]
+    h = h + 0.05 * fine * stone
+    save("T_GA_Quader", alb, h, 7.0)
+
+
+def platten_tripo():
+    """Bodenplatten aus den Tripo-Bodenplatten der Kapellenruine: Reihen von 0,6-0,7 m, Platten 0,5-1,0 m, mit ihren Sprüngen"""
+    px = N / 2.0
+    r = np.random.default_rng(111)
+    # die Bodenplatten der Ruine und dazu dieselben Steine wie in der Mauer (alles aus einem Stein)
+    lib = bibliothek("platten", fuell=0.72, streu=0.08) + bibliothek("quader", fuell=0.82, streu=0.07, angleich=0.75)
+    plaetze = []
+    reihen = [0.6, 0.7, 0.7]
+    y = 0
+    for rh in reihen:
+        hpx = rh * px
+        start = r.uniform(0, N)
+        pos = 0.0
+        while pos < N - 0.35 * px:
+            w = r.uniform(0.5, 1.0) * px
+            if N - pos - w < 0.35 * px:
+                w = N - pos
+            plaetze.append((start + pos, y, w, hpx))
+            pos += w
+        y += hpx
+    alb, h, ids = verlegen(lib, plaetze, 112, 3, 12, 16, 1.6)
+    worn = tile_noise(5, 3, 13)
+    h = h - 0.12 * worn * (ids > 0)
+    save("T_GA_Platten", alb, h, 6.0)
+
+
+def schiefer_tripo():
+    """Fischschuppen wie bisher verlegt, aber jede Schuppe ist eine echte Tripo-Schuppe vom Turmhelm (Helligkeit, Flecken,
+    Kantenbruch). Die Farbe bleibt im Material (MI_GA_Dach), die Textur trägt nur die Helligkeit."""
+    from scipy import ndimage as ndi
+    lib = bibliothek("schuppen", rand=0.18)
+    G = 48
+    stack = []
+    for l in lib:
+        lum = l["rgb"] @ np.array([0.3, 0.59, 0.11])
+        lum = lum / max(lum[l["m"]].mean(), 1e-3)
+        stack.append(_resize(np.clip(lum * 0.5, 0, 1), G, G) * 2)
+    stack = np.array(stack)
+    px = N / 2.0
+    rows = 10
+    rh = N / rows
+    w = 0.2 * px
+    y, x = np.mgrid[0:N, 0:N].astype(float)
+    h = np.zeros((N, N))
+    alb = np.full((N, N), 0.28)
+    r = np.random.default_rng(5)
+    tone_tab = r.uniform(0.75, 1.0, 100000)
+    missing_tab = r.random(100000) < 0.035
+    lib_tab = r.integers(0, len(stack), 100000)
+    for row in range(rows, -1, -1):
+        off = (w / 2) * (row % 2)
+        top = row * rh - rh * 0.55
+        ly = (y - top) / (rh * 1.55)
+        cx = ((x + off) % w) / w * 2 - 1
+        idx = (((x + off) // w).astype(int) % 64) + (row % rows) * 64
+        bottom = 0.65 + 0.35 * np.sqrt(np.clip(1 - cx * cx, 0, 1))
+        inside = (ly >= 0) & (ly < bottom) & ~missing_tab[idx]
+        u = np.clip(((cx + 1) / 2 * (G - 1)).astype(int), 0, G - 1)
+        v = np.clip((ly * (G - 1)).astype(int), 0, G - 1)
+        echt = stack[lib_tab[idx], v, u]
+        rim = np.clip((bottom - ly) * 12, 0, 1) * np.clip((1 - np.abs(cx)) * 10, 0, 1)
+        hh = 0.3 + 0.7 * ly * rim + 0.15 * (echt - 1)
+        h = np.where(inside, hh, h)
+        alb = np.where(inside, 0.62 * tone_tab[idx] * np.clip(echt, 0.6, 1.3) * (0.85 + 0.15 * rim), alb)
+    save("T_GA_Schiefer", np.dstack([alb, alb, alb]), h, 6.0)
+
+
+
 if __name__ == "__main__":
-    quader()
-    schiefer()
+    if "eigen" in sys.argv:          # die alten, selbst erzeugten Steine
+        quader()
+        schiefer()
+        platten()
+    else:
+        quader_tripo()
+        schiefer_tripo()
+        platten_tripo()
     holz()
-    platten()
     mosaik()

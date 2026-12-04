@@ -4,6 +4,7 @@
 # Look (Boris 04.12.2026): gotisch und düster, aber nicht schwarz: heller Stein, Sturmblau, altes Gold, darüber Verfall
 # (Ruß in Flecken und Bahnen, Moos unten, Schnee auf allem, was nach oben zeigt), Orden-Umbauten dunkel. Fenster leuchten warm.
 #
+# Steine, Platten und Schiefer sind echte Tripo-Steine (Tools/Welt/akademie_steine.py), darum Farbe bei Stein fast weiß.
 # M_Akademie: Textur x Farbe, Normalmap, Rauheit/Metall, Leuchten; "Russ", "Moos", "Schnee" (0..1) nach Weltlage.
 # Je Slot eine Instanz MI_GA_<Slot>, dazu Sonderfassungen (Glas blau innen, Wachs, Einband, Siegel).
 #
@@ -204,7 +205,7 @@ def main():
     tex = import_textures()
     master = master_material(tex)
     mi = {
-        "Stein": instance("MI_GA_Stein", master, tex, farbe=(0.80, 0.78, 0.74), russ=0.35, moos=0.3),
+        "Stein": instance("MI_GA_Stein", master, tex, farbe=(1.0, 1.0, 1.0), russ=0.35, moos=0.3),
         "Dunkel": instance("MI_GA_Dunkel", master, tex, texture=None, farbe=(0.05, 0.05, 0.06), rauheit=0.5, metall=0.7, russ=0.2, moos=0.0, schnee=0.6),
         "Gold": instance("MI_GA_Gold", master, tex, texture=None, farbe=(0.75, 0.55, 0.22), rauheit=0.38, metall=1.0, russ=0.35, moos=0.0, schnee=0.5),
         # Bleiglas-Mosaik (Boris 04.12.: Fenster zu einfach, Mosaikfenster): warmes Licht hinter farbigem Glas
@@ -223,11 +224,11 @@ def main():
         "Einband": instance("MI_GA_Einband", master, tex, texture="T_GA_Holz", kachel=3.0, farbe=(0.5, 0.16, 0.1), rauheit=0.7, russ=0.3, moos=0.0, schnee=0.0),
         "Siegel": instance("MI_GA_Siegel", master, tex, texture=None, farbe=(0.35, 0.02, 0.02), rauheit=0.4, russ=0.0, moos=0.0, schnee=0.0,
                            leuchten=(0.6, 0.05, 0.02), staerke=0.6),
-        "Platten": instance("MI_GA_Platten", master, tex, texture="T_GA_Platten", farbe=(0.7, 0.68, 0.66), russ=0.4, moos=0.2, schnee=0.6),
+        "Platten": instance("MI_GA_Platten", master, tex, texture="T_GA_Platten", farbe=(0.9, 0.9, 0.9), russ=0.4, moos=0.2, schnee=0.6),
     }
     # Innen (Seherturm): kein Schnee, weniger Moos, etwas wärmer; BuildSeherturm nimmt MI_..._Innen, wo es eine gibt
-    for slot, kw in (("Stein", dict(farbe=(0.82, 0.79, 0.74), russ=0.3, moos=0.08)), ("Platten", dict(texture="T_GA_Platten", farbe=(0.62, 0.6, 0.58), russ=0.35, moos=0.05)),
-                     ("Platten_Dunkel", dict(texture="T_GA_Platten", farbe=(0.36, 0.38, 0.42), russ=0.35, moos=0.05)),
+    for slot, kw in (("Stein", dict(farbe=(1.0, 0.98, 0.96), russ=0.3, moos=0.08)), ("Platten", dict(texture="T_GA_Platten", farbe=(0.82, 0.8, 0.78), russ=0.35, moos=0.05)),
+                     ("Platten_Dunkel", dict(texture="T_GA_Platten", farbe=(0.46, 0.48, 0.53), russ=0.35, moos=0.05)),
                      ("Holz", dict(texture="T_GA_Holz", farbe=(0.5, 0.44, 0.4), rauheit=0.75, russ=0.2, moos=0.0)),
                      ("Dunkel", dict(texture=None, farbe=(0.05, 0.05, 0.06), rauheit=0.5, metall=0.7, russ=0.2, moos=0.0)),
                      ("Gold", dict(texture=None, farbe=(0.75, 0.55, 0.22), rauheit=0.38, metall=1.0, russ=0.3, moos=0.0)),
