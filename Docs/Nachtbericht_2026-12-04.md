@@ -74,6 +74,7 @@ Abgearbeitet wurde die Liste in [Sturmzinnen_Nachtziele.md](Sturmzinnen_Nachtzie
 ![Akademie nachts im Schnee](Bilder/Nacht1204_Akademie_Nacht_Schnee.jpg)
 ![Vorhof mit Tripo-Brunnen und Eisentor](Bilder/Nacht1204_Vorhof_Brunnen_Tor.jpg)
 ![Innen: Torhalle](Bilder/Nacht1204_Innen_Torhalle.jpg)
+![Innen: Bibliothek (Etage 1)](Bilder/Nacht1204_Innen_Bibliothek.jpg)
 
 ### Gebiete und Wetter
 
@@ -82,6 +83,7 @@ Abgearbeitet wurde die Liste in [Sturmzinnen_Nachtziele.md](Sturmzinnen_Nachtzie
 ![Archiv im Regen](Bilder/Nacht1204_Archiv_Regen.jpg)
 ![Horngletscher im Schneesturm](Bilder/Nacht1204_Gletscher_Schneesturm.jpg)
 ![Eisfeld, klare Nacht](Bilder/Nacht1204_Eisfeld_Nacht_klar.jpg)
+![Gefrorener Wasserfall mit Eishöhle](Bilder/Nacht1204_Eisfall_Eishoehle.jpg)
 ![Frostspat bei Schnee](Bilder/Nacht1204_Frostspat_Schnee.jpg)
 
 ### Neue Kreaturen
@@ -106,10 +108,7 @@ Abgearbeitet wurde die Liste in [Sturmzinnen_Nachtziele.md](Sturmzinnen_Nachtzie
 - **Lawinenschrat:** Die Brust bläht sich beim Brüllen nur über Knochen. Morphs dafür fehlen.
 - **Sturmhulda:** Die Flughäute haben keine eigenen Knochen.
 - **Wolkenschlund** (vierte Tripo-Kreatur) ist nur exportiert und noch nicht durch die Fabrik.
-- **Kamera und Teleport:**
-  - **Eisfall**: zwei Bildversuche sind gescheitert. Die Kamera stand im Fels bzw. zeigte nur einen Hang.
-  - Das Bibliotheks-Bild landete in der Torhalle, weil der Teleport Etage 1 nicht erreicht.
-  - Der Gebietsname zeigt auf Etage 1 noch „Torhalle“.
+- **Eisfall:** Das Eis wirkt kantig, und in der Mündung der Eishöhle steht ein Steinblock. Das ist zu prüfen.
 - **Testtier-Ordner**: Ob er gelöscht wird, entscheidest du. Er ist weiter unangetastet.
 - **Ohne Fab**:
   - Felsen und Eis sehen aus der Nähe kantig und low-poly aus (siehe Frostspat-Bild).
