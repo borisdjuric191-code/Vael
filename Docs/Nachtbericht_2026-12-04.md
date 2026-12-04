@@ -354,3 +354,33 @@ Boris: „die Optik … noch mit einigen Details, abgebröckelten Teilen verbess
 
 **Noch offen:**
 - Begehbarkeit und Navmesh für Gegner sind im Spiel nicht geprüft.
+
+## Siebter Durchgang: Brocken überall, Treppen geprüft
+
+**Neue Schuttteile im Baukasten:**
+- 4 Einzelbrocken (128–252 Dreiecke): ein unregelmäßiger Bruchstein, teils mit einem abgebrochenen Mauerstein und Splittern.
+- 3 Schutthaufen (Ø 5 m, bis 1 m hoch, 34 Steine).
+- 3 Streuflächen (Ø 6 m, 14 kleine Steine).
+
+**Verteilung (`schutt()` in `BuildAkademieAussen.py`):**
+- Ein zufällig versetztes 1,6-m-Raster über die ganze Insel bis ans Wasser. Überall liegt eine dünne Grundschicht.
+- Um jede Bruchstelle wird es dichter, bis hin zu Haufen. 39 Bruchstellen fließen ein:
+  - die Breschen;
+  - jedes abgestürzte Wehrgangfeld;
+  - die gebrochenen Turmkränze und Helme;
+  - der Turmstumpf;
+  - der eingestürzte Flügel und die Kapellenruine;
+  - die fehlenden Kreuzgangbögen.
+- Ergebnis: 156 Haufen, 456 Streuflächen und 552 Einzelbrocken. Dazu kommen einzelne Steine oben auf dem Wehrgang, wo die Brüstung fehlt.
+- Haufen und große Brocken haben Kollision, Streu und kleine Steine nicht. Auf dem Hauptweg, den Treppen und der Brücke liegen nur kleine Steine ohne Kollision, damit nichts den Weg versperrt.
+
+![Eingestürzter Flügel und Kreuzgang](Bilder/Schutt1204_Fluegel.jpg)
+![Hof vor dem Bergfried](Bilder/Schutt1204_Hof.jpg)
+![Bresche](Bilder/Schutt1204_Bresche.jpg)
+![Fernsicht](Bilder/Schutt1204_Fern.jpg)
+
+**Treppen und Wehrgang geprüft:**
+- **Geometrie:** Die Stufen sind etwa 0,14 m hoch, der letzte Tritt auf den Wehrgang 0,23 m. Die Figur steigt bis 0,45 m, die Treppen sind also begehbar. Teile haben Form-als-Kollision.
+- **Abtastung per Strahl im Commandlet:** Sie traf nur das Gelände, Treppen und Mauer nicht, weil Kollision dort nicht aktiv ist. Das Ergebnis ist daher nicht aussagekräftig. Ein Lauf im Spiel steht noch aus.
+- **Gegner:** Sie gehen derzeit geradlinig auf ihr Ziel zu (`AVaelCreature::MoveTowards`). Es gibt kein Navmesh. Steht der Spieler oben auf dem Wehrgang, laufen Gegner unten gegen die Mauer und finden die Treppe nicht.
+- **Für Kämpfe auf zwei Ebenen nötig:** Navmesh (oder ein einfaches Wegpunktnetz über die Treppen) und Gegner, die dem Pfad folgen. Das ist eine eigene Aufgabe.

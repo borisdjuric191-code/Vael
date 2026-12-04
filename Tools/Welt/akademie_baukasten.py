@@ -1224,13 +1224,86 @@ VERFALL.update({"SM_GA_Rundturm": (2.2, 2.6, False), "SM_GA_Rundturm_Fuss": (2.4
 NEU = [lambda: rundturm(), lambda: rundturm("SM_GA_Rundturm_Fuss", True), rundturm_kranz, kegelhelm, maschikuli, rundturm_stumpf] + NEU_2
 
 
+# ---------------------------------------------------------------- Brocken (04.12. abends)
+# Boris: "verteile unregelmäßig Brocken überall in der Akademie, am stärksten dort, wo etwas herausgebrochen ist".
+# Einzelne Brocken (zackiger Bruchstein und abgeschlagene Mauersteine) und fertig gehäufte Felder, damit auf der Insel nicht
+# tausende Einzelteile stehen: Haufen (dicht, bis 1 m hoch, unter Breschen) und Streu (locker, flach).
+
+def _mauerstein(k, c, groesse, rnd, yaw=0.0, pitch=0.0, roll=0.0):
+    """abgeschlagener Mauerstein: Quader mit verschobenen Ecken (geteilte Punkte, darum nicht über Kit.box)"""
+    out = bmesh.ops.create_cube(k.bm, size=1.0)
+    rot = Matrix.Rotation(yaw, 3, "Z") @ Matrix.Rotation(pitch, 3, "Y") @ Matrix.Rotation(roll, 3, "X")
+    for v in out["verts"]:
+        p = Vector((v.co.x * groesse[0], v.co.y * groesse[1], v.co.z * groesse[2]))
+        p += Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1))) * min(groesse) * 0.16
+        v.co = Vector(c) + rot @ p
+    for f in {f for v in out["verts"] for f in v.link_faces}:
+        f.material_index = STEIN
+
+
+def _bruchstein(k, c, r, rnd):
+    vs = k._brocken(k.bm, c, r, rnd.uniform(0.5, 0.9), Matrix.Rotation(rnd.uniform(0, 6.3), 3, "Z") @ Matrix.Rotation(rnd.uniform(-0.5, 0.5), 3, "Y"), rnd)
+    for f in {f for v in vs for f in v.link_faces}:
+        f.material_index = STEIN
+
+
+def _stein(k, x, y, z, g, rnd):
+    if rnd.random() < 0.45:
+        _mauerstein(k, (x, y, z), (g * rnd.uniform(1.0, 1.7), g * rnd.uniform(0.7, 1.1), g * rnd.uniform(0.5, 0.8)), rnd,
+                    yaw=rnd.uniform(0, 6.3), pitch=rnd.uniform(-0.5, 0.5), roll=rnd.uniform(-0.4, 0.4))
+    else:
+        _bruchstein(k, (x, y, z), g * 0.6, rnd)
+
+
+def brocken(nr):
+    """einzelner Brocken um 0,6 m; Ursprung am Boden"""
+    k = Kit("SM_GA_Brocken_%d" % nr)
+    rnd = random.Random(300 + nr)
+    _bruchstein(k, (0, 0, 0.14), 0.36 + 0.06 * nr, rnd)
+    if nr % 2 == 0:
+        _mauerstein(k, (0.5, 0.1, 0.12), (0.5, 0.32, 0.24), rnd, yaw=0.4, pitch=0.3)
+    for _ in range(1 + nr % 3):                                                                   # Splitter daneben
+        a = rnd.uniform(0, 6.3)
+        _stein(k, math.cos(a) * 0.6, math.sin(a) * 0.6, 0.04, 0.2, rnd)
+    k.finish()
+
+
+def schutthaufen(nr):
+    """dichter Haufen, Ø 5 m, Mitte bis 1 m hoch: Mauersteine und Bruchstein durcheinander, große unten"""
+    k = Kit("SM_GA_Schutthaufen_%d" % nr)
+    rnd = random.Random(400 + nr)
+    for i in range(34):
+        r = 2.5 * math.sqrt(rnd.random())
+        a = rnd.uniform(0, 2 * math.pi)
+        hoch = max(0.0, 1.0 - r / 2.5)
+        g = rnd.uniform(0.25, 0.7) * (0.7 + 0.5 * (1 - hoch))
+        _stein(k, math.cos(a) * r * (1.0 + 0.25 * (nr % 2)), math.sin(a) * r, hoch * rnd.uniform(0.3, 0.9) + g * 0.15, g, rnd)
+    k.finish()
+
+
+def schuttstreu(nr):
+    """lockere Streu, Ø 6 m: kleine Steine und Splitter flach verteilt"""
+    k = Kit("SM_GA_Schuttstreu_%d" % nr)
+    rnd = random.Random(500 + nr)
+    for i in range(14):
+        r = 3.0 * math.sqrt(rnd.random())
+        a = rnd.uniform(0, 2 * math.pi)
+        g = rnd.uniform(0.12, 0.42)
+        _stein(k, math.cos(a) * r, math.sin(a) * r, g * 0.1, g, rnd)
+    k.finish()
+
+
+NEU_4 = [lambda n=n: brocken(n) for n in range(1, 5)] + [lambda n=n: schutthaufen(n) for n in range(1, 4)] + \
+        [lambda n=n: schuttstreu(n) for n in range(1, 4)]
+
+
 if __name__ == "__main__":
-    if len(args) > 1 and args[1] in ("neu", "neu2", "neu3"):
-        for build in {"neu": NEU, "neu2": NEU_2, "neu3": NEU_3}[args[1]]:
+    if len(args) > 1 and args[1] in ("neu", "neu2", "neu3", "neu4"):
+        for build in {"neu": NEU, "neu2": NEU_2, "neu3": NEU_3, "neu4": NEU_4}[args[1]]:
             build()
         log("fertig")
         sys.exit(0)
-    builds = NEU + [wand, lambda: wand_fenster(), lambda: wand_fenster("SM_GA_Wand_Fenster_Hoch", h=12.0, w_win=2.0, spring=6.2, z_win=1.6),
+    builds = NEU + NEU_4 + [wand, lambda: wand_fenster(), lambda: wand_fenster("SM_GA_Wand_Fenster_Hoch", h=12.0, w_win=2.0, spring=6.2, z_win=1.6),
               wand_bruch, wand_fenster_bruch, wand_niedrig, wand_rosette, strebepfeiler, fiale_teil, ecktuermchen, turmhelm,
               lambda: dach(), lambda: dach("SM_GA_Dach_Bruch", True), giebel, gesims, lambda: saeule(), lambda: saeule("SM_GA_Saeule_Hoch", 12.0),
               bogen, treppe, lambda: bruestung(), bruecke, brueckenpfeiler, tor, laterne, boden, boden_bruch,

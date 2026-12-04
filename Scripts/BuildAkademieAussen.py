@@ -241,6 +241,7 @@ def tower():
 # den Bergfried, nicht symmetrisch. Geschosse 8 m, jedes verdreht, damit die Fenster nicht übereinander stehen.
 
 TUERME = {}          # Name: (f, s, Oberkante über der Kuppe, Abstand Mitte bis Wand)
+BRUCH = []           # Bruchstellen für den Schutt: (f, s, Gewicht, Reichweite m)
 
 
 def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0, z0=None, erker=(), kranz_bruch=False, helm_bruch=False):
@@ -254,6 +255,7 @@ def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0,
         if boden < CZ - 0.5:                                     # Sockel bis in den Hang
             block(f, s, boden - CZ - 1.5, (8.4, 8.4, CZ - boden + 1.6), FRONT, "MI_GA_Stein", folder, label + " Sockel", shape=CYLINDER)
     if stumpf:
+        BRUCH.append((f, s, 3.0, 11.0))
         local("Rundturm_Stumpf", f, s, z0, FRONT + phase, folder, label=label + " (eingestürzt)")
         for _ in range(4):
             px, py = world(f + rnd.uniform(-7, 7), s + rnd.uniform(-7, 7))
@@ -271,6 +273,8 @@ def rundturm(f, s, geschosse, folder, label, helm=True, stumpf=False, phase=0.0,
         d = math.radians(richtung)
         local("Erker", f + math.cos(d) * (3.2 - 0.25), s + math.sin(d) * (3.2 - 0.25), top - unter, FRONT + richtung, folder,
               label=label + " Erker")
+    if kranz_bruch or helm_bruch:
+        BRUCH.append((f, s, 1.4, 7.0))
     for _ in range(rnd.randint(1, 3)):                           # heruntergefallene Steine am Fuß
         a = rnd.uniform(0, 2 * math.pi)
         px, py = world(f + math.cos(a) * rnd.uniform(4.5, 6.5), s + math.sin(a) * rnd.uniform(4.5, 6.5))
@@ -371,9 +375,12 @@ def ringmauer():
         local(oben, f, s, z0 + 8.0 * sz, FRONT + w, folder, scale=(breite, 1.0, sz), label="Ringmauer" if bresche >= 2.5 else "Bresche")
         if bresche >= 2.5:
             gebrochen = bresche < 7.0 or rnd.random() < 0.18
+            if gebrochen:
+                BRUCH.append((f, s, 0.8, 5.0))
             local("Maschikuli_Bruch" if gebrochen else "Maschikuli", f, s, MAUER_OBEN, FRONT + w, folder + "/Wehrgang",
                   scale=(breite * (1 if rnd.random() < 0.5 else -1), 1.0, 1.0), label="Wehrgang")
         else:                                                    # Schutt der Bresche, innen und außen bis ins Wasser
+            BRUCH.append((f, s, 3.0, 12.0))
             for r in (RING - 3.0, RING + 2.5, RING + 5.0):
                 for _ in range(2):
                     bf, bs = im_rahmen(w + rnd.uniform(-2.5, 2.5), r)
@@ -488,6 +495,80 @@ def inselbauten():
     bf, bs = im_rahmen(BRUECKE_WINKEL, 37.0, -8.0)
     viereckturm(bf, bs, 2, folder + "/Brückenkopf", "Brückenkopf", "helm", phase=BRUECKE_WINKEL)
     viereckturm(-44.0, 0.0, 3, folder + "/Hinterturm", "Hinterturm", "ecken")
+
+
+def schutt():
+    """Brocken überall auf der Insel (Boris 04.12. abends: "verteile unregelmäßig Brocken überall … am stärksten dort, wo etwas
+    rausgebrochen ist"): eine dünne Grundschicht auf der ganzen Insel und um jede Bruchstelle (Breschen, abgestürzte Wehrgänge,
+    Bruchkränze, Turmstumpf, eingestürzter Flügel, Kapellenruine, Kreuzgang) immer dichter bis zu Haufen. Hauptweg, Treppen
+    und Brücke bleiben frei begehbar (dort nur kleine Steine ohne Kollision)."""
+    folder = "Schutt"
+    rnd = random.Random(808)
+    quellen = list(BRUCH)
+    for along in (14.0, 18.0, 22.0, 26.0, 30.0):                 # eingestürzter Flügel und Kapellenruine
+        quellen.append((0.0, -along, 2.2, 9.0))
+    quellen.append((1.0, -30.0, 2.0, 10.0))
+    quellen += [(-34.0, 2.0, 1.0, 6.0), (-24.0, -12.0, 1.0, 6.0), (-24.0, 12.0, 0.8, 6.0)]   # Kreuzgang, fehlende Bögen
+    treppen = [(w, RING - 0.45 - 12.0 - 1.5, RING) for w in TREPPEN]
+    def frei_weg(f, s):
+        r = math.hypot(f, s)
+        if 8.0 < f < 64.0 and abs(s) < 4.8:                      # Vorhof-Achse, Treppe, Haupttor
+            return True
+        a = math.degrees(math.atan2(s, f))
+        for w, r0, r1 in treppen + [(BRUECKE_WINKEL, 40.0, 140.0)]:
+            if r0 < r < r1 and abs(((a - w + 180) % 360) - 180) * math.pi / 180 * r < 3.2:
+                return True
+        return False
+    def drin(f, s):
+        if abs(f) < 8.6 and abs(s) < 8.6:                        # Bergfried
+            return True
+        if abs(f) < 6.0 and 8.0 < s < 24.0:                      # heiler Flügel (Halle)
+            return True
+        for tf, ts, _, rad in TUERME.values():
+            if math.hypot(f - tf, s - ts) < rad + 0.8:
+                return True
+        return False
+    zahl = {"haufen": 0, "streu": 0, "einzeln": 0}
+    schritt = 1.6
+    n = int(64.0 / schritt)
+    for i in range(-n, n + 1):
+        for j in range(-n, n + 1):
+            f = i * schritt + rnd.uniform(-0.7, 0.7)
+            s = j * schritt + rnd.uniform(-0.7, 0.7)
+            r = math.hypot(f, s)
+            if r > 63.0 or drin(f, s):
+                continue
+            x, y = world(f, s)
+            boden = ground_at(x, y)
+            if boden < EYE["spiegel"] - 1.2:                     # zu tief im Wasser
+                continue
+            wert = sum(g * math.exp(-((f - qf) ** 2 + (s - qs) ** 2) / (rw * rw)) for qf, qs, g, rw in quellen)
+            if rnd.random() > 0.07 + 0.4 * min(wert, 1.6):
+                continue
+            weg = frei_weg(f, s)
+            z = boden
+            if abs(f) < 42.0 and abs(s) < 13.0 and f > 8.6:      # Vorhofpflaster
+                z = max(z, CZ + 0.1)
+            if not weg and wert > 1.0 and rnd.random() < 0.2:
+                part("Schutthaufen_%d" % rnd.randint(1, 3), x, y, z - 0.25, rnd.uniform(0, 360), folder + "/Haufen",
+                     scale=(rnd.uniform(0.6, 1.3), rnd.uniform(0.6, 1.3), rnd.uniform(0.55, 1.1)), label="Schutthaufen")
+                zahl["haufen"] += 1
+            elif wert > 0.25 and rnd.random() < 0.55:
+                part("Schuttstreu_%d" % rnd.randint(1, 3), x, y, z - 0.05, rnd.uniform(0, 360), folder + "/Streu",
+                     scale=(rnd.uniform(0.7, 1.3),) * 2 + (rnd.uniform(0.8, 1.2),), collision=False, label="Schuttstreu")
+                zahl["streu"] += 1
+            else:
+                g = rnd.uniform(0.5, 1.0) if weg else rnd.uniform(0.6, 2.0)
+                part("Brocken_%d" % rnd.randint(1, 4), x, y, z - 0.12 * g, rnd.uniform(0, 360), folder + "/Brocken",
+                     scale=(g, g * rnd.uniform(0.8, 1.2), g * rnd.uniform(0.7, 1.1)), collision=(g > 1.4 and not weg), label="Brocken")
+                zahl["einzeln"] += 1
+    # Brocken auf den Wehrgängen und Stegen (dort, wo die Brüstung abgestürzt ist)
+    for f, s, g, rw in BRUCH:
+        if g < 1.0 and math.hypot(f, s) > RING - 1:
+            bx, by = world(f * (RING - 0.4) / RING, s * (RING - 0.4) / RING)
+            part("Brocken_%d" % rnd.randint(1, 4), bx, by, CZ + MAUER_OBEN + 0.22, rnd.uniform(0, 360), folder + "/Wehrgang",
+                 scale=(0.6,) * 3, collision=False, label="Brocken")
+    log("Schutt: {} aus {} Bruchstellen".format(zahl, len(quellen)))
 
 
 def stege():
@@ -769,6 +850,7 @@ def main():
     grabenbruecke()
     inselbauten()
     stege()
+    schutt()
     f_top = forecourt()
     f_end = stairs(f_top)
     causeway(f_end)
