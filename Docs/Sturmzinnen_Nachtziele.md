@@ -31,10 +31,10 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
 
 ### A · Wetter nach Gebieten
 
-- [ ] **A1** Neue Wetterlage **„Klar“**: klare Tage und klare Nächte mit **Polarlicht** (grün, blau, rosa). Das Polarlicht kommt vor allem nachts und in reinen Gebieten.
-- [ ] **A2** Dichterer **Schneesturm**: mehr Flocken, Whiteout und Schneeverwehungen am Boden.
-- [ ] **A3** **Gewitter** in den Sturmzinnen: Blitze schlagen in Gipfel, Spitzen und die Akademie-Türme ein.
-- [ ] **A4** Eigene Wettermischung je Gebiet:
+- [x] **A1** Neue Wetterlage **„Klar“**: klare Tage und klare Nächte mit **Polarlicht** (grün, blau, rosa). Das Polarlicht kommt vor allem nachts und in reinen Gebieten.
+- [x] **A2** Dichterer **Schneesturm**: mehr Flocken, Whiteout und Schneeverwehungen am Boden.
+- [x] **A3** **Gewitter** in den Sturmzinnen: Blitze schlagen in Gipfel, Spitzen und die Akademie-Türme ein.
+- [x] **A4** Eigene Wettermischung je Gebiet:
 
   | Gebiet | Wetter |
   | --- | --- |
@@ -45,17 +45,17 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
 
 ### B · Landschaft nach Moodboard „Region 3“
 
-- [ ] **B1** Fehler beheben:
+- [x] **B1** Fehler beheben:
   - Die Hörner werden bei 256 m flach abgeschnitten. Die Höhenformel wird gesenkt.
   - Der Eispfad gräbt eine Rinne in den Nordhorn-Kamm. Er bekommt Serpentinen oder einen Weg an der Flanke.
-- [ ] **B2** Mehr **Höhen und Tiefen**: Felsnadeln, Schluchten mit Steintreppen, Bogenbrücken und eine Hängebrücke.
-- [ ] **B3** **Eis:** Eisbögen, ein gefrorener Wasserfall mit Eishöhle und Eiszapfen an Kanten.
-- [ ] **B4** **Wald und Fels:** dunkler Schneewald in den Tälern, Felsbrocken und Schneewehen.
-- [ ] **B5** **Landmarken:** riesige gefrorene Rippen oder Bögen mit Monolithen.
+- [x] **B2** Mehr **Höhen und Tiefen**: Felsnadeln, Schluchten mit Steintreppen, Bogenbrücken und eine Hängebrücke.
+- [x] **B3** **Eis:** Eisbögen, ein gefrorener Wasserfall mit Eishöhle und Eiszapfen an Kanten.
+- [x] **B4** **Wald und Fels:** dunkler Schneewald in den Tälern, Felsbrocken und Schneewehen.
+- [x] **B5** **Landmarken:** riesige gefrorene Rippen oder Bögen mit Monolithen.
 
 ### C · Akademie außen
 
-- [ ] **C1** Gotik-Baukasten in Blender auf 4-m-Raster mit folgenden Teilen:
+- [x] **C1** Gotik-Baukasten in Blender auf 4-m-Raster mit folgenden Teilen:
   - Wände mit Spitzbogenfenstern
   - Strebepfeiler
   - Spitztürmchen
@@ -64,7 +64,7 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
   - Brüstungen
   - Brücke
   - Tor
-- [ ] **C2** Der Platzhalter-Turm wird durch einen Seherturm aus dem Baukasten ersetzt. Dazu kommen Vorhof, Damm mit Laternen, Tor und warm leuchtende Fenster.
+- [x] **C2** Der Platzhalter-Turm wird durch einen Seherturm aus dem Baukasten ersetzt. Dazu kommen Vorhof, Damm mit Laternen, Tor und warm leuchtende Fenster.
 - [ ] **C3** **Tripo-Prunkstücke**, zusammen höchstens 200 Credits:
   - Turmkrone oder Sternwarten-Kuppel
   - Statuenbrunnen
@@ -73,9 +73,9 @@ Abgesprochen mit Boris am 3. Dezember 2026 um etwa 23:50 Uhr. Die Arbeit beginnt
 
 ### D · Akademie innen
 
-- [ ] **D1** Material „Akademie hell“: heller Stein, sturmblau, Gold. Dazu eine verwitterte Variante.
-- [ ] **D2** Einrichtung: Teppiche, Regale, Kanzeln, Lesepulte, Kerzenleuchter, Galerien und Wendeltreppen.
-- [ ] **D3** Etage 0 (Torhalle) und Etage 1 (Bibliothek) richtig einrichten. Licht so einstellen, dass nichts mehr überstrahlt.
+- [x] **D1** Material „Akademie hell“: heller Stein, sturmblau, Gold. Dazu eine verwitterte Variante.
+- [x] **D2** Einrichtung: Teppiche, Regale, Kanzeln, Lesepulte, Kerzenleuchter, Galerien und Wendeltreppen.
+- [x] **D3** Etage 0 (Torhalle) und Etage 1 (Bibliothek) richtig einrichten. Licht so einstellen, dass nichts mehr überstrahlt.
 
 ### E · Leben
 

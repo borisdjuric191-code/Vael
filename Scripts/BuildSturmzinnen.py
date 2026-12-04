@@ -198,7 +198,7 @@ def ground_material():
     def uv(size):
         return g.op(unreal.MaterialExpressionDivide, 11, plane, g.const(size, 12))
     grass = g.op(unreal.MaterialExpressionMultiply, 9, g.mask(g.sample(tex["grass"], uv(1100.0), 10), 9, r=True, g=True, b=True),
-                 g.color("GrasFarbe", (0.42, 0.44, 0.46), 10))
+                 g.color("GrasFarbe", (0.36, 0.32, 0.29), 10))
     rock = g.op(unreal.MaterialExpressionMultiply, 9, g.mask(g.sample(tex["rock"], uv(900.0), 10), 9, r=True, g=True, b=True),
                 g.color("FelsFarbe", (0.62, 0.66, 0.72), 10))
     shore = g.op(unreal.MaterialExpressionMultiply, 9, g.mask(g.sample(tex["sand"], uv(500.0), 10), 9, r=True, g=True, b=True),
@@ -210,12 +210,14 @@ def ground_material():
     # Fels an Hängen, Ufer an der Wasserlinie, Schnee über der Schneegrenze (je flacher, desto mehr bleibt liegen)
     steep = g.saturate(g.op(unreal.MaterialExpressionMultiply, 9, g.op(unreal.MaterialExpressionSubtract, 10, g.const(0.86, 11), normal_z), g.const(6.0, 10)), 8)
     wet = g.saturate(g.op(unreal.MaterialExpressionMultiply, 9, g.op(unreal.MaterialExpressionSubtract, 10, g.const(3.0, 11), height_m), g.const(0.4, 10)), 8)
+    # große weiche Schneefelder (etwa 40 m), damit unter der Schneegrenze keine Tupfen entstehen
+    fields = g.node(unreal.MaterialExpressionNoise, 11, scale=0.00025, levels=4, output_min=0.0, output_max=1.0, quality=1)
     collection = snow_collection()
     drop = g.node(unreal.MaterialExpressionCollectionParameter, 12, collection=collection, parameter_name="SchneeAbsenkung")
-    line = g.op(unreal.MaterialExpressionSubtract, 10, g.scalar("Schneegrenze", 85.0, 11), drop)
+    line = g.op(unreal.MaterialExpressionSubtract, 10, g.scalar("Schneegrenze", 32.0, 11), drop)
     above = g.op(unreal.MaterialExpressionDivide, 9, g.op(unreal.MaterialExpressionSubtract, 10, height_m, line), g.const(30.0, 10))
     snow_amount = g.saturate(g.op(unreal.MaterialExpressionAdd, 8, above, g.op(unreal.MaterialExpressionMultiply, 9,
-                                  g.op(unreal.MaterialExpressionSubtract, 10, patches, g.const(0.5, 11)), g.const(0.8, 10))), 7)
+                                  g.op(unreal.MaterialExpressionSubtract, 10, fields, g.const(0.32, 11)), g.const(2.2, 10))), 7)
     snow_amount = g.op(unreal.MaterialExpressionMultiply, 6, snow_amount, g.saturate(g.op(unreal.MaterialExpressionMultiply, 7,
                        g.op(unreal.MaterialExpressionSubtract, 8, normal_z, g.const(0.45, 9)), g.const(4.0, 8)), 6))
 
@@ -496,6 +498,21 @@ def pass_fog():
     return count
 
 
+def cold_grading():
+    """Eigene Farbstimmung der Sturmzinnen: kühler und etwas entsättigt, damit Schnee weiß statt beige wirkt (Nachtziel B4)"""
+    cx, cy = (X0 + NORTH) * 0.5, (Y0 + EAST) * 0.5
+    post = spawn(unreal.PostProcessVolume, unreal.Vector(cx * M, cy * M, 100.0 * M), "Wetter", "Farbstimmung Sturmzinnen", streamed=False)
+    post.set_actor_scale3d(unreal.Vector((NORTH - X0) * M / 200.0, (EAST - Y0) * M / 200.0, 800.0 * M / 200.0))
+    post.set_editor_property("blend_radius", 6000.0)
+    post.set_editor_property("priority", 1.0)
+    settings = post.get_editor_property("settings")
+    for key, value in (("white_temp", 5300.0), ("color_saturation", unreal.Vector4(0.82, 0.82, 0.82, 1.0)),
+                       ("color_gain", unreal.Vector4(0.96, 1.0, 1.06, 1.0))):
+        settings.set_editor_property("override_" + key, True)
+        settings.set_editor_property(key, value)
+    post.set_editor_property("settings", settings)
+
+
 def lightning_targets():
     """Blitzziele (Tag VaelBlitzziel) auf den Gipfeln und Spitzen: höchster Punkt je 80-m-Feld über 70 m, der höher als
     seine Nachbarfelder ist. Im Gewitter schlagen dort sichtbare Blitze ein (AVaelRegion::TickPeakLightning)."""
@@ -665,6 +682,7 @@ def main():
                      {W.CLEAR: 0.2, W.WIND: 2.4, W.SNOW: 1.2, W.STORM: 1.4, W.BLIZZARD: 2.0}, W.WIND, priority=1, parent=region, aurora=False)
     n_fog = pass_fog()
     n_peaks = lightning_targets()
+    cold_grading()
     log("Wettergebiete gesetzt, {} Nebelbänke, {} Blitzziele".format(n_fog, n_peaks))
 
     n_walls = walls()

@@ -205,7 +205,7 @@ def main():
         "Dunkel": instance("MI_GA_Dunkel", master, tex, texture=None, farbe=(0.05, 0.05, 0.06), rauheit=0.5, metall=0.7, russ=0.2, moos=0.0, schnee=0.6),
         "Gold": instance("MI_GA_Gold", master, tex, texture=None, farbe=(0.75, 0.55, 0.22), rauheit=0.38, metall=1.0, russ=0.35, moos=0.0, schnee=0.5),
         "Glas": instance("MI_GA_Glas", master, tex, texture=None, farbe=(0.05, 0.05, 0.07), rauheit=0.15, russ=0.0, moos=0.0, schnee=0.0,
-                         leuchten=(1.0, 0.48, 0.15), staerke=2.2, flacker=1.3),
+                         leuchten=(1.0, 0.45, 0.12), staerke=0.9, flacker=1.3),
         "Dach": instance("MI_GA_Dach", master, tex, texture="T_GA_Schiefer", farbe=(0.24, 0.36, 0.55), rauheit=0.55, russ=0.3, moos=0.15, schnee=0.45),
         "Holz": instance("MI_GA_Holz", master, tex, texture="T_GA_Holz", farbe=(0.55, 0.5, 0.48), rauheit=0.75, russ=0.3, moos=0.1, schnee=0.6),
         "Stoff": instance("MI_GA_Stoff", master, tex, texture=None, farbe=(0.06, 0.13, 0.32), rauheit=0.95, russ=0.35, moos=0.0, schnee=0.3),
@@ -221,6 +221,15 @@ def main():
                            leuchten=(0.6, 0.05, 0.02), staerke=0.6),
         "Platten": instance("MI_GA_Platten", master, tex, texture="T_GA_Platten", farbe=(0.7, 0.68, 0.66), russ=0.4, moos=0.2, schnee=0.6),
     }
+    # Innen (Seherturm): kein Schnee, weniger Moos, etwas wärmer; BuildSeherturm nimmt MI_..._Innen, wo es eine gibt
+    for slot, kw in (("Stein", dict(farbe=(0.82, 0.79, 0.74), russ=0.3, moos=0.08)), ("Platten", dict(texture="T_GA_Platten", farbe=(0.62, 0.6, 0.58), russ=0.35, moos=0.05)),
+                     ("Platten_Dunkel", dict(texture="T_GA_Platten", farbe=(0.36, 0.38, 0.42), russ=0.35, moos=0.05)),
+                     ("Holz", dict(texture="T_GA_Holz", farbe=(0.5, 0.44, 0.4), rauheit=0.75, russ=0.2, moos=0.0)),
+                     ("Dunkel", dict(texture=None, farbe=(0.05, 0.05, 0.06), rauheit=0.5, metall=0.7, russ=0.2, moos=0.0)),
+                     ("Gold", dict(texture=None, farbe=(0.75, 0.55, 0.22), rauheit=0.38, metall=1.0, russ=0.3, moos=0.0)),
+                     ("Stoff", dict(texture=None, farbe=(0.06, 0.13, 0.32), rauheit=0.95, russ=0.25, moos=0.0)),
+                     ("Einband", dict(texture="T_GA_Holz", kachel=3.0, farbe=(0.5, 0.16, 0.1), rauheit=0.7, russ=0.2, moos=0.0))):
+        instance("MI_GA_{}_Innen".format(slot), master, tex, schnee=0.0, **kw)
     overrides = {
         "SM_GA_Kerzenstaender": {"Stoff": special["Wachs"]}, "SM_GA_Kronleuchter": {"Stoff": special["Wachs"]},
         "SM_GA_Regal": {"Stoff": special["Einband"]}, "SM_GA_Buecherstapel": {"Stoff": special["Einband"]},

@@ -92,6 +92,7 @@ PARTS = "/Game/Vael/Welt/Akademie/Teile/SM_GA_"
 MATS = "/Game/Vael/Welt/Akademie/Materialien/"
 _teile = {}
 _einheit = []
+_innen = {}
 
 
 def teil_mesh(name):
@@ -117,11 +118,19 @@ def teil(name, x, y, z, yaw, folder, label=None, scale=(1.0, 1.0, 1.0), collisio
     c.set_static_mesh(teil_mesh(name))
     k = 100.0 / einheit()
     actor.set_actor_scale3d(unreal.Vector(scale[0] * k, scale[1] * k, scale[2] * k))
-    if slots:
-        for index, static_material in enumerate(teil_mesh(name).get_editor_property("static_materials")):
-            slot = str(static_material.get_editor_property("material_slot_name")).split(".")[0]
-            if slot in slots:
-                c.set_material(index, unreal.load_asset(MATS + slots[slot]))
+    # innen kein Schnee: je Slot die Innen-Fassung des Materials, wenn es eine gibt
+    for index, static_material in enumerate(teil_mesh(name).get_editor_property("static_materials")):
+        slot = str(static_material.get_editor_property("material_slot_name")).split(".")[0]
+        if slots and slot in slots:
+            c.set_material(index, unreal.load_asset(MATS + slots[slot]))
+            continue
+        current = static_material.get_editor_property("material_interface")
+        if current is not None:
+            innen = MATS + current.get_name() + "_Innen"
+            if innen not in _innen:
+                _innen[innen] = unreal.load_asset(innen) if assets.does_asset_exist(innen) else None
+            if _innen[innen] is not None:
+                c.set_material(index, _innen[innen])
     if not collision:
         c.set_collision_profile_name("NoCollision")
         c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
@@ -214,7 +223,7 @@ def baue_etage(e, alle, welt_tor):
             if ch == "~":
                 box(CUBE, wasser, x, y, -60.0, (S, S, 40.0), folder + "/Boden", "Grabenwasser")
             else:
-                teil("Boden", x, y, 0.0, 0.0, folder + "/Boden", "Boden")
+                teil("Boden", x, y, 0.0, 0.0, folder + "/Boden", "Boden", slots={"Dunkel": "MI_GA_Platten_Dunkel_Innen"})
             # Mauern an jeder Kante zu Mauer, außen oder Bresche
             for (dr, dc), (seite, kamera) in KANTEN.items():
                 nb = e.ch(r + dr, c + dc)
@@ -262,7 +271,7 @@ def baue_etage(e, alle, welt_tor):
                 yaw = 90.0 if quer else 0.0
                 a = math.radians(yaw + 90.0)
                 for seite_ in (1, -1):
-                    teil("Regal", x + math.cos(a) * 32.0 * seite_, y + math.sin(a) * 32.0 * seite_, 0.0, yaw + (180.0 if seite_ > 0 else 0.0),
+                    teil("Regal", x + math.cos(a) * 32.0 * seite_, y + math.sin(a) * 32.0 * seite_, 0.0, yaw + (0.0 if seite_ > 0 else 180.0),
                          folder + "/Einrichtung", "Bücherregal", scale=(1.05, 1.0, 0.95))
                 if rng.random() < 0.35:
                     teil("Buecherstapel", x + rng.uniform(-150, 150), y + rng.uniform(-150, 150), 0.0, rng.uniform(0, 360),
@@ -345,6 +354,28 @@ def baue_etage(e, alle, welt_tor):
                 spawn(unreal.PlayerStart, unreal.Vector(sx, sy, 120.0), folder + "/Spiel", "Spielerstart")
                 light(x + 200.0, y, 400.0, folder + "/Licht", "Tageslicht am Tor", (0.85, 0.9, 1.0), 500.0, 1800.0)
 
+    # Teppichläufer vom Eingang (Tor oder Treppe hinab) zur Mitte, sturmblau mit Goldborte, zerschlissen
+    for start in e.finde("E") + e.finde("D"):
+        r, c = start
+        r -= 1
+        laenge = 0
+        while e.ch(r, c) in ".GL~" and laenge < 14:
+            if e.ch(r, c) != "~":
+                x, y = e.pos(r, c)
+                teil("Teppich", x, y, 2.0, 0.0, folder + "/Einrichtung", "Teppichläufer", scale=(1.0, 1.0, 1.0), collision=False)
+            r -= 1
+            laenge += 1
+    # Galerien an der Nordmauer (Bibliothek und höher): schmale Holzböden mit Brüstung über den Regalen
+    if e.n >= 1:
+        n = 0
+        for r in range(e.h):
+            for c in range(e.w):
+                if n >= 6 or e.ch(r, c) not in ".S" or e.ch(r - 1, c) != "#" or (c % 3) != 0:
+                    continue
+                x, y = e.pos(r, c)
+                teil("Galerie", x + 55.0, y, 0.0, 270.0, folder + "/Einrichtung", "Galerie", scale=(1.0, 0.5, 0.75), collision=False)
+                n += 1
+
 
 def welt_tor():
     """Wo das Turmtor in L_Vael ist (wie BuildSturmzinnen: vom Turm zum Lager), und ein Platz davor auf dem Damm"""
@@ -387,7 +418,7 @@ def build_level(etagen, tor):
     post = spawn(unreal.PostProcessVolume, unreal.Vector(0, 0, 0.0), "Licht", "Nachbearbeitung")
     post.set_editor_property("unbound", True)
     settings = post.get_editor_property("settings")
-    for key, value in (("auto_exposure_min_brightness", 0.0), ("auto_exposure_max_brightness", 0.0), ("auto_exposure_bias", 0.9),
+    for key, value in (("auto_exposure_min_brightness", 0.0), ("auto_exposure_max_brightness", 0.0), ("auto_exposure_bias", 0.4),
                        ("bloom_intensity", 0.9), ("vignette_intensity", 0.5)):
         settings.set_editor_property("override_" + key, True)
         settings.set_editor_property(key, value)
