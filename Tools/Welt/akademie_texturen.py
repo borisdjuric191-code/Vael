@@ -447,14 +447,161 @@ def schiefer_tripo():
 
 
 
+# ---------------------------------------------------------------------------------------------------------------------------
+# Bruchstein wie am Tripo-Turmhelm (Boris 04.12.2026: "noch zu perfekt … sehr wiederholend … es fehlen abgebröckelte Teile …
+# das muss alles nahtlos verschmelzen"). Kein Ziegelverband mehr: unregelmäßige, polsterartig gerundete Steine verschiedener
+# Größe in grob waagrechten Lagen, dunkle Fugen, Sprünge, abgeplatzte Ecken, fehlende Steine, und wie bei Tripo ist das Licht
+# von oben in die Farbe eingebrannt. Jede Steinfläche ist ein Tripo-Stein aus der Bibliothek (Flecken, Risse, Ton).
+# Eine Kachel = 4 x 4 m (2048 px), im Material Kachel 0,5.
+
+M4 = 2048          # Pixel der 4-m-Kachel
+
+
+def _rauschen(n, groesse, seed):
+    """kachelbares Rauschen mit Strukturen um 'groesse' Pixel (gefiltertes Zufallsfeld)"""
+    r = np.random.default_rng(seed)
+    f = np.fft.fftfreq(n)
+    fy, fx = np.meshgrid(f, f, indexing="ij")
+    k = np.hypot(fx, fy) * groesse
+    spec = np.fft.fft2(r.normal(size=(n, n))) * np.exp(-k * k)
+    out = np.real(np.fft.ifft2(spec))
+    return (out - out.mean()) / (out.std() + 1e-9)
+
+
+def _steinstapel(G=96):
+    """alle brauchbaren Tripo-Mauersteine als G x G-Bilder: eigene Flecken und Risse, ohne das eingebrannte Licht der Aufnahme"""
+    from scipy import ndimage as ndi
+    lib = bibliothek("quader", fuell=0.5, streu=0.1, angleich=0.8)
+    st = []
+    for l in lib:
+        # nur das Innere des Steins (Fugenreste am Rand der Aufnahme würden als Punkte und Striche mitkommen)
+        m = ndi.binary_erosion(l["m"], iterations=3)
+        if m.sum() < 40:
+            continue
+        idx = ndi.distance_transform_edt(~m, return_distances=False, return_indices=True)
+        rgb = l["rgb"][idx[0], idx[1]]
+        hh, ww = m.shape
+        dy, dx = int(hh * 0.12), int(ww * 0.12)
+        rgb = _resize(rgb[dy:hh - dy, dx:ww - dx], G, G)
+        grob = np.dstack([ndi.gaussian_filter(rgb[..., c], G / 5) for c in range(3)])
+        st.append(np.clip(rgb - grob + rgb.reshape(-1, 3).mean(0), 0, 1))
+    return np.array(st)
+
+
+def bruchstein(name, seed, lage=0.5, breite=0.72, quer=0.62, fuge=5, fase=40, kaputt=1.0, flach=0.0, ton=1.0, licht_st=1.0,
+               ziel=(0.70, 0.665, 0.585)):
+    from scipy import ndimage as ndi
+    from scipy.spatial import cKDTree
+    n, px = M4, M4 / 4.0
+    r = np.random.default_rng(seed)
+    # Steinmittelpunkte: grob in Lagen (Lagenhöhe schwankt), Breiten zufällig, dazu kleine Zwickelsteine
+    pts = []
+    y = 0.0
+    while y < n - 0.2 * px:
+        hgt = r.uniform(0.7, 1.35) * lage * px
+        x0 = r.uniform(0, n)
+        x = 0.0
+        while x < n:
+            w = r.uniform(0.55, 1.6) * breite * px
+            pts.append((y + hgt / 2 + r.normal(0, 0.12) * hgt, (x0 + x + w / 2) % n))
+            x += w
+        y += hgt
+    pts = np.array(pts)
+    zwickel = r.uniform(0, n, (int(len(pts) * 0.22), 2))
+    pts = np.concatenate([pts, zwickel])
+    pts[:, 0] %= n
+    kopien = np.concatenate([pts + np.array([dy, dx]) for dy in (-n, 0, n) for dx in (-n, 0, n)])
+    baum = cKDTree(kopien * np.array([1.0, quer]))
+    yy, xx = np.mgrid[0:n, 0:n].astype(np.float32)
+    d, i = baum.query(np.dstack([yy, xx * quer]).reshape(-1, 2), k=2, workers=-1)
+    gap = (d[:, 1] - d[:, 0]).reshape(n, n)
+    nah = i[:, 0].reshape(n, n)
+    sid = nah % len(pts)
+    S = len(pts)
+    # Kanten abplatzen lassen: die Fuge frisst sich mit Rauschen unterschiedlich tief in die Steine
+    biss = _rauschen(n, 28, seed + 1) * 0.7 + _rauschen(n, 70, seed + 2) * 0.6 + _rauschen(n, 8, seed + 6) * 0.15
+    wild = r.uniform(0.2, 1.0, S)[sid] * kaputt
+    rand = gap - fuge - np.clip(biss - 0.4, 0, None) * 16 * wild * np.clip(1 - gap / 70, 0, 1)   # nur an den Kanten
+    # Ecken runden wie bei den Tripo-Steinen: Steinmaske weichzeichnen und neu schneiden
+    # (Öffnen mit einer Scheibe rundet nur die Ecken, die Fugen bleiben offen)
+    scheibe = np.hypot(*np.mgrid[-6:7, -6:7]) <= 6
+    stein = np.pad(rand > 0, 8, mode="wrap")
+    stein = ndi.binary_opening(stein, structure=scheibe)[8:-8, 8:-8]
+    stein = ndi.binary_fill_holes(stein)                             # keine Löcher mitten im Stein
+    e = np.clip(ndi.distance_transform_edt(np.pad(stein, 64, mode="wrap"))[64:-64, 64:-64] / fase, 0, 1)
+    polster = 1 - (1 - e) ** 2.2                                    # rund gewölbt wie die Tripo-Steine
+    # Steinfläche: ein Tripo-Stein je Stein, um seinen Mittelpunkt gelegt
+    stapel = _steinstapel()
+    G = stapel.shape[1]
+    wahl = r.integers(0, len(stapel), S)
+    spiegel = r.random(S) < 0.5
+    pos = kopien[nah]
+    cw = breite * px * 1.25
+    ch = lage * px * 1.25
+    def spiegeln(t):                                                 # über den Bildrand hinaus gespiegelt statt gestreckt
+        t = np.abs(t) % 2.0
+        return np.where(t > 1, 2 - t, t)
+    u = (spiegeln((xx - pos[..., 1]) / cw + 0.5) * (G - 1)).astype(int)
+    v = (spiegeln((yy - pos[..., 0]) / ch + 0.5) * (G - 1)).astype(int)
+    u = np.where(spiegel[sid], G - 1 - u, u)
+    farbe = stapel[wahl[sid], v, u]
+    farbe = np.dstack([ndi.gaussian_filter(farbe[..., c], 1.2) for c in range(3)])
+    farbe = farbe * (r.uniform(0.86, 1.08, S) * ton)[sid][..., None]
+    lum = farbe @ np.array([0.3, 0.59, 0.11])
+    detail = lum - ndi.gaussian_filter(lum, 6)
+    # Schäden: fehlende Steine (tief, dunkel), gesprungene Steine (Spalt quer durch), ausgebrochene Ecken (Stufe im Stein)
+    fehlt = (r.random(S) < 0.012 * kaputt)[sid]
+    neig = r.uniform(-0.25, 0.25, (S, 2))
+    kipp = (neig[sid, 0] * (xx - pos[..., 1]) + neig[sid, 1] * (yy - pos[..., 0])) / px * (1 - flach)
+    ang = r.uniform(0, np.pi, S)
+    spalt_stein = (r.random(S) < 0.18 * kaputt)[sid]
+    lin = np.cos(ang)[sid] * (xx - pos[..., 1]) + np.sin(ang)[sid] * (yy - pos[..., 0]) + r.normal(0, 8, S)[sid]
+    lin = lin + _rauschen(n, 18, seed + 3) * 5
+    spalt = spalt_stein & (np.abs(lin) < 1.8) & (e > 0.15)
+    seite = spalt_stein & (lin > 0)
+    eck = (_rauschen(n, 45, seed + 4) > 1.5) & (e < 0.45) & stein & (r.random(S) < 0.45 * kaputt)[sid]
+    eck = ndi.binary_opening(eck, iterations=4)
+    risse = np.zeros((n, n), bool)
+    for _ in range(int(40 * kaputt)):                                # feine Haarrisse
+        cy, cx = r.uniform(0, n, 2)
+        a = r.uniform(0, 2 * np.pi)
+        for _ in range(int(r.uniform(15, 55))):
+            a += r.normal(0, 0.07)
+            if r.random() < 0.04:
+                a += r.choice([-1, 1]) * r.uniform(0.4, 0.8)
+            cy, cx = cy + np.sin(a) * 2.5, cx + np.cos(a) * 2.5
+            risse[int(cy) % n, int(cx) % n] = True
+    risse = ndi.binary_dilation(risse) & stein
+    h = np.where(stein, 0.35 + 0.65 * polster + kipp * 0.5 + 1.2 * detail, 0.0)
+    h = h - 0.12 * seite - 0.15 * spalt - 0.22 * eck - 0.05 * risse
+    h = np.where(fehlt, 0.08 + 0.05 * _rauschen(n, 30, seed + 5), h)
+    h = ndi.gaussian_filter(h, 1.4)
+    # Licht von oben links einbrennen wie in den Tripo-Texturen, dazu Umgebungsverdeckung in Fugen und Löchern
+    gy, gx = np.gradient(h * 60.0)
+    nz = 1 / np.sqrt(gx * gx + gy * gy + 1)
+    licht = 1 + ((-gx * -0.35 + -gy * -0.62 + 0.70) * nz - 1) * licht_st
+    ao = np.clip(1 - (ndi.gaussian_filter(h, 14) - h) * 2.2, 0.35, 1)
+    moertel = np.median(farbe.reshape(-1, 3), axis=0) * 0.55
+    alb = np.where(stein[..., None], farbe, moertel)
+    alb = np.where(fehlt[..., None], moertel * 1.35, alb)
+    alb = alb * (0.62 + 0.48 * np.clip(licht, 0, 1))[..., None] * ao[..., None]
+    alb = alb * (1 - 0.4 * spalt - 0.25 * risse)[..., None]
+    alb = alb * (1 + 0.07 * eck)[..., None]                          # frischer Bruch ist heller
+    # Helligkeit und Ton wie im Mittel der Tripo-Aufnahmen (Turmhelm 0,65 / Fassade und Ruine 0,73)
+    alb = alb * (np.array(ziel) / alb.reshape(-1, 3).mean(0))
+    print("AKADEMIE %s: %d Bruchsteine aus %d Tripo-Steinen" % (name, S, len(stapel)))
+    save(name, alb, h, 9.0)
+
+
+
 if __name__ == "__main__":
     if "eigen" in sys.argv:          # die alten, selbst erzeugten Steine
         quader()
         schiefer()
         platten()
     else:
-        quader_tripo()
+        bruchstein("T_GA_Quader", 201)
+        bruchstein("T_GA_Platten", 211, lage=0.66, breite=0.75, quer=0.85, fuge=10, fase=34, kaputt=0.8, flach=1.0, ton=0.97, licht_st=0.4, ziel=(0.66, 0.635, 0.575))
         schiefer_tripo()
-        platten_tripo()
     holz()
     mosaik()

@@ -135,6 +135,13 @@ def master_material(tex):
     base = g.mul(9, g.mask(base_tex, 10, r=True, g=True, b=True), g.color("Farbe", (0.78, 0.76, 0.72), 10))
 
     position = g.node(unreal.MaterialExpressionWorldPosition, 14)
+    # Wechsel (04.12. nachmittags, gegen Wiederholung): große Tonflecken über die Welt, heller/dunkler und wärmer/kühler,
+    # damit keine zwei Wandstücke gleich aussehen (die Kachel selbst ist 4 m groß)
+    macro_noise = g.node(unreal.MaterialExpressionNoise, 10, scale=0.0016, levels=3, output_min=0.0, output_max=1.0, quality=1)
+    g.link(position, macro_noise, "Position")
+    macro_tone = g.lerp(g.node(unreal.MaterialExpressionConstant3Vector, 10, constant=unreal.LinearColor(0.86, 0.86, 0.89, 1.0)),
+                        g.node(unreal.MaterialExpressionConstant3Vector, 10, constant=unreal.LinearColor(1.08, 1.06, 1.02, 1.0)), macro_noise, 9)
+    base = g.lerp(base, g.mul(8, base, macro_tone), g.scalar("Wechsel", 0.0, 9), 8)
     normal_z = g.mask(g.node(unreal.MaterialExpressionVertexNormalWS, 13), 12, b=True)
     vcol = g.node(unreal.MaterialExpressionVertexColor, 13)
     part_height = g.mask(vcol, 12, r=True)
@@ -178,8 +185,14 @@ def master_material(tex):
     return material
 
 
-def instance(name, parent, tex, texture="T_GA_Quader", kachel=1.0, farbe=(0.78, 0.76, 0.72), rauheit=0.85, metall=0.0,
-             russ=0.5, moos=0.4, schnee=0.8, leuchten=(0.0, 0.0, 0.0), staerke=0.0, flacker=0.0, flach=0.0, leuchttextur=0.0):
+def instance(name, parent, tex, texture="T_GA_Quader", kachel=None, farbe=(0.78, 0.76, 0.72), rauheit=0.85, metall=0.0,
+             russ=0.5, moos=0.4, schnee=0.8, leuchten=(0.0, 0.0, 0.0), staerke=0.0, flacker=0.0, flach=0.0, leuchttextur=0.0, wechsel=None):
+    # Bruchstein und Platten sind 4-m-Kacheln (Kachel 0,5) und bekommen die großen Tonflecken
+    stein = texture in ("T_GA_Quader", "T_GA_Platten")
+    if kachel is None:
+        kachel = 0.5 if stein else 1.0
+    if wechsel is None:
+        wechsel = 1.0 if stein or texture == "T_GA_Schiefer" else 0.0
     path = "{}/{}".format(MATS, name)
     mi = unreal.load_asset(path) if assets.does_asset_exist(path) else tools.create_asset(name, MATS, unreal.MaterialInstanceConstant,
                                                                                           unreal.MaterialInstanceConstantFactoryNew())
@@ -191,7 +204,7 @@ def instance(name, parent, tex, texture="T_GA_Quader", kachel=1.0, farbe=(0.78, 
         library.set_material_instance_texture_parameter_value(mi, "Textur", unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture"))
         flach = 1.0
     for k, v in (("Kachel", kachel), ("Rauheit", rauheit), ("Metall", metall), ("Russ", russ), ("Moos", moos), ("Schnee", schnee),
-                 ("LeuchtStaerke", staerke), ("FlackerTempo", flacker), ("NormalFlach", flach), ("LeuchtTextur", leuchttextur)):
+                 ("LeuchtStaerke", staerke), ("FlackerTempo", flacker), ("NormalFlach", flach), ("LeuchtTextur", leuchttextur), ("Wechsel", wechsel)):
         library.set_material_instance_scalar_parameter_value(mi, k, v)
     library.set_material_instance_vector_parameter_value(mi, "Farbe", unreal.LinearColor(farbe[0], farbe[1], farbe[2], 1.0))
     library.set_material_instance_vector_parameter_value(mi, "Leuchten", unreal.LinearColor(leuchten[0], leuchten[1], leuchten[2], 1.0))

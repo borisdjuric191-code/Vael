@@ -188,3 +188,36 @@ Boris: „ersetze deine Blöcke durch die Steine aus Tripo … schneide wirklich
 - Tripo-Texturen haben nur 2048 Pixel für das ganze Modell. Die Steine sind darum weich und werden in der Kachel etwa 2,5-fach vergrößert. Aus der Nähe tragen die Normalmap und das feine Rauschen die Schärfe.
 - Über große Flächen sieht man die 2-m-Kachel noch leicht.
 - Die Bleiglas-Mosaike wirken bei Tag grell.
+
+## Zweiter Durchgang: Bruchstein wie am Turmhelm
+
+Boris: „noch zu perfekt … sehr wiederholend … es fehlen abgebröckelte Teile … das muss alles nahtlos verschmelzen, ein Design für alles.“
+
+**Neuer Ansatz:** Statt Ziegelverband gilt jetzt die Bauweise des Tripo-Turmhelms als Vorbild.
+- **Steine:** unregelmäßige, polsterartig gerundete Bruchsteine verschiedener Größe in grob waagrechten Lagen mit Zwickelsteinen. Die Fugen sind schmal und dunkel, das Licht von oben ist wie bei Tripo in die Farbe eingebrannt.
+- **Oberfläche:** Jeder Stein trägt die Oberfläche eines Tripo-Steins aus der Bibliothek, mit seinen Flecken und Rissen.
+- **Verfall in der Textur:**
+  - abgeplatzte Kanten
+  - gesprungene Steine
+  - ausgebrochene Ecken
+  - Haarrisse
+  - einzelne fehlende Steine
+- **Helligkeit und Ton:** auf den Mittelwert der Tripo-Aufnahmen eingestellt (Turmhelm, Fassade, Ruine).
+
+**Gegen Wiederholung:**
+- Die Kachel ist jetzt 4 × 4 m (2048 px) statt 2 × 2 m.
+- Das Material legt große Tonflecken über die Welt (Parameter `Wechsel`), sodass kein Wandstück dem anderen gleicht.
+
+**Verfall in der Geometrie** (`akademie_baukasten.py`, Tabelle `VERFALL`):
+- An Wänden, Pfeilern, Giebeln, Säulen, Bögen, Brüstungen, Brückenpfeilern, Ecktürmchen und Tor sind Krater ausgebrochener Steine abgezogen (exakter Boolean).
+- Dazu kommen vorstehende Bruchsteine.
+- An frei stehenden Teilen sind die Kanten abgeschlagen.
+- Die Stoßkanten der Wände bleiben heil, damit Nachbarteile dicht anschließen.
+
+![Turmhelm (Tripo) links, neue Baukasten-Textur rechts](Bilder/Stein1204b_Vergleich_Turmhelm_Textur.jpg)
+![Akademie im Bruchstein](Bilder/Stein1204b_Akademie_Bruchstein.jpg)
+![Wand nah](Bilder/Stein1204b_Wand_nah.jpg)
+
+**Noch offen:**
+- Die geometrischen Ausbrüche sieht man erst aus der Nähe.
+- Die Mosaikfenster sind bei Tag zu grell.

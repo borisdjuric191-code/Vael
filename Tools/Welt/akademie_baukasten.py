@@ -28,6 +28,18 @@ OUT = args[0] if args else "C:/Projekte/Vael_Quellen/Akademie/export"
 os.makedirs(OUT, exist_ok=True)
 
 SLOTS = ["Stein", "Dunkel", "Gold", "Glas", "Dach", "Holz", "Stoff", "Glut"]
+
+# Verfall in der Geometrie (Boris 04.12. nachmittags: "noch zu perfekt … es fehlen abgebröckelte Teile … muss nahtlos mit den
+# Tripo-Teilen verschmelzen"): ausgebrochene Steine als Krater, vorstehende Bruchsteine wie am Tripo-Turmhelm, und an frei
+# stehenden Teilen abgeschlagene Kanten. Wände bleiben an ihren Stoßkanten (x = +-2 m) heil, damit Nachbarteile dicht anschließen.
+VERFALL = {  # Name: (Krater je 10 m², Bruchsteine je 10 m², Kanten frei)
+    "SM_GA_Wand": (1.6, 2.2, False), "SM_GA_Wand_Fenster": (1.6, 2.2, False), "SM_GA_Wand_Fenster_Hoch": (1.6, 2.2, False),
+    "SM_GA_Wand_Bruch": (2.2, 2.6, False), "SM_GA_Wand_Fenster_Bruch": (2.2, 2.6, False), "SM_GA_Wand_Niedrig": (1.8, 2.2, False),
+    "SM_GA_Wand_Rosette": (1.4, 2.0, False), "SM_GA_Strebepfeiler": (1.5, 1.5, True), "SM_GA_Giebel": (1.4, 1.6, False),
+    "SM_GA_Saeule": (1.2, 1.0, True), "SM_GA_Saeule_Hoch": (1.2, 1.0, True), "SM_GA_Bogen": (1.2, 1.4, False),
+    "SM_GA_Bruestung": (1.5, 1.0, True), "SM_GA_Brueckenpfeiler": (1.6, 2.0, True), "SM_GA_Ecktuermchen": (1.2, 1.6, True),
+    "SM_GA_Tor": (1.0, 1.2, False),
+}
 STEIN, DUNKEL, GOLD, GLAS, DACH, HOLZ, STOFF, GLUT = range(8)
 
 
@@ -132,10 +144,113 @@ class Kit:
             self.box(m, (L + r, r * 2, r * 2), mat, yaw=yaw, pitch=pitch)
 
     # ---- Abschluss
+    def _brocken(self, bm, c, r, plaett, rot, rnd):
+        """zackiger Brocken (für Krater und vorstehende Steine): verbeulte Ikosphäre"""
+        out = bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+        vs = out["verts"]
+        sk = Vector((r * rnd.uniform(0.8, 1.3), r * plaett, r * rnd.uniform(0.6, 1.0)))
+        seed = Vector((rnd.uniform(0, 99), rnd.uniform(0, 99), rnd.uniform(0, 99)))
+        for v in vs:
+            k = 1 + 0.32 * noise.noise(v.co * 1.7 + seed) + 0.12 * noise.noise(v.co * 4.1 + seed)
+            # flache Bruchflächen: Werte stufig abschneiden
+            p = v.co * k
+            p = Vector((max(-1.05, min(1.05, p.x)), max(-0.95, min(0.95, p.y)), max(-1.0, min(0.9, p.z))))
+            v.co = Vector(c) + rot @ Vector((p.x * sk.x, p.y * sk.y, p.z * sk.z))
+        return vs
+
+    def verfall(self):
+        """Krater, Bruchsteine, Kantenbruch nach VERFALL; Krater werden später per Boolean abgezogen"""
+        from mathutils.bvhtree import BVHTree
+        regel = VERFALL.get(self.name)
+        self.cutter = None
+        if not regel:
+            return
+        krater_d, stein_d, frei = regel
+        bm = self.bm
+        bm.faces.ensure_lookup_table()
+        tree = BVHTree.FromBMesh(bm)
+        xs = [v.co.x for v in bm.verts]; ys = [v.co.y for v in bm.verts]; zs = [v.co.z for v in bm.verts]
+        x0, x1, y0, y1, z0, z1 = min(xs), max(xs), min(ys), max(ys), min(zs), max(zs)
+        rnd = random.Random(hash(self.name + "verfall") & 0xffff)
+        cut = bmesh.new()
+        neue = []
+        # Treffer auf Steinflächen suchen: Strahlen von vorn/hinten (und bei frei stehenden Teilen von den Seiten)
+        richtungen = [(Vector((0, 1, 0)), "y-"), (Vector((0, -1, 0)), "y+")]
+        if frei:
+            richtungen += [(Vector((1, 0, 0)), "x-"), (Vector((-1, 0, 0)), "x+")]
+        for d, seite in richtungen:
+            if seite[0] == "y":
+                flaeche = (x1 - x0) * (z1 - z0)
+            else:
+                flaeche = (y1 - y0) * (z1 - z0)
+            for art, dichte in (("krater", krater_d), ("stein", stein_d)):
+                for _ in range(int(round(flaeche / 10.0 * dichte * rnd.uniform(0.7, 1.3)))):
+                    for _versuch in range(8):
+                        rand = 0.0 if frei else 0.45        # Stoßkanten der Wände heil lassen
+                        if seite[0] == "y":
+                            o = Vector((rnd.uniform(x0 + rand, x1 - rand), (y0 - 5) if seite == "y-" else (y1 + 5), rnd.uniform(z0 + 0.2, z1 - 0.3)))
+                        else:
+                            o = Vector(((x0 - 5) if seite == "x-" else (x1 + 5), rnd.uniform(y0, y1), rnd.uniform(z0 + 0.2, z1 - 0.3)))
+                        hit, nrm, idx, dist = tree.ray_cast(o, d, 20.0)
+                        if hit is None or bm.faces[idx].material_index != STEIN or nrm.dot(d) > -0.8:
+                            continue
+                        rot = Matrix.Rotation(math.atan2(nrm.x, -nrm.y), 3, "Z") @ Matrix.Rotation(rnd.uniform(-0.5, 0.5), 3, "Y")
+                        if art == "krater":
+                            r = rnd.uniform(0.16, 0.36)
+                            self._brocken(cut, hit + nrm * r * 0.25, r, 0.55, rot, rnd)
+                        else:
+                            r = rnd.uniform(0.18, 0.4)
+                            tief = rnd.uniform(0.03, 0.08)
+                            vs = self._brocken(bm, hit - nrm * (r * 0.28 - tief), r, 0.28, rot, rnd)
+                            neue.extend(f for v in vs for f in v.link_faces)
+                            bm.faces.ensure_lookup_table()
+                        break
+        for f in set(neue):
+            f.material_index = STEIN
+        # Kantenbruch an frei stehenden Teilen: Brocken auf den senkrechten Außenkanten und der Oberkante
+        if frei:
+            for _ in range(int((z1 - z0) * 1.1) + 2):
+                ex = rnd.choice((x0, x1)); ey = rnd.choice((y0, y1))
+                r = rnd.uniform(0.12, 0.28)
+                self._brocken(cut, (ex, ey, rnd.uniform(z0 + 0.3, z1 - 0.1)), r, 1.0, Matrix.Rotation(rnd.uniform(0, 6.3), 3, "Z"), rnd)
+            for _ in range(2):
+                r = rnd.uniform(0.15, 0.3)
+                self._brocken(cut, (rnd.uniform(x0, x1), rnd.choice((y0, y1)), z1), r, 1.0, Matrix.Rotation(rnd.uniform(0, 6.3), 3, "Z"), rnd)
+        if len(cut.verts):
+            self.cutter = cut
+        else:
+            cut.free()
+
     def finish(self):
         bm = self.bm
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0008)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        self.verfall()
+        if self.cutter is not None:
+            # Krater abziehen (exakter Boolean auf einem Hilfsobjekt), danach wieder als bmesh weiter
+            me = bpy.data.meshes.new(self.name + "_roh"); bm.to_mesh(me); bm.free()
+            obj = bpy.data.objects.new(self.name + "_roh", me); bpy.context.scene.collection.objects.link(obj)
+            cm = bpy.data.meshes.new("Krater"); self.cutter.to_mesh(cm); self.cutter.free()
+            for p in cm.polygons:
+                p.material_index = STEIN
+            for s_ in SLOTS:
+                m_ = bpy.data.materials.get(s_) or bpy.data.materials.new(s_)
+                me.materials.append(m_); cm.materials.append(m_)
+            co = bpy.data.objects.new("Krater", cm); bpy.context.scene.collection.objects.link(co)
+            mod = obj.modifiers.new("Krater", "BOOLEAN")
+            mod.operation = "DIFFERENCE"; mod.solver = "EXACT"; mod.object = co
+            mod.use_self = True; mod.use_hole_tolerant = True; mod.material_mode = "TRANSFER"
+            bpy.context.view_layer.objects.active = obj
+            dg = bpy.context.evaluated_depsgraph_get()
+            ev = obj.evaluated_get(dg)
+            bm = bmesh.new(); bm.from_mesh(ev.to_mesh()); ev.to_mesh_clear()
+            bpy.data.objects.remove(obj, do_unlink=True); bpy.data.objects.remove(co, do_unlink=True)
+            self.bm = bm
+            for layer in list(bm.loops.layers.uv):
+                bm.loops.layers.uv.remove(layer)
+            for layer in list(bm.loops.layers.color):
+                bm.loops.layers.color.remove(layer)
+            bpy.data.meshes.remove(me); bpy.data.meshes.remove(cm)
         uv = bm.loops.layers.uv.new("UVMap")
         col = bm.loops.layers.color.new("Col")
         zs = [v.co.z for v in bm.verts] or [0.0]
