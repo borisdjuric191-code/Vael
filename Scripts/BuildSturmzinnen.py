@@ -327,6 +327,40 @@ def ground_material():
     edge = add(sub(mul(want, g.const(1.5, 6), 5), g.const(0.55, 6), 5), relief, 4)
     snow_amount = g.saturate(add(mul(edge, g.scalar("Kantenschaerfe", 9.0, 5), 4), g.const(0.5, 4), 3), 3)
 
+    # --- Waldboden (Boris 05.12.2026 abends): unter den Fichten der braune Wurzelmoos-Boden aus dem Wurzelforst, nur fleckig
+    # verschneit. Wo Wald steht, rechnet das Material mit derselben Dichteformel wie wald() in BuildSturmzinnenLandschaft.py.
+    def sine(a, column):
+        e = g.node(unreal.MaterialExpressionSine, column, period=2.0 * math.pi)
+        g.link(a, e)
+        return e
+
+    def cosine(a, column):
+        e = g.node(unreal.MaterialExpressionCosine, column, period=2.0 * math.pi)
+        g.link(a, e)
+        return e
+    xm = g.op(unreal.MaterialExpressionDivide, 14, g.mask(position, 15, r=True), g.const(100.0, 15))
+    ym = g.op(unreal.MaterialExpressionDivide, 14, g.mask(position, 15, g=True), g.const(100.0, 15))
+    wa = sine(add(mul(xm, g.const(0.013, 13), 12), mul(sine(mul(ym, g.const(0.009, 13), 12), 11), g.const(2.0, 12), 11), 10), 9)
+    wb = cosine(add(mul(ym, g.const(0.011, 13), 12), sine(mul(xm, g.const(0.007, 13), 12), 11), 10), 9)
+    dens = add(g.const(0.5, 9), mul(mul(wa, wb, 8), g.const(0.5, 9), 8), 7)
+    in_dens = g.saturate(mul(sub(dens, g.scalar("WaldSchwelle", 0.585, 8), 7), g.const(14.0, 7), 6), 6)
+    in_h = mul(g.saturate(mul(sub(height_m, g.const(8.0, 9), 8), g.const(0.5, 8), 7), 7),
+               g.saturate(mul(sub(g.const(75.0, 9), height_m, 8), g.const(0.5, 8), 7), 7), 6)
+    forest = mul(mul(in_dens, in_h, 5), g.saturate(mul(sub(normal_z, g.const(0.8, 7), 6), g.const(8.0, 6), 5), 5), 5)
+    MOSS = "/Game/Fab/Megascans/Surfaces/Nordic_Forest_Ground_Root_Moss_Coarse_xiekec0/Low/xiekec0_tier_3/Textures/T_xiekec0_1K_"
+    m_uv = uv(plane, 330.0)
+    moss = mul(rgb(tx(unreal.load_asset(MOSS + "B"), m_uv, 12), 11), g.color("WaldbodenFarbe", (0.5, 0.56, 0.66), 11), 10)
+    moss_orm = tx(unreal.load_asset(MOSS + "ORM"), m_uv, 12, "maske")
+    moss = mul(moss, r(moss_orm, 11), 9)
+    moss_n = tx(unreal.load_asset(MOSS + "N"), m_uv, 12, "normal")
+    ground = g.lerp(ground, moss, forest, 4)
+    rock_n = g.lerp(rock_n, moss_n, forest, 6)
+    # Schnee im Wald nur fleckig: Schneehöhe plus große Wellen entscheiden, wo er liegen bleibt
+    patch_n = r(tx(fab["Schnee_Displacement"], uv(plane, 1700.0), 12, "maske"), 11)
+    patch = g.saturate(mul(sub(add(mul(snow_h, g.const(0.6, 10), 9), mul(patch_n, g.const(0.8, 10), 9), 8),
+                               g.scalar("WaldSchneeSchwelle", 0.56, 9), 8), g.const(4.0, 8), 7), 6)
+    snow_amount = mul(snow_amount, g.lerp(g.const(1.0, 5), patch, forest, 4), 3)
+
     base = g.lerp(ground, snow, snow_amount, 3)
     # --- Wege: im Schnee festgetreten (grauer, glatter), sonst Kies
     path_uv = g.op(unreal.MaterialExpressionDivide, 11, sub(plane, g.node(unreal.MaterialExpressionConstant2Vector, 13, r=X0 * M, g=Y0 * M), 12),

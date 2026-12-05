@@ -545,3 +545,19 @@ beidseitig, Durchlicht wie Blattwerk, Schnee auf den Oberseiten der Zweige. Nani
 ![Von weitem](Bilder/Sturmzinnen1205c_Fichten_fern.jpg)
 
 Offen: verschneite Wurzelforst-Pflanzen, Wurzelboden um die Bäume, die gebauten Landmarken der Hörner.
+
+## Vierzehnter Durchgang (05.12. abends): Wurzelboden und Winterpflanzen
+
+- **Waldboden** (`BuildSturmzinnen.py`, `M_SZ_Boden`): Wo der Fichtenwald steht (dieselbe Dichteformel wie beim Setzen der
+  Bäume, flach, 8 bis 75 m hoch), liegt jetzt der Wurzelforst-Boden – braune Erde mit grünlichen Wurzeln. Der Schnee bleibt
+  dort nur fleckig liegen (Schneehöhe plus großflächiges Rauschen), dazwischen schaut der Boden heraus.
+- **Winterpflanzen** (`BuildSturmzinnenLandschaft.py`): die Megascans-Pflanzen aus dem Wurzelforst (Frauenfarn, Holunder,
+  Große Klette, Sauerklee) mit eigenem Material `M_SZ_PflanzeSchnee`: Farbe entsättigt und ins Welke getönt, Schnee auf den
+  nach oben zeigenden Blättern. Im dichten Wald Farn- und Sauerklee-Gruppen, am Waldrand Klette und Holunder, im offenen
+  Schnee nur vereinzelt. Etwa 55.000 Pflanzen ohne Kollision – auf die Fläche gerechnet „hier und da“.
+
+![Winterwald mit Wurzelboden](Bilder/Sturmzinnen1205d_Winterwald.jpg)
+![Wurzelboden aus der Nähe](Bilder/Sturmzinnen1205d_Wurzelboden_nah.jpg)
+![Verschneite Farne und Sauerklee](Bilder/Sturmzinnen1205d_Winterpflanzen.jpg)
+
+Offen: die gebauten Landmarken der Hörner (Kasten, Klinge, Säulen).

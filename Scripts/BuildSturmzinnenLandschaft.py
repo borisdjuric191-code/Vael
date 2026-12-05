@@ -541,24 +541,27 @@ def spawn_mesh(mesh, x, y, z, yaw, folder, label, scale=1.0, pitch=0.0, roll=0.0
 cells = {}
 
 
-def instance(mesh, x, y, z, yaw, scale, collision, pitch=0.0, roll=0.0, kind=""):
+def instance(mesh, x, y, z, yaw, scale, collision, pitch=0.0, roll=0.0, kind="", material=None):
     mesh, z, scale, pitch = ersatz(mesh, z, scale, pitch)
     key = (int((x - X0) // CELL), int((y - Y0) // CELL))
     group = cells.setdefault(key, {})
     t = unreal.Transform(unreal.Vector(x * M, y * M, z * M), unreal.Rotator(roll, pitch, yaw),
                          unreal.Vector(*(scale if isinstance(scale, (tuple, list)) else (scale,) * 3)))
-    group.setdefault((mesh.get_name(), collision), (mesh, collision, []))[2].append(t)
+    mkey = material.get_name() if material else ""
+    group.setdefault((mesh.get_name(), collision, mkey), (mesh, collision, [], material))[2].append(t)
     counts[kind] = counts.get(kind, 0) + 1
 
 
 def flush_cells(world):
     for (cx, cy), group in cells.items():
         batches = []
-        for mesh, collision, transforms in group.values():
+        for mesh, collision, transforms, material in group.values():
             b = unreal.VaelInstanceBatch()
             b.set_editor_property("mesh", mesh)
             b.set_editor_property("transforms", transforms)
             b.set_editor_property("collision", collision)
+            if material is not None:
+                b.set_editor_property("materials", [material] * len(mesh.get_editor_property("static_materials")))
             batches.append(b)
         origin = unreal.Vector((X0 + (cx + 0.5) * CELL) * M, (Y0 + (cy + 0.5) * CELL) * M, 0.0)
         unreal.VaelWorldBuilder.spawn_instance_cell(world, origin, batches, unreal.Name(TAG), FOLDER + "/Zellen", "Zelle {}_{}".format(cx, cy))
@@ -960,6 +963,171 @@ def landmarken(meshes):
         log("Landmarke (Rippen) bei {:.0f}/{:.0f}, {:.0f} m".format(x, y, h))
 
 
+# ---------------------------------------------------------------- Pflanzen aus dem Wurzelforst, winterlich
+# Boris 05.12.2026 abends: die Megascans-Pflanzen des Wurzelforsts wiederverwenden, "mit etwas Schnee bedecken oder die
+# Farbe etwas ändern und hier und da mal etwas einbauen". Ein eigenes Material: Farbe verwelkt und kalt, Schnee auf den
+# Blattoberseiten; die Meshes bleiben die des Wurzelforsts (nur ein anderes Material je Instanzgruppe).
+PFL = ROOT + "/Pflanzen"
+MS = "/Game/Fab/Megascans/Plants/"
+PFLANZEN = {   # Name: (Ordner, Code, Varianten, Welke 0-1, Ton)
+    "Farn": ("Lady_Fern_wdvlditia/Raw/wdvlditia_tier_0", "wdvlditia", "ABCDEFGHI", 0.55, (0.78, 0.72, 0.6)),
+    "Holunder": ("Elderberry_wfzobb2ia/Raw/wfzobb2ia_tier_0", "wfzobb2ia", "ACDEFG", 0.75, (0.7, 0.66, 0.6)),
+    "Klette": ("Greater_Burdock_xh5pdgiqx/Raw/xh5pdgiqx_tier_0", "xh5pdgiqx", "ABCD", 0.85, (0.72, 0.62, 0.5)),
+    "Sauerklee": ("Wood_Sorrel_wcwmchzja/Raw/wcwmchzja_tier_0", "wcwmchzja", "A", 0.35, (0.75, 0.8, 0.78)),
+}
+
+
+def pflanzen_material():
+    assets.make_directory(PFL)
+    path = PFL + "/M_SZ_PflanzeSchnee"
+    if assets.does_asset_exist(path):
+        assets.delete_asset(path)
+    mat = tools.create_asset("M_SZ_PflanzeSchnee", PFL, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    mat.set_editor_property("two_sided", True)
+    mat.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_TWO_SIDED_FOLIAGE)
+    mat.set_editor_property("opacity_mask_clip_value", 0.33)
+    for flag in ("used_with_instanced_static_meshes", "used_with_nanite"):
+        mat.set_editor_property(flag, True)
+    S = unreal.MaterialSamplerType
+
+    def node(cls, x, y, **props):
+        e = library.create_material_expression(mat, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def con(a, b, inp="", out=""):
+        if not library.connect_material_expressions(a, out, b, inp):
+            log("Verbindung fehlt: {} -> {}.{}".format(a.get_name(), b.get_name(), inp))
+
+    def op(cls, x, y, a, b, oa="", ob=""):
+        e = node(cls, x, y)
+        con(a, e, "A", oa)
+        con(b, e, "B", ob)
+        return e
+
+    def const(v, x, y):
+        return node(unreal.MaterialExpressionConstant, x, y, r=v)
+
+    def scalar(n, v, x, y):
+        return node(unreal.MaterialExpressionScalarParameter, x, y, parameter_name=n, default_value=v)
+
+    def sat(a, x, y):
+        e = node(unreal.MaterialExpressionSaturate, x, y)
+        con(a, e)
+        return e
+
+    def lerp(a, b, al, x, y, oa="", ob=""):
+        e = node(unreal.MaterialExpressionLinearInterpolate, x, y)
+        con(a, e, "A", oa)
+        con(b, e, "B", ob)
+        con(al, e, "Alpha")
+        return e
+    first = PFLANZEN["Farn"]
+    t0 = "{}{}/Textures/T_{}_8K_".format(MS, first[0], first[1])
+    farbe = node(unreal.MaterialExpressionTextureSampleParameter2D, -1600, 0, parameter_name="Farbe", texture=unreal.load_asset(t0 + "B"),
+                 sampler_type=S.SAMPLERTYPE_COLOR)
+    normal = node(unreal.MaterialExpressionTextureSampleParameter2D, -1600, 300, parameter_name="Normal",
+                  texture=unreal.load_asset(t0 + "N"), sampler_type=S.SAMPLERTYPE_NORMAL)
+    maske = node(unreal.MaterialExpressionTextureSampleParameter2D, -1600, 600, parameter_name="Maske",
+                 texture=unreal.load_asset(t0 + "ORT"), sampler_type=S.SAMPLERTYPE_MASKS)
+    # verwelkt: zur Graustufe hin, dann kalt-braun getönt
+    grau = node(unreal.MaterialExpressionDesaturation, -1300, 0)
+    con(farbe, grau, "", "RGB")
+    con(scalar("Welke", 0.6, -1500, -100), grau, "Fraction")
+    ton = node(unreal.MaterialExpressionVectorParameter, -1300, -250, parameter_name="Ton", default_value=unreal.LinearColor(0.75, 0.7, 0.6, 1))
+    blatt = op(unreal.MaterialExpressionMultiply, -1100, 0, grau, ton)
+    # Schnee auf allem, was nach oben zeigt (beidseitig), fleckig über den Windschnee
+    pos = node(unreal.MaterialExpressionWorldPosition, -2200, 1700)
+    xy = node(unreal.MaterialExpressionComponentMask, -2000, 1700, r=True, g=True, b=False, a=False)
+    con(pos, xy)
+    suv = op(unreal.MaterialExpressionDivide, -1800, 1700, xy, const(90.0, -2000, 1850))
+    s_h = node(unreal.MaterialExpressionTextureSample, -1600, 1700, texture=unreal.load_asset(FAB_TEX + "/T_SZ_Schnee_Displacement"),
+               sampler_type=S.SAMPLERTYPE_MASKS, sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+    con(suv, s_h, "UVs")
+    vn = node(unreal.MaterialExpressionVertexNormalWS, -1800, 2000)
+    nz = node(unreal.MaterialExpressionComponentMask, -1600, 2000, r=False, g=False, b=True, a=False)
+    con(vn, nz)
+    oben = op(unreal.MaterialExpressionMultiply, -1400, 2000, nz, node(unreal.MaterialExpressionTwoSidedSign, -1600, 2150))
+    want = sat(op(unreal.MaterialExpressionMultiply, -1200, 2000,
+                  op(unreal.MaterialExpressionSubtract, -1300, 2050, oben, scalar("SchneeHang", 0.25, -1500, 2300)), const(2.0, -1400, 2350)),
+               -1050, 2000)
+    rand = op(unreal.MaterialExpressionAdd, -900, 2000,
+              op(unreal.MaterialExpressionSubtract, -1000, 2100, op(unreal.MaterialExpressionMultiply, -1100, 2100, want, const(1.4, -1200, 2200)),
+                 const(0.7, -1100, 2250)),
+              op(unreal.MaterialExpressionMultiply, -1100, 1750, s_h, const(0.7, -1200, 1850), "R", ""))
+    amount = sat(op(unreal.MaterialExpressionMultiply, -800, 2000, rand, const(5.0, -900, 2150)), -700, 2000)
+    amount = op(unreal.MaterialExpressionMultiply, -600, 2000, amount, scalar("Schnee", 0.8, -700, 2150))
+    schnee = node(unreal.MaterialExpressionConstant3Vector, -800, 1500, constant=unreal.LinearColor(0.86, 0.89, 0.95, 1))
+    blatt = op(unreal.MaterialExpressionMultiply, -900, 0, blatt, maske, "", "R")          # AO
+    library.connect_material_property(lerp(blatt, schnee, amount, -300, 0), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    library.connect_material_property(normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    library.connect_material_property(lerp(maske, const(0.75, -500, 650), amount, -300, 600, "G", ""), "",
+                                      unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(farbe, "A", unreal.MaterialProperty.MP_OPACITY_MASK)
+    sss = op(unreal.MaterialExpressionMultiply, -900, 1200, blatt, maske, "", "B")
+    sss = op(unreal.MaterialExpressionMultiply, -700, 1200, sss, const(0.6, -900, 1350))
+    library.connect_material_property(lerp(sss, const(0.0, -600, 1350), amount, -400, 1200), "", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
+    library.recompile_material(mat)
+    assets.save_loaded_asset(mat, False)
+
+    out = {}
+    for name, (ordner, code, varianten, welke, ton_c) in PFLANZEN.items():
+        tdir = "{}{}/Textures/T_{}_8K_".format(MS, ordner, code)
+        p = PFL + "/MI_SZ_Winter_" + name
+        mi = unreal.load_asset(p) if assets.does_asset_exist(p) else tools.create_asset(
+            "MI_SZ_Winter_" + name, PFL, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        library.set_material_instance_parent(mi, mat)
+        for param, k in (("Farbe", "B"), ("Normal", "N"), ("Maske", "ORT")):
+            library.set_material_instance_texture_parameter_value(mi, param, unreal.load_asset(tdir + k))
+        library.set_material_instance_scalar_parameter_value(mi, "Welke", welke)
+        library.set_material_instance_vector_parameter_value(mi, "Ton", unreal.LinearColor(ton_c[0], ton_c[1], ton_c[2], 1))
+        assets.save_loaded_asset(mi, False)
+        meshes_v = [unreal.load_asset("{}{}/StaticMeshes/SM_{}_Var{}".format(MS, ordner, code, v)) for v in varianten]
+        out[name] = ([m for m in meshes_v if m is not None], mi)
+    return out
+
+
+def pflanzen(arten):
+    """im Wald dicht (Farn, Sauerklee, ab und zu Holunder), am Waldrand und an Hängen vereinzelt Klette und Holunder"""
+    n = {}
+
+    def setze(name, x, y, k):
+        ms, mi = arten[name]
+        instance(rng.choice(ms), x, y, ground(x, y) - 0.05, rng.uniform(0, 360), k, False, pitch=rng.uniform(-4, 4),
+                 roll=rng.uniform(-4, 4), kind="Pflanzen", material=mi)
+        n[name] = n.get(name, 0) + 1
+    for x, y in scan(4.0):
+        if not land(x, y) or not free(x, y):
+            continue
+        h = ground(x, y)
+        s, _ = slope(x, y, 3.0)
+        if not (6.0 < h < 90.0) or s > 0.45:
+            continue
+        dens = 0.5 + 0.5 * math.sin(x * 0.013 + math.sin(y * 0.009) * 2.0) * math.cos(y * 0.011 + math.sin(x * 0.007))
+        r = rng.random()
+        if dens > 0.6:                                   # Waldboden
+            if r < 0.22:
+                for _ in range(rng.randint(1, 4)):       # Farngruppen
+                    setze("Farn", x + rng.uniform(-1.5, 1.5), y + rng.uniform(-1.5, 1.5), rng.uniform(0.7, 1.2))
+            elif r < 0.30:
+                for _ in range(rng.randint(3, 8)):
+                    setze("Sauerklee", x + rng.uniform(-1, 1), y + rng.uniform(-1, 1), rng.uniform(0.9, 1.5))
+            elif r < 0.34:
+                setze("Holunder", x, y, rng.uniform(0.8, 1.4))
+        elif dens > 0.5 and h < 60.0:                    # Waldrand
+            if r < 0.06:
+                setze("Klette", x, y, rng.uniform(0.8, 1.3))
+            elif r < 0.09:
+                setze("Holunder", x, y, rng.uniform(0.7, 1.2))
+            elif r < 0.13:
+                setze("Farn", x, y, rng.uniform(0.6, 1.0))
+        elif r < 0.008 and h < 45.0:                     # hier und da im offenen Schnee
+            setze(rng.choice(("Klette", "Holunder")), x, y, rng.uniform(0.6, 1.0))
+    log("Pflanzen: {}".format(n))
+
+
 def main():
     meshes = import_all()
     if os.environ.get("VAEL_NUR_IMPORT"):
@@ -992,6 +1160,7 @@ def main():
     felsgrate(meshes)
     treppen(meshes)
     wald(meshes)
+    pflanzen(pflanzen_material())
     spuren(spuren_materialien())
     flush_cells(world)
     unreal.EditorLoadingAndSavingUtils.save_map(world, LEVEL)
