@@ -372,6 +372,22 @@ def ground_material():
     patch = g.saturate(mul(sub(sub(lying, shelter, 7), g.scalar("WaldSchneeSchwelle", 0.42, 8), 7), g.const(4.0, 8), 7), 6)
     snow_amount = mul(snow_amount, g.lerp(g.const(1.0, 5), patch, forest, 4), 3)
 
+    # Hinter den Abbruchkanten der Klippen liegt Fels statt einer glatten Schneehaube (Boris 05.12.2026); Schnee bleibt nur in
+    # den Mulden des Felsreliefs. Maske T_SZ_Kantenfels aus Tools/Welt/sturmzinnen_klippen.py.
+    edge_tex = g.node(unreal.MaterialExpressionTextureSample, 12, texture=import_paths("T_SZ_Kantenfels"),
+                      sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+    edge_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+    g.link(g.op(unreal.MaterialExpressionDivide, 13, sub(plane, g.node(unreal.MaterialExpressionConstant2Vector, 15, r=X0 * M, g=Y0 * M), 14),
+                g.node(unreal.MaterialExpressionConstant2Vector, 14, r=NX * STEP * M, g=NY * STEP * M)), edge_tex, "UVs")
+    kfels = mul(r(edge_tex, 11), g.scalar("Kantenfels", 1.0, 11), 10)
+    ground = g.lerp(ground, rock, kfels, 4)
+    rock_n = g.lerp(rock_n, tx(fab["Fels_Normal"], uv_top, 9, "normal"), kfels, 6)
+    # wo der Fels frei liegt, entscheiden vor allem die großen Schneewellen (17 m, 90 m), das Felsrelief nur wenig: sonst
+    # wiederholt sich das 6-m-Muster der Felstextur als Karomuster über die ganze Kuppe
+    bare = add(add(mul(patch_n, g.const(0.8, 9), 8), mul(region_n, g.const(0.6, 9), 8), 7), mul(rock_h, g.const(0.25, 9), 8), 7)
+    bare = g.saturate(mul(sub(bare, g.scalar("KantenSchnee", 0.5, 8), 7), g.const(3.0, 7), 6), 5)
+    snow_amount = mul(snow_amount, sub(g.const(1.0, 5), mul(kfels, bare, 4), 4), 3)
+
     base = g.lerp(ground, snow, snow_amount, 3)
     # --- Wege: im Schnee festgetreten (grauer, glatter), sonst Kies
     path_uv = g.op(unreal.MaterialExpressionDivide, 11, sub(plane, g.node(unreal.MaterialExpressionConstant2Vector, 13, r=X0 * M, g=Y0 * M), 12),
@@ -588,54 +604,205 @@ def bridge(mat):
     return deck
 
 
+HOLZ = "/Game/Megascans/3D_Assets"
+
+
+def holz_schnee_material():
+    """Holz mit Schnee auf allem, was nach oben zeigt (Hängebrücke, 05.12.2026); Instanzen je Megascans-Holz"""
+    path = ASSETS + "/M_SZ_HolzSchnee"
+    if assets.does_asset_exist(path):
+        assets.delete_asset(path)
+    mat = tools.create_asset("M_SZ_HolzSchnee", ASSETS, unreal.Material, unreal.MaterialFactoryNew())
+    mat.set_editor_property("used_with_instanced_static_meshes", True)
+    S = unreal.MaterialSamplerType
+
+    def node(cls, x, y, **props):
+        e = library.create_material_expression(mat, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def op(cls, x, y, a, b, oa="", ob=""):
+        e = node(cls, x, y)
+        library.connect_material_expressions(a, oa, e, "A")
+        library.connect_material_expressions(b, ob, e, "B")
+        return e
+
+    def const(v, x, y):
+        return node(unreal.MaterialExpressionConstant, x, y, r=v)
+
+    def scalar(n, v, x, y):
+        return node(unreal.MaterialExpressionScalarParameter, x, y, parameter_name=n, default_value=v)
+
+    def sat(a, x, y):
+        e = node(unreal.MaterialExpressionSaturate, x, y)
+        library.connect_material_expressions(a, "", e, "")
+        return e
+    farbe = node(unreal.MaterialExpressionTextureSampleParameter2D, -1400, 0, parameter_name="Farbe",
+                 texture=unreal.load_asset(HOLZ + "/WoodenPlank/T_WoodenPlank_A"), sampler_type=S.SAMPLERTYPE_COLOR)
+    normal = node(unreal.MaterialExpressionTextureSampleParameter2D, -1400, 300, parameter_name="Normal",
+                  texture=unreal.load_asset(HOLZ + "/WoodenPlank/T_WoodenPlank_N"), sampler_type=S.SAMPLERTYPE_NORMAL)
+    ton = node(unreal.MaterialExpressionVectorParameter, -1400, -250, parameter_name="Ton", default_value=unreal.LinearColor(0.8, 0.82, 0.86, 1))
+    holz = op(unreal.MaterialExpressionMultiply, -1100, 0, farbe, ton, "RGB", "")
+    pos = node(unreal.MaterialExpressionWorldPosition, -2000, 1000)
+    xy = node(unreal.MaterialExpressionComponentMask, -1800, 1000, r=True, g=True, b=False, a=False)
+    library.connect_material_expressions(pos, "", xy, "")
+    s_h = node(unreal.MaterialExpressionTextureSample, -1400, 1000, texture=unreal.load_asset("/Game/Vael/Welt/Bodendetail/Sturmzinnen/T_SZ_Schnee_Displacement"),
+               sampler_type=S.SAMPLERTYPE_MASKS, sampler_source=unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS)
+    library.connect_material_expressions(op(unreal.MaterialExpressionDivide, -1600, 1000, xy, const(160.0, -1800, 1150)), "", s_h, "UVs")
+    vn = node(unreal.MaterialExpressionVertexNormalWS, -1800, 1300)
+    nz = node(unreal.MaterialExpressionComponentMask, -1600, 1300, r=False, g=False, b=True, a=False)
+    library.connect_material_expressions(vn, "", nz, "")
+    want = op(unreal.MaterialExpressionSubtract, -1300, 1300, nz, scalar("SchneeHang", 0.55, -1500, 1450))
+    rand = op(unreal.MaterialExpressionAdd, -1100, 1200, op(unreal.MaterialExpressionMultiply, -1200, 1300, want, const(3.0, -1300, 1450)),
+              op(unreal.MaterialExpressionSubtract, -1200, 1100, s_h, const(0.55, -1300, 1150), "R", ""))
+    amount = op(unreal.MaterialExpressionMultiply, -800, 1200, sat(op(unreal.MaterialExpressionMultiply, -950, 1200, rand, const(4.0, -1050, 1350)), -900, 1200),
+                scalar("Schnee", 0.8, -900, 1400))
+    schnee = node(unreal.MaterialExpressionConstant3Vector, -800, 900, constant=unreal.LinearColor(0.86, 0.89, 0.95, 1))
+    lerp = node(unreal.MaterialExpressionLinearInterpolate, -400, 0)
+    library.connect_material_expressions(holz, "", lerp, "A")
+    library.connect_material_expressions(schnee, "", lerp, "B")
+    library.connect_material_expressions(amount, "", lerp, "Alpha")
+    library.connect_material_property(lerp, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    library.connect_material_property(normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    rl = node(unreal.MaterialExpressionLinearInterpolate, -400, 600)                # Altholz matt (die Megascans-Rauheit
+    library.connect_material_expressions(const(0.86, -600, 600), "", rl, "A")       # liegt mal als Farbe, mal als Maske vor)
+    library.connect_material_expressions(const(0.7, -600, 700), "", rl, "B")
+    library.connect_material_expressions(amount, "", rl, "Alpha")
+    library.connect_material_property(rl, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.recompile_material(mat)
+    assets.save_loaded_asset(mat, False)
+
+    def mi(name, ordner, a, n, ton_c, schnee_v):
+        p = ASSETS + "/" + name
+        inst = unreal.load_asset(p) if assets.does_asset_exist(p) else tools.create_asset(name, ASSETS, unreal.MaterialInstanceConstant,
+                                                                                          unreal.MaterialInstanceConstantFactoryNew())
+        library.set_material_instance_parent(inst, mat)
+        for param, t in (("Farbe", a), ("Normal", n)):
+            library.set_material_instance_texture_parameter_value(inst, param, unreal.load_asset("{}/{}/{}".format(HOLZ, ordner, t)))
+        library.set_material_instance_vector_parameter_value(inst, "Ton", unreal.LinearColor(*ton_c))
+        library.set_material_instance_scalar_parameter_value(inst, "Schnee", schnee_v)
+        assets.save_loaded_asset(inst, False)
+        return inst
+    return {"brett": mi("MI_SZ_Bruecke_Brett", "OldWoodenBoards", "T_OldWoodenBoards_A", "T_OldWoodenBoards_N",
+                        (0.95, 0.95, 0.98, 1), 0.85),
+            "balken": mi("MI_SZ_Bruecke_Balken", "WornWoodenBeamA", "T_WornWoodenBeamA_A", "T_WornWoodenBeamA_N",
+                         (0.9, 0.9, 0.95, 1), 0.7),
+            "pfosten": mi("MI_SZ_Bruecke_Pfosten", "WoodenPost", "T_WoodenPost_A", "T_WoodenPost_N", (0.95, 0.95, 0.98, 1), 0.8),
+            # Hanfseil: die Faser des alten Pfahls, heller und gelblicher getönt
+            "seil": mi("MI_SZ_Bruecke_Seil", "OldWoodenPole", "T_OldWoodenPole_A", "T_OldWoodenPole_N", (1.5, 1.25, 0.85, 1), 0.35)}
+
+
 def suspension_bridge(mat):
-    """Hängebrücke über die Meerenge zum Osthorn (04.12.2026): Planken an einem durchhängenden Seil, Pfosten an beiden Köpfen"""
+    """Hängebrücke über die Meerenge zum Osthorn (04.12.2026; Boris 05.12.2026: richtig gebaut): Bohlen aus gescanntem Altholz
+    quer auf zwei Längsbalken, getragen von zwei Tragseilen, darüber zwei Handlaufseile mit Hängeseilen alle 1,5 m, an jedem
+    Kopf zwei dicke Ankerpfosten mit Rückhalteseilen zu Pflöcken im Fels. Schnee liegt auf allem, was nach oben zeigt.
+    Alles steht in einer Instanzen-Zelle (ein Actor); begehbar sind die Bohlen, an den Rändern halten unsichtbare Geländer."""
     hb = D.get("haengebruecke")
     if not hb:
         return 0
+    br = random.Random(424)
+    m = holz_schnee_material()
     a, b = dict(hb["von"]), dict(hb["nach"])
     a["z"] += 0.3
     b["z"] += 0.3
     length = math.hypot(b["x"] - a["x"], b["y"] - a["y"])
     yaw = math.degrees(math.atan2(b["y"] - a["y"], b["x"] - a["x"]))
+    fx, fy = (b["x"] - a["x"]) / length, (b["y"] - a["y"]) / length
+    sx, sy = -fy, fx
     sag = length * 0.035
-    side_x, side_y = -math.sin(math.radians(yaw)), math.cos(math.radians(yaw))
+    BREIT = 1.25                                                            # halbe Breite des Stegs, m
 
-    def point(t, up=0.0):
-        return {"x": a["x"] + (b["x"] - a["x"]) * t, "y": a["y"] + (b["y"] - a["y"]) * t,
-                "z": a["z"] + (b["z"] - a["z"]) * t - sag * 4.0 * t * (1.0 - t) + up}
-    n = max(8, int(length / 2.5))
-    planks = 0
+    def point(t, up=0.0, side=0.0, back=0.0):
+        z = a["z"] + (b["z"] - a["z"]) * t - sag * 4.0 * t * (1.0 - t) + up
+        return unreal.Vector((a["x"] + fx * (length * t + back) + sx * side) * M, (a["y"] + fy * (length * t + back) + sy * side) * M, z * M)
+
+    batches = {}
+
+    def put(key, mesh, mi, loc, rot, scale, collision=True):
+        e = batches.setdefault(key, (unreal.load_asset(mesh), mi, collision, []))
+        e[3].append(unreal.Transform(loc, rot, unreal.Vector(*scale)))
+
+    def strang(key, p0, p1, dicke, mi=None, collision=False):
+        """Seil oder Balken von p0 nach p1 (Zylinder bzw. Balken, lokale Z-Achse entlang)"""
+        d = p1 - p0
+        n = d.length()
+        rot = unreal.MathLibrary.make_rot_from_z(d / n)
+        mid = (p0 + p1) * 0.5
+        if key == "seil":
+            put(key, "/Engine/BasicShapes/Cylinder.Cylinder", m["seil"], mid, rot, (dicke, dicke, n / 100.0), collision)
+        else:
+            put(key, HOLZ + "/WornWoodenBeamA/SM_WornWoodenBeamA_0{}".format(br.randint(0, 1)), m["balken"], mid,
+                unreal.MathLibrary.make_rot_from_zx(d / n, unreal.Vector(0, 0, 1)), (dicke, dicke, n / 256.0), collision)
+    # Bohlen: 26 cm breit, 8 cm Fuge, quer zum Steg, jede ein wenig anders
+    steps = int(length / 0.34)
+    for i in range(steps):
+        t = (i + 0.5) / steps
+        if br.random() < 0.02:                                              # hier fehlt eine Bohle
+            continue
+        loc = point(t, up=br.uniform(-0.02, 0.02), side=br.uniform(-0.06, 0.06))
+        t0, t1 = point(max(0.0, t - 0.01)), point(min(1.0, t + 0.01))
+        along = (t1 - t0)
+        along = along / along.length()
+        rot = unreal.MathLibrary.make_rot_from_xz(along, unreal.Vector(sx, sy, 0.0))
+        rot = unreal.Rotator(rot.roll + br.uniform(-1.5, 1.5), rot.pitch, rot.yaw + br.uniform(-2.5, 2.5))
+        put("brett", HOLZ + "/OldWoodenBoards/SM_WoodenPlank_01", m["brett"], loc, rot, (1.6, 1.4, 1.38))
+    # Längsbalken unter den Bohlen und Tragseile unter den Balken, in Stücken entlang der Kurve
+    n = max(12, int(length / 2.4))
+    for i in range(n):
+        for side in (-BREIT + 0.25, BREIT - 0.25):
+            strang("balken", point(i / n, -0.13, side), point((i + 1) / n, -0.13, side), 0.75, collision=False)
+        for side in (-BREIT - 0.05, BREIT + 0.05):
+            strang("seil", point(i / n, -0.2, side), point((i + 1) / n, -0.2, side), 0.055)
+            strang("seil", point(i / n, 1.1, side), point((i + 1) / n, 1.1, side), 0.05)              # Handlauf
+            strang("seil", point(i / n, 0.55, side), point((i + 1) / n, 0.55, side), 0.025)           # Mittelseil
+    # Hängeseile alle 1,5 m vom Handlauf zum Tragseil
+    for i in range(int(length / 1.5) + 1):
+        t = i / int(length / 1.5)
+        for side in (-BREIT - 0.05, BREIT + 0.05):
+            strang("seil", point(t, 1.1, side), point(t, -0.2, side), 0.025)
+    # Köpfe: Ankerpfosten (dick, leicht nach außen geneigt), Seile vom Pfosten zur Brücke, Rückhalteseile zu Pflöcken
+    for end, richtung in ((0.0, -1.0), (1.0, 1.0)):
+        for side in (-BREIT - 0.35, BREIT + 0.35):
+            fuss = point(end, -1.0, side, back=richtung * 0.8)
+            kopf = point(end, 1.45, side * 1.05, back=richtung * 1.0)
+            d = kopf - fuss
+            put("pfosten", HOLZ + "/WoodenPost/SM_WoodenPost", m["pfosten"], fuss, unreal.MathLibrary.make_rot_from_z(d / d.length()),
+                (1.9, 1.9, d.length() / 150.0 + 0.02))
+            strang("seil", kopf - unreal.Vector(0, 0, 25), point(end, 1.1, side - 0.3 * (1 if side > 0 else -1)), 0.05)
+            strang("seil", kopf - unreal.Vector(0, 0, 50), point(end, -0.2, side - 0.3 * (1 if side > 0 else -1)), 0.055)
+            pflock = point(end, 0.0, side * 1.4, back=richtung * 5.5)
+            gz = ground_at(pflock.x / M, pflock.y / M)
+            pflock = unreal.Vector(pflock.x, pflock.y, gz * M)
+            put("pfosten", HOLZ + "/WoodenPost/SM_WoodenPost", m["pfosten"], pflock - unreal.Vector(0, 0, 60),
+                unreal.Rotator(br.uniform(-8, 8), br.uniform(-8, 8), br.uniform(0, 360)), (1.1, 1.1, 0.75))
+            strang("seil", kopf - unreal.Vector(0, 0, 10), pflock + unreal.Vector(0, 0, 40), 0.045)
+            strang("seil", kopf - unreal.Vector(0, 0, 40), pflock + unreal.Vector(0, 0, 25), 0.045)
+    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    out = []
+    for key, (mesh, mi, collision, transforms) in batches.items():
+        e = unreal.VaelInstanceBatch()
+        e.set_editor_property("mesh", mesh)
+        e.set_editor_property("transforms", transforms)
+        e.set_editor_property("collision", collision)
+        e.set_editor_property("materials", [mi] * len(mesh.get_editor_property("static_materials")))
+        out.append(e)
+    mid = point(0.5)
+    unreal.VaelWorldBuilder.spawn_instance_cell(world, unreal.Vector(mid.x, mid.y, 0.0), out, unreal.Name(TAG), FOLDER + "/Hörner/Hängebrücke",
+                                                "Hängebrücke")
+    # Der Steg ist begehbar, aber nicht der Rand: links und rechts unsichtbare Geländer, je Segment
     for i in range(n):
         p0, p1 = point(i / n), point((i + 1) / n)
-        seg = math.hypot(length / n, p1["z"] - p0["z"])
-        pitch = math.degrees(math.atan2(p1["z"] - p0["z"], length / n))
-        mid = {"x": (p0["x"] + p1["x"]) / 2, "y": (p0["y"] + p1["y"]) / 2, "z": (p0["z"] + p1["z"]) / 2}
-        shape(CUBE, mat["wood"], mid, (seg * 0.92, 2.6, 0.18), "Hörner/Hängebrücke", "Planke", yaw=yaw, up=-0.09, pitch=pitch)
-        planks += 1
-        for side in (-1.45, 1.45):
-            for up in (1.0,):
-                q0, q1 = point(i / n, up), point((i + 1) / n, up)
-                rope = shape(CYLINDER, mat["rope"], {"x": (q0["x"] + q1["x"]) / 2 + side_x * side, "y": (q0["y"] + q1["y"]) / 2 + side_y * side,
-                                                     "z": (q0["z"] + q1["z"]) / 2}, (0.08, 0.08, seg), "Hörner/Hängebrücke", "Seil", collision=False)
-                rope.set_actor_rotation(unreal.Rotator(0.0, 90.0 - pitch, yaw), False)
-                rope.set_actor_location(unreal.Vector(((q0["x"] + q1["x"]) / 2 + side_x * side) * M, ((q0["y"] + q1["y"]) / 2 + side_y * side) * M,
-                                                      (q0["z"] + q1["z"]) / 2 * M), False, False)
-            if i % 3 == 0:
-                hanger = point(i / n, 0.5)
-                shape(CYLINDER, mat["rope"], {"x": hanger["x"] + side_x * side, "y": hanger["y"] + side_y * side, "z": hanger["z"]},
-                      (0.05, 0.05, 1.0), "Hörner/Hängebrücke", "Halteseil", collision=False)
-        for side in (-1.6, 1.6):                                           # unsichtbare Geländer, je Segment
-            rail = shape(CUBE, mat["wood"], {"x": mid["x"] + side_x * side, "y": mid["y"] + side_y * side, "z": mid["z"]}, (seg, 0.2, 1.6),
-                         "Hörner/Hängebrücke", "Geländer (unsichtbar)", yaw=yaw, up=0.6, pitch=pitch)
+        seg = (p1 - p0).length() / M
+        pitch = math.degrees(math.atan2(p1.z - p0.z, length / n * M))
+        for side in (-BREIT - 0.15, BREIT + 0.15):
+            q = point((i + 0.5) / n, 0.0, side)
+            rail = shape(CUBE, mat["wood"], {"x": q.x / M, "y": q.y / M, "z": q.z / M}, (seg, 0.2, 1.6), "Hörner/Hängebrücke",
+                         "Geländer (unsichtbar)", yaw=yaw, up=0.0, pitch=pitch)
             rail.static_mesh_component.set_editor_property("visible", False)
             rail.set_actor_hidden_in_game(True)
-    for end in (a, b):
-        for side in (-1.6, 1.6):
-            shape(CYLINDER, mat["wood"], {"x": end["x"] + side_x * side, "y": end["y"] + side_y * side, "z": end["z"]}, (0.5, 0.5, 2.6),
-                  "Hörner/Hängebrücke", "Pfosten", up=0.8)
-    log("Hängebrücke {:.0f} m lang, {} Planken, {:.1f} m -> {:.1f} m".format(length, planks, a["z"], b["z"]))
-    return planks
+    log("Hängebrücke {:.0f} m lang, {} Bohlen, {:.1f} m -> {:.1f} m".format(length, len(batches["brett"][3]), a["z"], b["z"]))
+    return len(batches["brett"][3])
 
 
 def pass_fog():
@@ -740,6 +907,29 @@ def main():
         log("konnte " + LEVEL + " nicht öffnen")
         return
     world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
+    if os.environ.get("VAEL_NUR_BRUECKE"):        # nur die Hängebrücke zum Osthorn neu bauen
+        try:
+            descs = unreal.WorldPartitionBlueprintLibrary.get_actor_descs()
+            unreal.WorldPartitionBlueprintLibrary.load_actors([d.guid for d in descs])
+        except Exception as error:  # noqa: BLE001
+            log("konnte nicht alle Actors laden: {}".format(error))
+        content = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Content")
+        old_files = []
+        for actor in editor.get_all_level_actors():
+            if str(actor.get_folder_path()).startswith(FOLDER + "/Hörner/Hängebrücke"):
+                package = actor.get_outermost().get_name()
+                if package.startswith("/Game/__ExternalActors__/"):
+                    old_files.append(os.path.join(content, package[len("/Game/"):] + ".uasset"))
+                editor.destroy_actor(actor)
+        log("Hängebrücke: {} alte Actors entfernt".format(len(old_files)))
+        suspension_bridge(mat)
+        unreal.EditorLoadingAndSavingUtils.save_map(world, LEVEL)
+        unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+        left = [f for f in old_files if os.path.exists(f)]
+        for f in left:
+            os.remove(f)
+        log("Hängebrücke: {} verwaiste Actor-Dateien gelöscht, gesetzt {}".format(len(left), counts))
+        return
     try:
         descs = unreal.WorldPartitionBlueprintLibrary.get_actor_descs()
         unreal.WorldPartitionBlueprintLibrary.load_actors([d.guid for d in descs])

@@ -646,14 +646,18 @@ def klippen():
         k = p["k"] * KLIPPEN_GROESSE[p["art"]]
         instance(mesh[p["art"]], x, y, z, rot.yaw, k, True, pitch=rot.pitch, roll=rot.roll, kind="Klippen")
         n += 1
+    # oben auf der Kante läuft der Fels weiter (Boris 05.12.2026): liegende Platten, die Fläche (lokal +Z) folgt dem Gelände;
+    # die erste ragt als Sims über die Kante und verdeckt die Oberkanten der Wandplatten (ersetzt die Kantenbrocken)
     r = 0
-    for p in data.get("kante", []):                          # Felsbrocken auf der Kante
+    for p in data.get("dach", []):
         if not free(p["x"], p["y"]):
             continue
-        instance(mesh[p["art"]], p["x"], p["y"], p["z"], p["gier"], p["k"], True, pitch=kr.uniform(-6, 6), roll=kr.uniform(-6, 6),
-                 kind="Klippenkante")
+        ux, uy, uz = p["up"]
+        yaw = math.radians(p["gier"])
+        rot = unreal.MathLibrary.make_rot_from_zx(unreal.Vector(ux, uy, uz), unreal.Vector(math.cos(yaw), math.sin(yaw), 0.0))
+        instance(mesh[p["art"]], p["x"], p["y"], p["z"], rot.yaw, p["k"], True, pitch=rot.pitch, roll=rot.roll, kind="Klippendach")
         r += 1
-    log("Klippenkante: {} Brocken".format(r))
+    log("Klippendach: {} Platten".format(r))
     g = 0
     for p in data["geroell"]:
         if not free(p["x"], p["y"]):

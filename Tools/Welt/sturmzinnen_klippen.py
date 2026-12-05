@@ -12,6 +12,8 @@
 import json
 import math
 import os
+import struct
+import zlib
 
 import numpy as np
 
@@ -69,7 +71,12 @@ def main():
         eimer.setdefault(key, []).append((x, y))
         spalten.append((ix[k], iy[k], x, y))
 
-    platten, geroell, kante = [], [], []
+    platten, geroell, dach, kanten = [], [], [], []
+    rr = np.random.default_rng(1205)                           # eigener Zufall für das Dach: die Wandplatten bleiben, wie sie waren
+
+    def stein(art, x, y, z, k, up, gier):
+        return {"x": round(x, 2), "y": round(y, 2), "z": round(z, 2), "art": art, "k": round(k, 3),
+                "up": [round(float(v), 4) for v in up], "gier": round(gier % 360.0, 1)}
     for i, j, x, y in spalten:
         g = math.hypot(float(gx[i, j]), float(gy[i, j]))
         nx, ny = -float(gx[i, j]) / g, -float(gy[i, j]) / g                # bergab = aus der Wand heraus
@@ -112,10 +119,41 @@ def main():
             z += hoch * float(rng.uniform(0.55, 0.7))
             k = float(rng.uniform(1.0, 1.6))
             hoch = PLATTE * k
-        # auf der Kante ein Felsbrocken als Abschluss: verdeckt von oben die Oberkanten der Platten
-        ex, ey = tx - nx * 0.6, ty - ny * 0.6
-        kante.append({"x": round(ex, 2), "y": round(ey, 2), "z": round(top - 2.3, 2), "art": "FelsHaufen" if rng.random() < 0.7 else "SchneeHaufen",
-                      "k": round(float(rng.uniform(1.8, 2.8)), 3), "gier": round(math.degrees(math.atan2(ny, nx)) + 90.0 + float(rng.uniform(-30, 30)), 1)})
+        # oben auf der Kante geht der Fels weiter (Boris 05.12.2026: "dieses Felsige auch auf der Oberfläche beibehalten"):
+        # eine liegende Platte als Sims über der Abbruchkante, dahinter flachere Platten, nach innen ausdünnend
+        kanten.append((tx, ty, nx, ny, top, float(rr.uniform(26.0, 42.0))))
+        # Sims: ein dicker Tundra-Block (bei Größe 1 etwa 10 x 4,6 x 3 m), der Kante entlang, nach außen geneigt wie die Rundung
+        k = float(rr.uniform(1.2, 1.8))
+        d = 4.6 * k * 0.5 - float(rr.uniform(0.8, 1.8))
+        for s_ in ((float(rr.uniform(-3, 3)),) if rr.random() < 0.5 else (-5.0 + float(rr.uniform(-1, 1)), 5.0 + float(rr.uniform(-1, 1)))):
+            cx_, cy_ = tx - nx * d - ny * s_, ty - ny * d + nx * s_
+            g0 = ground(cx_, cy_)
+            if abs(g0 - top) > 6.0:
+                continue
+            a = math.radians(float(rr.uniform(6.0, 16.0)))
+            dach.append(stein("Tundra", cx_, cy_, g0 + float(rr.uniform(0.2, 0.6)) - 2.98 * k, k,
+                              (nx * math.sin(a), ny * math.sin(a), math.cos(a)), math.degrees(math.atan2(nx, -ny)) + float(rr.uniform(-12, 12))))
+        d = 7.0 + float(rr.uniform(0, 3))
+        while d < 30.0:
+            p_ = (1.0 - (d - 5.0) / 26.0) ** 1.3
+            if rr.random() < p_:
+                s_ = float(rr.uniform(-7.0, 7.0))
+                cx_, cy_ = tx - nx * d - ny * s_, ty - ny * d + nx * s_
+                g0 = ground(cx_, cy_)
+                sx_, sy_ = (ground(cx_ + 3, cy_) - ground(cx_ - 3, cy_)) / 6.0, (ground(cx_, cy_ + 3) - ground(cx_, cy_ - 3)) / 6.0
+                if rr.random() < 0.5:
+                    art, kk, dick, halb = "TundraMassiv", float(rr.uniform(0.3, 0.55)), 4.32, 10.0
+                else:
+                    art, kk, dick, halb = "Tundra", float(rr.uniform(0.8, 1.5)), 2.98, 4.0
+                r_ = halb * kk
+                # nur wo der Boden unter der Platte etwa eben ist: auf Kuppen und Graten stünde sie sonst wie eine Karte in der Luft
+                krumm = max(abs(ground(cx_ + ox * r_, cy_ + oy * r_) - g0 - (sx_ * ox + sy_ * oy) * r_)
+                            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7)))
+                if top - 10.0 < g0 < top + 18.0 and math.hypot(sx_, sy_) < 0.5 and krumm < 0.25 * dick * kk + 0.4:
+                    l_ = math.sqrt(sx_ * sx_ + sy_ * sy_ + 1.0)
+                    hebe = (1.0 - d / 30.0) * float(rr.uniform(0.2, 0.6)) + 0.1
+                    dach.append(stein(art, cx_, cy_, g0 + hebe - dick * kk, kk, (-sx_ / l_, -sy_ / l_, 1.0 / l_), float(rr.uniform(0, 360))))
+            d += float(rr.uniform(5.0, 8.0))
         if foot > 0.5 and rng.random() < 0.6:                 # Geröll am Fuß
             for _ in range(int(rng.integers(1, 4))):
                 d = float(rng.uniform(2.0, 9.0))
@@ -124,9 +162,52 @@ def main():
                 geroell.append({"x": round(gx_, 2), "y": round(gy_, 2), "z": round(ground(gx_, gy_), 2),
                                 "art": "FelsHaufen" if rng.random() < 0.6 else "SchneeHaufen", "k": round(float(rng.uniform(0.9, 2.0)), 3),
                                 "gier": round(float(rng.uniform(0, 360)), 1)})
-    json.dump({"info": "Tools/Welt/sturmzinnen_klippen.py: Felsplatten vor den Steilwänden, Geröll am Fuß", "platten": platten, "kante": kante,
-               "geroell": geroell}, open(os.path.join(WELT, "SZ_Klippen.json"), "w", encoding="utf-8"), indent=0)
-    print("[klippen] {} Wandzellen, {} Spalten, {} Platten, {} Geröll".format(int(wand.sum()), len(spalten), len(platten), len(geroell)))
+    kantenfels(kanten)
+    json.dump({"info": "Tools/Welt/sturmzinnen_klippen.py: Felsplatten vor den Steilwänden, liegende Platten oben, Geröll am Fuß",
+               "platten": platten, "dach": dach, "geroell": geroell}, open(os.path.join(WELT, "SZ_Klippen.json"), "w", encoding="utf-8"), indent=0)
+    print("[klippen] {} Wandzellen, {} Spalten, {} Platten, {} Dachplatten, {} Geröll".format(int(wand.sum()), len(spalten), len(platten),
+          len(dach), len(geroell)))
+
+
+def kantenfels(kanten):
+    """T_SZ_Kantenfels.png: hinter jeder Abbruchkante zeigt der Boden Fels statt Schnee, nach innen unregelmäßig auslaufend
+    (1 Pixel = 1 Rasterpunkt, Bild x = Welt X, Bild y = Welt Y wie T_SZ_Wege); BuildSturmzinnen.py baut sie in M_SZ_Boden ein"""
+    v = np.zeros((NX, NY), np.float32)
+    xs = X0 + np.arange(NX) * S
+    ys = Y0 + np.arange(NY) * S
+    for tx, ty, nx, ny, top, rad in kanten:
+        i0, i1 = max(0, int((tx - rad - X0) / S)), min(NX, int((tx + rad - X0) / S) + 2)
+        j0, j1 = max(0, int((ty - rad - Y0) / S)), min(NY, int((ty + rad - Y0) / S) + 2)
+        dx = xs[i0:i1, None] - tx
+        dy = ys[None, j0:j1] - ty
+        inner = -(dx * nx + dy * ny)                                 # Abstand nach innen
+        d = np.hypot(dx, dy)
+        t = np.clip((1.0 - d / rad) * 1.6, 0.0, 1.0)                # die ersten ~40 % ganz Fels
+        t = t * t * (3.0 - 2.0 * t)
+        t *= (inner > -4.0) & (h[i0:i1, j0:j1] > max(top - 8.0, 4.0))
+        v[i0:i1, j0:j1] = np.maximum(v[i0:i1, j0:j1], t)
+    for _ in range(2):                                               # weich, ohne Perlenkette der Spalten
+        for ax_ in (0, 1):
+            v = sum(np.roll(v, o, ax_) for o in range(-3, 4)) / 7.0
+    # unregelmäßig: grobes Rauschen (um 40 m) zieht die Felszone mal weiter hinein, mal zurück
+    nr = np.random.default_rng(4040)
+    g = nr.random((NX // 20 + 3, NY // 20 + 3)).astype(np.float32)
+    fx = np.arange(NX) / 20.0
+    fy = np.arange(NY) / 20.0
+    ix, iy = fx.astype(int), fy.astype(int)
+    ax, ay = (fx - ix)[:, None], (fy - iy)[None, :]
+    ax, ay = ax * ax * (3 - 2 * ax), ay * ay * (3 - 2 * ay)
+    noise = (g[ix][:, iy] * (1 - ax) + g[ix + 1][:, iy] * ax) * (1 - ay) + (g[ix][:, iy + 1] * (1 - ax) + g[ix + 1][:, iy + 1] * ax) * ay
+    v = np.clip(v * (0.55 + 0.9 * noise) * 1.25 - 0.1, 0.0, 1.0)
+    img = (v.T * 255.0 + 0.5).astype(np.uint8)                       # Zeile = Welt Y
+    raw = b"".join(bytes(1) + img[j].tobytes() for j in range(NY))
+
+    def chunk(art, daten):
+        return struct.pack(">I", len(daten)) + art + daten + struct.pack(">I", zlib.crc32(art + daten) & 0xFFFFFFFF)
+    with open(os.path.join(WELT, "T_SZ_Kantenfels.png"), "wb") as f:
+        f.write(bytes([137, 80, 78, 71, 13, 10, 26, 10]) + chunk(b"IHDR", struct.pack(">IIBBBBB", NX, NY, 8, 0, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
+    print("[klippen] Kantenfels-Maske: {:.0f} % des Landes Fels".format(float((v > 0.5).mean()) * 100))
 
 
 main()

@@ -592,3 +592,31 @@ eine Wand zu einer gestreckten, glatten Fläche. Boris' Wahl: Gelände lassen, m
 
 Offen: Aus großer Entfernung sind Wände, deren Zellen noch nicht geladen sind, kahl (im Fernbild rechts die Säule); dafür
 bräuchte es HLOD oder eine größere Ladeweite für die Felszellen.
+
+## Sechzehnter Durchgang (05.12. spät): Fels auch oben, Kantenbrocken weg, Hängebrücke richtig gebaut
+
+Boris: Die Felswand hört auf und oben ist „fast schon eine Rundung“ – in der Natur läuft der Fels flacher weiter; die
+Kantenbrocken stehen wie Kappen über; und über die Meerenge zum Osthorn gehört eine richtige Seilbrücke.
+
+- **Fels oben auf der Kante:** `sturmzinnen_klippen.py` legt hinter jeder Abbruchkante liegende Felsplatten: zuerst ein
+  dicker Tundra-Block als Sims, der 1–2 m über die Kante ragt und nach außen geneigt ist (verdeckt die Oberkanten der
+  Wandplatten), dahinter flache Platten bis ~30 m, nach innen ausdünnend, die Fläche dem Gelände folgend. Auf Kuppen und
+  Graten, wo eine Platte wie eine Karte in der Luft stünde, wird keine gesetzt. 3.967 Dachplatten (`Klippendach`).
+- **Felsboden:** Das Werkzeug schreibt dazu `T_SZ_Kantenfels.png` (Felszone ~20–40 m hinter den Kanten, unregelmäßig
+  auslaufend). `M_SZ_Boden` zeigt dort Fels; Schnee bleibt nur, wo die großen Schneewellen (17 m / 90 m) ihn halten. So ist
+  die Kuppe kein glatter Schneebuckel mehr. Stellschrauben: `Kantenfels`, `KantenSchnee`.
+- **Kantenbrocken entfernt** (ersetzt durch den Sims).
+- **Hängebrücke** (`BuildSturmzinnen.suspension_bridge`, neu bauen allein mit `VAEL_NUR_BRUECKE=1`): 360 Bohlen aus
+  gescanntem Altholz (Megascans Old Wooden Boards) mit Fugen, leicht verdreht, ab und zu fehlt eine; zwei Längsbalken,
+  zwei Tragseile, zwei Handlauf- und zwei Mittelseile, Hängeseile alle 1,5 m; an jedem Kopf zwei dicke Ankerpfosten mit je
+  zwei Rückhalteseilen zu Pflöcken im Fels. Neues Material `M_SZ_HolzSchnee`: Schnee auf allem, was nach oben zeigt. Alles in
+  einer Instanzen-Zelle; unsichtbare Geländer wie zuvor.
+- Wald (3.171 Fichten) und Pflanzen unverändert.
+
+![Kuppe eines Horns](Bilder/Sturmzinnen1205g_Hoerner_Kuppe.jpg)
+![Auf dem Steg](Bilder/Sturmzinnen1205g_Haengebruecke_Steg.jpg)
+![Die Brücke von der Seite](Bilder/Sturmzinnen1205g_Haengebruecke_Seite.jpg)
+![Fjorde und Inseln](Bilder/Sturmzinnen1205g_Klippen_Inseln.jpg)
+
+Offen: Unter der Brücke zeigt die Meerenge eine flache, gemusterte Fläche statt Wasser (nicht untersucht, ob das vorher
+schon so war). Einzelne obere Wandplatten ragen weiter als dünne Scheiben über die Kante (links im Kuppenbild).
