@@ -180,7 +180,47 @@ def snow_collection():
 
 
 
+FAB = "C:/Projekte/Vael_Quellen/Sturmzinnen_Boden/Fab"
+FAB_ZIEL = "/Game/Vael/Welt/Bodendetail/Sturmzinnen"
+
+
+def import_fab():
+    """Megascans von Fab (Boris' Go 05.12.2026, Herkunft in Vael_Quellen/Sturmzinnen_Boden/Fab/HERKUNFT.txt): Schnee, Fels,
+    Fußspuren in 2K als T_SZ_<Art>_<Karte>. Normalen als Normalmap, Masken linear."""
+    out = {}
+    for art, ordner in (("Schnee", "Schnee"), ("Fels", "Fels"), ("Spur", "Fussspuren")):
+        for datei in sorted(os.listdir(os.path.join(FAB, ordner))):
+            karte = datei.rsplit("_", 1)[1].split(".")[0]
+            name = "T_SZ_{}_{}".format(art, karte)
+            path = FAB_ZIEL + "/" + name
+            if not assets.does_asset_exist(path):
+                task = unreal.AssetImportTask()
+                task.set_editor_property("filename", os.path.join(FAB, ordner, datei))
+                task.set_editor_property("destination_path", FAB_ZIEL)
+                task.set_editor_property("destination_name", name)
+                task.set_editor_property("automated", True)
+                task.set_editor_property("replace_existing", True)
+                task.set_editor_property("save", False)
+                tools.import_asset_tasks([task])
+                t = unreal.load_asset(path)
+                if karte == "Normal":
+                    t.set_editor_property("srgb", False)
+                    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                elif karte != "BaseColor":
+                    t.set_editor_property("srgb", False)
+                    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+                assets.save_loaded_asset(t, False)
+            out[art + "_" + karte] = unreal.load_asset(path)
+    return out
+
+
 def ground_material():
+    """Boden der Sturmzinnen, neu am 05.12.2026 (Boris: "der Schnee sieht aus wie Wolken"; Moodboard Region 3): Schnee liegt
+    auf allem, was flach genug ist, mit harter Kante zum Fels, wie auf den Bergbildern der Pinnwand. Die Kante folgt den
+    Höhenkarten von Schnee und Fels (Schnee füllt die Mulden im Fels zuerst), keine weichen Rauschwolken mehr. Steile Hänge
+    zeigen dunklen, kantigen Fels (Megascans Gouged Rock Cliff, dreiseitig projiziert, damit er an Wänden nicht verzerrt),
+    der Schnee ist echter Windschnee (Megascans Fresh Windswept Snow) mit bläulichen Schatten in den Riffeln. Unter der
+    Schneegrenze (Parameter, sinkt mit "SchneeAbsenkung") bleibt in flachen Mulden gefrorenes Gras."""
     path = ASSETS + "/M_SZ_Boden"
     if assets.does_asset_exist(path):
         material = unreal.load_asset(path)
@@ -188,53 +228,127 @@ def ground_material():
     else:
         material = tools.create_asset("M_SZ_Boden", ASSETS, unreal.Material, unreal.MaterialFactoryNew())
     tex = {k: unreal.load_asset(v) for k, v in TEXTURES.items()}
+    fab = import_fab()
     paths = import_paths()
     g = Graph(material)
-    position = g.node(unreal.MaterialExpressionWorldPosition, 14)
-    plane = g.mask(position, 13, r=True, g=True)
-    height_m = g.op(unreal.MaterialExpressionDivide, 12, g.mask(position, 13, b=True), g.const(100.0, 13))
-    normal_z = g.mask(g.node(unreal.MaterialExpressionVertexNormalWS, 13), 12, b=True)
+    WRAP = unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS
 
-    def uv(size):
-        return g.op(unreal.MaterialExpressionDivide, 11, plane, g.const(size, 12))
-    grass = g.op(unreal.MaterialExpressionMultiply, 9, g.mask(g.sample(tex["grass"], uv(1100.0), 10), 9, r=True, g=True, b=True),
-                 g.color("GrasFarbe", (0.36, 0.32, 0.29), 10))
-    rock = g.op(unreal.MaterialExpressionMultiply, 9, g.mask(g.sample(tex["rock"], uv(900.0), 10), 9, r=True, g=True, b=True),
-                g.color("FelsFarbe", (0.62, 0.66, 0.72), 10))
-    shore = g.op(unreal.MaterialExpressionMultiply, 9, g.mask(g.sample(tex["sand"], uv(500.0), 10), 9, r=True, g=True, b=True),
-                 g.color("UferFarbe", (0.5, 0.52, 0.55), 10))
-    # Schnee: hell, leicht bläulich, mit großen weichen Flecken (Rauschen liest die Weltposition selbst)
-    patches = g.node(unreal.MaterialExpressionNoise, 10, scale=0.0016, levels=3, output_min=0.0, output_max=1.0, quality=1)
-    snow = g.lerp(g.color("SchneeSchatten", (0.72, 0.78, 0.88), 9), g.color("SchneeFarbe", (0.93, 0.95, 1.0), 9), patches, 8)
+    def tx(texture, uv, column, art="farbe"):
+        e = g.node(unreal.MaterialExpressionTextureSample, column, texture=texture, sampler_source=WRAP)
+        e.set_editor_property("sampler_type", {"farbe": unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
+                                               "normal": unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,
+                                               "maske": unreal.MaterialSamplerType.SAMPLERTYPE_MASKS}[art])
+        g.link(uv, e, "UVs")
+        return e
 
-    # Fels an Hängen, Ufer an der Wasserlinie, Schnee über der Schneegrenze (je flacher, desto mehr bleibt liegen)
-    steep = g.saturate(g.op(unreal.MaterialExpressionMultiply, 9, g.op(unreal.MaterialExpressionSubtract, 10, g.const(0.86, 11), normal_z), g.const(6.0, 10)), 8)
-    wet = g.saturate(g.op(unreal.MaterialExpressionMultiply, 9, g.op(unreal.MaterialExpressionSubtract, 10, g.const(3.0, 11), height_m), g.const(0.4, 10)), 8)
-    # große weiche Schneefelder (etwa 40 m), damit unter der Schneegrenze keine Tupfen entstehen
-    fields = g.node(unreal.MaterialExpressionNoise, 11, scale=0.00025, levels=4, output_min=0.0, output_max=1.0, quality=1)
-    collection = snow_collection()
-    drop = g.node(unreal.MaterialExpressionCollectionParameter, 12, collection=collection, parameter_name="SchneeAbsenkung")
-    line = g.op(unreal.MaterialExpressionSubtract, 10, g.scalar("Schneegrenze", 32.0, 11), drop)
-    above = g.op(unreal.MaterialExpressionDivide, 9, g.op(unreal.MaterialExpressionSubtract, 10, height_m, line), g.const(30.0, 10))
-    snow_amount = g.saturate(g.op(unreal.MaterialExpressionAdd, 8, above, g.op(unreal.MaterialExpressionMultiply, 9,
-                                  g.op(unreal.MaterialExpressionSubtract, 10, fields, g.const(0.32, 11)), g.const(2.2, 10))), 7)
-    snow_amount = g.op(unreal.MaterialExpressionMultiply, 6, snow_amount, g.saturate(g.op(unreal.MaterialExpressionMultiply, 7,
-                       g.op(unreal.MaterialExpressionSubtract, 8, normal_z, g.const(0.45, 9)), g.const(4.0, 8)), 6))
+    def rgb(e, column):
+        return g.mask(e, column, r=True, g=True, b=True)
 
+    def r(e, column):
+        return g.mask(e, column, r=True)
+
+    def mul(a, b, column):
+        return g.op(unreal.MaterialExpressionMultiply, column, a, b)
+
+    def add(a, b, column):
+        return g.op(unreal.MaterialExpressionAdd, column, a, b)
+
+    def sub(a, b, column):
+        return g.op(unreal.MaterialExpressionSubtract, column, a, b)
+
+    position = g.node(unreal.MaterialExpressionWorldPosition, 16)
+    plane = g.mask(position, 15, r=True, g=True)
+    side_x = g.mask(position, 15, r=True, b=True)          # Wand, die nach ±Y schaut
+    side_y = g.mask(position, 15, g=True, b=True)          # Wand, die nach ±X schaut
+    height_m = g.op(unreal.MaterialExpressionDivide, 14, g.mask(position, 15, b=True), g.const(100.0, 15))
+    normal = g.node(unreal.MaterialExpressionVertexNormalWS, 15)
+    normal_z = g.mask(normal, 14, b=True)
+
+    def uv(source, size, column=13):
+        return g.op(unreal.MaterialExpressionDivide, column, source, g.const(size, column + 1))
+
+    # --- Schnee: 4-m-Kachel, dazu großräumige Helligkeitswellen aus derselben Höhenkarte (gegen sichtbare Wiederholung)
+    s_uv = uv(plane, 400.0)
+    snow_base = rgb(tx(fab["Schnee_BaseColor"], s_uv, 12), 11)
+    snow_ao = r(tx(fab["Schnee_AO"], s_uv, 12, "maske"), 11)
+    snow_h = r(tx(fab["Schnee_Displacement"], s_uv, 12, "maske"), 11)
+    snow_rough = r(tx(fab["Schnee_Roughness"], s_uv, 12, "maske"), 11)
+    snow_n = tx(fab["Schnee_Normal"], s_uv, 12, "normal")
+    macro = r(tx(fab["Schnee_Displacement"], uv(plane, 5300.0), 12, "maske"), 11)
+    macro = add(g.const(0.74, 11), mul(macro, g.const(0.4, 11), 10), 10)
+    # Windwellen auf 30 m: dieselbe Schnee-Normalkarte groß gezogen, damit die Fläche auch aus der Ferne Struktur hat
+    snow_n_big = tx(fab["Schnee_Normal"], uv(plane, 3000.0), 12, "normal")
+    # bläuliche Schatten in Riffeln und Mulden, das Licht bleibt weiß
+    shade = g.lerp(g.color("SchneeSchatten", (0.55, 0.66, 0.9), 11), g.const(1.0, 11), snow_ao, 10)
+    snow = mul(mul(mul(snow_base, g.color("SchneeFarbe", (0.97, 0.99, 1.04), 10), 9), shade, 9), macro, 8)
+
+    # --- Fels: dreiseitig projiziert (6-m-Kachel), Gewichte aus der Flächennormalen
+    absn = g.node(unreal.MaterialExpressionAbs, 14)
+    g.link(normal, absn)
+    weights = g.node(unreal.MaterialExpressionPower, 13)
+    g.link(absn, weights, "Base")
+    g.link(g.const(4.0, 14), weights, "Exponent")
+    total = add(add(g.mask(weights, 12, r=True), g.mask(weights, 12, g=True), 11), g.mask(weights, 12, b=True), 10)
+    wx = g.op(unreal.MaterialExpressionDivide, 9, g.mask(weights, 12, r=True), total)
+    wy = g.op(unreal.MaterialExpressionDivide, 9, g.mask(weights, 12, g=True), total)
+    wz = g.op(unreal.MaterialExpressionDivide, 9, g.mask(weights, 12, b=True), total)
+    ROCK = 600.0
+    uv_top, uv_fx, uv_fy = uv(plane, ROCK), uv(side_x, ROCK), uv(side_y, ROCK)
+
+    def tri(name, art, comp):
+        a = comp(tx(fab[name], uv_top, 12, art), 11)
+        b = comp(tx(fab[name], uv_fx, 12, art), 11)
+        c = comp(tx(fab[name], uv_fy, 12, art), 11)
+        return add(add(mul(a, wz, 10), mul(b, wy, 10), 9), mul(c, wx, 10), 8)
+    rock = mul(tri("Fels_BaseColor", "farbe", rgb), g.color("FelsFarbe", (0.78, 0.84, 0.96), 9), 7)
+    rock_h = tri("Fels_Displacement", "maske", r)
+    rock_ao = tri("Fels_AO", "maske", r)
+    rock = mul(rock, rock_ao, 6)
+    rock_n = g.lerp(g.node(unreal.MaterialExpressionConstant3Vector, 8, constant=unreal.LinearColor(0, 0, 1, 1)),
+                    tx(fab["Fels_Normal"], uv_top, 9, "normal"), wz, 7)
+
+    # --- gefrorenes Gras und Ufer wie bisher
+    grass = mul(rgb(g.sample(tex["grass"], uv(plane, 1100.0), 10), 9), g.color("GrasFarbe", (0.32, 0.31, 0.3), 10), 9)
+    shore = mul(rgb(g.sample(tex["sand"], uv(plane, 500.0), 10), 9), g.color("UferFarbe", (0.5, 0.52, 0.55), 10), 9)
+    steep = g.saturate(mul(sub(g.const(0.9, 11), normal_z, 10), g.const(6.0, 10), 9), 8)
+    wet = g.saturate(mul(sub(g.const(3.0, 11), height_m, 10), g.const(0.4, 10), 9), 8)
     ground = g.lerp(grass, rock, steep, 6)
     ground = g.lerp(ground, shore, wet, 5)
-    ground = g.lerp(ground, snow, snow_amount, 4)
-    # Wege: festgetretener Kies, im Schnee bleibt eine helle Spur
-    path_uv = g.op(unreal.MaterialExpressionDivide, 11, g.op(unreal.MaterialExpressionSubtract, 12, plane,
-                   g.node(unreal.MaterialExpressionConstant2Vector, 13, r=X0 * M, g=Y0 * M)),
+
+    # --- wo Schnee liegt: flach genug (Hang-Schwelle), über der Schneegrenze mehr; die Kante folgt den Höhenkarten
+    collection = snow_collection()
+    drop = g.node(unreal.MaterialExpressionCollectionParameter, 13, collection=collection, parameter_name="SchneeAbsenkung")
+    line = sub(g.scalar("Schneegrenze", 8.0, 12), drop, 11)
+    above = g.saturate(g.op(unreal.MaterialExpressionDivide, 10, sub(height_m, line, 11), g.const(25.0, 11)), 9)
+    cover = g.lerp(g.scalar("SchneeUnten", 0.45, 9), g.const(1.0, 9), above, 8)
+    flat = g.saturate(mul(sub(normal_z, g.scalar("SchneeHang", 0.74, 10), 9), g.const(5.0, 9), 8), 7)
+    want = mul(flat, cover, 6)
+    relief = mul(sub(snow_h, rock_h, 7), g.scalar("Kantenrelief", 0.7, 7), 6)
+    edge = add(sub(mul(want, g.const(1.5, 6), 5), g.const(0.55, 6), 5), relief, 4)
+    snow_amount = g.saturate(add(mul(edge, g.scalar("Kantenschaerfe", 9.0, 5), 4), g.const(0.5, 4), 3), 3)
+
+    base = g.lerp(ground, snow, snow_amount, 3)
+    # --- Wege: im Schnee festgetreten (grauer, glatter), sonst Kies
+    path_uv = g.op(unreal.MaterialExpressionDivide, 11, sub(plane, g.node(unreal.MaterialExpressionConstant2Vector, 13, r=X0 * M, g=Y0 * M), 12),
                    g.node(unreal.MaterialExpressionConstant2Vector, 12, r=NX * STEP * M, g=NY * STEP * M))
-    on_path = g.saturate(g.op(unreal.MaterialExpressionMultiply, 5, g.op(unreal.MaterialExpressionSubtract, 6,
-                         g.mask(g.sample(paths, path_uv, 8, masks=True), 7, r=True), g.const(0.45, 7)), g.const(4.0, 6)), 4)
-    path_colour = g.op(unreal.MaterialExpressionMultiply, 4, g.mask(g.sample(tex["sand"], uv(300.0), 6), 5, r=True, g=True, b=True),
-                       g.color("WegFarbe", (0.42, 0.42, 0.44), 6))
-    ground = g.lerp(ground, path_colour, on_path, 3)
-    library.connect_material_property(ground, "", unreal.MaterialProperty.MP_BASE_COLOR)
-    rough = g.lerp(g.const(0.9, 4), g.const(0.55, 4), snow_amount, 3)
+    path_tex = g.node(unreal.MaterialExpressionTextureSample, 8, texture=paths,
+                      sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+    path_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+    g.link(path_uv, path_tex, "UVs")
+    on_path = g.saturate(mul(sub(r(path_tex, 7), g.const(0.45, 7), 6), g.const(4.0, 6), 5), 4)
+    gravel = mul(rgb(g.sample(tex["sand"], uv(plane, 300.0), 6), 5), g.color("WegFarbe", (0.42, 0.42, 0.44), 6), 5)
+    trodden = g.lerp(gravel, mul(snow, g.color("SpurFarbe", (0.7, 0.74, 0.82), 5), 4), snow_amount, 3)
+    base = g.lerp(base, trodden, on_path, 2)
+    library.connect_material_property(base, "", unreal.MaterialProperty.MP_BASE_COLOR)
+
+    flat_n = g.node(unreal.MaterialExpressionConstant3Vector, 4, constant=unreal.LinearColor(0, 0, 1, 1))
+    snow_mix = g.node(unreal.MaterialExpressionNormalize, 4)
+    g.link(add(snow_n, mul(snow_n_big, g.const(0.9, 5), 5), 4), snow_mix)
+    snow_normal = g.lerp(flat_n, snow_mix, g.scalar("SchneeRelief", 0.9, 4), 3)
+    out_n = g.lerp(rock_n, snow_normal, snow_amount, 2)
+    out_n = g.lerp(out_n, flat_n, mul(on_path, g.const(0.6, 3), 2), 1)
+    library.connect_material_property(out_n, "", unreal.MaterialProperty.MP_NORMAL)
+    rough = g.lerp(g.const(0.88, 3), mul(snow_rough, g.const(0.9, 3), 2), snow_amount, 1)
     library.connect_material_property(rough, "", unreal.MaterialProperty.MP_ROUGHNESS)
     library.recompile_material(material)
     assets.save_loaded_asset(material, False)
@@ -562,6 +676,10 @@ def main():
 
     assets.make_directory(ASSETS)
     ground = ground_material()
+    if os.environ.get("VAEL_NUR_BODEN"):          # nur das Bodenmaterial neu bauen, die Karte bleibt wie sie ist
+        unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+        log("nur Boden: M_SZ_Boden neu")
+        return
     mat = {
         "stone": shape_material("MI_Blockout_Stone", "5a554f"), "tent": shape_material("MI_Blockout_Tent", "6b5a44"),
         "order": shape_material("MI_Blockout_Order", "4d4651"), "academy": shape_material("MI_Blockout_Akademie", "8a8f9a"),
