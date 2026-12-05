@@ -408,6 +408,46 @@ def ringmauer():
     log("Ringmauer: {} Felder".format(gesetzt))
 
 
+def drachenspeier():
+    """Boris 05.12.2026: keine Gargoyles, sondern eigene Drachenspeier (Tripo, Ouroboros um die Konsole, Urdrachin). Die
+    Konsole sitzt mit der Rückseite an der Wand, der Kopf schaut hinaus: an den vier Ecken des Bergfrieds unter dem Wehrgang,
+    unter den Kränzen der Rundtürme und an der Ringmauer zum Graben hin (sie speien in das Auge)."""
+    folder = "Drachenspeier"
+    if mesh("Drachenspeier") is None:
+        return
+    rnd = random.Random(1205)
+    n = 0
+    for sf, ss in ((1, 1), (1, -1), (-1, 1), (-1, -1)):          # Bergfried: diagonal aus den Ecken
+        d = math.atan2(ss, sf)
+        r = HALF * math.sqrt(2.0) - 0.45
+        local("Drachenspeier", math.cos(d) * r, math.sin(d) * r, 45.6, FRONT + math.degrees(d), folder + "/Bergfried",
+              label="Drachenspeier Bergfried")
+        n += 1
+    for label, (f, s, top, wand) in TUERME.items():              # Rundtürme: ein bis zwei unter dem Kranz
+        if wand > 3.0:
+            continue
+        a0 = rnd.uniform(0, 360)
+        for k in range(rnd.choice((1, 2, 2))):
+            a = math.radians(a0 + k * rnd.uniform(110, 200))
+            local("Drachenspeier", f + math.cos(a) * 3.15, s + math.sin(a) * 3.15, top - 1.7, FRONT + math.degrees(a),
+                  folder + "/Türme", label="Drachenspeier " + label)
+            n += 1
+    for i in range(43):                                          # Ringmauer: zum Graben, nicht an Toren, Breschen, Türmen
+        w = i * 360.0 / 43 + 3.0
+        rel = (w + 180.0) % 360.0 - 180.0
+        if abs(rel) < 14.0 or abs(rel - BRUECKE_WINKEL) < 12.0 or rnd.random() < 0.45:
+            continue
+        if min(abs((w - b + 180.0) % 360.0 - 180.0) for b in BRESCHEN) < 9.0:
+            continue
+        f, s = im_rahmen(w, RING + 0.4)
+        if any(math.hypot(f - tf, s - ts) < 6.0 for tf, ts, _, _ in TUERME.values()):
+            continue
+        local("Drachenspeier", f, s, MAUER_OBEN - 1.9, FRONT + w, folder + "/Ringmauer", scale=(0.8, 0.8, 0.8),
+              label="Drachenspeier Ringmauer")
+        n += 1
+    log("Drachenspeier: {}".format(n))
+
+
 def tore():
     """Haupttor über der Treppe und Brückentor zum Archivweg: je zwei Rundtürme, dazwischen ein hoher Spitzbogen mit Wehrgang"""
     folder = "Tore"
@@ -910,6 +950,7 @@ def main():
     grabenbruecke()
     inselbauten()
     stege()
+    drachenspeier()
     schutt()
     wegnetz()
     f_top = forecourt()

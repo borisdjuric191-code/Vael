@@ -430,3 +430,32 @@ Boris: „die Optik … noch mit einigen Details, abgebröckelten Teilen verbess
 
 ![Graben am Mauerfuß](Bilder/Graben1204_Ufer.jpg)
 ![Graben von oben](Bilder/Graben1204_Fern.jpg)
+
+## Zehnter Durchgang (05.12.): Die Drachenspeier hängen
+
+**Modell:**
+- Boris hat Variante 4 gewählt, den Ouroboros, für 45 Credits.
+- Die Vorlage habe ich aus dem Entwurfsblatt ausgeschnitten, direkt in Tripo.
+- Erzeugt mit H3.5 als ein Modell für genau 45 Credits (10200 → 10155), Task `591bd874`. Der Export war kostenlos.
+
+**Aufbereitung (`Tools/Welt/akademie_drachenspeier.py`):**
+- Ausgedünnt von 1,96 Mio. auf 50.000 Dreiecke.
+- So gedreht, dass der Kopf nach vorn schaut. Die Rückseite der Konsole liegt an der Wand.
+- Maße: 1,9 m von der Wand bis zur Schnauze, 1,55 m hoch.
+
+**Import (`Scripts/ImportDrachenspeier.py`):**
+- `SM_GA_Drachenspeier` mit Nanite und eigenem Material `M_GA_Drachenspeier`.
+- Die Phong-Instanz des FBX-Imports ließ den Speier fast schwarz neben dem hellen Mauerstein aussehen.
+- Jetzt gilt: Tripos Grundfarbe aufgehellt (Parameter „Helligkeit“) und etwas entsättigt, dazu Normalen und Rauheit, kein Metall.
+
+**Platzierung (`drachenspeier()` in `BuildAkademieAussen.py`), 36 Stück:**
+- An den vier Ecken des Bergfrieds, diagonal unter dem Wehrgang.
+- Ein bis zwei unter dem Kranz jedes Rundturms.
+- An der Ringmauer zum Graben hin, auf 80 % verkleinert. Nicht an Toren, Breschen und Türmen.
+
+![Drachenspeier an der Ringmauer](Bilder/Drachenspeier1205_Mauer.jpg)
+![Drachenspeier an den Rundtürmen](Bilder/Drachenspeier1205_Tuerme.jpg)
+![Bergfried mit Eckspeiern](Bilder/Drachenspeier1205_Bergfried.jpg)
+
+**Noch offen:**
+- Wasserstrahlen aus den Mäulern in den Graben gibt es noch nicht (Niagara).
