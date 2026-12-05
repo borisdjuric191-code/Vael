@@ -142,16 +142,17 @@ class Graph:
         return e
 
 
-def import_paths():
+def import_paths(name="T_SZ_Wege"):
+    """Graustufen-Maske über die ganze Landschaft aus Scripts/Data/Welt (T_SZ_Wege, T_SZ_Baumschnee)"""
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", os.path.join(DATA, "T_SZ_Wege.png"))
+    task.set_editor_property("filename", os.path.join(DATA, name + ".png"))
     task.set_editor_property("destination_path", ASSETS)
-    task.set_editor_property("destination_name", "T_SZ_Wege")
+    task.set_editor_property("destination_name", name)
     task.set_editor_property("automated", True)
     task.set_editor_property("replace_existing", True)
     task.set_editor_property("save", False)
     tools.import_asset_tasks([task])
-    texture = unreal.load_asset(ASSETS + "/T_SZ_Wege")
+    texture = unreal.load_asset(ASSETS + "/" + name)
     texture.set_editor_property("srgb", False)
     texture.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_GRAYSCALE)
     texture.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
@@ -355,10 +356,20 @@ def ground_material():
     moss_n = tx(unreal.load_asset(MOSS + "N"), m_uv, 12, "normal")
     ground = g.lerp(ground, moss, forest, 4)
     rock_n = g.lerp(rock_n, moss_n, forest, 6)
-    # Schnee im Wald nur fleckig: Schneehöhe plus große Wellen entscheiden, wo er liegen bleibt
+    # Schnee im Wald (Boris 05.12.2026): zwischen den Bäumen meist gut bedeckt, gegendweise dünner; direkt unter den Kronen
+    # wenig, nach außen auslaufend wieder mehr. Schneehöhe plus Wellen auf 17 m und 90 m entscheiden, wo er liegen bleibt;
+    # die Kronenmaske T_SZ_Baumschnee (BuildSturmzinnenLandschaft.baumschnee) nimmt unter den Fichten davon ab.
     patch_n = r(tx(fab["Schnee_Displacement"], uv(plane, 1700.0), 12, "maske"), 11)
-    patch = g.saturate(mul(sub(add(mul(snow_h, g.const(0.6, 10), 9), mul(patch_n, g.const(0.8, 10), 9), 8),
-                               g.scalar("WaldSchneeSchwelle", 0.56, 9), 8), g.const(4.0, 8), 7), 6)
+    region_n = r(tx(fab["Schnee_Displacement"], uv(plane, 9000.0), 12, "maske"), 11)
+    region = mul(sub(region_n, g.const(0.5, 11), 10), g.scalar("WaldSchneeWechsel", 0.7, 10), 9)
+    crown_tex = g.node(unreal.MaterialExpressionTextureSample, 12, texture=import_paths("T_SZ_Baumschnee"),
+                       sampler_source=unreal.SamplerSourceMode.SSM_CLAMP_WORLD_GROUP_SETTINGS)
+    crown_tex.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_LINEAR_GRAYSCALE)
+    g.link(g.op(unreal.MaterialExpressionDivide, 13, sub(plane, g.node(unreal.MaterialExpressionConstant2Vector, 15, r=X0 * M, g=Y0 * M), 14),
+                g.node(unreal.MaterialExpressionConstant2Vector, 14, r=NX * STEP * M, g=NY * STEP * M)), crown_tex, "UVs")
+    shelter = mul(r(crown_tex, 11), g.scalar("KronenSchutz", 1.1, 11), 10)
+    lying = add(add(mul(snow_h, g.const(0.6, 10), 9), mul(patch_n, g.const(0.8, 10), 9), 8), region, 8)
+    patch = g.saturate(mul(sub(sub(lying, shelter, 7), g.scalar("WaldSchneeSchwelle", 0.42, 8), 7), g.const(4.0, 8), 7), 6)
     snow_amount = mul(snow_amount, g.lerp(g.const(1.0, 5), patch, forest, 4), 3)
 
     base = g.lerp(ground, snow, snow_amount, 3)

@@ -21,6 +21,8 @@ import json
 import math
 import os
 import random
+import struct
+import zlib
 
 import unreal
 
@@ -741,6 +743,46 @@ def eis(meshes):
 
 
 # B4 Schneewald, Brocken, Wehen
+# Unter den Fichten liegt weniger Schnee (Boris 05.12.2026: "direkt unter den Bäumen mit Übergang eher weniger Schnee und
+# dann wieder nach außen hin mehr"). wald() merkt sich jede Krone, baumschnee() schreibt daraus die Maske
+# Scripts/Data/Welt/T_SZ_Baumschnee.png (R = Schutz unter den Kronen, 0..255; Bild x = Welt X, Bild y = Welt Y wie T_SZ_Wege),
+# die BuildSturmzinnen.py ins Bodenmaterial M_SZ_Boden einbaut.
+KRONE = {"Tanne_A": 3.1, "Tanne_B": 4.1, "Tanne_C": 2.4}       # unterster Astquirl der Fichten A/B/C (sturmzinnen_fichte.py), m
+krone = []
+BAUMSCHNEE_PX = 4096
+
+
+def baumschnee():
+    w = BAUMSCHNEE_PX
+    px = NX * STEP / w
+    schutz = [0.0] * (w * w)
+    for x, y, rad in krone:
+        cx, cy = (x - X0) / px, (y - Y0) / px
+        r = int(rad * 1.4 / px) + 1
+        for j in range(max(0, int(cy) - r), min(w, int(cy) + r + 2)):
+            dy = (j + 0.5 - cy) * px
+            row = j * w
+            for i in range(max(0, int(cx) - r), min(w, int(cx) + r + 2)):
+                d = math.hypot((i + 0.5 - cx) * px, dy) / rad
+                if d >= 1.4:
+                    continue
+                t = min(1.0, (1.4 - d) / 0.85)                 # voll geschützt bis ~0,55 Kronenradius, frei ab 1,4
+                v = t * t * (3.0 - 2.0 * t)
+                k = row + i
+                schutz[k] = 1.0 - (1.0 - schutz[k]) * (1.0 - v)  # dichte Gruppen schützen mehr
+    roh = bytearray()
+    for j in range(w):
+        roh.append(0)
+        roh.extend(int(v * 255.0 + 0.5) for v in schutz[j * w:(j + 1) * w])
+
+    def chunk(art, daten):
+        return struct.pack(">I", len(daten)) + art + daten + struct.pack(">I", zlib.crc32(art + daten) & 0xFFFFFFFF)
+    with open(os.path.join(DATA, "T_SZ_Baumschnee.png"), "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, w, 8, 0, 0, 0, 0))
+                + chunk(b"IDAT", zlib.compress(bytes(roh), 6)) + chunk(b"IEND", b""))
+    log("Baumschnee-Maske: {} Kronen, {} px".format(len(krone), w))
+
+
 def wald(meshes):
     trees = 0
     for x, y in scan(9.0):
@@ -756,6 +798,7 @@ def wald(meshes):
         name = rng.choice(("Tanne_A", "Tanne_A", "Tanne_B", "Tanne_C", "Tanne_C"))
         k = rng.uniform(0.7, 1.05) * (0.7 if name == "Tanne_B" else 1.0)
         instance(meshes[name], x, y, ground(x, y) - 0.3, rng.uniform(0, 360), k, True, pitch=rng.uniform(-3, 3), kind="Tannen")
+        krone.append((x, y, KRONE[name] * k))
         trees += 1
     rocks = 0
     for x, y in scan(16.0):
@@ -1160,6 +1203,7 @@ def main():
     felsgrate(meshes)
     treppen(meshes)
     wald(meshes)
+    baumschnee()
     pflanzen(pflanzen_material())
     spuren(spuren_materialien())
     flush_cells(world)

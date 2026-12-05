@@ -561,3 +561,12 @@ Offen: verschneite Wurzelforst-Pflanzen, Wurzelboden um die Bäume, die gebauten
 ![Verschneite Farne und Sauerklee](Bilder/Sturmzinnen1205d_Winterpflanzen.jpg)
 
 Offen: die gebauten Landmarken der Hörner (Kasten, Klinge, Säulen).
+
+**Nachtrag – Schnee unter den Bäumen:** `wald()` merkt sich jede Fichtenkrone, `baumschnee()` schreibt daraus die Maske
+`Scripts/Data/Welt/T_SZ_Baumschnee.png` (4096 px über die Landschaft, ~0,7 m je Pixel). Direkt unter einer Krone ist der
+Boden geschützt und fast schneefrei, nach außen (bis 1,4 Kronenradien) läuft das in Schnee aus; dichte Gruppen schützen
+mehr. Zwischen den Bäumen liegt jetzt mehr Schnee, gegendweise dicht, anderswo fleckig (Wellen auf 17 m und 90 m).
+Stellschrauben in `M_SZ_Boden`: `KronenSchutz`, `WaldSchneeSchwelle`, `WaldSchneeWechsel`.
+
+![Schnee unter den Fichten](Bilder/Sturmzinnen1205e_Baumschnee.jpg)
+![Von oben](Bilder/Sturmzinnen1205e_Baumschnee_oben.jpg)
