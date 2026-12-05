@@ -502,3 +502,31 @@ Boris: Der Schnee im Hintergrund sah aus wie Wolken. Gewünscht nach der Pinnwan
 **Noch offen:**
 - Am Lückenpass stehen große glatte Quader („Schluchtfels“ aus `treppen()`). Die sehen noch nach Kiste aus und könnten als Nächstes durch Felshaufen ersetzt werden.
 - Eingeschneite Büsche und Pflanzen fehlen.
+
+## Zwölfter Durchgang (05.12. abends): Gescannte Felsen, echte Schrittfolgen, Tierfährten
+
+Boris' Go: vier Megascans-Felsen, Fichtenzweig und Stamm (Option B), zwei einzelne Stiefelabdrücke. Alles liegt in
+`Vael_Quellen/Sturmzinnen_Fab2` (76 MB, Herkunft in HERKUNFT.txt).
+
+- **Felsen**: `ImportSturmzinnenScans.py` holt die Scans nach `SturmzinnenLandschaft/Scan` (Nanite, Material `M_SZ_Scan`
+  mit Schneekappe nach Weltnormalen). `BuildSturmzinnenLandschaft.py` ersetzt jeden gebauten Fels beim Setzen durch einen
+  Scan ähnlicher Größe (Tabelle `ERSATZ`). Hochkant gestellt sah die große Formation wie eine Platte aus, deshalb liegen
+  jetzt auch die „Felsnadeln“ als große Formationen.
+- **Großer Fund**: Der Neuaufbau hat seine alten Actors nie wirklich gelöscht. Im Commandlet bleiben die externen
+  Actor-Dateien zerstörter Actors liegen. Die Landschaft lag deshalb mehrfach übereinander: 383 statt 54 Felsnadeln,
+  35 statt 5 Eisbögen, über 6000 Spur-Decals (die alten erschienen als grüne Streifen auf dem Weg). Das Skript löscht die
+  Dateien jetzt selbst; seitdem sind es bei jedem Lauf genau 1740.
+- **Menschenspuren**: einzelne Stiefelabdrücke im Wechsel links/rechts, 66 bis 80 cm Schritt, Spitzen leicht nach außen,
+  der linke gespiegelt. 41 Spuren mit 910 Abdrücken neben den Wegen. Die Farbkarte des Scans ist ein Abdruck im Schlamm
+  (braun); genommen werden nur Form, Schatten und Maske, gefärbt wie Schnee.
+- **Tierfährten** (selbst erzeugt, `Tools/Welt/sturmzinnen_spuren.py`): Schneehase (Sprunggruppen), Fuchs (Schnürgang),
+  dazu selten die Krallenkreatur.
+
+![Gescannter Schneehaufen](Bilder/Sturmzinnen1205b_ScanFels.jpg)
+![Lückenpass ohne doppelte Kastenfelsen](Bilder/Sturmzinnen1205b_Lueckenpass.jpg)
+![Stiefelspur im Schnee](Bilder/Sturmzinnen1205b_Stiefelspur.jpg)
+![Hörner: noch gebaute Landmarken](Bilder/Sturmzinnen1205b_Hoerner.jpg)
+![Wald: noch die Dreiecks-Tannen](Bilder/Sturmzinnen1205b_Wald.jpg)
+
+Offen: Fichten aus Zweig und Stamm (der genehmigte „Common Spruce Branch“ ist ein kahler Ast ohne Nadeln), verschneite
+Wurzelforst-Pflanzen, Wurzelboden um die Bäume, die gebauten Landmarken der Hörner (Kasten, Klinge, Säulen).

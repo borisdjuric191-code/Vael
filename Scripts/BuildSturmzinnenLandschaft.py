@@ -262,6 +262,7 @@ def fels_schnee_material():
 
 SPUREN_QUELLE = "C:/Projekte/Vael_Quellen/Sturmzinnen_Boden/Spuren"   # Tools/Welt/sturmzinnen_spuren.py
 SPUREN = ROOT + "/Spuren"
+SCAN_QUELLE = "C:/Projekte/Vael_Quellen/Sturmzinnen_Fab2"                # Megascans (Fab), Herkunft in HERKUNFT.txt
 
 
 def spuren_materialien():
@@ -270,19 +271,20 @@ def spuren_materialien():
     Streifenhälfte aus (letztes Stück einer Spur)."""
     assets.make_directory(SPUREN)
     own = {}
-    for karte in ("Normal", "Opacity", "AO"):
-        name = "T_SZ_Kreatur_" + karte
-        task = unreal.AssetImportTask()
-        for k, v in (("filename", os.path.join(SPUREN_QUELLE, "Kreatur_{}.png".format(karte))), ("destination_path", SPUREN),
-                     ("destination_name", name), ("replace_existing", True), ("automated", True), ("save", False)):
-            task.set_editor_property(k, v)
-        tools.import_asset_tasks([task])
-        t = unreal.load_asset(SPUREN + "/" + name)
-        t.set_editor_property("srgb", False)
-        t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if karte == "Normal"
-                              else unreal.TextureCompressionSettings.TC_MASKS)
-        assets.save_loaded_asset(t, False)
-        own[karte] = t
+    for tier in ("Kreatur", "Hase", "Fuchs"):
+        for karte in ("Normal", "Opacity", "AO"):
+            name = "T_SZ_{}_{}".format(tier, karte)
+            task = unreal.AssetImportTask()
+            for k, v in (("filename", os.path.join(SPUREN_QUELLE, "{}_{}.png".format(tier, karte))), ("destination_path", SPUREN),
+                         ("destination_name", name), ("replace_existing", True), ("automated", True), ("save", False)):
+                task.set_editor_property(k, v)
+            tools.import_asset_tasks([task])
+            t = unreal.load_asset(SPUREN + "/" + name)
+            t.set_editor_property("srgb", False)
+            t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if karte == "Normal"
+                                  else unreal.TextureCompressionSettings.TC_MASKS)
+            assets.save_loaded_asset(t, False)
+            own[tier + "_" + karte] = t
     path = SPUREN + "/M_SZ_Spur"
     if assets.does_asset_exist(path):
         assets.delete_asset(path)
@@ -309,9 +311,9 @@ def spuren_materialien():
 
     white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
     farbe = tp("Farbe", white, S.SAMPLERTYPE_COLOR, 0)
-    normal = tp("Normal", own["Normal"], S.SAMPLERTYPE_NORMAL, 300)
-    deck = tp("Deckkraft", own["Opacity"], S.SAMPLERTYPE_MASKS, 600)
-    ao = tp("AO", own["AO"], S.SAMPLERTYPE_MASKS, 900)
+    normal = tp("Normal", own["Kreatur_Normal"], S.SAMPLERTYPE_NORMAL, 300)
+    deck = tp("Deckkraft", own["Kreatur_Opacity"], S.SAMPLERTYPE_MASKS, 600)
+    ao = tp("AO", own["Kreatur_AO"], S.SAMPLERTYPE_MASKS, 900)
     tint = node(unreal.MaterialExpressionVectorParameter, -1200, -250, parameter_name="Toenung",
                 default_value=unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
     shadow = node(unreal.MaterialExpressionVectorParameter, -1200, 1150, parameter_name="SchneeSchatten",
@@ -346,12 +348,37 @@ def spuren_materialien():
     library.recompile_material(mat)
     assets.save_loaded_asset(mat, False)
 
-    fab = {k: unreal.load_asset(FAB_TEX + "/T_SZ_Spur_" + k) for k in ("BaseColor", "Normal", "Opacity", "AO")}
+    # Menschen: einzelne gescannte Stiefelabdrücke (Fab, Boris' Go 05.12. abends; die 2-m-Streifen sahen aus der Ferne wie
+    # Sprossen aus). Ferse links (U=0), Spitze rechts.
+    stiefel = {}
+    for form, ordner in (("A", "Spur_Stiefel_A"), ("B", "Spur_Stiefel_B")):
+        src = os.path.join(SCAN_QUELLE, ordner)
+        for f in os.listdir(src):
+            for karte in ("Normal", "Opacity", "AO"):
+                if f.endswith("_" + karte + ".jpg"):
+                    name = "T_SZ_Stiefel{}_{}".format(form, karte)
+                    task = unreal.AssetImportTask()
+                    for k, v in (("filename", os.path.join(src, f)), ("destination_path", SPUREN), ("destination_name", name),
+                                 ("replace_existing", True), ("automated", True), ("save", False)):
+                        task.set_editor_property(k, v)
+                    tools.import_asset_tasks([task])
+                    t = unreal.load_asset(SPUREN + "/" + name)
+                    if karte != "BaseColor":
+                        t.set_editor_property("srgb", False)
+                        t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if karte == "Normal"
+                                              else unreal.TextureCompressionSettings.TC_MASKS)
+                    assets.save_loaded_asset(t, False)
+                    stiefel[form + karte] = t
     out = {}
-    for art, tex, tint_c in (("Mensch", {"Farbe": fab["BaseColor"], "Normal": fab["Normal"], "Deckkraft": fab["Opacity"], "AO": fab["AO"]},
-                              (0.62, 0.66, 0.76)),
-                             ("Kreatur", {"Farbe": white, "Normal": own["Normal"], "Deckkraft": own["Opacity"], "AO": own["AO"]},
-                              (0.42, 0.47, 0.6))):
+    for alt in ("T_SZ_StiefelA_BaseColor", "T_SZ_StiefelB_BaseColor", "MI_SZ_Spur_Mensch", "MI_SZ_Spur_Mensch_Ende"):  # nicht mehr gebraucht
+        if assets.does_asset_exist(SPUREN + "/" + alt):
+            assets.delete_asset(SPUREN + "/" + alt)
+    # Die Farbkarte des Scans ist brauner Matsch (Abdruck im Schlamm): nur Form (Normal, AO, Maske) nehmen, Farbe = Schnee
+    arten = [("Stiefel" + f, {"Farbe": white, "Normal": stiefel[f + "Normal"], "Deckkraft": stiefel[f + "Opacity"],
+                              "AO": stiefel[f + "AO"]}, (0.5, 0.55, 0.68)) for f in ("A", "B")]
+    arten += [(tier, {"Farbe": white, "Normal": own[tier + "_Normal"], "Deckkraft": own[tier + "_Opacity"], "AO": own[tier + "_AO"]}, ton)
+              for tier, ton in (("Kreatur", (0.42, 0.47, 0.6)), ("Hase", (0.45, 0.5, 0.63)), ("Fuchs", (0.45, 0.5, 0.63)))]
+    for art, tex, tint_c in arten:
         for ende in (0.0, 1.0):
             name = "MI_SZ_Spur_{}{}".format(art, "_Ende" if ende else "")
             p = SPUREN + "/" + name
@@ -450,9 +477,50 @@ def import_all():
     return meshes
 
 
+# ---------------------------------------------------------------- gescannte Felsen statt der gebauten (Boris 05.12.2026 abends)
+# Die Blockfelsen aus sturmzinnen_felsen.py sahen "wie geometrische Flächen" aus. Jeder gebaute Fels wird beim Setzen durch
+# einen Megascans-Scan ähnlicher Größe ersetzt (ImportSturmzinnenScans.py); die Platzierung bleibt, wie sie war.
+SCAN = ROOT + "/Scan"
+# gebauter Fels: (Scan, Größenfaktor, aufgestellt?)  aufgestellt = die große Formation hochkant als Felsnadel
+ERSATZ = {
+    "SM_SZ_Felsbrocken_A": ("FelsHaufen", 0.55, False),
+    "SM_SZ_Felsbrocken_B": ("SchneeHaufen", 0.7, False),
+    "SM_SZ_Felsbrocken_C": ("FelsHaufen", 0.32, False),
+    "SM_SZ_Felshaufen_A": ("SchneeHaufen", 1.15, False),
+    "SM_SZ_Felshaufen_B": ("Tundra", 1.4, False),
+    "SM_SZ_Felshaufen_C": ("TundraMassiv", 0.85, False),
+    "SM_SZ_Felsgrat": ("TundraMassiv", 1.5, False),
+    "SM_SZ_Felsnadel_A": ("TundraMassiv", 1.1, False),
+    "SM_SZ_Felsnadel_B": ("Tundra", 1.6, False),
+    "SM_SZ_Felsnadel_C": ("TundraMassiv", 1.4, False),
+}
+scans = {}
+
+
+def ersatz(mesh, z, scale, pitch):
+    """gescannter Fels statt des gebauten: Mesh, Höhe, Größe, Neigung"""
+    e = ERSATZ.get(mesh.get_name())
+    if not e:
+        return mesh, z, scale, pitch
+    name, f, hoch = e
+    if name not in scans:
+        scans[name] = unreal.load_asset("{}/{}/SM_SZ_Scan_{}".format(SCAN, name, name))
+    if scans[name] is None:
+        return mesh, z, scale, pitch
+    s = tuple(v * f for v in scale) if isinstance(scale, (tuple, list)) else scale * f
+    if hoch:                                     # hochkant: die 26-m-Länge steht senkrecht, Fuß 2 m im Boden
+        k = s if not isinstance(s, tuple) else s[0]
+        return scans[name], z + 13.5 * k - 2.0, s, pitch + 88.0
+    if mesh.get_name().startswith("SM_SZ_Felsnadel"):
+        # Hochkant sah die Formation aus wie eine Platte (05.12.): liegend, aber nicht so tief wie die Nadel (3 m) eingegraben
+        z += 2.2
+    return scans[name], z, s, pitch
+
+
 # ---------------------------------------------------------------- setzen
 
 def spawn_mesh(mesh, x, y, z, yaw, folder, label, scale=1.0, pitch=0.0, roll=0.0, collision=True):
+    mesh, z, scale, pitch = ersatz(mesh, z, scale, pitch)
     actor = editor.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(x * M, y * M, z * M), unreal.Rotator(roll, pitch, yaw))
     actor.set_folder_path(FOLDER + "/" + folder)
     actor.set_actor_label(label)
@@ -470,6 +538,7 @@ cells = {}
 
 
 def instance(mesh, x, y, z, yaw, scale, collision, pitch=0.0, roll=0.0, kind=""):
+    mesh, z, scale, pitch = ersatz(mesh, z, scale, pitch)
     key = (int((x - X0) // CELL), int((y - Y0) // CELL))
     group = cells.setdefault(key, {})
     t = unreal.Transform(unreal.Vector(x * M, y * M, z * M), unreal.Rotator(roll, pitch, yaw),
@@ -747,22 +816,25 @@ def felsgrate(meshes):
         mark(x, y, 10.0)
     log("Felshaufen: {}".format(len(placed)))
 
-
-# Fußspuren (Boris 05.12.2026: "hier und da mal ein paar Fußabdrücke von menschlichen Wesen, von Kreaturen"): Menschen
-# laufen in kurzen Stücken neben den Wegen her (wer ausweicht, überholt, vom Weg abkommt), Kreaturen ziehen quer durch die
 # Schneefelder. Jedes Decal ist ein 2-m-Stück der Spur, das letzte blendet aus.
+# Fußspuren (Boris 05.12.2026): Menschen als einzelne gescannte Stiefelabdrücke in echter Schrittfolge neben den Wegen
+# (links/rechts, 72 cm Schritt, Füße leicht nach außen gedreht, der linke gespiegelt); Tiere als 2-m-Streifen quer durch die
+# Schneefelder: Schneehase (Sprunggruppen), Fuchs (Schnürgang) und selten die große Krallenkreatur. Das letzte Stück einer
+# Tierfährte blendet aus.
 SPUR_LANG = 2.0
 
 
-def decal(mi, x, y, yaw, art):
+def decal(mi, x, y, yaw, art, size=(70.0, 25.0, SPUR_LANG * M * 0.5), spiegel=False):
     z = ground(x, y)
     actor = editor.spawn_actor_from_class(unreal.DecalActor, unreal.Vector(x * M, y * M, z * M), unreal.Rotator(0.0, -90.0, yaw))
     actor.set_folder_path(FOLDER + "/Spuren")
     actor.set_actor_label("Spur " + art)
     actor.set_editor_property("tags", [unreal.Name(TAG)])
     actor.decal.set_decal_material(mi)
-    actor.decal.set_editor_property("decal_size", unreal.Vector(70.0, 25.0, SPUR_LANG * M * 0.5))
-    actor.decal.set_editor_property("fade_screen_size", 0.004)
+    actor.decal.set_editor_property("decal_size", unreal.Vector(*size))
+    actor.decal.set_editor_property("fade_screen_size", 0.002)
+    if spiegel:
+        actor.set_actor_scale3d(unreal.Vector(1.0, 1.0, -1.0))
     counts["Spuren " + art] = counts.get("Spuren " + art, 0) + 1
 
 
@@ -778,13 +850,34 @@ def spur(mis, art, x, y, heading, stuecke, wander=0.12):
     return stuecke
 
 
+def schritte(mis, x, y, heading, n):
+    """ein Mensch geht: einzelne Abdrücke, abwechselnd links und rechts"""
+    form = rng.choice(("StiefelA", "StiefelB"))
+    schritt = rng.uniform(0.66, 0.8)
+    gesetzt = 0
+    for i in range(n):
+        if not land(x, y) or ground(x, y) < 10.0 or slope(x, y, 2.0)[0] > 0.5:
+            break
+        links = i % 2 == 0
+        side = 1.0 if links else -1.0
+        px, py = x - math.sin(heading) * side * 0.11, y + math.cos(heading) * side * 0.11
+        aus = math.radians(rng.uniform(4.0, 10.0)) * side          # Fußspitze leicht nach außen
+        # Ferse→Spitze liegt auf der lokalen Y-Achse des Decals, daher Gierwinkel = Laufrichtung − 90°
+        decal(mis[(form, False)], px, py, math.degrees(heading + aus) - 90.0, "Mensch", (40.0, 19.0, 9.5), spiegel=links)
+        gesetzt += 1
+        x, y = x + math.cos(heading) * schritt, y + math.sin(heading) * schritt
+        heading += rng.uniform(-0.04, 0.04)
+    return gesetzt
+
+
 def spuren(mis):
-    n_m = n_k = 0
+    n_m = 0
+    stuecke = 0
     for w in D["wege"]:
         pts = w["points"]
         for (ax, ay, _), (bx, by, _) in zip(pts, pts[1:]):
             seg = math.hypot(bx - ax, by - ay)
-            if seg < 6.0 or rng.random() > 0.22 or n_m > 420:
+            if seg < 6.0 or rng.random() > 0.2 or n_m > 900:
                 continue
             t = rng.uniform(0.0, 0.5)
             side = rng.choice((-1, 1))
@@ -792,20 +885,27 @@ def spuren(mis):
             off = rng.uniform(4.5, 7.0) * side                    # neben dem festgetretenen Weg (9 m frei)
             px, py = ax + (bx - ax) * t - math.sin(hd) * off, ay + (by - ay) * t + math.cos(hd) * off
             if ground(px, py) > 12.0:
-                if n_m < 30:
+                if stuecke < 4:
                     log("Menschenspur ab {:.0f}/{:.0f}, {:.0f} m".format(px, py, ground(px, py)))
-                n_m += spur(mis, "Mensch", px, py, hd + rng.uniform(-0.15, 0.15), rng.randint(5, 14), 0.08)
-    trails = 0
-    for x, y in scan(70.0):
-        if trails >= 26 or not land(x, y) or rng.random() > 0.12:
+                n_m += schritte(mis, px, py, hd + rng.uniform(-0.15, 0.15), rng.randint(14, 34))
+                stuecke += 1
+    tiere = {"Hase": 0, "Fuchs": 0, "Kreatur": 0}
+    grenze = {"Hase": 16, "Fuchs": 12, "Kreatur": 8}
+    for x, y in scan(60.0):
+        if not land(x, y) or rng.random() > 0.14:
             continue
-        if ground(x, y) < 15.0 or slope(x, y, 4.0)[0] > 0.35:
+        if ground(x, y) < 12.0 or slope(x, y, 4.0)[0] > 0.35:
             continue
-        if trails < 3:
-            log("Kreaturenfährte ab {:.0f}/{:.0f}, {:.0f} m".format(x, y, ground(x, y)))
-        n_k += spur(mis, "Kreatur", x, y, rng.uniform(0, 6.28), rng.randint(8, 22), 0.18)
-        trails += 1
-    log("Spuren: {} Stücke Menschen, {} Stücke Kreaturen ({} Fährten)".format(n_m, n_k, trails))
+        offen = [t for t in tiere if tiere[t] < grenze[t]]
+        if not offen:
+            break
+        art = rng.choice(offen)
+        if tiere[art] < 1:
+            log("{}fährte ab {:.0f}/{:.0f}, {:.0f} m".format(art, x, y, ground(x, y)))
+        wander = {"Hase": 0.35, "Fuchs": 0.1, "Kreatur": 0.18}[art]
+        spur(mis, art, x, y, rng.uniform(0, 6.28), rng.randint(6, 20), wander)
+        tiere[art] += 1
+    log("Spuren: {} Abdrücke Menschen ({} Spuren), Tierfährten {}".format(n_m, stuecke, tiere))
 
 
 # B5 Rippen und Monolithen
@@ -869,9 +969,17 @@ def main():
     except Exception as error:  # noqa: BLE001
         log("konnte nicht alle Actors laden: {}".format(error))
     old = [a for a in editor.get_all_level_actors() if unreal.Name(TAG) in a.get_editor_property("tags")]
+    # Im Commandlet löscht das Speichern die externen Actor-Pakete zerstörter Actors nicht: bis 05.12.2026 lag die Landschaft
+    # nach jedem Lauf einmal mehr im Level (383 Felsnadeln statt 54, 6000 Spur-Decals). Die Dateien werden darum nach dem
+    # Speichern selbst entfernt.
+    content = os.path.join(PROJECT, "Content")
+    old_files = []
     for actor in old:
+        package = actor.get_outermost().get_name()
+        if package.startswith("/Game/__ExternalActors__/"):
+            old_files.append(os.path.join(content, package[len("/Game/"):] + ".uasset"))
         editor.destroy_actor(actor)
-    log("{} alte Actors entfernt".format(len(old)))
+    log("{} alte Actors entfernt ({} externe Pakete)".format(len(old), len(old_files)))
     build_blocked()
     landmarken(meshes)
     eis(meshes)
@@ -883,6 +991,10 @@ def main():
     flush_cells(world)
     unreal.EditorLoadingAndSavingUtils.save_map(world, LEVEL)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    left = [f for f in old_files if os.path.exists(f)]
+    for f in left:
+        os.remove(f)
+    log("{} verwaiste Actor-Dateien gelöscht".format(len(left)))
     log("fertig: {}".format(counts))
 
 
