@@ -265,6 +265,8 @@ def pack_rock(index):
 
 def sea_material():
     """MI_Water_Meer: the deep water of the pond of the Aschenmark, without a shore (white mask over the whole sea)"""
+    if assets.does_asset_exist("/Game/VFX/Water/Materials/MI_Vael_Meerwasser"):      # echtes Wasser (BuildMeerwasser.py)
+        return unreal.load_asset("/Game/VFX/Water/Materials/MI_Vael_Meerwasser")
     path = "/Game/VFX/Water/Materials/MI_Water_Meer"
     if assets.does_asset_exist(path):
         return unreal.load_asset(path)

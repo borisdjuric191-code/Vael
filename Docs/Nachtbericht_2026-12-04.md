@@ -620,3 +620,34 @@ Kantenbrocken stehen wie Kappen über; und über die Meerenge zum Osthorn gehör
 
 Offen: Unter der Brücke zeigt die Meerenge eine flache, gemusterte Fläche statt Wasser (nicht untersucht, ob das vorher
 schon so war). Einzelne obere Wandplatten ragen weiter als dünne Scheiben über die Kante (links im Kuppenbild).
+
+## Siebzehnter Durchgang (05./06.12. Nacht): Fels über die ganze Oberfläche, echtes Meer
+
+Boris zum sechzehnten Durchgang: der Übergang Wand → Rundung wirkt nicht echt, manche Platten hängen in der Luft, die Kanten
+am Weg auf den Inseln stören, und ferne Felsen sehen aus „wie ein in Kurven geschnittenes Objekt mit Puderzucker“. Dazu: unter
+der Brücke Wasser statt der gemusterten Fläche.
+
+- **Fels über die Oberfläche** (`sturmzinnen_klippen.dachflaechen`): Hinter jeder Kante ein Streifen von 35 m, auf den Hörnern
+  (über 60 m Höhe) 75 m, also die ganzen Kuppen und Grate, auch über die Rundung an der Kante. Auf einem 7,5-m-Raster liegen
+  dicke Scan-Felsen (Tundra, auf flacherem Grund auch Massive Tundra), die Fläche dem Gelände nach. **Nichts schwebt:** jede
+  Platte sinkt, bis ihre Unterseite an allen neun Messpunkten im Boden liegt; müsste sie dafür fast ganz versinken, wird sie
+  kleiner oder entfällt. Der Sims und die einzelnen Dachplatten des sechzehnten Durchgangs sind ersetzt. 11.574 Platten,
+  0,83 km² Felsfläche. Der Boden dort (`T_SZ_Kantenfels`) bleibt zum größten Teil verschneit (`KantenSchnee` 0,78).
+- **Am Weg:** Eine liegende Platte kommt nur hin, wenn sie samt 2 m Rand ganz außerhalb der Wege liegt, also keine Kanten mehr
+  neben dem Weg. Wandplatten neben Wegen entfallen nur, wenn sie bis auf Weghöhe reichen.
+- **Ferne Felsen:** Die Klippenzellen (Wand- und Dachplatten) sind eigene Zellen, die immer geladen bleiben (`Klippen x_y`).
+  Ferne Wände stehen nicht mehr als kahle Geländeform da.
+- **Meer** (`Scripts/BuildMeerwasser.py`): Das Meer endete vor den Sturmzinnen, in Fjorden und Meerenge lag nur der nackte
+  Meeresgrund (die gemusterte Fläche). Es reicht jetzt bis über die Sturmzinnen und trägt `MI_Vael_Meerwasser`, das Wasser
+  des Kratersees (Single Layer Water, Schaum an Küsten und Wänden), dunkler und kälter getönt. Es gilt für das ganze Meer,
+  auch vor der Aschenmark; `BuildVaelWelt.py` nimmt es beim nächsten Lauf selbst.
+- Wald (3.171 Fichten) und Pflanzen unverändert.
+
+![Felskuppe](Bilder/Sturmzinnen1206a_Hoerner_Felskuppe.jpg)
+![Brücke über Wasser](Bilder/Sturmzinnen1206a_Bruecke_ueber_Wasser.jpg)
+![Inseln mit Weg](Bilder/Sturmzinnen1206a_Inseln_Weg.jpg)
+![Fjord](Bilder/Sturmzinnen1206a_Klippen_Fjord.jpg)
+
+Offen: Einzelne obere Wandplatten zeichnen sich an den Graten noch als helle Scheiben gegen den Himmel ab. Auf der Insel
+bleibt die kurze Wand direkt unter dem Weg kahl (jede Platte dort würde bis auf Weghöhe reichen). Das Meer vor der
+Aschenmark ist mit dem neuen Wasser noch nicht angesehen.

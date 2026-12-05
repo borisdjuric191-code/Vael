@@ -385,7 +385,7 @@ def ground_material():
     # wo der Fels frei liegt, entscheiden vor allem die großen Schneewellen (17 m, 90 m), das Felsrelief nur wenig: sonst
     # wiederholt sich das 6-m-Muster der Felstextur als Karomuster über die ganze Kuppe
     bare = add(add(mul(patch_n, g.const(0.8, 9), 8), mul(region_n, g.const(0.6, 9), 8), 7), mul(rock_h, g.const(0.25, 9), 8), 7)
-    bare = g.saturate(mul(sub(bare, g.scalar("KantenSchnee", 0.5, 8), 7), g.const(3.0, 7), 6), 5)
+    bare = g.saturate(mul(sub(bare, g.scalar("KantenSchnee", 0.78, 8), 7), g.const(3.0, 7), 6), 5)
     snow_amount = mul(snow_amount, sub(g.const(1.0, 5), mul(kfels, bare, 4), 4), 3)
 
     base = g.lerp(ground, snow, snow_amount, 3)

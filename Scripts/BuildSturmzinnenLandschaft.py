@@ -545,7 +545,7 @@ cells = {}
 
 def instance(mesh, x, y, z, yaw, scale, collision, pitch=0.0, roll=0.0, kind="", material=None):
     mesh, z, scale, pitch = ersatz(mesh, z, scale, pitch)
-    key = (int((x - X0) // CELL), int((y - Y0) // CELL))
+    key = (int((x - X0) // CELL), int((y - Y0) // CELL), kind.startswith("Klippen"))
     group = cells.setdefault(key, {})
     t = unreal.Transform(unreal.Vector(x * M, y * M, z * M), unreal.Rotator(roll, pitch, yaw),
                          unreal.Vector(*(scale if isinstance(scale, (tuple, list)) else (scale,) * 3)))
@@ -555,7 +555,7 @@ def instance(mesh, x, y, z, yaw, scale, collision, pitch=0.0, roll=0.0, kind="",
 
 
 def flush_cells(world):
-    for (cx, cy), group in cells.items():
+    for (cx, cy, immer), group in cells.items():
         batches = []
         for mesh, collision, transforms, material in group.values():
             b = unreal.VaelInstanceBatch()
@@ -566,7 +566,12 @@ def flush_cells(world):
                 b.set_editor_property("materials", [material] * len(mesh.get_editor_property("static_materials")))
             batches.append(b)
         origin = unreal.Vector((X0 + (cx + 0.5) * CELL) * M, (Y0 + (cy + 0.5) * CELL) * M, 0.0)
-        unreal.VaelWorldBuilder.spawn_instance_cell(world, origin, batches, unreal.Name(TAG), FOLDER + "/Zellen", "Zelle {}_{}".format(cx, cy))
+        cell = unreal.VaelWorldBuilder.spawn_instance_cell(world, origin, batches, unreal.Name(TAG), FOLDER + "/Zellen",
+                                                           "{} {}_{}".format("Klippen" if immer else "Zelle", cx, cy))
+        if immer and cell is not None:
+            # Klippen sind von weit her zu sehen: ihre Zellen bleiben immer geladen, sonst stehen ferne Wände kahl da wie
+            # geschnittene Formen mit Puderzucker (Boris 05.12.2026)
+            cell.set_editor_property("is_spatially_loaded", False)
     log("{} Zellen".format(len(cells)))
 
 
@@ -634,8 +639,11 @@ def klippen():
     n = 0
     for p in data["platten"]:
         x, y, z = p["x"], p["y"], p["z"]
-        if not free(x, y) and abs(z - ground(x, y)) < 8.0:
-            continue
+        if not free(x, y):
+            # neben einem Weg: nur weglassen, wenn die Platte bis auf Weghöhe reicht; tiefer verkleidet sie die Wand unter dem Weg
+            weg = max(ground(x + ox, y + oy) for ox, oy in ((0, 0), (6, 0), (-6, 0), (0, 6), (0, -6)))
+            if z + 7.5 * p["k"] * KLIPPEN_GROESSE[p["art"]] > weg - 1.5:
+                continue
         t = math.radians(p["kipp"])
         nx, ny, nz = p["nx"] * math.cos(t), p["ny"] * math.cos(t), math.sin(t)
         tx, ty, tz = -p["ny"], p["nx"], 0.0
@@ -646,11 +654,13 @@ def klippen():
         k = p["k"] * KLIPPEN_GROESSE[p["art"]]
         instance(mesh[p["art"]], x, y, z, rot.yaw, k, True, pitch=rot.pitch, roll=rot.roll, kind="Klippen")
         n += 1
-    # oben auf der Kante läuft der Fels weiter (Boris 05.12.2026): liegende Platten, die Fläche (lokal +Z) folgt dem Gelände;
-    # die erste ragt als Sims über die Kante und verdeckt die Oberkanten der Wandplatten (ersetzt die Kantenbrocken)
+    # Fels auch auf der Oberfläche (Boris 05.12.2026): liegende Platten über Kanten, Rundungen und ganze Hornkuppen, die Fläche
+    # (lokal +Z) folgt dem Gelände, nichts schwebt (Tools/Welt/sturmzinnen_klippen.py dachflaechen)
     r = 0
     for p in data.get("dach", []):
-        if not free(p["x"], p["y"]):
+        rr_ = p.get("r", 4.0) + 2.0                          # die ganze Platte samt Rand bleibt vom Weg weg (keine Kanten am Weg)
+        if not all(free(p["x"] + ox * rr_, p["y"] + oy * rr_) for ox, oy in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1),
+                                                                               (0.7, 0.7), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7))):
             continue
         ux, uy, uz = p["up"]
         yaw = math.radians(p["gier"])

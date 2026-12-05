@@ -103,7 +103,7 @@ def main():
         while True:
             last = z + hoch * 0.4 >= top
             if last:
-                z = top - hoch * 0.55 - 1.0                    # die oberste Platte bleibt unter der Kante (sonst Splitter)
+                z = top - hoch * 0.55 - 1.0                    # die oberste Platte bleibt unter der Kante (sonst Splitter), die Rundung decken liegende Platten
             # wo hat die Wand diese Höhe? von der Kante nach außen gehen
             px, py = tx, ty
             for _ in range(120):
@@ -119,41 +119,7 @@ def main():
             z += hoch * float(rng.uniform(0.55, 0.7))
             k = float(rng.uniform(1.0, 1.6))
             hoch = PLATTE * k
-        # oben auf der Kante geht der Fels weiter (Boris 05.12.2026: "dieses Felsige auch auf der Oberfläche beibehalten"):
-        # eine liegende Platte als Sims über der Abbruchkante, dahinter flachere Platten, nach innen ausdünnend
         kanten.append((tx, ty, nx, ny, top, float(rr.uniform(26.0, 42.0))))
-        # Sims: ein dicker Tundra-Block (bei Größe 1 etwa 10 x 4,6 x 3 m), der Kante entlang, nach außen geneigt wie die Rundung
-        k = float(rr.uniform(1.2, 1.8))
-        d = 4.6 * k * 0.5 - float(rr.uniform(0.8, 1.8))
-        for s_ in ((float(rr.uniform(-3, 3)),) if rr.random() < 0.5 else (-5.0 + float(rr.uniform(-1, 1)), 5.0 + float(rr.uniform(-1, 1)))):
-            cx_, cy_ = tx - nx * d - ny * s_, ty - ny * d + nx * s_
-            g0 = ground(cx_, cy_)
-            if abs(g0 - top) > 6.0:
-                continue
-            a = math.radians(float(rr.uniform(6.0, 16.0)))
-            dach.append(stein("Tundra", cx_, cy_, g0 + float(rr.uniform(0.2, 0.6)) - 2.98 * k, k,
-                              (nx * math.sin(a), ny * math.sin(a), math.cos(a)), math.degrees(math.atan2(nx, -ny)) + float(rr.uniform(-12, 12))))
-        d = 7.0 + float(rr.uniform(0, 3))
-        while d < 30.0:
-            p_ = (1.0 - (d - 5.0) / 26.0) ** 1.3
-            if rr.random() < p_:
-                s_ = float(rr.uniform(-7.0, 7.0))
-                cx_, cy_ = tx - nx * d - ny * s_, ty - ny * d + nx * s_
-                g0 = ground(cx_, cy_)
-                sx_, sy_ = (ground(cx_ + 3, cy_) - ground(cx_ - 3, cy_)) / 6.0, (ground(cx_, cy_ + 3) - ground(cx_, cy_ - 3)) / 6.0
-                if rr.random() < 0.5:
-                    art, kk, dick, halb = "TundraMassiv", float(rr.uniform(0.3, 0.55)), 4.32, 10.0
-                else:
-                    art, kk, dick, halb = "Tundra", float(rr.uniform(0.8, 1.5)), 2.98, 4.0
-                r_ = halb * kk
-                # nur wo der Boden unter der Platte etwa eben ist: auf Kuppen und Graten stünde sie sonst wie eine Karte in der Luft
-                krumm = max(abs(ground(cx_ + ox * r_, cy_ + oy * r_) - g0 - (sx_ * ox + sy_ * oy) * r_)
-                            for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7)))
-                if top - 10.0 < g0 < top + 18.0 and math.hypot(sx_, sy_) < 0.5 and krumm < 0.25 * dick * kk + 0.4:
-                    l_ = math.sqrt(sx_ * sx_ + sy_ * sy_ + 1.0)
-                    hebe = (1.0 - d / 30.0) * float(rr.uniform(0.2, 0.6)) + 0.1
-                    dach.append(stein(art, cx_, cy_, g0 + hebe - dick * kk, kk, (-sx_ / l_, -sy_ / l_, 1.0 / l_), float(rr.uniform(0, 360))))
-            d += float(rr.uniform(5.0, 8.0))
         if foot > 0.5 and rng.random() < 0.6:                 # Geröll am Fuß
             for _ in range(int(rng.integers(1, 4))):
                 d = float(rng.uniform(2.0, 9.0))
@@ -162,14 +128,89 @@ def main():
                 geroell.append({"x": round(gx_, 2), "y": round(gy_, 2), "z": round(ground(gx_, gy_), 2),
                                 "art": "FelsHaufen" if rng.random() < 0.6 else "SchneeHaufen", "k": round(float(rng.uniform(0.9, 2.0)), 3),
                                 "gier": round(float(rng.uniform(0, 360)), 1)})
-    kantenfels(kanten)
+    zone = dachflaechen(kanten, dach, rr)
+    kantenfels(kanten, zone)
     json.dump({"info": "Tools/Welt/sturmzinnen_klippen.py: Felsplatten vor den Steilwänden, liegende Platten oben, Geröll am Fuß",
                "platten": platten, "dach": dach, "geroell": geroell}, open(os.path.join(WELT, "SZ_Klippen.json"), "w", encoding="utf-8"), indent=0)
     print("[klippen] {} Wandzellen, {} Spalten, {} Platten, {} Dachplatten, {} Geröll".format(int(wand.sum()), len(spalten), len(platten),
           len(dach), len(geroell)))
 
 
-def kantenfels(kanten):
+FLAECHE_RASTER = 7.5    # m zwischen den liegenden Platten
+HORN_HOEHE = 60.0       # darüber ist die ganze Kuppe Fels, nicht nur ein Streifen an der Kante
+
+
+def dachflaechen(kanten, dach, rr):
+    """Fels auch auf der Oberfläche (Boris 05.12.2026 spät: "die Felswand komplett über die Oberfläche ziehen und mit viel
+    Schnee bedecken"): hinter jeder Kante ein Streifen von ~35 m, auf den Hörnern (über HORN_HOEHE) bis 75 m, also die ganzen
+    Kuppen und Grate. Dort liegen auf einem Raster von FLAECHE_RASTER Platten, die Fläche dem Gelände nach; auch über die
+    Rundung an der Kante hinweg, dort stufig gekippt wie Schichtfels. Jede Platte sinkt so tief, dass ihre Unterseite an
+    keinem von neun Messpunkten über dem Boden liegt (nichts schwebt); wo sie dafür fast ganz versinken müsste, wird sie
+    kleiner oder entfällt."""
+    dist = np.full((NX, NY), 1e9, np.float32)
+    ref = np.zeros((NX, NY), np.float32)
+    xs = X0 + np.arange(NX) * S
+    ys = Y0 + np.arange(NY) * S
+    for tx, ty, nx, ny, top, _ in kanten:
+        r = 80.0
+        i0, i1 = max(0, int((tx - r - X0) / S)), min(NX, int((tx + r - X0) / S) + 2)
+        j0, j1 = max(0, int((ty - r - Y0) / S)), min(NY, int((ty + r - Y0) / S) + 2)
+        d = np.hypot(xs[i0:i1, None] - tx, ys[None, j0:j1] - ty).astype(np.float32)
+        better = d < dist[i0:i1, j0:j1]
+        dist[i0:i1, j0:j1] = np.where(better, d, dist[i0:i1, j0:j1])
+        ref[i0:i1, j0:j1] = np.where(better, top, ref[i0:i1, j0:j1])
+    gx, gy = np.gradient(h, S)
+    steil = np.hypot(gx, gy)
+    weite = np.where(h > HORN_HOEHE, 75.0, 35.0)
+    zone = (dist < weite) & (h > 6.0) & (h > ref - 15.0) & (steil < 1.4)
+    n = 0
+    x = X0 + 10.0
+    while x < X0 + (NX - 6) * S:
+        y = Y0 + 10.0
+        while y < Y0 + (NY - 6) * S:
+            px = x + float(rr.uniform(-0.4, 0.4)) * FLAECHE_RASTER
+            py = y + float(rr.uniform(-0.4, 0.4)) * FLAECHE_RASTER
+            i, j = int(round((px - X0) / S)), int(round((py - Y0) / S))
+            y += FLAECHE_RASTER
+            if not zone[i, j]:
+                continue
+            # dicke Brocken statt dünner Scheiben (dünne, große Platten wirkten auf den Kuppen wie Karten); auf steilem Grund nur Tundra
+            if rr.random() < 0.4 and steil[i, j] < 0.6:
+                art, k, dick, halb = "TundraMassiv", float(rr.uniform(0.5, 0.75)), 4.32, 9.0
+            else:
+                art, k, dick, halb = "Tundra", float(rr.uniform(0.9, 1.6)), 2.98, 3.8
+            gier = float(rr.uniform(0, 360))
+            for _ in range(3):
+                r_ = halb * k
+                g0 = ground(px, py)
+                sx_ = (ground(px + r_ * 0.6, py) - ground(px - r_ * 0.6, py)) / (1.2 * r_)
+                sy_ = (ground(px, py + r_ * 0.6) - ground(px, py - r_ * 0.6)) / (1.2 * r_)
+                dev = [ground(px + ox * r_, py + oy * r_) - (g0 + (sx_ * ox + sy_ * oy) * r_)
+                       for ox, oy in ((1, 0), (-1, 0), (0, 1), (0, -1), (0.7, 0.7), (-0.7, -0.7), (0.7, -0.7), (-0.7, 0.7))]
+                unten = min(min(dev), 0.0) - 0.3                         # Unterseite überall im Boden
+                if unten > -0.6 * dick * k:
+                    break
+                k *= 0.7
+            else:
+                continue
+            l_ = math.sqrt(sx_ * sx_ + sy_ * sy_ + 1.0)
+            up = (-sx_ / l_, -sy_ / l_, 1.0 / l_)
+            # leicht verkippt, damit die Platten nicht wie Fliesen wirken; auf Hängen stufig (Kante bergab hebt sich)
+            a = math.radians(float(rr.uniform(0.0, 4.0)))
+            b_ = float(rr.uniform(0, 6.283))
+            up = (up[0] + math.sin(a) * math.cos(b_), up[1] + math.sin(a) * math.sin(b_), up[2])
+            l2 = math.sqrt(sum(c * c for c in up))
+            up = tuple(c / l2 for c in up)
+            z = g0 + unten / l_ - float(rr.uniform(0.0, 0.4))           # Pivot = Unterseite der Scan-Felsen
+            dach.append({"x": round(px, 2), "y": round(py, 2), "z": round(z, 2), "art": art, "k": round(k, 3),
+                         "up": [round(c, 4) for c in up], "gier": round(gier, 1), "r": round(halb * k, 2)})
+            n += 1
+        x += FLAECHE_RASTER
+    print("[klippen] Felsflächen: {:.2f} km², {} Platten".format(float(zone.sum()) * S * S / 1e6, n))
+    return zone
+
+
+def kantenfels(kanten, zone):
     """T_SZ_Kantenfels.png: hinter jeder Abbruchkante zeigt der Boden Fels statt Schnee, nach innen unregelmäßig auslaufend
     (1 Pixel = 1 Rasterpunkt, Bild x = Welt X, Bild y = Welt Y wie T_SZ_Wege); BuildSturmzinnen.py baut sie in M_SZ_Boden ein"""
     v = np.zeros((NX, NY), np.float32)
@@ -186,6 +227,7 @@ def kantenfels(kanten):
         t = t * t * (3.0 - 2.0 * t)
         t *= (inner > -4.0) & (h[i0:i1, j0:j1] > max(top - 8.0, 4.0))
         v[i0:i1, j0:j1] = np.maximum(v[i0:i1, j0:j1], t)
+    v = np.maximum(v, zone.astype(np.float32))
     for _ in range(2):                                               # weich, ohne Perlenkette der Spalten
         for ax_ in (0, 1):
             v = sum(np.roll(v, o, ax_) for o in range(-3, 4)) / 7.0
