@@ -570,3 +570,25 @@ Stellschrauben in `M_SZ_Boden`: `KronenSchutz`, `WaldSchneeSchwelle`, `WaldSchne
 
 ![Schnee unter den Fichten](Bilder/Sturmzinnen1205e_Baumschnee.jpg)
 ![Von oben](Bilder/Sturmzinnen1205e_Baumschnee_oben.jpg)
+
+## Fünfzehnter Durchgang (05.12. abends): Klippen der Hörner mit Fels verkleidet
+
+Die „Säulen“, Stufen und Kästen an den Hörnern waren keine Bauteile, sondern das Gelände: Die Hornkämme laufen bis 230 m
+hoch an die Küste und brechen dort senkrecht ins Meer ab (auch die schmalen Fjorde und Inseln davor). Im 2-m-Raster wird so
+eine Wand zu einer gestreckten, glatten Fläche. Boris' Wahl: Gelände lassen, mit Fels verkleiden.
+
+- `Tools/Welt/sturmzinnen_klippen.py` sucht im Höhenraster jede Wand (über 12 m Abbruch) und plant alle ~14 m eine Spalte
+  Felsplatten von der Wasserlinie bis unter die Kante, jede an der Stelle, wo die Wand ihre Höhe hat, die Felsfläche nach
+  außen und leicht nach oben. Auf die Kante kommt ein Brocken, der die Oberkanten verdeckt, an den Fuß über Wasser Geröll.
+  Ergebnis in `Scripts/Data/Welt/SZ_Klippen.json`.
+- `BuildSturmzinnenLandschaft.klippen()` setzt das als gescannte Felsen (Massive Tundra Rock Formation hochkant, dazu Tundra
+  Rock, Felshaufen, Schneehaufen): 10.297 Platten, 1.391 Kantenbrocken, 198 Geröll, mit Kollision. Wo ein Weg auf gleicher
+  Höhe vorbeiführt, bleibt frei. Eigener Zufallsgenerator, damit Wald und Pflanzen danach unverändert bleiben.
+
+![Vorher](Bilder/Sturmzinnen1205f_Hoerner_vorher.jpg)
+![Nachher](Bilder/Sturmzinnen1205f_Hoerner_nachher.jpg)
+![Vom Meer](Bilder/Sturmzinnen1205f_Klippen_vom_Meer.jpg)
+![Fjorde und Inseln](Bilder/Sturmzinnen1205f_Klippen_Inseln.jpg)
+
+Offen: Aus großer Entfernung sind Wände, deren Zellen noch nicht geladen sind, kahl (im Fernbild rechts die Säule); dafür
+bräuchte es HLOD oder eine größere Ladeweite für die Felszellen.

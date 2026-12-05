@@ -617,6 +617,52 @@ def felsnadeln(meshes):
     log("Felsnadeln: {}".format(len(placed)))
 
 
+# Steilwände (Boris 05.12.2026: "Mit Felsen verkleiden"): Tools/Welt/sturmzinnen_klippen.py plant vor jeder Wand Platten aus
+# gescanntem Fels (SZ_Klippen.json); hier werden sie gesetzt. Die Felsfläche (lokal +Z) zeigt aus der Wand heraus und leicht
+# nach oben, die Länge (lokal X) liegt etwa waagerecht entlang der Wand. Wo ein Weg auf gleicher Höhe vorbeiführt, bleibt frei.
+KLIPPEN_GROESSE = {"TundraMassiv": 1.0, "Tundra": 2.6, "FelsHaufen": 1.0, "SchneeHaufen": 1.0}
+
+
+def klippen():
+    path = os.path.join(DATA, "SZ_Klippen.json")
+    if not os.path.exists(path):
+        log("Klippen: keine SZ_Klippen.json")
+        return
+    data = json.load(open(path, encoding="utf-8"))
+    mesh = {n: unreal.load_asset("{}/{}/SM_SZ_Scan_{}".format(SCAN, n, n)) for n in KLIPPEN_GROESSE}
+    kr = random.Random(77)                                   # eigener Zufall: der Wald danach bleibt, wie er war
+    n = 0
+    for p in data["platten"]:
+        x, y, z = p["x"], p["y"], p["z"]
+        if not free(x, y) and abs(z - ground(x, y)) < 8.0:
+            continue
+        t = math.radians(p["kipp"])
+        nx, ny, nz = p["nx"] * math.cos(t), p["ny"] * math.cos(t), math.sin(t)
+        tx, ty, tz = -p["ny"], p["nx"], 0.0
+        d = math.radians(p["dreh"])                             # um die Normale gedreht
+        cx, cy, cz = ny * tz - nz * ty, nz * tx - nx * tz, nx * ty - ny * tx
+        ax, ay, az = tx * math.cos(d) + cx * math.sin(d), ty * math.cos(d) + cy * math.sin(d), tz * math.cos(d) + cz * math.sin(d)
+        rot = unreal.MathLibrary.make_rot_from_xz(unreal.Vector(ax, ay, az), unreal.Vector(nx, ny, nz))
+        k = p["k"] * KLIPPEN_GROESSE[p["art"]]
+        instance(mesh[p["art"]], x, y, z, rot.yaw, k, True, pitch=rot.pitch, roll=rot.roll, kind="Klippen")
+        n += 1
+    r = 0
+    for p in data.get("kante", []):                          # Felsbrocken auf der Kante
+        if not free(p["x"], p["y"]):
+            continue
+        instance(mesh[p["art"]], p["x"], p["y"], p["z"], p["gier"], p["k"], True, pitch=kr.uniform(-6, 6), roll=kr.uniform(-6, 6),
+                 kind="Klippenkante")
+        r += 1
+    log("Klippenkante: {} Brocken".format(r))
+    g = 0
+    for p in data["geroell"]:
+        if not free(p["x"], p["y"]):
+            continue
+        instance(mesh[p["art"]], p["x"], p["y"], p["z"] - 0.5, p["gier"], p["k"], True, pitch=kr.uniform(-8, 8), kind="Klippengeröll")
+        g += 1
+    log("Klippen: {} Platten, {} Geröll".format(n, g))
+
+
 # B2 Steintreppen, wo Wege steil sind
 def treppen(meshes):
     n = 0
@@ -1202,6 +1248,7 @@ def main():
     felsnadeln(meshes)
     felsgrate(meshes)
     treppen(meshes)
+    klippen()
     wald(meshes)
     baumschnee()
     pflanzen(pflanzen_material())
