@@ -145,16 +145,71 @@ def felsnadel(name, height, base, seed, lean=0.08, sides=14, rows=16):
     t.finish()
 
 
-def felsbrocken(name, size, seed):
-    t = Teil(name, seed)
-    bm = t.bm
-    bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
-    for v in bm.verts:
-        p = v.co.copy()
-        d = 1.0 + 0.35 * n3(p.x * 1.4 + seed, p.y * 1.4, p.z * 1.4) + 0.12 * n3(p.x * 4, p.y * 4, p.z * 4 + seed)
-        v.co = Vector((p.x * size * d, p.y * size * 0.8 * d, max(p.z, -0.35) * size * 0.6 * d + size * 0.25))
-    for f in bm.faces:
+def block(t, center, size, rot, rnd, flat=0.6):
+    """Ein kantiger Felsblock (Boris 05.12.2026: "Felsen brauchen Ecken und Kanten, unperfekt"): konvexe Hülle aus
+    verschobenen Quaderecken und ein paar Punkten dazwischen, also ebene Bruchflächen und scharfe Kanten. Flach schattiert,
+    damit das Material auf jede nach oben zeigende Fläche Schnee legen kann."""
+    sx, sy, sz = size
+    pts = []
+    for cx in (-1, 1):
+        for cy in (-1, 1):
+            for cz in (-1, 1):
+                corner = Vector((cx * sx * rnd.uniform(0.55, 1.0), cy * sy * rnd.uniform(0.55, 1.0), cz * sz * rnd.uniform(0.6, 1.0)))
+                # Ecke abgeschlagen: statt der Ecke drei Punkte, je einer auf einer Achse eingezogen (sonst sah es nach Kiste aus)
+                for axis in range(3):
+                    p = corner.copy()
+                    p[axis] *= rnd.uniform(0.5, 0.85)
+                    pts.append(p)
+    for _ in range(10):
+        d = Vector((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
+        pts.append(Vector((d.x * sx, d.y * sy, d.z * sz)) * rnd.uniform(0.75, 1.05))
+    # die Oberseite etwas abgeflacht: dort sammelt sich Schnee
+    pts = [Vector((p.x, p.y, min(p.z, sz * flat + rnd.uniform(-0.1, 0.1) * sz))) for p in pts]
+    vs = [t.bm.verts.new(rot @ p + center) for p in pts]
+    res = bmesh.ops.convex_hull(t.bm, input=vs)
+    for g in res.get("geom_interior", []) + res.get("geom_unused", []):
+        if isinstance(g, bmesh.types.BMVert) and g.is_valid and not g.link_faces:
+            t.bm.verts.remove(g)
+    for f in t.bm.faces:
         f.material_index = FELS
+
+
+def rotation(rnd, tilt=12.0):
+    return (Matrix.Rotation(rnd.uniform(0, 2 * math.pi), 3, "Z") @ Matrix.Rotation(math.radians(rnd.uniform(-tilt, tilt)), 3, "X")
+            @ Matrix.Rotation(math.radians(rnd.uniform(-tilt, tilt)), 3, "Y"))
+
+
+def felsbrocken(name, size, seed):
+    """kantiger Brocken aus einem hohen Block und einem kleineren, der dagegen lehnt (Ursprung unten). Bis 05.12. ein einzelner
+    flacher Block, der im Spiel wie eine Platte im Schnee aussah."""
+    t = Teil(name, seed)
+    block(t, Vector((0, 0, size * 0.4)), (size, size * 0.75, size * 0.85), rotation(t.rnd, 10.0), t.rnd, flat=0.85)
+    a = t.rnd.uniform(0, 6.28)
+    block(t, Vector((math.cos(a) * size * 0.45, math.sin(a) * size * 0.45, size * 0.2)), (size * 0.55, size * 0.45, size * 0.45),
+          rotation(t.rnd, 25.0), t.rnd, flat=0.7)
+    t.finish()
+
+
+def felshaufen(name, size, seed, laenge=1.0, bloecke=14):
+    """aneinandergehäufte Felsblöcke, die einen Hügel oder Grat bilden (Moodboard Region 3: zerklüftete Berge, Schnee auf jedem
+    Vorsprung). Große Blöcke unten, kleinere obendrauf und an den Flanken; laenge > 1 zieht den Haufen zu einem Grat."""
+    t = Teil(name, seed)
+    rnd = t.rnd
+    for i in range(bloecke):
+        u = i / max(bloecke - 1, 1)
+        a = rnd.uniform(0, 2 * math.pi)
+        r = size * rnd.uniform(0.0, 0.55) * (1.0 - 0.5 * u)
+        x, y = math.cos(a) * r * laenge, math.sin(a) * r
+        top = size * 0.75 * max(0.0, 1.0 - (r / (size * 0.6)) ** 2) ** 0.5            # höher zur Mitte
+        k = size * rnd.uniform(0.22, 0.42) * (1.15 - 0.6 * u)
+        z = max(0.0, top * rnd.uniform(0.25, 0.85) * u) + k * 0.3
+        block(t, Vector((x, y, z)), (k * rnd.uniform(0.9, 1.5), k * rnd.uniform(0.7, 1.1), k * rnd.uniform(0.6, 1.0)),
+              rotation(rnd, 18.0), rnd, flat=rnd.uniform(0.45, 0.8))
+    # Spitze: ein, zwei hochkant gestellte Platten, damit der Haufen eine zerklüftete Silhouette bekommt
+    for _ in range(rnd.randint(1, 2)):
+        k = size * rnd.uniform(0.16, 0.26)
+        block(t, Vector((rnd.uniform(-0.15, 0.15) * size * laenge, rnd.uniform(-0.1, 0.1) * size, size * rnd.uniform(0.45, 0.65))),
+              (k * 0.5, k * 0.9, k * 1.6), rotation(rnd, 25.0), rnd, flat=0.9)
     t.finish()
 
 
@@ -391,6 +446,10 @@ if __name__ == "__main__":
         lambda: felsbrocken("SM_SZ_Felsbrocken_A", 2.4, 4),
         lambda: felsbrocken("SM_SZ_Felsbrocken_B", 4.2, 5),
         lambda: felsbrocken("SM_SZ_Felsbrocken_C", 1.4, 6),
+        lambda: felshaufen("SM_SZ_Felshaufen_A", 7.0, 41, bloecke=10),
+        lambda: felshaufen("SM_SZ_Felshaufen_B", 13.0, 42, bloecke=16),
+        lambda: felshaufen("SM_SZ_Felshaufen_C", 22.0, 43, bloecke=22),
+        lambda: felshaufen("SM_SZ_Felsgrat", 16.0, 44, laenge=2.6, bloecke=28),
         felstreppe, eisbogen, eiszapfen, eisfall, rippe,
         lambda: monolith("SM_SZ_Monolith_A", 12),
         lambda: monolith("SM_SZ_Monolith_B", 13),

@@ -287,7 +287,7 @@ def ground_material():
     g.link(normal, absn)
     weights = g.node(unreal.MaterialExpressionPower, 13)
     g.link(absn, weights, "Base")
-    g.link(g.const(4.0, 14), weights, "Exponent")
+    g.link(g.const(4.0, 14), weights, "Exp")
     total = add(add(g.mask(weights, 12, r=True), g.mask(weights, 12, g=True), 11), g.mask(weights, 12, b=True), 10)
     wx = g.op(unreal.MaterialExpressionDivide, 9, g.mask(weights, 12, r=True), total)
     wy = g.op(unreal.MaterialExpressionDivide, 9, g.mask(weights, 12, g=True), total)

@@ -459,3 +459,46 @@ Boris: „die Optik … noch mit einigen Details, abgebröckelten Teilen verbess
 
 **Noch offen:**
 - Wasserstrahlen aus den Mäulern in den Graben gibt es noch nicht (Niagara).
+
+## Elfter Durchgang (05.12.): Schnee, Felsen und Spuren in den Sturmzinnen
+
+Boris: Der Schnee im Hintergrund sah aus wie Wolken. Gewünscht nach der Pinnwand „Region 3“: kantige, gehäufte Felsen mit Schnee auf den Vorsprüngen, große Schneeflächen mit Fußspuren von Menschen und Kreaturen, eingeschneite Bäume.
+
+**Fab (Boris' Go je Seite, alle kostenlos, Fab-Standardlizenz, je 2K):**
+- Fresh Windswept Snow, Gouged Rock Cliff und Snow Footprints.
+- Herkunft steht in `Vael_Quellen/Sturmzinnen_Boden/Fab/HERKUNFT.txt`.
+
+**Boden (`M_SZ_Boden`, `BuildSturmzinnen.py`):**
+- Echter Windschnee mit bläulichen Schatten statt weicher Rauschwolken.
+- Harte Kante zum Fels über die Höhenkarten.
+- Steile Hänge zeigen Megascans-Fels, dreiseitig projiziert.
+- Fehler behoben: Der Exponent der Projektionsgewichte war nie angeschlossen (Pin heißt „Exp“).
+
+**Felsen (`Tools/Welt/sturmzinnen_felsen.py`):**
+- Neue Blöcke: konvexe Hüllen mit ebenen Bruchflächen und abgeschlagenen Ecken.
+- Daraus gebaut: Felshaufen A/B/C (7, 13 und 22 m) und ein 40 m langer Felsgrat.
+- Die Brocken haben jetzt zwei Blöcke statt einer flachen Platte.
+
+**Felsmaterial (`M_SZ_FelsSchnee`):**
+- Megascans-Fels in Weltkoordinaten.
+- Auf allem, was nach oben zeigt, liegt Schnee mit harter, unregelmäßiger Kante.
+- Gilt für alle Felsen der Landschaft: Nadeln, Brocken, Haufen und Grate.
+
+**Platzierung (`felsgrate()` in `BuildSturmzinnenLandschaft.py`):**
+- 90 Haufen und Grate an Hängen und Kuppen über 14 m Höhe.
+- Grate liegen entlang der Höhenlinie, davor etwas Geröll.
+
+**Fußspuren (`spuren()`):** Decals aus 2-m-Streifen, das letzte Stück blendet aus.
+- 426 Stücke Menschenspur neben den Wegen, aus Megascans.
+- 405 Stücke Kreaturenfährte in 26 Fährten quer durch die Schneefelder. Die dreizehigen Krallenabdrücke habe ich selbst gerechnet (`Tools/Welt/sturmzinnen_spuren.py`, nichts von Fab).
+
+**Bäume:** Die Tannen tragen schon Schnee auf den Ästen. Eigene Büsche oder Pflanzen gibt es in den Sturmzinnen noch nicht.
+
+![Felsgrat mit Schneekappen](Bilder/Sturmzinnen1205_Felsgrat.jpg)
+![Menschenspur am Lückenpass](Bilder/Sturmzinnen1205_Menschenspur.jpg)
+![Kreaturenfährte im Wald](Bilder/Sturmzinnen1205_Kreaturenspur.jpg)
+![Akademie und Sturmzinnen von oben](Bilder/Sturmzinnen1205_Ferne.jpg)
+
+**Noch offen:**
+- Am Lückenpass stehen große glatte Quader („Schluchtfels“ aus `treppen()`). Die sehen noch nach Kiste aus und könnten als Nächstes durch Felshaufen ersetzt werden.
+- Eingeschneite Büsche und Pflanzen fehlen.

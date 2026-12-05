@@ -122,6 +122,251 @@ def land(x, y):
 
 # ---------------------------------------------------------------- Import und Materialien
 
+FAB_TEX = "/Game/Vael/Welt/Bodendetail/Sturmzinnen"         # Megascans-Fels und -Schnee (BuildSturmzinnen.import_fab)
+
+
+def fels_schnee_material():
+    """Fels mit Schneekappen (Boris 05.12.2026: "Felsen mit Ecken und Kanten ... Schnee an den Ausstülpungen"): Megascans-Fels
+    dreiseitig in Weltkoordinaten projiziert (3-m-Kachel, passt für Instanzen jeder Größe), auf allem, was nach oben schaut,
+    liegt Windschnee. Die Kante folgt den Höhenkarten von Fels und Schnee, damit sie hart und unregelmäßig ist wie auf den
+    Bergbildern der Pinnwand, nicht weich verlaufend."""
+    path = MATS + "/M_SZ_FelsSchnee"
+    if assets.does_asset_exist(path):
+        assets.delete_asset(path)
+    mat = tools.create_asset("M_SZ_FelsSchnee", MATS, unreal.Material, unreal.MaterialFactoryNew())
+    rows = {}
+    WRAP = unreal.SamplerSourceMode.SSM_WRAP_WORLD_GROUP_SETTINGS
+
+    def node(cls, col, **props):
+        row = rows.get(col, 0)
+        rows[col] = row + 1
+        e = library.create_material_expression(mat, cls, -300 * col, 140 * row)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def link(a, b, inp="", out=""):
+        if not library.connect_material_expressions(a, out, b, inp):
+            log("Verbindung fehlt: {} -> {}.{}".format(a.get_name(), b.get_name(), inp))
+
+    def op(cls, col, a, b):
+        e = node(cls, col)
+        link(a, e, "A")
+        link(b, e, "B")
+        return e
+
+    def const(v, col):
+        return node(unreal.MaterialExpressionConstant, col, r=v)
+
+    def scalar(name, v, col):
+        return node(unreal.MaterialExpressionScalarParameter, col, parameter_name=name, default_value=v)
+
+    def mask(src, col, **ch):
+        e = node(unreal.MaterialExpressionComponentMask, col, **dict(dict(r=False, g=False, b=False, a=False), **ch))
+        link(src, e)
+        return e
+
+    def color(name, c, col):
+        p = node(unreal.MaterialExpressionVectorParameter, col, parameter_name=name, default_value=unreal.LinearColor(c[0], c[1], c[2], 1.0))
+        return mask(p, col - 1, r=True, g=True, b=True)
+
+    def lerp(a, b, alpha, col):
+        e = node(unreal.MaterialExpressionLinearInterpolate, col)
+        link(a, e, "A")
+        link(b, e, "B")
+        link(alpha, e, "Alpha")
+        return e
+
+    def sat(src, col):
+        e = node(unreal.MaterialExpressionSaturate, col)
+        link(src, e)
+        return e
+
+    def mul(a, b, col):
+        return op(unreal.MaterialExpressionMultiply, col, a, b)
+
+    def add(a, b, col):
+        return op(unreal.MaterialExpressionAdd, col, a, b)
+
+    def sub(a, b, col):
+        return op(unreal.MaterialExpressionSubtract, col, a, b)
+
+    def tx(name, uv, col, art):
+        e = node(unreal.MaterialExpressionTextureSample, col, texture=unreal.load_asset(FAB_TEX + "/" + name), sampler_source=WRAP)
+        e.set_editor_property("sampler_type", {"farbe": unreal.MaterialSamplerType.SAMPLERTYPE_COLOR,
+                                               "normal": unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL,
+                                               "maske": unreal.MaterialSamplerType.SAMPLERTYPE_MASKS}[art])
+        link(uv, e, "UVs")
+        return e
+
+    rgb = lambda e, col: mask(e, col, r=True, g=True, b=True)        # noqa: E731
+    red = lambda e, col: mask(e, col, r=True)                        # noqa: E731
+
+    pos = node(unreal.MaterialExpressionWorldPosition, 16)
+    normal = node(unreal.MaterialExpressionVertexNormalWS, 15)
+    nz = mask(normal, 14, b=True)
+
+    def uv(src, size, col=13):
+        return op(unreal.MaterialExpressionDivide, col, src, const(size, col + 1))
+
+    plane, side_x, side_y = mask(pos, 15, r=True, g=True), mask(pos, 15, r=True, b=True), mask(pos, 15, g=True, b=True)
+    absn = node(unreal.MaterialExpressionAbs, 14)
+    link(normal, absn)
+    weights = node(unreal.MaterialExpressionPower, 13)
+    link(absn, weights, "Base")
+    link(const(4.0, 14), weights, "Exp")
+    total = add(add(mask(weights, 12, r=True), mask(weights, 12, g=True), 11), mask(weights, 12, b=True), 10)
+    wx = op(unreal.MaterialExpressionDivide, 9, mask(weights, 12, r=True), total)
+    wy = op(unreal.MaterialExpressionDivide, 9, mask(weights, 12, g=True), total)
+    wz = op(unreal.MaterialExpressionDivide, 9, mask(weights, 12, b=True), total)
+    ROCK = 300.0
+    uv_top, uv_fx, uv_fy = uv(plane, ROCK), uv(side_x, ROCK), uv(side_y, ROCK)
+
+    def tri(name, art, comp):
+        a = comp(tx(name, uv_top, 12, art), 11)
+        b = comp(tx(name, uv_fx, 12, art), 11)
+        c = comp(tx(name, uv_fy, 12, art), 11)
+        return add(add(mul(a, wz, 10), mul(b, wy, 10), 9), mul(c, wx, 10), 8)
+
+    rock = mul(mul(tri("T_SZ_Fels_BaseColor", "farbe", rgb), color("FelsFarbe", (1.35, 1.45, 1.65), 9), 7),
+               tri("T_SZ_Fels_AO", "maske", red), 6)
+    rock_h = tri("T_SZ_Fels_Displacement", "maske", red)
+    # Wandnormalen: die Seitenprojektionen bekommen die Fels-Normalkarte auch (grob, reicht für die Kanten im Licht)
+    rock_n = lerp(node(unreal.MaterialExpressionConstant3Vector, 8, constant=unreal.LinearColor(0, 0, 1, 1)),
+                  tx("T_SZ_Fels_Normal", uv_top, 9, "normal"), scalar("FelsRelief", 0.8, 9), 7)
+
+    s_uv = uv(plane, 250.0)
+    snow_base = rgb(tx("T_SZ_Schnee_BaseColor", s_uv, 12, "farbe"), 11)
+    snow_ao = red(tx("T_SZ_Schnee_AO", s_uv, 12, "maske"), 11)
+    snow_h = red(tx("T_SZ_Schnee_Displacement", s_uv, 12, "maske"), 11)
+    shade = lerp(color("SchneeSchatten", (0.55, 0.66, 0.9), 11), const(1.0, 11), snow_ao, 10)
+    snow = mul(mul(snow_base, color("SchneeFarbe", (0.97, 0.99, 1.04), 10), 9), shade, 8)
+
+    # Schneekappe: alles, was flacher als die Schwelle nach oben schaut; harte Kante über die Höhenkarten
+    want = sat(mul(sub(nz, scalar("KappeHang", 0.5, 10), 9), const(3.0, 9), 8), 7)
+    relief = mul(sub(snow_h, rock_h, 7), scalar("Kantenrelief", 0.8, 7), 6)
+    edge = add(sub(mul(want, const(1.4, 6), 5), const(0.5, 6), 5), relief, 4)
+    amount = sat(add(mul(edge, scalar("Kantenschaerfe", 10.0, 5), 4), const(0.5, 4), 3), 3)
+    amount = mul(amount, scalar("Schnee", 1.0, 3), 2)
+
+    library.connect_material_property(lerp(rock, snow, amount, 1), "", unreal.MaterialProperty.MP_BASE_COLOR)
+    snow_n = tx("T_SZ_Schnee_Normal", s_uv, 4, "normal")
+    library.connect_material_property(lerp(rock_n, snow_n, amount, 1), "", unreal.MaterialProperty.MP_NORMAL)
+    snow_r = red(tx("T_SZ_Schnee_Roughness", s_uv, 4, "maske"), 3)
+    rock_r = red(tx("T_SZ_Fels_Roughness", uv_top, 4, "maske"), 3)
+    library.connect_material_property(lerp(rock_r, mul(snow_r, const(0.9, 3), 2), amount, 1), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.recompile_material(mat)
+    assets.save_loaded_asset(mat, False)
+    return mat
+
+
+SPUREN_QUELLE = "C:/Projekte/Vael_Quellen/Sturmzinnen_Boden/Spuren"   # Tools/Welt/sturmzinnen_spuren.py
+SPUREN = ROOT + "/Spuren"
+
+
+def spuren_materialien():
+    """Fußspuren als Decals (Boris 05.12.2026): ein Streifen 0,5 x 2 m, kachelt in Laufrichtung. Menschen: Megascans Snow
+    Footprints (Fab), Kreaturen: eigene Krallenabdrücke. Ein Master mit Texturparametern, "Ende" blendet die zweite
+    Streifenhälfte aus (letztes Stück einer Spur)."""
+    assets.make_directory(SPUREN)
+    own = {}
+    for karte in ("Normal", "Opacity", "AO"):
+        name = "T_SZ_Kreatur_" + karte
+        task = unreal.AssetImportTask()
+        for k, v in (("filename", os.path.join(SPUREN_QUELLE, "Kreatur_{}.png".format(karte))), ("destination_path", SPUREN),
+                     ("destination_name", name), ("replace_existing", True), ("automated", True), ("save", False)):
+            task.set_editor_property(k, v)
+        tools.import_asset_tasks([task])
+        t = unreal.load_asset(SPUREN + "/" + name)
+        t.set_editor_property("srgb", False)
+        t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if karte == "Normal"
+                              else unreal.TextureCompressionSettings.TC_MASKS)
+        assets.save_loaded_asset(t, False)
+        own[karte] = t
+    path = SPUREN + "/M_SZ_Spur"
+    if assets.does_asset_exist(path):
+        assets.delete_asset(path)
+    mat = tools.create_asset("M_SZ_Spur", SPUREN, unreal.Material, unreal.MaterialFactoryNew())
+    bm = unreal.BlendMode
+    mat.set_editor_property("blend_mode", getattr(bm, "BLEND_TRANSLUCENT_GREY_TRANSMITTANCE", None) or getattr(bm, "BLEND_TRANSLUCENT"))
+    mat.set_editor_property("material_domain", unreal.MaterialDomain.MD_DEFERRED_DECAL)
+    S = unreal.MaterialSamplerType
+
+    def node(cls, x, y, **props):
+        e = library.create_material_expression(mat, cls, x, y)
+        for k, v in props.items():
+            e.set_editor_property(k, v)
+        return e
+
+    def tp(name, tex, art, y):
+        return node(unreal.MaterialExpressionTextureSampleParameter2D, -1200, y, parameter_name=name, texture=tex, sampler_type=art)
+
+    def op(cls, x, y, a, b, ia="A", ib="B"):
+        e = node(cls, x, y)
+        library.connect_material_expressions(a, "", e, ia)
+        library.connect_material_expressions(b, "", e, ib)
+        return e
+
+    white = unreal.load_asset("/Engine/EngineResources/WhiteSquareTexture")
+    farbe = tp("Farbe", white, S.SAMPLERTYPE_COLOR, 0)
+    normal = tp("Normal", own["Normal"], S.SAMPLERTYPE_NORMAL, 300)
+    deck = tp("Deckkraft", own["Opacity"], S.SAMPLERTYPE_MASKS, 600)
+    ao = tp("AO", own["AO"], S.SAMPLERTYPE_MASKS, 900)
+    tint = node(unreal.MaterialExpressionVectorParameter, -1200, -250, parameter_name="Toenung",
+                default_value=unreal.LinearColor(1.0, 1.0, 1.0, 1.0))
+    shadow = node(unreal.MaterialExpressionVectorParameter, -1200, 1150, parameter_name="SchneeSchatten",
+                  default_value=unreal.LinearColor(0.45, 0.56, 0.85, 1.0))
+    shade = node(unreal.MaterialExpressionLinearInterpolate, -800, 900)
+    library.connect_material_expressions(shadow, "", shade, "A")
+    library.connect_material_expressions(node(unreal.MaterialExpressionConstant, -1000, 1050, r=1.0), "", shade, "B")
+    library.connect_material_expressions(ao, "R", shade, "Alpha")
+    col = op(unreal.MaterialExpressionMultiply, -600, 0, op(unreal.MaterialExpressionMultiply, -800, 0, farbe, tint), shade)
+    library.connect_material_property(col, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    library.connect_material_property(normal, "RGB", unreal.MaterialProperty.MP_NORMAL)
+    library.connect_material_property(node(unreal.MaterialExpressionConstant, -600, 400, r=0.75), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # Ende: ab der Streifenmitte ausblenden; V aus der Decal-UV
+    uv = node(unreal.MaterialExpressionTextureCoordinate, -1400, 1300)
+    v = node(unreal.MaterialExpressionComponentMask, -1200, 1300, g=True)
+    library.connect_material_expressions(uv, "", v, "")
+    fade = node(unreal.MaterialExpressionSaturate, -800, 1300)
+    library.connect_material_expressions(op(unreal.MaterialExpressionMultiply, -1000, 1300,
+                                            op(unreal.MaterialExpressionSubtract, -1100, 1300, node(unreal.MaterialExpressionConstant, -1300, 1450, r=1.0), v),
+                                            node(unreal.MaterialExpressionConstant, -1300, 1550, r=2.2)), "", fade, "")
+    ende = node(unreal.MaterialExpressionScalarParameter, -1000, 1450, parameter_name="Ende", default_value=0.0)
+    keep = node(unreal.MaterialExpressionLinearInterpolate, -600, 1300)
+    library.connect_material_expressions(node(unreal.MaterialExpressionConstant, -800, 1450, r=1.0), "", keep, "A")
+    library.connect_material_expressions(fade, "", keep, "B")
+    library.connect_material_expressions(ende, "", keep, "Alpha")
+    masked = node(unreal.MaterialExpressionMultiply, -600, 600)
+    library.connect_material_expressions(deck, "R", masked, "A")
+    library.connect_material_expressions(keep, "", masked, "B")
+    alpha = op(unreal.MaterialExpressionMultiply, -400, 600, masked,
+               node(unreal.MaterialExpressionScalarParameter, -800, 750, parameter_name="Staerke", default_value=0.9))
+    library.connect_material_property(alpha, "", unreal.MaterialProperty.MP_OPACITY)
+    library.recompile_material(mat)
+    assets.save_loaded_asset(mat, False)
+
+    fab = {k: unreal.load_asset(FAB_TEX + "/T_SZ_Spur_" + k) for k in ("BaseColor", "Normal", "Opacity", "AO")}
+    out = {}
+    for art, tex, tint_c in (("Mensch", {"Farbe": fab["BaseColor"], "Normal": fab["Normal"], "Deckkraft": fab["Opacity"], "AO": fab["AO"]},
+                              (0.62, 0.66, 0.76)),
+                             ("Kreatur", {"Farbe": white, "Normal": own["Normal"], "Deckkraft": own["Opacity"], "AO": own["AO"]},
+                              (0.42, 0.47, 0.6))):
+        for ende in (0.0, 1.0):
+            name = "MI_SZ_Spur_{}{}".format(art, "_Ende" if ende else "")
+            p = SPUREN + "/" + name
+            mi = unreal.load_asset(p) if assets.does_asset_exist(p) else tools.create_asset(name, SPUREN, unreal.MaterialInstanceConstant,
+                                                                                         unreal.MaterialInstanceConstantFactoryNew())
+            library.set_material_instance_parent(mi, mat)
+            for k, t in tex.items():
+                library.set_material_instance_texture_parameter_value(mi, k, t)
+            library.set_material_instance_vector_parameter_value(mi, "Toenung", unreal.LinearColor(tint_c[0], tint_c[1], tint_c[2], 1.0))
+            library.set_material_instance_scalar_parameter_value(mi, "Ende", ende)
+            assets.save_loaded_asset(mi, False)
+            out[(art, ende > 0)] = mi
+    return out
+
+
 def import_all():
     for folder in (ROOT, PARTS, TEX, MATS):
         assets.make_directory(folder)
@@ -163,7 +408,7 @@ def import_all():
 
     fels = (tex["T_SZ_Fels_D"], tex["T_SZ_Fels_N"])
     mats = {
-        "Fels": mi("MI_SZ_Fels", fels, farbe=(0.40, 0.42, 0.47), russ=0.25, moos=0.2, schnee=0.95),
+        "Fels": fels_schnee_material(),                     # bis 05.12. MI_SZ_Fels (M_Akademie), jetzt Megascans mit Schneekappen
         "Eis": mi("MI_SZ_Eis", None, farbe=(0.45, 0.66, 0.85), rauheit=0.12, russ=0.0, moos=0.0, schnee=0.35, leuchten=(0.25, 0.55, 1.0),
                   staerke=0.35, flacker=0.3, metall=0.2),
         "Knochen": mi("MI_SZ_Knochen", fels, kachel=0.6, farbe=(0.82, 0.79, 0.70), russ=0.2, moos=0.0, schnee=0.8),
@@ -464,6 +709,105 @@ def wald(meshes):
     log("Wald: {} Tannen, {} Brocken, {} Wehen".format(trees, rocks, drifts))
 
 
+# Felshaufen und Grate (Boris 05.12.2026: "aneinander gehäufte Felsen, die Berge bilden"): an Hängen und Kuppen, Grate
+# quer zum Hang (entlang der Höhenlinie), die großen Haufen gern in Gruppen mit einem kleineren davor
+def felsgrate(meshes):
+    cands = []
+    for x, y in scan(20.0):
+        if not land(x, y) or not free(x, y):
+            continue
+        h = ground(x, y)
+        s, down = slope(x, y, 6.0)
+        if h > 14.0 and 0.18 < s < 1.2:
+            cands.append((s + h / 250.0 + rng.uniform(0, 0.35), x, y, down))
+    cands.sort(reverse=True)
+    placed = []
+    for _, x, y, down in cands:
+        if len(placed) >= 90:
+            break
+        if not far_from(placed, x, y, 34.0):
+            continue
+        r = rng.random()
+        name = "Felsgrat" if r < 0.3 else "Felshaufen_C" if r < 0.5 else "Felshaufen_B" if r < 0.8 else "Felshaufen_A"
+        k = rng.uniform(0.75, 1.25)
+        yaw = math.degrees(down) + 90.0 + rng.uniform(-20, 20) if name == "Felsgrat" else rng.uniform(0, 360)
+        # tief genug einsinken, dass auch die Bergseite im Hang steckt
+        sink = 1.0 + slope(x, y, 6.0)[0] * 4.0 * k
+        instance(meshes[name], x, y, ground(x, y) - sink, yaw, k, True, pitch=rng.uniform(-6, 6), roll=rng.uniform(-6, 6), kind="Felshaufen")
+        if len(placed) < 4:
+            log("Felshaufen {} bei {:.0f}/{:.0f}, {:.0f} m".format(name, x, y, ground(x, y)))
+        placed.append((x, y))
+        for _ in range(rng.randint(0, 2)):                     # Geröll davor, hangabwärts
+            a = down + rng.uniform(-0.7, 0.7)
+            d = rng.uniform(9, 16) * k
+            qx, qy = x + math.cos(a) * d, y + math.sin(a) * d
+            if land(qx, qy) and free(qx, qy):
+                instance(meshes[rng.choice(("Felshaufen_A", "Felsbrocken_A", "Felsbrocken_B"))], qx, qy, ground(qx, qy) - 0.8,
+                         rng.uniform(0, 360), rng.uniform(0.6, 1.1), True, kind="Felshaufen")
+        mark(x, y, 10.0)
+    log("Felshaufen: {}".format(len(placed)))
+
+
+# Fußspuren (Boris 05.12.2026: "hier und da mal ein paar Fußabdrücke von menschlichen Wesen, von Kreaturen"): Menschen
+# laufen in kurzen Stücken neben den Wegen her (wer ausweicht, überholt, vom Weg abkommt), Kreaturen ziehen quer durch die
+# Schneefelder. Jedes Decal ist ein 2-m-Stück der Spur, das letzte blendet aus.
+SPUR_LANG = 2.0
+
+
+def decal(mi, x, y, yaw, art):
+    z = ground(x, y)
+    actor = editor.spawn_actor_from_class(unreal.DecalActor, unreal.Vector(x * M, y * M, z * M), unreal.Rotator(0.0, -90.0, yaw))
+    actor.set_folder_path(FOLDER + "/Spuren")
+    actor.set_actor_label("Spur " + art)
+    actor.set_editor_property("tags", [unreal.Name(TAG)])
+    actor.decal.set_decal_material(mi)
+    actor.decal.set_editor_property("decal_size", unreal.Vector(70.0, 25.0, SPUR_LANG * M * 0.5))
+    actor.decal.set_editor_property("fade_screen_size", 0.004)
+    counts["Spuren " + art] = counts.get("Spuren " + art, 0) + 1
+
+
+def spur(mis, art, x, y, heading, stuecke, wander=0.12):
+    for i in range(stuecke):
+        nx, ny = x + math.cos(heading) * SPUR_LANG, y + math.sin(heading) * SPUR_LANG
+        if not land(nx, ny) or ground(nx, ny) < 10.0 or slope(nx, ny, 2.0)[0] > 0.6:
+            stuecke = i
+            break
+        decal(mis[(art, i == stuecke - 1)], (x + nx) / 2, (y + ny) / 2, math.degrees(heading), art)
+        x, y = nx, ny
+        heading += rng.uniform(-wander, wander)
+    return stuecke
+
+
+def spuren(mis):
+    n_m = n_k = 0
+    for w in D["wege"]:
+        pts = w["points"]
+        for (ax, ay, _), (bx, by, _) in zip(pts, pts[1:]):
+            seg = math.hypot(bx - ax, by - ay)
+            if seg < 6.0 or rng.random() > 0.22 or n_m > 420:
+                continue
+            t = rng.uniform(0.0, 0.5)
+            side = rng.choice((-1, 1))
+            hd = math.atan2(by - ay, bx - ax) + (math.pi if rng.random() < 0.5 else 0.0)
+            off = rng.uniform(4.5, 7.0) * side                    # neben dem festgetretenen Weg (9 m frei)
+            px, py = ax + (bx - ax) * t - math.sin(hd) * off, ay + (by - ay) * t + math.cos(hd) * off
+            if ground(px, py) > 12.0:
+                if n_m < 30:
+                    log("Menschenspur ab {:.0f}/{:.0f}, {:.0f} m".format(px, py, ground(px, py)))
+                n_m += spur(mis, "Mensch", px, py, hd + rng.uniform(-0.15, 0.15), rng.randint(5, 14), 0.08)
+    trails = 0
+    for x, y in scan(70.0):
+        if trails >= 26 or not land(x, y) or rng.random() > 0.12:
+            continue
+        if ground(x, y) < 15.0 or slope(x, y, 4.0)[0] > 0.35:
+            continue
+        if trails < 3:
+            log("Kreaturenfährte ab {:.0f}/{:.0f}, {:.0f} m".format(x, y, ground(x, y)))
+        n_k += spur(mis, "Kreatur", x, y, rng.uniform(0, 6.28), rng.randint(8, 22), 0.18)
+        trails += 1
+    log("Spuren: {} Stücke Menschen, {} Stücke Kreaturen ({} Fährten)".format(n_m, n_k, trails))
+
+
 # B5 Rippen und Monolithen
 def landmarken(meshes):
     sites = []
@@ -532,8 +876,10 @@ def main():
     landmarken(meshes)
     eis(meshes)
     felsnadeln(meshes)
+    felsgrate(meshes)
     treppen(meshes)
     wald(meshes)
+    spuren(spuren_materialien())
     flush_cells(world)
     unreal.EditorLoadingAndSavingUtils.save_map(world, LEVEL)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
