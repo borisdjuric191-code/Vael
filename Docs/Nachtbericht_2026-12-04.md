@@ -530,3 +530,18 @@ Boris' Go: vier Megascans-Felsen, Fichtenzweig und Stamm (Option B), zwei einzel
 
 Offen: Fichten aus Zweig und Stamm (der genehmigte „Common Spruce Branch“ ist ein kahler Ast ohne Nadeln), verschneite
 Wurzelforst-Pflanzen, Wurzelboden um die Bäume, die gebauten Landmarken der Hörner (Kasten, Klinge, Säulen).
+
+## Dreizehnter Durchgang (05.12. abends): Echte Fichten
+
+Boris' Go für den Nadel-Atlas „Norway Spruce“ (Fab, Quixel, kostenlos, 2K, 6,6 MB). `Tools/Welt/sturmzinnen_fichte.py` baut
+in Blender drei Fichten (12, 16, 9 m) aus Scan-Teilen: Stammfuß = gescannter Fichtenstamm mit Wurzelanlauf, unten dürre
+Äste = der gescannte kahle Ast, darüber Astquirle, die durchhängen und die Spitze heben, mit dicht gesetzten Zweigkarten aus
+dem Atlas. Kollision nur am Stamm. `ImportSturmzinnenFichten.py` bringt sie mit `M_SZ_Fichte` ins Spiel: freigestellt,
+beidseitig, Durchlicht wie Blattwerk, Schnee auf den Oberseiten der Zweige. Nanite behält in der Ferne die Fläche
+(sonst dünnen die Nadeln aus). Die 3171 Dreiecks-Tannen sind jetzt Fichten. Tierfährten blenden früher aus.
+
+![Fichtenwald](Bilder/Sturmzinnen1205c_Fichtenwald.jpg)
+![Von oben](Bilder/Sturmzinnen1205c_Fichten_oben.jpg)
+![Von weitem](Bilder/Sturmzinnen1205c_Fichten_fern.jpg)
+
+Offen: verschneite Wurzelforst-Pflanzen, Wurzelboden um die Bäume, die gebauten Landmarken der Hörner.

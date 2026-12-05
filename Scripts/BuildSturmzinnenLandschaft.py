@@ -493,6 +493,10 @@ ERSATZ = {
     "SM_SZ_Felsnadel_A": ("TundraMassiv", 1.1, False),
     "SM_SZ_Felsnadel_B": ("Tundra", 1.6, False),
     "SM_SZ_Felsnadel_C": ("TundraMassiv", 1.4, False),
+    # Fichten aus Scan-Teilen (sturmzinnen_fichte.py, ImportSturmzinnenFichten.py) statt der Dreiecks-Tannen, gleiche Höhen
+    "SM_SZ_Tanne_A": ("FichteA", 1.0, False),
+    "SM_SZ_Tanne_B": ("FichteB", 1.0, False),
+    "SM_SZ_Tanne_C": ("FichteC", 1.0, False),
 }
 scans = {}
 
@@ -832,7 +836,8 @@ def decal(mi, x, y, yaw, art, size=(70.0, 25.0, SPUR_LANG * M * 0.5), spiegel=Fa
     actor.set_editor_property("tags", [unreal.Name(TAG)])
     actor.decal.set_decal_material(mi)
     actor.decal.set_editor_property("decal_size", unreal.Vector(*size))
-    actor.decal.set_editor_property("fade_screen_size", 0.002)
+    # Tierfährten wirkten von weitem wie dunkle Flecken: sie blenden früher aus
+    actor.decal.set_editor_property("fade_screen_size", 0.002 if art == "Mensch" else 0.01)
     if spiegel:
         actor.set_actor_scale3d(unreal.Vector(1.0, 1.0, -1.0))
     counts["Spuren " + art] = counts.get("Spuren " + art, 0) + 1
