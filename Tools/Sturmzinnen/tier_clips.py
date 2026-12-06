@@ -51,6 +51,11 @@ ART = {
     "Lawinenschrat": dict(rennen="trab", gehen_dauer=1.8, rennen_dauer=1.0, schwer=True, akte=["Bruellen", "Beben"]),
     "Sturmhulda": dict(rennen="galopp", gehen_dauer=1.3, rennen_dauer=0.7, ruecken=1.3, akte=["Heulen"]),
     "Bannkatze": dict(rennen="galopp", gehen_dauer=1.2, schwanz=1.6, akte=["Schnuppern"]),
+    # 2026-12-06 night: heavy lizard trot; the bull trots on six; the hyena lopes and sniffs; the fox is lively
+    "Dornmoloch": dict(rennen="trab", gehen_dauer=1.5, rennen_dauer=1.0, schwanz=1.4, schwer=True),
+    "Malachitstier": dict(rennen="trab", gehen_dauer=1.3, rennen_dauer=0.85),
+    "Dreirachen": dict(rennen="galopp", gehen_dauer=1.2, akte=["Schnuppern"]),
+    "Zunderfuchs": dict(rennen="galopp", lebhaft=True, schwanz=1.8, akte=["Schnuppern"]),
 }
 
 

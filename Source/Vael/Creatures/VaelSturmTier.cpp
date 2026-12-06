@@ -448,8 +448,16 @@ void AVaelSturmTier::TickVariante()
 	{
 		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(GetMesh()->GetMaterial(Slot)))
 		{
-			Material->SetVectorParameterValue(TEXT("Key2Leucht"), Data->VarianteBLeucht);
-			Material->SetVectorParameterValue(TEXT("Key2LeuchtB"), Data->VarianteBLeuchtB);
+			if (!Data->VarianteBLeucht.Equals(FLinearColor::Black) || !Data->VarianteBLeuchtB.Equals(FLinearColor::Black))
+			{
+				Material->SetVectorParameterValue(TEXT("Key2Leucht"), Data->VarianteBLeucht);
+				Material->SetVectorParameterValue(TEXT("Key2LeuchtB"), Data->VarianteBLeuchtB);
+			}
+			if (Data->VarianteBEntsaettigen >= 0.0f)
+			{
+				Material->SetScalarParameterValue(TEXT("Entsaettigen"), Data->VarianteBEntsaettigen);
+				Material->SetVectorParameterValue(TEXT("Tint"), Data->VarianteBTint);
+			}
 		}
 	}
 }
@@ -825,6 +833,248 @@ UVaelSturmhuldaData::UVaelSturmhuldaData()
 	WindLauf = 2.4f;
 }
 
+// 2026-12-06 night (Boris' night goal: the new creatures of the last days into the game). Built with Tools/Sturmzinnen
+// like the Sturmzinnen ten; assets in /Game/Vael/Kreaturen/Aschenmark/<Name> and .../Eisenschlund/Grottenulm_<Stufe>.
+// Signature powers (spine volley, sinkholes, acid, three-headed laugh, tongue lash) come later: for now they walk,
+// charge, stomp, die and move their own way
+UVaelDornmolochData::UVaelDornmolochData()
+{
+	CreatureClass = AVaelDornmoloch::StaticClass();
+	DisplayName = LOCTEXT("Dornmoloch", "Dornmoloch");
+	KindId = TEXT("Dornmoloch");
+	CompendiumId = KindId;
+	AssetName = TEXT("Dornmoloch");
+	AssetRegion = TEXT("Aschenmark");
+	// a thorny devil the size of a small rhinoceros: slow, armoured, earth magic; the lure on its tail twitches
+	MaxHealth = 700.0f;
+	MoveSpeed = 220.0f;
+	// ground speed of the baked clips: run 1.16 m/s, walk 0.44 m/s
+	MoveClipSpeed = 116.0f;
+	WalkClipSpeed = 44.0f;
+	WalkSpeed = 70.0f;
+	CollisionRadius = 130.0f;
+	CollisionHalfHeight = 90.0f;
+	SwayBones = { TEXT("schwanz_3"), TEXT("schwanz_4"), TEXT("schwanz_5") };
+	KeepDistance = 360.0f;
+	KnockbackMultiplier = 0.08f;
+	AggroRange = 1400.0f;
+	TurnRate = 90.0f;
+	Attacks.Add(Lunge(26.0f, 200.0f, 200.0f, 220.0f, EVaelElement::Earth, 4.0f));
+	Attacks.Add(Stomp(20.0f, 480.0f, EVaelElement::Earth, 9.0f, 0.6f));
+	ElementMultipliers.Add(EVaelElement::Water, 1.3f);
+	ElementMultipliers.Add(EVaelElement::Fire, 0.7f);
+	DayAwareness = 1.0f;
+	NightAwareness = 0.9f;
+	GlowRest = 0.0f;
+	GlowAttack = 0.6f;
+	TrittBeben = 0.2f;
+	StreifRadius = 900.0f;
+	StreifPause = FVector2D(12.0f, 24.0f);
+}
+
+UVaelMalachitstierData::UVaelMalachitstierData()
+{
+	CreatureClass = AVaelMalachitstier::StaticClass();
+	DisplayName = LOCTEXT("Malachitstier", "Malachitstier");
+	KindId = TEXT("Malachitstier");
+	CompendiumId = KindId;
+	AssetName = TEXT("Malachitstier");
+	AssetRegion = TEXT("Aschenmark");
+	// six-legged bull under malachite plates, jagged mandibles: charges with its jaws
+	MaxHealth = 420.0f;
+	MoveSpeed = 320.0f;
+	// ground speed of the baked clips: run 1.43 m/s, walk 0.54 m/s
+	MoveClipSpeed = 143.0f;
+	WalkClipSpeed = 54.0f;
+	WalkSpeed = 90.0f;
+	CollisionRadius = 110.0f;
+	CollisionHalfHeight = 85.0f;
+	KeepDistance = 320.0f;
+	KnockbackMultiplier = 0.15f;
+	TurnRate = 120.0f;
+	Attacks.Add(Lunge(22.0f, 170.0f, 170.0f, 420.0f, EVaelElement::Earth, 3.5f));
+	Attacks.Add(Stomp(14.0f, 340.0f, EVaelElement::Earth, 8.0f));
+	ElementMultipliers.Add(EVaelElement::Air, 1.3f);
+	GlowRest = 0.0f;
+	GlowAttack = 0.5f;
+	TrittBeben = 0.12f;
+}
+
+UVaelDreirachenData::UVaelDreirachenData()
+{
+	CreatureClass = AVaelDreirachen::StaticClass();
+	DisplayName = LOCTEXT("Dreirachen", "Dreirachen");
+	KindId = TEXT("Dreirachen");
+	CompendiumId = KindId;
+	AssetName = TEXT("Dreirachen");
+	AssetRegion = TEXT("Aschenmark");
+	// elite: the three-headed hyena chimera; lurks, bites with acid
+	MaxHealth = 560.0f;
+	MoveSpeed = 520.0f;
+	// ground speed of the baked clips: run 4.18 m/s, walk 0.67 m/s
+	MoveClipSpeed = 418.0f;
+	WalkClipSpeed = 67.0f;
+	CollisionRadius = 100.0f;
+	CollisionHalfHeight = 95.0f;
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3") };
+	KeepDistance = 360.0f;
+	KnockbackMultiplier = 0.2f;
+	AggroRange = 1800.0f;
+	Attacks.Add(Lunge(24.0f, 160.0f, 170.0f, 460.0f, EVaelElement::Fire, 3.0f));
+	Attacks.Add(Stomp(14.0f, 380.0f, EVaelElement::Fire, 8.0f, 0.3f));
+	ElementMultipliers.Add(EVaelElement::Water, 1.3f);
+	GlowRest = 0.1f;
+	GlowAttack = 0.8f;
+}
+
+UVaelZunderfuchsData::UVaelZunderfuchsData()
+{
+	CreatureClass = AVaelZunderfuchs::StaticClass();
+	DisplayName = LOCTEXT("Zunderfuchs", "Zunderfuchs");
+	KindId = TEXT("Zunderfuchs");
+	CompendiumId = KindId;
+	AssetName = TEXT("Zunderfuchs");
+	AssetRegion = TEXT("Aschenmark");
+	// small ember fox with feathered wing-fans: quick, snaps and darts away
+	MaxHealth = 90.0f;
+	MoveSpeed = 420.0f;
+	// ground speed of the baked clips: run 1.58 m/s, walk 0.25 m/s
+	MoveClipSpeed = 158.0f;
+	WalkClipSpeed = 25.0f;
+	WalkSpeed = 70.0f;
+	CollisionRadius = 40.0f;
+	CollisionHalfHeight = 40.0f;
+	SwayBones = { TEXT("schwanz_2"), TEXT("schwanz_3") };
+	KeepDistance = 260.0f;
+	KnockbackMultiplier = 0.8f;
+	Attacks.Add(Lunge(9.0f, 80.0f, 90.0f, 320.0f, EVaelElement::Fire, 2.2f));
+	ElementMultipliers.Add(EVaelElement::Water, 1.4f);
+	GlowRest = 0.2f;
+	GlowPulse = 0.2f;
+	GlowAttack = 1.0f;
+	Wind = 0.4f;
+}
+
+namespace
+{
+	// The Grottenulm brood (Eisenschlund): pale cave-olm dragons. The young come in two colourings, half pink like the
+	// Schatten adult, half white-blue like the Licht adult (Boris 2026-12-06): variant B recolours the skin
+	void GrottenulmJung(UVaelSturmTierData* Data)
+	{
+		Data->AssetRegion = TEXT("Eisenschlund");
+		Data->VarianteBChance = 0.5f;
+		Data->VarianteBEntsaettigen = 0.9f;
+		Data->VarianteBTint = FLinearColor(0.80f, 0.90f, 1.10f);
+		Data->ElementMultipliers.Add(EVaelElement::Fire, 1.3f);
+		Data->DayAwareness = 0.7f;
+		Data->NightAwareness = 1.2f;
+	}
+}
+
+UVaelGrottenulmBabyData::UVaelGrottenulmBabyData()
+{
+	CreatureClass = AVaelGrottenulmBaby::StaticClass();
+	DisplayName = LOCTEXT("GrottenulmBaby", "Grottenulm (Jungdrache)");
+	KindId = TEXT("Grottenulm_Baby");
+	CompendiumId = TEXT("Grottenulm");
+	AssetName = TEXT("Grottenulm_Baby");
+	GrottenulmJung(this);
+	MaxHealth = 50.0f;
+	MoveSpeed = 150.0f;
+	// ground speed of the baked clips: run 0.36 m/s, walk 0.06 m/s
+	MoveClipSpeed = 36.0f;
+	WalkClipSpeed = 6.0f;
+	WalkSpeed = 30.0f;
+	CollisionRadius = 30.0f;
+	CollisionHalfHeight = 18.0f;
+	SwayBones = { TEXT("schwanz_3"), TEXT("schwanz_4"), TEXT("schwanz_5") };
+	KeepDistance = 200.0f;
+	KnockbackMultiplier = 1.0f;
+	Attacks.Add(Lunge(5.0f, 50.0f, 60.0f, 200.0f, EVaelElement::Water, 2.0f));
+}
+
+UVaelGrottenulmJugendData::UVaelGrottenulmJugendData()
+{
+	CreatureClass = AVaelGrottenulmJugend::StaticClass();
+	DisplayName = LOCTEXT("GrottenulmJugend", "Grottenulm (Jugend)");
+	KindId = TEXT("Grottenulm_Jugend");
+	CompendiumId = TEXT("Grottenulm");
+	AssetName = TEXT("Grottenulm_Jugend");
+	GrottenulmJung(this);
+	MaxHealth = 200.0f;
+	MoveSpeed = 280.0f;
+	// ground speed of the baked clips: run 1.23 m/s, walk 0.20 m/s
+	MoveClipSpeed = 123.0f;
+	WalkClipSpeed = 20.0f;
+	WalkSpeed = 60.0f;
+	CollisionRadius = 55.0f;
+	CollisionHalfHeight = 40.0f;
+	SwayBones = { TEXT("schwanz_3"), TEXT("schwanz_4"), TEXT("schwanz_5") };
+	KeepDistance = 280.0f;
+	KnockbackMultiplier = 0.5f;
+	Attacks.Add(Lunge(12.0f, 100.0f, 110.0f, 320.0f, EVaelElement::Water, 2.5f));
+	Attacks.Add(Stomp(8.0f, 260.0f, EVaelElement::Water, 8.0f));
+}
+
+UVaelGrottenulmSchattenData::UVaelGrottenulmSchattenData()
+{
+	CreatureClass = AVaelGrottenulmSchatten::StaticClass();
+	DisplayName = LOCTEXT("GrottenulmSchatten", "Grottenulm (Schatten)");
+	KindId = TEXT("Grottenulm_Schatten");
+	CompendiumId = TEXT("Grottenulm");
+	AssetName = TEXT("Grottenulm_Schatten");
+	AssetRegion = TEXT("Eisenschlund");
+	// the grown cave dragon, shadow form: elite
+	MaxHealth = 1100.0f;
+	MoveSpeed = 380.0f;
+	// ground speed of the baked clips: run 2.78 m/s, walk 0.44 m/s
+	MoveClipSpeed = 278.0f;
+	WalkClipSpeed = 44.0f;
+	CollisionRadius = 150.0f;
+	CollisionHalfHeight = 90.0f;
+	SwayBones = { TEXT("schwanz_3"), TEXT("schwanz_4"), TEXT("schwanz_5") };
+	KeepDistance = 420.0f;
+	KnockbackMultiplier = 0.05f;
+	AggroRange = 2000.0f;
+	TurnRate = 90.0f;
+	Attacks.Add(Lunge(32.0f, 240.0f, 230.0f, 300.0f, EVaelElement::Mark, 4.0f));
+	Attacks.Add(Stomp(22.0f, 520.0f, EVaelElement::Earth, 9.0f, 0.6f));
+	ElementMultipliers.Add(EVaelElement::Fire, 1.2f);
+	GlowRest = 0.2f;
+	GlowAttack = 1.2f;
+	TrittBeben = 0.25f;
+}
+
+UVaelGrottenulmLichtData::UVaelGrottenulmLichtData()
+{
+	CreatureClass = AVaelGrottenulmLicht::StaticClass();
+	DisplayName = LOCTEXT("GrottenulmLicht", "Grottenulm (Licht)");
+	KindId = TEXT("Grottenulm_Licht");
+	CompendiumId = TEXT("Grottenulm");
+	AssetName = TEXT("Grottenulm_Licht");
+	AssetRegion = TEXT("Eisenschlund");
+	// the grown cave dragon, light form: pale, glowing plankton; elite
+	MaxHealth = 1100.0f;
+	MoveSpeed = 400.0f;
+	// ground speed of the baked clips: run 4.26 m/s, walk 0.68 m/s
+	MoveClipSpeed = 426.0f;
+	WalkClipSpeed = 68.0f;
+	CollisionRadius = 150.0f;
+	CollisionHalfHeight = 90.0f;
+	SwayBones = { TEXT("schwanz_3"), TEXT("schwanz_4"), TEXT("schwanz_5") };
+	KeepDistance = 420.0f;
+	KnockbackMultiplier = 0.05f;
+	AggroRange = 2000.0f;
+	TurnRate = 90.0f;
+	Attacks.Add(Lunge(30.0f, 240.0f, 230.0f, 300.0f, EVaelElement::Water, 4.0f));
+	Attacks.Add(Stomp(20.0f, 520.0f, EVaelElement::Water, 9.0f, 0.6f));
+	ElementMultipliers.Add(EVaelElement::Earth, 1.2f);
+	GlowRest = 0.4f;
+	GlowPulse = 0.3f;
+	GlowPeriod = 3.0f;
+	GlowAttack = 1.4f;
+}
+
 TSubclassOf<UVaelCreatureData> AVaelDonnerbock::GetDefaultDataClass() const { return UVaelDonnerbockData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelGrollhetzer::GetDefaultDataClass() const { return UVaelGrollhetzerData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelDonnerwiesel::GetDefaultDataClass() const { return UVaelDonnerwieselData::StaticClass(); }
@@ -835,6 +1085,14 @@ TSubclassOf<UVaelCreatureData> AVaelScherbenuhu::GetDefaultDataClass() const { r
 TSubclassOf<UVaelCreatureData> AVaelBannkatze::GetDefaultDataClass() const { return UVaelBannkatzeData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelLawinenschrat::GetDefaultDataClass() const { return UVaelLawinenschratData::StaticClass(); }
 TSubclassOf<UVaelCreatureData> AVaelSturmhulda::GetDefaultDataClass() const { return UVaelSturmhuldaData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelDornmoloch::GetDefaultDataClass() const { return UVaelDornmolochData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelMalachitstier::GetDefaultDataClass() const { return UVaelMalachitstierData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelDreirachen::GetDefaultDataClass() const { return UVaelDreirachenData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelZunderfuchs::GetDefaultDataClass() const { return UVaelZunderfuchsData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelGrottenulmBaby::GetDefaultDataClass() const { return UVaelGrottenulmBabyData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelGrottenulmJugend::GetDefaultDataClass() const { return UVaelGrottenulmJugendData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelGrottenulmSchatten::GetDefaultDataClass() const { return UVaelGrottenulmSchattenData::StaticClass(); }
+TSubclassOf<UVaelCreatureData> AVaelGrottenulmLicht::GetDefaultDataClass() const { return UVaelGrottenulmLichtData::StaticClass(); }
 
 void AVaelSturmTier::OnConstruction(const FTransform& Transform)
 {
@@ -874,7 +1132,10 @@ namespace VaelSturmTier
 			GetMutableDefault<UVaelDonnerbockData>(), GetMutableDefault<UVaelGrollhetzerData>(), GetMutableDefault<UVaelDonnerwieselData>(),
 			GetMutableDefault<UVaelGrabhirschData>(), GetMutableDefault<UVaelMnemothData>(), GetMutableDefault<UVaelSchleiermahrData>(),
 			GetMutableDefault<UVaelScherbenuhuData>(), GetMutableDefault<UVaelBannkatzeData>(), GetMutableDefault<UVaelLawinenschratData>(),
-			GetMutableDefault<UVaelSturmhuldaData>() };
+			GetMutableDefault<UVaelSturmhuldaData>(),
+			GetMutableDefault<UVaelDornmolochData>(), GetMutableDefault<UVaelMalachitstierData>(), GetMutableDefault<UVaelDreirachenData>(),
+			GetMutableDefault<UVaelZunderfuchsData>(), GetMutableDefault<UVaelGrottenulmBabyData>(), GetMutableDefault<UVaelGrottenulmJugendData>(),
+			GetMutableDefault<UVaelGrottenulmSchattenData>(), GetMutableDefault<UVaelGrottenulmLichtData>() };
 	}
 
 	UVaelSturmTierData* DataFromName(const FString& Name)

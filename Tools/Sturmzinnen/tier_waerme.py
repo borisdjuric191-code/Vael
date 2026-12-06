@@ -219,6 +219,29 @@ def bruecken_trennen(name, obj, arm, namen, w):
     gemein.log(name, "Bruecken getrennt: %d Flaechen, %d lose Punkte" % (len(weg), len(lose)))
 
 
+def naechste_knochen(kopie, arm, n=3):
+    """Fallback when bone heat finds no solution at all (Dornmoloch 2026-12-06, spiky body): every point of the
+    stand-in takes the n nearest deforming bones, weighted by 1 / distance^4 to the bone segment"""
+    knochen = [b for b in arm.data.bones if b.use_deform and b.name not in ("wurzel", "root")]
+    P = np.array([v.co for v in kopie.data.vertices])
+    D = np.empty((len(P), len(knochen)))
+    for j, b in enumerate(knochen):
+        a, e = np.array(b.head_local), np.array(b.tail_local)
+        ab = e - a
+        t = np.clip(((P - a) @ ab) / max(float(ab @ ab), 1e-9), 0.0, 1.0)
+        D[:, j] = np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+    kopie.vertex_groups.clear()
+    gruppen = [kopie.vertex_groups.new(name=b.name) for b in knochen]
+    nah = np.argsort(D, axis=1)[:, :n]
+    for i in range(len(P)):
+        w = 1.0 / (D[i, nah[i]] ** 4 + 1e-8)
+        w /= w.sum()
+        for j, wj in zip(nah[i], w):
+            if wj > 0.01:
+                gruppen[j].add([i], float(wj), "REPLACE")
+    gemein.log(arm.name, "Waerme ersetzt durch naechste Knochen (%d Punkte, %d Knochen)" % (len(P), len(knochen)))
+
+
 def main():
     args = sys.argv[sys.argv.index("--") + 1:]
     name = args[0]
@@ -240,12 +263,25 @@ def main():
     bau.ruhe(arm)
     bpy.context.view_layer.update()
     gross = 20.0 / max(hoehe, 0.5)
+    # coarser stand-ins until bone heat reaches 90 % of the points; if none does, the best one is kept
+    # (2026-12-06: the Dornmoloch never reached 90 %, and the last stand-in was removed before it was used)
+    beste, beste_anteil = None, -1.0
     for v in (voxel, voxel * 1.4, voxel * 2.0, voxel * 2.8):
         kopie = ow.ersatzhuelle(obj, v)
         ow.waerme(kopie, arm, gross)
-        if sum(1 for p in kopie.data.vertices if p.groups) > 0.9 * len(kopie.data.vertices):
+        anteil = sum(1 for p in kopie.data.vertices if p.groups) / max(len(kopie.data.vertices), 1)
+        gemein.log(name, "Waerme auf Voxel %.1f mm: %.0f %% der Punkte" % (v * 1000, anteil * 100))
+        if anteil > beste_anteil:
+            if beste is not None:
+                bpy.data.objects.remove(beste)
+            beste, beste_anteil = kopie, anteil
+        else:
+            bpy.data.objects.remove(kopie)
+        if anteil > 0.9:
             break
-        bpy.data.objects.remove(kopie)
+    kopie = beste
+    if beste_anteil < 0.5:
+        naechste_knochen(kopie, arm)
     ow.uebertragen(obj, kopie, arm)
     bpy.data.objects.remove(kopie)
     namen = [b.name for b in arm.data.bones if b.use_deform]

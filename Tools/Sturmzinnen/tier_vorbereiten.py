@@ -30,6 +30,16 @@ WESEN = {
     "Bannkatze": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.3),
     "Lawinenschrat": dict(dreiecke=80000, drehung_z=90.0, hoehe=3.4),
     "Sturmhulda": dict(dreiecke=80000, drehung_z=180.0, hoehe=1.9),
+    # 2026-12-06 night: Aschenmark ideas with finished Tripo models, and the Grottenulm's four stages (Eisenschlund);
+    # turn first guessed, corrected after the first measuring pictures
+    "Dornmoloch": dict(dreiecke=80000, drehung_z=133.0, laenge=3.5),
+    "Malachitstier": dict(dreiecke=80000, drehung_z=153.0, hoehe=1.7),
+    "Dreirachen": dict(dreiecke=80000, drehung_z=27.0, hoehe=1.9),
+    "Zunderfuchs": dict(dreiecke=80000, drehung_z=160.0, hoehe=0.8),
+    "Grottenulm_Baby": dict(dreiecke=60000, drehung_z=43.0, laenge=0.9),
+    "Grottenulm_Jugend": dict(dreiecke=80000, drehung_z=16.0, laenge=1.9),
+    "Grottenulm_Schatten": dict(dreiecke=80000, drehung_z=36.0, laenge=4.5),
+    "Grottenulm_Licht": dict(dreiecke=80000, drehung_z=180.0, laenge=4.5),
 }
 
 

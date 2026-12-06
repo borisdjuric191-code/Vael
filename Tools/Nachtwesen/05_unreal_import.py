@@ -28,11 +28,17 @@ REGION = {"Schleimgaenger": "Eisenschlund", "Schleimkratzer": "Eisenschlund", "H
 
 # Sturmzinnen creatures (Tools/Sturmzinnen, 2026-12-03): new skin baked in Blender, its normal map is OpenGL green
 STURMZINNEN = ("Testtier", "Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhirsch", "Mnemoth", "Schleiermahr", "Scherbenuhu",
-               "Bannkatze", "Lawinenschrat", "Sturmhulda")
+               "Bannkatze", "Lawinenschrat", "Sturmhulda",
+               # 2026-12-06 night: built the same way, but living in other regions (REGION below wins)
+               "Dornmoloch", "Malachitstier", "Dreirachen", "Zunderfuchs",
+               "Grottenulm_Baby", "Grottenulm_Jugend", "Grottenulm_Schatten", "Grottenulm_Licht")
+REGION.update({"Dornmoloch": "Aschenmark", "Malachitstier": "Aschenmark", "Dreirachen": "Aschenmark",
+               "Zunderfuchs": "Aschenmark", "Grottenulm_Baby": "Eisenschlund", "Grottenulm_Jugend": "Eisenschlund",
+               "Grottenulm_Schatten": "Eisenschlund", "Grottenulm_Licht": "Eisenschlund"})
 
 
 def region(name):
-    if name in STURMZINNEN:
+    if name in STURMZINNEN and name not in REGION:
         return "Sturmzinnen"
     # The Kobold rigs of 2026-11-23 (K_<Body>_<n>) are all from the Eisenschlund
     if name.startswith("O_"):

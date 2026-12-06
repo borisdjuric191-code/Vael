@@ -85,11 +85,22 @@ def punkte(obj):
     return co.reshape(-1, 3).astype(np.float64)
 
 
+STUFEN_FBX = {
+    "Grottenulm_Baby": ("Grottenulm", "02_tripo", "fbx"),
+    "Grottenulm_Jugend": ("Grottenulm", "02_tripo", "fbx_jugend"),
+    "Grottenulm_Schatten": ("Grottenulm", "02_tripo", "fbx_erwachsen"),
+    "Grottenulm_Licht": ("Grottenulm", "02_tripo", "fbx_licht"),
+}
+
+
 def laden(name, dreiecke, drehung_z=0.0, hoehe=None, laenge=None):
     """Imports the Tripo FBX, joins it, reduces it to the triangle budget, turns it to +X, scales it (height or
     length in metres) and puts the origin on the ground under its middle"""
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    fbx = glob.glob(ordner(name, "02_tripo", "*.fbx"))
+    fbx = glob.glob(ordner(name, "02_tripo", "*.fbx")) or glob.glob(ordner(name, "02_tripo", "fbx", "*.fbx"))
+    # Grottenulm (2026-12-06): the four growth stages share one source folder, each FBX in its own subfolder
+    if name in STUFEN_FBX:
+        fbx = glob.glob(os.path.join(QUELLEN, *STUFEN_FBX[name], "*.fbx"))
     if fbx:
         bpy.ops.import_scene.fbx(filepath=fbx[0])
     else:

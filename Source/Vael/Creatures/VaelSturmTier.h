@@ -82,6 +82,12 @@ public:
 	FLinearColor VarianteBLeucht = FLinearColor::Black;
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
 	FLinearColor VarianteBLeuchtB = FLinearColor::Black;
+	/** Variant B recolours the skin too (Grottenulm young: pink like the Schatten adult or white-blue like the Licht
+	 *  adult): pulls the baked colour to grey by this much (Entsaettigen of M_Sturm_Kreatur) and tints it; below 0 = off */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	float VarianteBEntsaettigen = -1.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	FLinearColor VarianteBTint = FLinearColor::White;
 
 	/**
 	 *  Its own ways (Boris 2026-12-03): clips of tier_clips.py it plays now and then while it stands at rest (the owl
@@ -308,6 +314,15 @@ UCLASS() class AVaelScherbenuhu : public AVaelSturmTier { GENERATED_BODY() prote
 UCLASS() class AVaelBannkatze : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 UCLASS() class AVaelLawinenschrat : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 UCLASS() class AVaelSturmhulda : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+/** 2026-12-06 night: built with the same tools, living in the Aschenmark (four) and the Eisenschlund (Grottenulm stages) */
+UCLASS() class AVaelDornmoloch : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelMalachitstier : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelDreirachen : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelZunderfuchs : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelGrottenulmBaby : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelGrottenulmJugend : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelGrottenulmSchatten : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
+UCLASS() class AVaelGrottenulmLicht : public AVaelSturmTier { GENERATED_BODY() protected: virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override; };
 
 UCLASS(BlueprintType) class UVaelDonnerbockData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDonnerbockData(); };
 UCLASS(BlueprintType) class UVaelGrollhetzerData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrollhetzerData(); };
@@ -319,6 +334,14 @@ UCLASS(BlueprintType) class UVaelScherbenuhuData : public UVaelSturmTierData { G
 UCLASS(BlueprintType) class UVaelBannkatzeData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelBannkatzeData(); };
 UCLASS(BlueprintType) class UVaelLawinenschratData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelLawinenschratData(); };
 UCLASS(BlueprintType) class UVaelSturmhuldaData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSturmhuldaData(); };
+UCLASS(BlueprintType) class UVaelDornmolochData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDornmolochData(); };
+UCLASS(BlueprintType) class UVaelMalachitstierData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelMalachitstierData(); };
+UCLASS(BlueprintType) class UVaelDreirachenData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelDreirachenData(); };
+UCLASS(BlueprintType) class UVaelZunderfuchsData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelZunderfuchsData(); };
+UCLASS(BlueprintType) class UVaelGrottenulmBabyData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrottenulmBabyData(); };
+UCLASS(BlueprintType) class UVaelGrottenulmJugendData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrottenulmJugendData(); };
+UCLASS(BlueprintType) class UVaelGrottenulmSchattenData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrottenulmSchattenData(); };
+UCLASS(BlueprintType) class UVaelGrottenulmLichtData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelGrottenulmLichtData(); };
 /** Only to try the pipeline: the Rankenluchs mesh run through Tools/Sturmzinnen (delete with its assets) */
 UCLASS(BlueprintType) class UVaelSturmTesttierData : public UVaelSturmTierData { GENERATED_BODY() public: UVaelSturmTesttierData(); };
 

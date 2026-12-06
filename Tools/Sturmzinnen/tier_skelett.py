@@ -205,6 +205,75 @@ GELENKE = {
                                             (0.16, 0.12, 0.01)], eltern="ruecken_1"),
                 "mittelbein_r": dict(kette=[(0.02, -0.10, 0.62), (0.04, -0.12, 0.38), (0.07, -0.12, 0.18), (0.14, -0.12, 0.05),
                                             (0.21, -0.12, 0.01)], eltern="ruecken_1")}),
+    # 2026-12-06 night: read off 01_seite (pixels -> metres with scratch px.py) and 01_oben for sideways points.
+    # Dornmoloch: tail curls round to its left side, the lure at its end lies beside the body (3D tail points);
+    # Malachitstier: six legs, the middle pair a chain like the Bannkatze's; Dreirachen: three heads, the main one on
+    # the low neck, the two others as neck chains of their own; Zunderfuchs: feathered wings on the shoulders
+    # Grottenulm young (Eisenschlund, 2026-12-06): an olm-dragon lying flat, legs sprawled sideways (3D joints off
+    # 01_oben + 01_seite), the tail curled round to its right; the little wings and the gill crown ride on the body
+    "Grottenulm_Baby": dict(
+        mitte=0.167, becken=(-0.235, 0.10), widerrist=(0.173, 0.12), kopf=(0.285, 0.17), schnauze=(0.44, 0.16),
+        kiefer=((0.32, 0.14), (0.43, 0.135)), hals=2,
+        schwanz=[(-0.30, 0.15, 0.08), (-0.36, 0.12, 0.06), (-0.42, 0.03, 0.05), (-0.41, -0.12, 0.04), (-0.31, -0.25, 0.03),
+                 (-0.15, -0.32, 0.03), (0.06, -0.33, 0.03)],
+        vorne_l=dict(schulterblatt=(0.17, 0.19, 0.11), schulter=(0.167, 0.217, 0.08), ellbogen=(0.142, 0.278, 0.05),
+                     handgelenk=(0.179, 0.303, 0.012), fessel=(0.20, 0.312, 0.006), zehe=(0.225, 0.325, 0.003)),
+        vorne_r=dict(schulterblatt=(0.17, 0.145, 0.11), schulter=(0.167, 0.118, 0.08), ellbogen=(0.142, 0.068, 0.05),
+                     handgelenk=(0.192, 0.056, 0.012), fessel=(0.21, 0.05, 0.006), zehe=(0.232, 0.043, 0.003)),
+        hinten_l=dict(huefte=(-0.245, 0.20, 0.08), knie=(-0.262, 0.255, 0.04), sprung=(-0.255, 0.29, 0.012),
+                      fessel=(-0.252, 0.31, 0.006), zehe=(-0.248, 0.34, 0.003)),
+        hinten_r=dict(huefte=(-0.24, 0.09, 0.08), knie=(-0.245, 0.031, 0.04), sprung=(-0.23, -0.005, 0.012),
+                      fessel=(-0.225, -0.025, 0.006), zehe=(-0.217, -0.05, 0.003)),
+        extras={}),
+    "Grottenulm_Jugend": dict(
+        mitte=0.34, becken=(-0.235, 0.28), widerrist=(0.313, 0.40), kopf=(0.52, 0.63), schnauze=(0.94, 0.60),
+        kiefer=((0.62, 0.57), (0.90, 0.58)), hals=2,
+        schwanz=[(-0.418, 0.30, 0.22), (-0.653, 0.209, 0.15), (-0.862, 0.0, 0.10), (-0.888, -0.313, 0.08),
+                 (-0.731, -0.575, 0.06), (-0.366, -0.73, 0.05), (0.183, -0.705, 0.05)],
+        vorne_l=dict(schulterblatt=(0.39, 0.42, 0.36), schulter=(0.392, 0.47, 0.30), ellbogen=(0.418, 0.588, 0.17),
+                     handgelenk=(0.496, 0.601, 0.05), fessel=(0.54, 0.607, 0.03), zehe=(0.588, 0.614, 0.01)),
+        vorne_r=dict(schulterblatt=(0.39, 0.25, 0.36), schulter=(0.392, 0.183, 0.30), ellbogen=(0.418, 0.078, 0.17),
+                     handgelenk=(0.496, 0.065, 0.05), fessel=(0.54, 0.058, 0.03), zehe=(0.588, 0.052, 0.01)),
+        hinten_l=dict(huefte=(-0.261, 0.418, 0.25), knie=(-0.313, 0.549, 0.15), sprung=(-0.30, 0.627, 0.04),
+                      fessel=(-0.30, 0.68, 0.025), zehe=(-0.30, 0.73, 0.01)),
+        hinten_r=dict(huefte=(-0.261, 0.183, 0.25), knie=(-0.313, 0.052, 0.15), sprung=(-0.261, -0.052, 0.04),
+                      fessel=(-0.25, -0.10, 0.025), zehe=(-0.235, -0.144, 0.01)),
+        extras={}),
+    # Grottenulm Schatten (adult, 4.5 m): a standing dragon with bat wings half raised; wings as chains like the
+    # Schleiermahr's (arm to the wrist, two finger chains down the membrane)
+    "Grottenulm_Schatten": dict(
+        mitte=0.0, becken=(0.0, 0.726), widerrist=(0.99, 0.912), kopf=(1.733, 1.252), schnauze=(2.228, 1.067),
+        kiefer=((1.794, 1.097), (2.135, 1.005)), hals_mitte=(1.361, 1.005), hals=3,
+        schwanz=[(-0.433, 0.677), (-0.99, 0.528), (-1.547, 0.355), (-2.166, 0.138)],
+        vorne=dict(schulterblatt=(0.99, 0.85), schulter=(0.99, 0.59), ellbogen=(0.897, 0.293), handgelenk=(1.176, 0.077),
+                   fessel=(1.361, 0.027), zehe=(1.733, 0.027)),
+        hinten=dict(huefte=(0.0, 0.652), knie=(-0.124, 0.355), sprung=(-0.34, 0.138), fessel=(-0.247, 0.046),
+                    zehe=(0.186, 0.027)),
+        extras={"fluegel": dict(kette=[(0.75, 0.25, 1.15), (0.70, 0.55, 1.55), (0.96, 0.90, 1.88)], eltern="ruecken_3",
+                                spiegeln=True, innen=0.2),
+                "finger_a": dict(kette=[(0.96, 0.90, 1.88), (0.2, 1.3, 1.5), (-0.4, 1.55, 1.15)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.4),
+                "finger_b": dict(kette=[(0.96, 0.90, 1.88), (0.0, 0.95, 1.3), (-0.5, 0.85, 1.0)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.4)}),
+    # Grottenulm Licht (adult, 4.5 m): lower, olm-like, feathered wings swept back, tail curled round to its right
+    "Grottenulm_Licht": dict(
+        mitte=0.31, becken=(-0.40, 0.92), widerrist=(0.99, 1.35), kopf=(1.45, 1.75), schnauze=(2.23, 1.70),
+        kiefer=((1.6, 1.65), (2.15, 1.66)), hals_mitte=(1.30, 1.54), hals=3,
+        schwanz=[(-0.99, 0.34, 0.75), (-1.61, 0.12, 0.50), (-2.04, -0.37, 0.35), (-1.98, -0.99, 0.25), (-1.36, -1.36, 0.20),
+                 (-0.19, -1.52, 0.15)],
+        vorne=dict(schulterblatt=(0.99, 1.20), schulter=(0.99, 1.04), ellbogen=(0.90, 0.55), handgelenk=(1.08, 0.175),
+                   fessel=(1.30, 0.08), zehe=(1.61, 0.05)),
+        hinten=dict(huefte=(-0.43, 0.86), knie=(-0.40, 0.50), sprung=(-0.55, 0.25), fessel=(-0.35, 0.08), zehe=(-0.15, 0.04)),
+        extras={"fluegel": dict(kette=[(0.85, 0.25, 1.5), (0.6, 0.6, 1.8), (0.3, 1.0, 1.95)], eltern="ruecken_3",
+                                spiegeln=True, innen=0.2),
+                "finger_a": dict(kette=[(0.3, 1.0, 1.95), (-0.6, 1.25, 2.05), (-1.55, 1.45, 2.1)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.4),
+                "finger_b": dict(kette=[(0.3, 1.0, 1.95), (-0.5, 0.9, 1.7), (-1.2, 0.8, 1.5)],
+                                 eltern="fluegel_{s}_2", spiegeln=True, innen=0.4)}),
+    "Dornmoloch": dict(**{'mitte': -0.5, 'becken': (-0.578, 0.895), 'widerrist': (0.578, 0.992), 'kopf': (1.203, 0.992), 'schnauze': (1.732, 0.871), 'kiefer': ((1.299, 0.799), (1.66, 0.775)), 'hals': 2, 'schwanz': [(-0.9, -0.45, 0.7), (-1.44, -0.34, 0.55), (-1.66, 0.0, 0.45), (-1.52, 0.48, 0.38), (-1.16, 0.82, 0.32), (-0.67, 0.96, 0.28), (-0.34, 1.01, 0.26)], 'vorne': {'schulterblatt': (0.433, 0.992), 'schulter': (0.385, 0.775), 'ellbogen': (0.337, 0.462), 'handgelenk': (0.578, 0.173), 'fessel': (0.722, 0.053), 'zehe': (0.938, 0.015)}, 'vorne_r': {'schulterblatt': (0.433, -0.8, 0.992), 'schulter': (0.385, -0.98, 0.775), 'ellbogen': (0.337, -1.0, 0.462), 'handgelenk': (0.578, -1.0, 0.173), 'fessel': (0.722, -1.0, 0.053), 'zehe': (0.938, -1.0, 0.015)}, 'hinten_r': {'huefte': (-0.529, -0.8, 0.775), 'knie': (-0.481, -1.0, 0.486), 'sprung': (-0.722, -1.0, 0.27), 'fessel': (-0.65, -1.0, 0.077), 'zehe': (-0.481, -1.0, 0.015)}, 'hinten_l': {'huefte': (-0.529, -0.2, 0.775), 'knie': (-0.481, 0.0, 0.486), 'sprung': (-0.722, 0.04, 0.27), 'fessel': (-0.65, 0.04, 0.077), 'zehe': (-0.481, 0.04, 0.015)}, 'hinten': {'huefte': (-0.529, 0.775), 'knie': (-0.481, 0.486), 'sprung': (-0.722, 0.27), 'fessel': (-0.65, 0.077), 'zehe': (-0.481, 0.015)}, 'extras': {}}),
+    "Malachitstier": dict(**{'mitte': 0.0, 'becken': (-0.796, 0.85), 'widerrist': (0.279, 1.069), 'kopf': (0.577, 1.189), 'schnauze': (0.796, 1.069), 'kiefer': ((0.637, 1.069), (0.836, 0.989)), 'hals': 2, 'schwanz': [(-1.035, 0.81), (-1.235, 0.691)], 'vorne': {'schulterblatt': (0.319, 1.049), 'schulter': (0.279, 0.81), 'ellbogen': (0.219, 0.571), 'handgelenk': (0.319, 0.292), 'fessel': (0.458, 0.101), 'zehe': (0.577, 0.034)}, 'hinten': {'huefte': (-0.796, 0.81), 'knie': (-0.777, 0.531), 'sprung': (-1.055, 0.372), 'fessel': (-0.996, 0.133), 'zehe': (-0.856, 0.034)}, 'extras': {'mittelbein_l': {'kette': [(-0.06, 0.22, 0.85), (-0.119, 0.24, 0.571), (-0.159, 0.24, 0.332), (-0.06, 0.24, 0.133), (0.04, 0.24, 0.034)], 'eltern': 'ruecken_1'}, 'mittelbein_r': {'kette': [(-0.06, -0.22, 0.85), (-0.119, -0.24, 0.571), (-0.159, -0.24, 0.332), (-0.06, -0.24, 0.133), (0.04, -0.24, 0.034)], 'eltern': 'ruecken_1'}}}),
+    "Dreirachen": dict(**{'mitte': 0.07, 'becken': (-0.614, 1.149), 'widerrist': (0.361, 1.257), 'kopf': (0.867, 0.697), 'schnauze': (1.235, 0.426), 'kiefer': ((1.011, 0.444), (1.174, 0.336)), 'hals_mitte': (0.686, 0.914), 'hals': 3, 'schwanz': [(-0.831, 0.986), (-1.047, 0.842), (-1.228, 0.726)], 'vorne': {'schulterblatt': (0.325, 1.203), 'schulter': (0.253, 0.914), 'ellbogen': (0.199, 0.643), 'handgelenk': (0.289, 0.336), 'fessel': (0.361, 0.119), 'zehe': (0.506, 0.029)}, 'hinten_r': {'huefte': (-0.596, 0.95), 'knie': (-0.65, 0.679), 'sprung': (-0.867, 0.372), 'fessel': (-0.903, 0.156), 'zehe': (-0.813, 0.047)}, 'hinten_l': {'huefte': (-0.542, 0.95), 'knie': (-0.469, 0.661), 'sprung': (-0.397, 0.372), 'fessel': (-0.289, 0.156), 'zehe': (-0.181, 0.065)}, 'extras': {'hals_b': {'kette': [(0.361, 0.15, 1.311), (0.686, 0.29, 1.564), (1.011, 0.35, 1.618), (1.282, 0.35, 1.51)], 'eltern': 'ruecken_3'}, 'hals_c': {'kette': [(0.361, -0.22, 1.203), (0.578, -0.49, 1.185), (0.758, -0.62, 1.058), (0.957, -0.65, 0.914)], 'eltern': 'ruecken_3'}}}),
+    "Zunderfuchs": dict(**{'becken': (-0.048, 0.4), 'widerrist': (0.305, 0.488), 'kopf': (0.466, 0.577), 'schnauze': (0.578, 0.52), 'kiefer': ((0.482, 0.509), (0.554, 0.493)), 'hals': 2, 'schwanz': [(-0.104, 0.392), (-0.177, 0.312), (-0.273, 0.223), (-0.402, 0.159), (-0.53, 0.135)], 'vorne': {'schulterblatt': (0.305, 0.448), 'schulter': (0.305, 0.336), 'ellbogen': (0.286, 0.239), 'handgelenk': (0.281, 0.111), 'fessel': (0.305, 0.043), 'zehe': (0.402, 0.015)}, 'hinten': {'huefte': (-0.032, 0.368), 'knie': (-0.024, 0.223), 'sprung': (-0.12, 0.095), 'fessel': (-0.109, 0.031), 'zehe': (0.008, 0.011)}, 'extras': {'fluegel': {'kette': [(0.257, 0.08, 0.512), (0.161, 0.15, 0.625), (0.032, 0.25, 0.753)], 'eltern': 'ruecken_3', 'spiegeln': True, 'innen': 0.06}}}),
 }
 
 
@@ -274,23 +343,29 @@ def plan_bauen(name, P):
     if "kiefer" in g:
         plan["kiefer"] = K(p(g["kiefer"][0]), p(g["kiefer"][1]), "kopf")
     if g.get("schwanz"):
-        bau.kette(plan, "schwanz", [p(q, mitte_y(P, q[0], q[1], 0.06)) for q in g["schwanz"]], "becken")
+        # (x, z) points find their y in the mesh; (x, y, z) points are taken as they are (a tail curling sideways:
+        # Dornmoloch, Grottenulm, 2026-12-06)
+        bau.kette(plan, "schwanz", [Vector(q) if len(q) == 3 else p(q, mitte_y(P, q[0], q[1], 0.06))
+                                    for q in g["schwanz"]], "becken")
     # legs
     for s, vz in SEITEN:
         # a model whose legs stand differently on its two sides (one raised, one stepping back) gives them per side
         v, h = g.get("vorne_" + s) or g["vorne"], g.get("hinten_" + s) or g["hinten"]
-        unten_v = [bein_y(P, *v[k], mitte, vz, r) for k in ("ellbogen", "handgelenk", "fessel")]
-        unten_h = [bein_y(P, *h[k], mitte, vz, r) for k in ("knie", "sprung", "fessel")]
+        # sprawled legs (Grottenulm, 2026-12-06): joints given as (x, y, z) are taken as they are
+        unten_v = [bein_y(P, *v[k], mitte, vz, r) for k in ("ellbogen", "handgelenk", "fessel") if len(v[k]) == 2]
+        unten_h = [bein_y(P, *h[k], mitte, vz, r) for k in ("knie", "sprung", "fessel") if len(h[k]) == 2]
         yv = float(np.median([y for y in unten_v if y is not None] or [mitte + vz * 0.1 * hoehe]))
         yh = float(np.median([y for y in unten_h if y is not None] or [mitte + vz * 0.1 * hoehe]))
-        sb = p(v["schulterblatt"], mitte + (yv - mitte) * 0.55)
-        kv = [p(v[k], yv) for k in ("schulter", "ellbogen", "handgelenk", "fessel", "zehe")]
+        def q(t, y):
+            return Vector(t) if len(t) == 3 else p(t, y)
+        sb = q(v["schulterblatt"], mitte + (yv - mitte) * 0.55)
+        kv = [q(v[k], yv) for k in ("schulter", "ellbogen", "handgelenk", "fessel", "zehe")]
         plan["schulterblatt_" + s] = K(sb, kv[0], "ruecken_3")
         plan["oberarm_" + s] = K(kv[0], kv[1], "schulterblatt_" + s)
         plan["unterarm_" + s] = K(kv[1], kv[2], "oberarm_" + s)
         plan["mittelhand_" + s] = K(kv[2], kv[3], "unterarm_" + s)
         plan["zehe_vorne_" + s] = K(kv[3], kv[4], "mittelhand_" + s)
-        kh = [p(h[k], yh) for k in ("huefte", "knie", "sprung", "fessel", "zehe")]
+        kh = [q(h[k], yh) for k in ("huefte", "knie", "sprung", "fessel", "zehe")]
         plan["oberschenkel_" + s] = K(kh[0], kh[1], "becken")
         plan["unterschenkel_" + s] = K(kh[1], kh[2], "oberschenkel_" + s)
         plan["mittelfuss_" + s] = K(kh[2], kh[3], "unterschenkel_" + s)

@@ -34,7 +34,18 @@ import unreal
 PFAD = "/Game/Vael/Materialien"
 ELTERN = "M_Sturm_Kreatur"
 ELTERN_HAUT = "M_Sturm_Kreatur_Haut"
-KREATUREN = "/Game/Vael/Kreaturen/Sturmzinnen"
+KREATUREN_WURZEL = "/Game/Vael/Kreaturen"
+# 2026-12-06 night: creatures from other regions built with the same tools
+REGION = {"Dornmoloch": "Aschenmark", "Malachitstier": "Aschenmark", "Dreirachen": "Aschenmark", "Zunderfuchs": "Aschenmark",
+          "Grottenulm_Baby": "Eisenschlund", "Grottenulm_Jugend": "Eisenschlund", "Grottenulm_Schatten": "Eisenschlund",
+          "Grottenulm_Licht": "Eisenschlund"}
+
+
+def kreaturen(name):
+    return "%s/%s" % (KREATUREN_WURZEL, REGION.get(name, "Sturmzinnen"))
+
+
+KREATUREN = kreaturen("")
 WEIT_WEG = (9.0, 9.0, 9.0)
 
 # The settings per creature. Colours read off the baked textures (k-means of their saturated texels).
@@ -77,6 +88,21 @@ EINSTELLUNG = {
     "Lawinenschrat": dict(FrostStaerke=0.45, FrostFarbe=(0.82, 0.9, 1.0), Entsaettigen=0.15),
     # thunder elite: the pale blue-white lightning burns and membrane veins glow, flaring when she strikes
     "Sturmhulda": dict(Key1Farbe=(0.70, 0.82, 0.92), Key1Weite=0.12, Key1Leucht=(1.2, 1.8, 3.0), Key1Ruhe=0.3),
+    # 2026-12-06 night (colours guessed off the Tripo previews; check in the game): ash-dusted thorny devil
+    "Dornmoloch": dict(RauMal=1.1, MetallMal=0.0),
+    # polished malachite plates
+    "Malachitstier": dict(Key1Farbe=(0.25, 0.55, 0.45), Key1Weite=0.15, Key1Rau=0.22, Key1RauAn=1.0, MetallMal=0.0),
+    "Dreirachen": dict(MetallMal=0.0),
+    # the teal stripes in the ember fur smoulder
+    "Zunderfuchs": dict(Key1Farbe=(0.25, 0.5, 0.45), Key1Weite=0.12, Key1Leucht=(0.3, 1.6, 1.2), Key1Ruhe=0.3, MetallMal=0.0),
+    # Grottenulm: the young keep their baked pink; half of them turn white-blue in the game (variant B: Entsaettigen,
+    # Tint); the Schatten adult's red veins glow faintly, the Licht adult's blue plankton glows
+    "Grottenulm_Baby": dict(RauMal=0.8, MetallMal=0.0),
+    "Grottenulm_Jugend": dict(RauMal=0.8, MetallMal=0.0),
+    "Grottenulm_Schatten": dict(Key1Farbe=(0.5, 0.1, 0.12), Key1Weite=0.15, Key1Leucht=(1.2, 0.1, 0.15), Key1Ruhe=0.2,
+                                MetallMal=0.0),
+    "Grottenulm_Licht": dict(Key1Farbe=(0.3, 0.45, 0.65), Key1Weite=0.12, Key1Leucht=(0.4, 1.2, 3.0), Key1Ruhe=0.5,
+                             MetallMal=0.0),
 }
 
 STANDARD = dict(Entsaettigen=0.0, Tint=(1.0, 1.0, 1.0), RauMal=1.0, RauPlus=0.0, MetallMal=1.0,
@@ -309,7 +335,7 @@ def einrichten(name):
     e = EINSTELLUNG.get(name)
     if e is None:
         return
-    mi = eal.load_asset("%s/%s/MI_%s" % (KREATUREN, name, name))
+    mi = eal.load_asset("%s/%s/MI_%s" % (kreaturen(name), name, name))
     if mi is None:
         log("MI_%s fehlt" % name)
         return
@@ -320,13 +346,13 @@ def einrichten(name):
     mel.set_material_instance_parent(mi, eltern)
     # a new parent drops the texture overrides: set them again by name
     for art, param in (("basecolor", "BaseColor"), ("normal", "Normal"), ("roughness", "Roughness"), ("metallic", "Metallic")):
-        tex = eal.load_asset("%s/%s/T_%s_%s" % (KREATUREN, name, name, art))
+        tex = eal.load_asset("%s/%s/T_%s_%s" % (kreaturen(name), name, name, art))
         if tex:
             mel.set_material_instance_texture_parameter_value(mi, param, tex)
         else:
             log("T_%s_%s fehlt" % (name, art))
     # the Mnemoth's tusks carry the band of signs (the game cuts them in one by one)
-    pfad = "%s/%s/T_%s_Zahnzeichen" % (KREATUREN, name, name)
+    pfad = "%s/%s/T_%s_Zahnzeichen" % (kreaturen(name), name, name)
     zeichen = eal.load_asset(pfad) if eal.does_asset_exist(pfad) else None
     if zeichen:
         # sampled as sRGB colour (see Zeichen above)
