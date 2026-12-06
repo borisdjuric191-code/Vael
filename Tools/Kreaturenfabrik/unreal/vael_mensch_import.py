@@ -18,7 +18,7 @@ SKELETT = "/Game/Characters/Mannequins/Meshes/SK_Mannequin"
 MASTER_MATERIAL = "/Game/Vael/Materialien/M_Kreatur_Master"
 
 
-def log(msg): unreal.log(f"[Vael] {msg}")
+def log(msg): unreal.log_warning(f"[Vael] {msg}")
 
 
 def importiere(ordner):
@@ -97,6 +97,43 @@ def importiere(ordner):
 
         # Die Hände (Mannequin-Hände aus vael_mensch_haende.py) haben eigene UVs: einfarbige Haut-Instanz
         zuweisungen = [(skm, mi) for skm in teile]
+
+        # Neue Haut (vael_mensch_neue_haut.py): der Körper hat eigene gebackene Karten T_<Name>_Koerper_* in
+        # 03_blender/haut (die im FBX eingebetteten nimmt der Import nicht mit); die Normal-Karte aus Blender ist OpenGL
+        for art in ("basecolor", "normal", "roughness"):
+            png = os.path.join(ordner, "03_blender", "haut", f"T_{name}_Koerper_{art}.png")
+            if not os.path.exists(png):
+                continue
+            tt = unreal.AssetImportTask()
+            tt.set_editor_property("filename", png)
+            tt.set_editor_property("destination_path", ziel)
+            tt.set_editor_property("destination_name", f"T_{name}_Koerper_{art}")
+            tt.set_editor_property("replace_existing", True)
+            tt.set_editor_property("automated", True)
+            tt.set_editor_property("save", True)
+            unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([tt])
+            t = eal.load_asset(f"{ziel}/T_{name}_Koerper_{art}")
+            if t is not None and art == "normal":
+                t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+                t.set_editor_property("srgb", False)
+                t.set_editor_property("flip_green_channel", True)
+                eal.save_asset(t.get_path_name(), only_if_is_dirty=False)
+        if eal.does_asset_exist(f"{ziel}/T_{name}_Koerper_basecolor"):
+            kp = f"{ziel}/MI_{name}_Koerper"
+            mk = eal.load_asset(kp) if eal.does_asset_exist(kp) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
+                f"MI_{name}_Koerper", ziel, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            unreal.MaterialEditingLibrary.set_material_instance_parent(mk, eal.load_asset(MASTER_MATERIAL))
+            for art, param in (("basecolor", "BaseColor"), ("normal", "Normal"), ("roughness", "Roughness")):
+                t = eal.load_asset(f"{ziel}/T_{name}_Koerper_{art}")
+                if t is None:
+                    continue
+                if art == "roughness" and t.get_editor_property("srgb"):
+                    t.set_editor_property("srgb", False)
+                    eal.save_asset(t.get_path_name(), only_if_is_dirty=False)
+                unreal.MaterialEditingLibrary.set_material_instance_texture_parameter_value(mk, param, t)
+            eal.save_asset(kp)
+            zuweisungen = [(skm, mk if skm.get_name() == f"SK_{name}_Koerper" else mi) for skm in teile]
+            log(f"MI_{name}_Koerper mit den Karten der neuen Haut")
         if haende is not None:
             haut_pfad = f"{ziel}/MI_{name}_Haut"
             haut = eal.load_asset(haut_pfad) if eal.does_asset_exist(haut_pfad) else unreal.AssetToolsHelpers.get_asset_tools().create_asset(
