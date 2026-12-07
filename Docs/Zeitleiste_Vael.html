@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vael Zeitleiste</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Source+Sans+3:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday reference for a game team, calm and dense, dark fantasy
+   IDEA the world is the sleeping Urdrachin: the journey runs through her body, flank to heart
+   PICTURE the curled dragon drawn as a ring of regions, route numbered I to V into the heart
+   COLOUR ash night ground, bone ink, one colour per region, heart red as accent
+   TYPE Cormorant Garamond for titles, Source Sans 3 for text
+   LAYOUT title and summary above, ring beside the act strip; below, one row per stage with a hanging act label */
+:root{color-scheme:dark;--bg:#15110e;--panel:#1e1915;--line:#3a302a;--ink:#ece3d3;--soft:#b9ab97;--ash:#e2672b;--wald:#79a443;--sturm:#86aacb;--eisen:#c99547;--herz:#d23045;--vor:#8d7f70}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.55 "Source Sans 3",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;line-height:1.05;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(28px,3.4vw,38px);margin-bottom:14px}
+h3{font-size:26px}
+p{margin:0 0 10px;max-width:70ch}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,4vw,56px);align-items:center}
+.lead{font-size:17px;color:var(--soft);margin-top:14px}
+.lead b{color:var(--ink)}
+.strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:12px 10px;margin-top:22px}
+.strip a{display:block;text-decoration:none;color:var(--ink);border-top:5px solid var(--c);padding:8px 2px 0;font-size:14px;line-height:1.25}
+.strip a b{display:block;font-family:"Cormorant Garamond",Georgia,serif;font-size:22px}
+.strip a:hover b,.strip a:focus-visible b{color:var(--c)}
+.fig{position:relative;aspect-ratio:1/1;max-width:560px;width:100%;margin-inline:auto}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.fig text{font-family:"Source Sans 3",sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:5px}
+.legend{font-size:14px;color:var(--soft);text-align:center;margin-top:6px}
+.stage{display:grid;grid-template-columns:190px minmax(0,1fr);gap:clamp(16px,3vw,40px);padding:28px 0;border-top:1px solid var(--line)}
+.side .num{font-family:"Cormorant Garamond",Georgia,serif;font-size:56px;line-height:.9;color:var(--c)}
+.side .reg{font-weight:700;margin-top:8px}
+.side .body{color:var(--soft);font-size:14px}
+.chip{display:inline-block;margin-top:10px;font-size:13px;font-weight:600;padding:2px 10px;border-radius:999px;border:1px solid var(--c);color:var(--ink)}
+.chip.fest{background:color-mix(in srgb,var(--c) 35%,transparent)}
+.main h3{margin-bottom:8px}
+ol.steps{margin:4px 0 14px;padding-left:1.4em}
+ol.steps li{margin:3px 0}
+ol.steps li::marker{color:var(--c);font-weight:700}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.fact span{display:block;font-size:13px;color:var(--soft)}
+.fact.key{border-color:var(--c)}
+.note{font-size:14px;color:var(--soft);margin-top:10px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:9px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:700;color:var(--soft);font-size:14px}
+td:first-child{font-weight:700;white-space:nowrap}
+.threads{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-bottom:28px}
+.thread{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.thread h3{font-size:24px;margin-bottom:8px}
+.thread p{font-size:15px}
+ul.open{columns:2 320px;column-gap:40px;padding-left:1.2em;margin:0}
+ul.open li{break-inside:avoid;margin:0 0 10px}
+.foot{font-size:14px;color:var(--soft)}
+.tlband{background:#1a1512;padding-inline:0}
+.tlband .wrap{padding-inline:max(5vw,16px)}
+.tlhead{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+.tlhead h2{margin:0}
+.tlnav{display:flex;gap:8px}
+.tlnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:24px;cursor:pointer}
+.tlnav button:hover,.tlnav button:focus-visible{border-color:var(--ink)}
+.tlkey{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--soft);margin:10px 0 0}
+.tlkey span{display:inline-flex;align-items:center;gap:6px}
+.k{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+.k.tw{background:#f2d27a}.k.bo{border-radius:2px;transform:rotate(45deg);background:var(--herz)}.k.ch{background:transparent;border:3px solid var(--ink)}
+.tl{overflow-x:auto;scroll-snap-type:x proximity;padding:18px max(5vw,16px) 22px;scroll-padding-inline:max(5vw,16px);outline:none}
+.tl:focus-visible{box-shadow:inset 0 0 0 2px var(--line)}
+.tlin{display:grid;grid-auto-flow:column;grid-auto-columns:150px;grid-template-rows:auto 128px 30px 128px;width:max-content}
+.era{grid-row:1;border-top:6px solid var(--c);padding:6px 10px 10px 0;scroll-snap-align:start}
+.era b{font-family:"Cormorant Garamond",Georgia,serif;font-size:24px;display:block;line-height:1.1}
+.era span{font-size:13px;color:var(--soft)}
+
+.card{font-size:14px;line-height:1.3;padding:8px 10px;margin-right:8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--c);border-radius:6px;align-self:end}
+
+.card b{display:block;font-weight:700;margin-bottom:3px}.card em{display:block;font-style:normal;font-size:13px;color:var(--soft)}
+.stem{width:2px;background:var(--line);justify-self:center;margin-right:8px}
+.rail{grid-row:3;height:30px;position:relative}
+.rail::before{content:"";position:absolute;left:0;right:0;top:13px;height:4px;background:var(--c)}
+.rail i{position:absolute;left:calc(50% - 4px - 8px);top:7px;width:16px;height:16px;border-radius:50%;background:var(--ink);border:3px solid var(--bg)}
+.rail.tw i{background:#f2d27a}.rail.bo i{border-radius:3px;transform:rotate(45deg);background:var(--herz)}.rail.ch i{background:var(--bg);border:4px solid var(--ink)}
+@media(max-width:600px){.tlin{grid-auto-columns:136px;grid-template-rows:auto 150px 30px 150px}}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.strip{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.stage{grid-template-columns:minmax(0,1fr);gap:8px}.side{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}.side .num{font-size:42px}.side .reg,.chip{margin-top:0}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0}.stack td::before{content:attr(data-l);color:var(--soft);font-weight:600;flex:none}.stack td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap top">
+  <div>
+   <h1>Vael: Der Weg zum Herzen</h1>
+   <p class="lead">Fünf Akte führen von außen nach innen, durch den Körper der schlafenden <b>Urdrachin</b>: von der Flanke (Aschenmark) über den Rücken (Wurzelforst) und den Kopf (Sturmzinnen) in die Rippen (Eisenschlund) und zuletzt ins <b>Herz</b>. Gebaut sind bisher Prolog und Akt I; alles danach steht als Richtung fest, die Einzelheiten entstehen beim Bauen.</p>
+   <nav class="strip" id="strip" aria-label="Abschnitte"></nav>
+  </div>
+  <div>
+   <div class="fig"><svg id="ring" viewBox="0 0 600 600" role="img" aria-label="Die Urdrachin als Ring der Regionen, Route von Akt I bis V"></svg></div>
+   <p class="legend">Schematisch, nicht die echte Karte. Die Lücke oben ist der Spalt zwischen Schwanz und Maul.</p>
+  </div>
+ </div>
+</header>
+
+<section class="band tlband" id="zeitlinie">
+ <div class="wrap">
+  <div class="tlhead">
+   <h2>Die Zeitlinie, von links nach rechts</h2>
+   <div class="tlnav"><button type="button" id="tlprev" aria-label="Zurück">‹</button><button type="button" id="tlnext" aria-label="Weiter">›</button></div>
+  </div>
+  <p class="tlkey"><span><i class="k ev"></i>Ereignis</span><span><i class="k tw"></i>Wendung</span><span><i class="k bo"></i>Boss</span><span><i class="k ch"></i>Entscheidung</span></p>
+ </div>
+ <div class="tl" id="tl" tabindex="0" aria-label="Zeitlinie, seitlich scrollbar"><div class="tlin" id="tlin"></div></div>
+</section>
+
+<main class="band" style="padding-top:0">
+ <div class="wrap" id="stages"></div>
+</main>
+
+<section class="band" style="background:#1a1512">
+ <div class="wrap">
+  <h2>Fäden, die durch alle Akte laufen</h2>
+  <div class="threads">
+   <div class="thread" style="--c:var(--wald)"><h3>Liv Krell, das Fieberkind</h3><p>Eddas Enkelin erkrankt nach Akt I am Nid-Fieber. Mit dem Lebensharz aus dem Wurzelforst entscheidet ihr am Ende von Akt II:</p><p><b>Geheilt:</b> Liv behält Visionen und hilft, versiegelte Formeln ohne Nid zu finden (Lohn für den Lichtweg).</p><p><b>Dem Fieber überlassen:</b> Der Orden holt sie in die Sturmzinnen und macht sie zum „Sprachrohr der Schlafenden“, Gegenspielerin des Propheten. Begegnung in Akt III und V, vielleicht zurückholbar.</p></div>
+   <div class="thread" style="--c:var(--ash)"><h3>Der Beweis aus Akt I</h3><p>Wem ihr den Beweis gebt, dass die Gilde von der Flut wusste, wirkt bis zum Ende nach:</p><p><b>Orden:</b> Prediger greifen seltener an, Gilde feindlich, Kontor teurer, Orden stärker bis Akt V.</p><p><b>Gilde:</b> Gold und Ausrüstung für euer Schweigen, Gilden-Kontakte in Akt IV, die Überlebenden trauen euch weniger.</p><p><b>Überlebende (Edda):</b> keine Belohnung, Lager bleibt unabhängig, Edda wird stärker.</p></div>
+   <div class="thread" style="--c:var(--herz)"><h3>Das Refugium wächst mit</h3><p>Ein Garten pro Region, über Albruns Wurzelpfade erreichbar, senkrecht durch den Drachenkörper:</p><p><b>Glutkammer</b> (unter dem Krater) → <b>Urbaum</b> → <b>Wolkengarten</b> → <b>Grubengarten</b> → <b>Herzkammer</b>.</p><p>Stufen nach der Geschichte: I Keim (nach der Glutkönigin), II Spross (Akt II), III Schwur, IV Blüte (Akt III bis IV), V Erwachen (Akt V).</p></div>
+  </div>
+  <h2>Die fünf Klassen, Akt für Akt</h2>
+  <div class="tbl">
+   <table class="stack">
+    <thead><tr><th>Akt</th><th>Magier</th><th>Tamer</th><th>Ingenieur</th><th>Prophet</th><th>Floromantin</th></tr></thead>
+    <tbody id="classes"></tbody>
+   </table>
+  </div>
+ </div>
+</section>
+
+<section class="band">
+ <div class="wrap">
+  <h2>Was für die Zeitleiste noch offen ist</h2>
+  <ul class="open">
+   <li><b>Übergang Aschenmark → Wurzelforst:</b> Grund steht (Livs Fieber, Lebensharz), der Weg selbst nicht.</li>
+   <li><b>Bosse für Akt III und IV:</b> Im Leitfaden noch offen. Für die Sturmzinnen ist der Wolkenschlund als Boss angelegt; im Eisenschlund kämen Erzmutter oder Beinhauswächter infrage.</li>
+   <li><b>Die vier neuen Aschenmark-Tiere</b> (Zunderfuchs, Dornmoloch, Malachitstier, Dreirachen) haben noch keinen Platz im Ablauf von Akt I.</li>
+   <li><b>Prüfung der Aufstiegsklassen:</b> In welchem Akt? Beim Propheten fällt sie mit dem Gelübde zusammen.</li>
+   <li><b>Wie viele Enden,</b> und entscheidet die Gruppe oder jeder Spieler allein?</li>
+   <li><b>Der See in der Mitte,</b> umschlossen vom eingerollten Körper: welches Geheimnis birgt er? (Idee von Boris)</li>
+  </ul>
+  <p class="foot" style="margin-top:22px">Quelle: Lore-Bibel (Storyleitfaden, Kernmythos, Refugium), Stand 6. Dezember 2026. „Gebaut“ heißt im Spiel spielbar, „Richtung steht“ heißt grob geplant.</p>
+ </div>
+</section>
+
+<script>
+{
+const S=[
+{id:"vorzeit",n:"Vorzeit",short:"Vorzeit",c:"--vor",reg:"Vor dem Spiel",body:"ganz Vael",st:"steht fest",fest:true,t:"Die Schlafende und der Bohrer",
+steps:["Die Urdrachin schläft, unregelmäßig eingerollt und halb versunken. Ihr Körper ist die Welt: Kopf Sturmzinnen, Rücken Wurzelforst, Flanke Aschenmark, Rippen Eisenschlund, Brust das Herz.","Der alte Glaube an eine Drachenmutter ist älter als Gilde und Akademie.","Akademie und Schmelzgilde bohren gemeinsam das Herz an. Corvin, Meister der Akademie, warnt als Einziger; er gründet den Orden der Narbe, eine Sekte, die die Schlafende erwecken will.","Zwei Wochen vor der Flut: Räumungsbefehl mit Gildensiegel, Messprotokolle steigender Nid-Werte. Die Gilde räumt nur ihre eigenen Lager. Im Krater liegt ein Gilden-Probeschacht."],
+facts:[["Was die Spieler davon wissen","Nichts. Es wird Akt für Akt aufgedeckt.",true]]},
+{id:"prolog",n:"Prolog",short:"Prolog",c:"--ash",reg:"Aschenmark",body:"Kesselgrund",st:"gebaut",fest:true,t:"Die Nid-Flut",
+steps:["Am Krater bricht die Nid-Flut aus und verschlingt das Dorf Kesselgrund.","Nur die Spieler überleben, gezeichnet von einer Urkraft.","Drei Tage Fieber; darin die erste Stimme der Schlafenden.","Erwachen im Lager bei Edda."],
+facts:[["Freischaltung","Klasse und Urkraft",true],["Status","Eddas Einstieg ist gebaut"]]},
+{id:"akt1",n:"I",short:"Akt I",c:"--ash",reg:"Aschenmark",body:"Flanke der Drachin",st:"gebaut, im Feinschliff",fest:true,t:"Hunger und Gerüchte",
+steps:["Lager: Edda erklärt Elemente und Formeln; erste freie Formeln, erste Schriftrollen.","Ruinen von Kesselgrund: persönliche Dinge, der alte Brunnen mit den Notizen der Brunnenhüterin (sie lernte die Frostlanze an der Akademie, erste Spur zu Akt III).","Felder säubern: Glutkriecher und Aschharpyien, die Brut der Glutkönigin.","Gildenkontor: Faktorin Maren Holt, Aufträge gegen Gildenmünzen. Die Gilde bietet Arbeit gegen Land, der Orden Brot gegen Treue.","Erste Prediger des Ordens (Dornenlinie, Nid-Geschosse).","Nebenbei: Albrun und das Kompendium, forschen jederzeit möglich.","Optional: die Nid-Quelle im Osten versiegeln, Opfergabe ruft den Quellwächter.","Gerücht der Prediger, Edda bittet um Prüfung: im Gildenspeicher liegt der Beweis.","Boss im Krater: die Glutkönigin. Sterbend schreit sie wie der Quellwächter.","Die Glutkammer unter dem Krater öffnet sich als erstes Refugium.","Wahl am Aktende: Wem gebt ihr den Beweis?"],
+facts:[["Wendung","Die Gilde wusste Wochen vorher von der Flut und räumte nur ihre eigenen Lager.",true],["Boss","Glutkönigin (dazu Quellwächter, optional)"],["Freischaltung","3 Slots, freie Formeln, Wetter ruhig"],["Refugium","Glutkammer, Stufe I Keim"]]},
+{id:"akt2",n:"II",short:"Akt II",c:"--wald",reg:"Wurzelforst",body:"Rücken der Drachin",st:"Richtung steht",t:"Die Grenze",
+steps:["Übergang: Liv, Eddas Enkelin, erkrankt am Nid-Fieber. Die Notizen der Brunnenhüterin nennen das Heilmittel: Lebensharz aus dem Hain. Der Auftraggeber hängt von der Wahl in Akt I ab.","Waldrand: Ein Holzfällerlager der Gilde wird vom Rankenrudel überrannt. Der Wald wehrt sich.","Jagd: mutierte Kreaturen, aber auch Hainwisper, die vor Gewalt fliehen. Nicht jedes Tier ist Feind.","Ysra: Gilden-Jäger zapfen einer verwundeten Hüterin Harz ab; ihr rettet sie, sie wird eure Begleiterin.","Moormutter: Die Gilde leitet Schlacke ins Moor. Töten oder die Brut verschonen und das Moor reinigen.","Erste Weissagung der Seher: „Wer das Herz schließt, dem verlöschen die Hände.“","Mutterbaum im Ewigen Hain: Vision der Schlafenden.","Schwur aller Klassen am Aktende (Siegel, Bund, Meisterzeichen, Gelübde, Verwurzelung); die Seher weisen in die Sturmzinnen.","Liv: geheilt oder dem Fieber überlassen."],
+facts:[["Wendung","Die Bestien sind die Abwehr der Schlafenden, ihr Fieber gegen die Menschen. Der Schrei der Glutkönigin bekommt Sinn.",true],["Boss","Moormutter"],["Freischaltung","Ysra als Begleiterin, erste Weissagung, Schwur"],["Refugium","Urbaum, Stufe II Spross, mit dem Schwur Stufe III"]]},
+{id:"akt3",n:"III",short:"Akt III",c:"--sturm",reg:"Sturmzinnen",body:"Kopf der Drachin",st:"Richtung steht",t:"Die gebrochene Schule",
+steps:["Die zerstörte Akademie und die Spuren ihres Meisters Corvin, des Ordensgründers.","Die Bibliotheken der Akademie: viele versiegelte Formeln, das Nid-Element.","Auflösung aus Akt I: der Probeschacht im Krater.","Wurde Liv dem Fieber überlassen, begegnet ihr sie hier als Seherin des Ordens."],
+facts:[["Wendung","Akademie und Gilde haben das Herz gemeinsam angebohrt; Corvin warnte als Einziger.",true],["Boss","Offen. Angelegt ist der Wolkenschlund."],["Freischaltung","Nid für Schatten und Zwielicht nach dem Schwur, Armbrust"],["Refugium","Wolkengarten, Stufe IV Blüte beginnt"]]},
+{id:"akt4",n:"IV",short:"Akt IV",c:"--eisen",reg:"Eisenschlund",body:"Rippen der Drachin",st:"Richtung steht",t:"Der Aufstand",
+steps:["Das Reich der Schmelzgilde. Die Grubenarbeiter erheben sich.","Ihr stellt euch zur Gilde, zum Aufstand oder zum Orden; der Orden wirbt um die Grubenarbeiter.","Wer in Akt I der Gilde den Beweis gab, hat hier Gilden-Kontakte.","Die Glasburgen werden enthüllt."],
+facts:[["Wendung","Kernerz ist versteinertes Nid. Alle Waffen sind aus ihrem Fleisch.",true],["Boss","Offen"],["Freischaltung","Gewehr, Glasburgen"],["Refugium","Grubengarten mit Vererzung, Stufe IV Blüte"]]},
+{id:"akt5",n:"V",short:"Akt V",c:"--herz",reg:"Das Herz",body:"Brust der Drachin",st:"Richtung steht",t:"Das Herz",
+steps:["Der Orden reißt die Wunde auf, die Schlafende erwacht halb.","Rohe Nid-Wesen; Boss ist der Gebundene (der Tamer kann seine Ketten sprengen statt ihn zu töten).","Begegnung mit Liv, falls sie beim Orden ist.","Die große Entscheidung: Heilen (wer das Herz schließt, dem verlöschen die Hände), Ausbeuten oder Erwecken (der Schwanz schließt den Biss)."],
+facts:[["Wendung","Ihr entscheidet über die Schlafende selbst.",true],["Boss","Der Gebundene"],["Freischaltung","Endgame-Formeln (Slot 4 und 5), Maschinengewehr"],["Refugium","Herzkammer, Stufe V Erwachen"]]},
+{id:"danach",n:"Danach",short:"Danach",c:"--vor",reg:"Endgame",body:"über Vael hinaus",st:"Idee",t:"Nach dem Ende",
+steps:["Endgame-Expeditionen.","Das Refugium wird zur Drehscheibe für Wurzelpfade auch außerhalb von Vael.","Idee „Häutung“: Nach dem Erwecken häutet sich die Drachin; dieselben Reiche, verändert."],
+facts:[]}
+];
+const C=[
+["I","Erste freie Formeln, Schriftrollen, Echos versiegelter Formeln","Erste Bindungen (Glutkriecher, Aschharpyie)","Steinschleuder, Geräte aus Glutdrüse und Rußfedern","Erste Gläubige oder Feinde, Rivalität mit dem Orden","Wo sie geht, keimt es; Albrun erkennt in ihr eine ganze Fee und schweigt. Wuchsstufe II etwa am Aktende"],
+["II","Formeln aus beobachteten Angriffen der Waldtiere; Siegel","Konflikt mit Hütern und Ysra, Moormutter per Ritual; Bund","Bogen aus lebendem Holz mit Spannfaden; Meisterzeichen","Erste Weissagung als Gegenpol; Gelübde","Die Hüter erkennen ihr Wesen, Albruns Geheimnis kommt heraus; Verwurzelung: Samen aus dem eigenen Herzen (Hainschössling, Wundtrieb oder Dämmerkelch), danach Tiergestalten"],
+["III","Nid-Element, Bibliotheken, versiegelte Formeln","Elementarwesen und Experimente binden","Armbrust der Akademie","offen","In den Archiven die Wahrheit über das Ei, aus dem sie schlüpfte; der Orden flüstert die halbe Wahrheit"],
+["IV","offen","Erzfresser binden","Gewehr, Kernerz-Pulver als Versuchung","Glaube der Grubenarbeiter, Orden wirbt um sie","Im Kernerz spürt sie den Schmerz der Drachin, ihrer Mutter; Urgestalt ihrer Türme"],
+["V","Endgame-Formeln (Slot 4 und 5)","Der Gebundene: Ketten sprengen statt töten","Maschinengewehr, jeder Schuss kostet Verderbnis","Großweissagungen, Entscheidung über das Ende","Am Herz spricht die Drachin zu ihr wie eine Mutter; beim Erwecken hilft womöglich sie, den Biss zu schließen"]];
+const T=[
+["Vorzeit","--vor",[["ev","Die Urdrachin schläft","Ihr Körper ist die Welt"],["ev","Alter Glaube","an die Drachenmutter"],["tw","Das Herz wird angebohrt","Akademie und Gilde gemeinsam; Corvin warnt"],["ev","Corvin gründet den Orden","der Narbe, will sie erwecken"],["ev","Räumungsbefehl der Gilde","zwei Wochen vor der Flut"]]],
+["Prolog","--ash",[["ev","Die Nid-Flut","bricht am Krater aus, Kesselgrund versinkt"],["ev","Drei Tage Fieber","erste Stimme der Schlafenden"],["ev","Erwachen bei Edda","Klasse und Urkraft"]]],
+["Akt I","--ash",[["ev","Felder säubern","Glutkriecher, Aschharpyien"],["ev","Gildenkontor","Maren Holt, Aufträge"],["ev","Erste Prediger","des Ordens der Narbe"],["bo","Quellwächter","optional, versiegelt die Nid-Quelle"],["tw","Beweis im Gildenspeicher","die Gilde wusste von der Flut"],["bo","Glutkönigin","im Krater, ihr Schrei"],["ev","Glutkammer öffnet sich","erstes Refugium"],["ch","Wem gebt ihr den Beweis?","Orden, Gilde oder Edda"]]],
+["Akt II","--wald",[["ev","Liv erkrankt","am Nid-Fieber, Lebensharz gesucht"],["ev","Waldrand","Rankenrudel überrennt das Gildenlager"],["ev","Ysra gerettet","wird eure Begleiterin"],["bo","Moormutter","töten oder verschonen"],["ev","Erste Weissagung","„Wer das Herz schließt …“"],["tw","Vision am Mutterbaum","die Bestien sind ihr Fieber"],["ch","Der Schwur","aller Klassen, Weg wird fest"],["ch","Liv heilen?","oder dem Fieber überlassen"]]],
+["Akt III","--sturm",[["ev","Die zerstörte Akademie","Spuren Corvins"],["ev","Bibliotheken","versiegelte Formeln, Nid-Element"],["tw","Wer das Herz anbohrte","Akademie und Gilde gemeinsam"],["ev","Liv als Seherin?","falls beim Orden"],["bo","Boss offen","angelegt: Wolkenschlund"]]],
+["Akt IV","--eisen",[["ev","Der Aufstand","der Grubenarbeiter"],["ch","Gilde, Aufstand oder Orden","auf welche Seite?"],["tw","Kernerz ist Nid","alle Waffen sind aus ihrem Fleisch"],["ev","Die Glasburgen","werden enthüllt"],["bo","Boss offen","im Eisenschlund"]]],
+["Akt V","--herz",[["ev","Die Wunde reißt auf","der Orden weckt sie halb"],["bo","Der Gebundene","Ketten sprengen oder töten"],["ch","Heilen, Ausbeuten oder Erwecken","die große Entscheidung"]]],
+["Danach","--vor",[["ev","Expeditionen","Wurzelpfade über Vael hinaus"],["ev","Häutung","Idee: dieselben Reiche, verändert"]]]];
+const esc=s=>String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+document.getElementById("strip").innerHTML=S.slice(0,7).map(s=>`<a href="#${s.id}" style="--c:var(${s.c})"><b>${esc(s.short)}</b>${esc(s.reg)}</a>`).join("");
+document.getElementById("stages").innerHTML=S.map(s=>`<article class="stage" id="${s.id}" style="--c:var(${s.c})">
+<div class="side"><div class="num">${esc(s.n)}</div><div class="reg">${esc(s.reg)}</div><div class="body">${esc(s.body)}</div><span class="chip${s.fest?" fest":""}">${esc(s.st)}</span></div>
+<div class="main"><h3>${esc(s.t)}</h3><ol class="steps">${s.steps.map(x=>`<li>${esc(x)}</li>`).join("")}</ol>
+${s.facts.length?`<div class="facts">${s.facts.map(f=>`<div class="fact${f[2]?" key":""}"><span>${esc(f[0])}</span>${esc(f[1])}</div>`).join("")}</div>`:""}</div></article>`).join("");
+const H=["Akt","Magier","Tamer","Ingenieur","Prophet","Floromantin"];
+{let col=1,h="";const k=["","Wendung: ","Boss: ","Entscheidung: "];
+for(const [name,c,evs] of T){h+=`<div class="era" style="--c:var(${c});grid-column:${col}/span ${evs.length}"><b>${esc(name)}</b></div>`;
+evs.forEach(([t,a,b],i)=>{const up=i%2===0,cc=col+i;h+=`<div class="card" style="--c:var(${c});grid-row:${up?2:4};grid-column:${cc};align-self:${up?"end":"start"};border-left-color:var(${c})"><b>${esc(a)}</b><em>${esc(b)}</em></div><div class="stem" style="grid-row:${up?4:2};grid-column:${cc};height:0"></div><div class="rail ${t}" style="--c:var(${c});grid-column:${cc}" title="${esc(k[["ev","tw","bo","ch"].indexOf(t)]+a)}"><i></i></div>`});
+col+=evs.length}
+document.getElementById("tlin").innerHTML=h;
+const tl=document.getElementById("tl");
+document.getElementById("tlprev").addEventListener("click",()=>tl.scrollBy({left:-tl.clientWidth*.8,behavior:"smooth"}));
+document.getElementById("tlnext").addEventListener("click",()=>tl.scrollBy({left:tl.clientWidth*.8,behavior:"smooth"}));
+tl.addEventListener("keydown",e=>{if(e.key==="ArrowRight"){tl.scrollBy({left:300});e.preventDefault()}if(e.key==="ArrowLeft"){tl.scrollBy({left:-300});e.preventDefault()}});}
+document.getElementById("classes").innerHTML=C.map(r=>`<tr>${r.map((x,i)=>`<td data-l="${H[i]}">${esc(x)}</td>`).join("")}</tr>`).join("");
+const svg=document.getElementById("ring"),cx=300,cy=300,R=200;
+const pt=(a,r)=>[cx+r*Math.sin(a*Math.PI/180),cy-r*Math.cos(a*Math.PI/180)];
+const arc=(a0,a1,r)=>{const p=pt(a0,r),q=pt(a1,r);return `M${p[0].toFixed(1)} ${p[1].toFixed(1)} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${q[0].toFixed(1)} ${q[1].toFixed(1)}`};
+const seg=[["Sturmzinnen","Kopf",22,82,R,58,"--sturm"],["Wurzelforst","Rücken",86,166,R,58,"--wald"],["Aschenmark","Flanke",170,250,R,58,"--ash"],["Eisenschlund","Rippen",186,300,R-78,34,"--eisen"]];
+let o=`<path d="${arc(254,344,R)}" fill="none" stroke="#4a3e35" stroke-width="40" stroke-linecap="round"/><path d="${arc(300,346,R)}" fill="none" stroke="#4a3e35" stroke-width="20" stroke-linecap="round"/>`;
+o+=`<text x="${pt(300,R+44)[0]}" y="${pt(300,R+44)[1]}" fill="#b9ab97" font-size="15" text-anchor="middle">Schwanz</text>`;
+const lab={Sturmzinnen:[58,R+66],Wurzelforst:[122,R+70],Aschenmark:[214,R+68],Eisenschlund:[318,R-78]};
+for(const s of seg){o+=`<path d="${arc(s[2],s[3],s[4])}" fill="none" stroke="var(${s[6]})" stroke-width="${s[5]}" stroke-linecap="round"/>`;const p=pt(...lab[s[0]]);o+=`<text x="${p[0].toFixed(0)}" y="${p[1].toFixed(0)}" fill="var(${s[6]})" font-size="19" font-weight="700" text-anchor="middle">${s[0]}</text><text x="${p[0].toFixed(0)}" y="${(p[1]+19).toFixed(0)}" fill="#b9ab97" font-size="15" text-anchor="middle">${s[1]}</text>`}
+const eye=pt(30,R);o+=`<circle cx="${eye[0]}" cy="${eye[1]}" r="6" fill="#15110e"/>`;
+const hz=[cx+18,cy+18];
+const st=[["I",pt(210,R)],["II",pt(126,R)],["III",pt(52,R)],["IV",pt(243,R-78)],["V",hz]];
+o+=`<polyline points="${st.map(s=>s[1].map(v=>v.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="#ece3d3" stroke-width="2.5" stroke-dasharray="7 7" opacity=".85"/>`;
+o+=`<circle cx="${hz[0]}" cy="${hz[1]}" r="46" fill="var(--herz)" opacity=".22"/><circle cx="${hz[0]}" cy="${hz[1]}" r="30" fill="var(--herz)"/><text x="${hz[0]}" y="${hz[1]+68}" fill="var(--herz)" font-size="20" font-weight="700" text-anchor="middle">Das Herz</text>`;
+for(const s of st){o+=`<circle cx="${s[1][0].toFixed(1)}" cy="${s[1][1].toFixed(1)}" r="17" fill="#15110e" stroke="#ece3d3" stroke-width="2"/><text x="${s[1][0].toFixed(1)}" y="${(s[1][1]+6).toFixed(1)}" fill="#ece3d3" font-size="16" font-weight="700" text-anchor="middle" style="stroke-width:0">${s[0]}</text>`}
+o+=`<text x="300" y="${cy-R-48}" fill="#b9ab97" font-size="15" text-anchor="middle">Spalt zwischen Schwanz und Maul</text>`;
+svg.innerHTML=o;
+}
+</script>
+</body>
+</html>
