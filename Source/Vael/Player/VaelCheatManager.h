@@ -116,6 +116,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelSchluepfen();
 
+	/** Every Hain fairy with a gesture (Pfauenauge, Welkblatt, ...) does it now. Example: VaelFeenGeste */
+	UFUNCTION(Exec)
+	void VaelFeenGeste();
+
 	/** Switches the base look of the player: "Mann", "Frau" or "MetaHuman". Example: VaelGestalt Frau */
 	UFUNCTION(Exec)
 	void VaelGestalt(const FString& Look);

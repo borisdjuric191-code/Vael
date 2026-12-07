@@ -17,6 +17,7 @@
 #include "World/VaelIndoorLevel.h"
 #include "World/VaelBalance.h"
 #include "World/VaelRefugiumClutch.h"
+#include "Nature/VaelHainFairy.h"
 #include "Items/VaelBrewing.h"
 #include "Items/VaelPotionEffects.h"
 #include "Creatures/VaelTrainingDummy.h"
@@ -2579,6 +2580,14 @@ void UVaelCheatManager::VaelRefugium(int32 Stage, const FString& Name)
 void UVaelCheatManager::VaelSchluepfen()
 {
 	AVaelRefugiumClutch::HatchAllAwake(GetOuterAPlayerController());
+}
+
+void UVaelCheatManager::VaelFeenGeste()
+{
+	for (TActorIterator<AVaelHainFairy> It(GetWorld()); It; ++It)
+	{
+		It->StartGesture();
+	}
 }
 
 void UVaelCheatManager::VaelBrauen(const FString& What)
