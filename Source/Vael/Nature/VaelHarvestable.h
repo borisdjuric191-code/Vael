@@ -63,6 +63,10 @@ class AVaelHarvestable : public AActor, public IVaelInteractable
 	TObjectPtr<class UVaelPlantAmbienceComponent> Ambience;
 	bool bAmbienceShown = false;
 
+	/** Light in the heart and drops of a weeping flower, if its data asks for them */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class UVaelTearDripComponent> TearDrip;
+
 	/** How far it has turned into its shadow form (0-1), from the corruption of its region */
 	float ShadowShare() const;
 	float ShownShadow = 0.0f;
@@ -175,7 +179,7 @@ private:
 	bool IsCooled() const;
 
 	/** A drop lands: players below are healed */
-	void LandDrop();
+	void LandDrop(const FVector& Where);
 
 	/** Engine shapes the placeholder is built from */
 	UPROPERTY()
@@ -227,6 +231,10 @@ private:
 
 	/** Game time until which a whistling crown shakes */
 	float WhistleEndTime = -1.0f;
+	float WhistleLoudness = 0.0f;
+
+	/** Gives the material of a model with Motion the wind of the moment and how hard it trembles */
+	void UpdateMotion(float Now);
 
 	/** Seconds until the next whistle */
 	float WhistleCountdown = 0.0f;

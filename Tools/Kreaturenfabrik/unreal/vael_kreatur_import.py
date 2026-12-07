@@ -257,7 +257,8 @@ def textur_parameter(pfad):
         return "Roughness"
     if "metal" in n:
         return "Metallic"
-    if any(k in n for k in ("basecolor", "base_color", "diffuse", "albedo")):
+    # the prop route (Blender export) names it T_<Name>_Color_<id>: missed until 07.12., props had no colour map
+    if any(k in n for k in ("basecolor", "base_color", "diffuse", "albedo", "_color")):
         return "BaseColor"
     return None
 

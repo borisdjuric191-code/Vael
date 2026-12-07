@@ -20,10 +20,16 @@
 #include "Sound/SoundWaveProcedural.h"
 #include "World/VaelMarkSource.h"
 #include "Magic/VaelGroundArea.h"
+#include "Magic/VaelMagicSettings.h"
+#include "Magic/VaelSpellEffects.h"
+#include "NiagaraComponent.h"
+#include "NiagaraSystem.h"
+#include "VaelAssets.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
 #include "Nature/VaelHarvestableData.h"
 #include "Nature/VaelPlantAmbienceComponent.h"
+#include "Nature/VaelTearDripComponent.h"
 #include "Player/VaelCharacter.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFloromantSettings.h"
@@ -205,6 +211,8 @@ AVaelHarvestable::AVaelHarvestable()
 	PlantLife->SetupAttachment(RootComponent);
 	Ambience = CreateDefaultSubobject<UVaelPlantAmbienceComponent>(TEXT("Ambience"));
 	Ambience->SetupAttachment(RootComponent);
+	TearDrip = CreateDefaultSubobject<UVaelTearDripComponent>(TEXT("TearDrip"));
+	TearDrip->SetupAttachment(RootComponent);
 
 	Glow = CreateDefaultSubobject<UPointLightComponent>(TEXT("Glow"));
 	Glow->SetupAttachment(RootComponent);
@@ -543,6 +551,55 @@ void AVaelHarvestable::Whistle(float Loudness)
 	WhistleEndTime = GetWorld()->GetTimeSeconds() + WhistleShakeSeconds;
 	UE_LOG(LogVael, Verbose, TEXT("'%s' whistles at %.0f %%"), *GetNameSafe(this), Loudness * 100.0f);
 	PlayWhistleSound(FMath::Lerp(0.25f, 0.9f, Loudness));
+	WhistleLoudness = Loudness;
+
+	// Rust-red spores blow out of the pipe skirts, more the louder it whistles
+	const FVaelPlantMotion& Motion = Data->Motion;
+	if (Motion.bEnabled && Model->IsVisible() && Model->WasRecentlyRendered(1.0f))
+	{
+		// The soft smoke plume in the spore colour, small, breathing out only for a moment (the footstep puff can't be
+		// tinted, the dust burst is an explosion with clods)
+		UNiagaraSystem* Puff = VaelAssets::LoadOptional(UVaelMagicSettings::Get()->SteamEffect);
+		const FTransform& Place = Model->GetComponentTransform();
+		TArray<TWeakObjectPtr<UNiagaraComponent>> Puffs;
+		for (const FVector& Point : Motion.PuffPoints)
+		{
+			if (UNiagaraComponent* Shown = VaelEffects::SpawnAt(this, Puff, Place.TransformPosition(Point), FRotator::ZeroRotator, Motion.PuffColor, 50.0f))
+			{
+				Shown->SetVariableFloat(TEXT("Sprite Size"), Motion.PuffSize * FMath::Lerp(0.6f, 1.0f, Loudness) * Place.GetScale3D().Z);
+				Puffs.Add(Shown);
+			}
+		}
+		FTimerHandle StopPuffs;
+		GetWorldTimerManager().SetTimer(StopPuffs, FTimerDelegate::CreateLambda([Puffs]()
+		{
+			for (const TWeakObjectPtr<UNiagaraComponent>& Shown : Puffs)
+			{
+				if (Shown.IsValid())
+				{
+					Shown->Deactivate();
+				}
+			}
+		}), 0.45f, false);
+		UE_LOG(LogVael, Verbose, TEXT("'%s' blows %d spore puffs, wind %s"), *GetNameSafe(this), Puffs.Num(), *AVaelRegion::GetWindAt(GetWorld(), GetActorLocation()).ToString());
+	}
+}
+
+void AVaelHarvestable::UpdateMotion(float Now)
+{
+	if (!Data->Motion.bEnabled || ModelMaterial == nullptr || !Model->IsVisible() || !Model->WasRecentlyRendered(0.5f))
+	{
+		return;
+	}
+
+	// Full lean in a storm; the wind of the region and of local weather, gusts included
+	constexpr float MotionFullWind = 650.0f;
+	const FVaelPlantMotion& Motion = Data->Motion;
+	const FVector Wind = AVaelRegion::GetWindAt(GetWorld(), GetActorLocation()) / MotionFullWind;
+	ModelMaterial->SetVectorParameterValue(TEXT("Wind"), FLinearColor(Wind.GetClampedToMaxSize(1.5f) * Motion.Sway));
+
+	const float Trembling = IsAvailable() && Now < WhistleEndTime ? (WhistleEndTime - Now) / WhistleShakeSeconds * FMath::Lerp(0.5f, 1.0f, WhistleLoudness) : 0.0f;
+	ModelMaterial->SetScalarParameterValue(TEXT("Zittern"), Trembling * Motion.Tremble);
 }
 
 void AVaelHarvestable::PlayWhistleSound(float Volume)
@@ -749,12 +806,12 @@ void AVaelHarvestable::Burst()
 	UE_LOG(LogVael, Verbose, TEXT("'%s' bursts into smoke"), *GetNameSafe(this));
 }
 
-void AVaelHarvestable::LandDrop()
+void AVaelHarvestable::LandDrop(const FVector& Where)
 {
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		AVaelCharacter* Player = It->Get() != nullptr ? It->Get()->GetPawn<AVaelCharacter>() : nullptr;
-		if (Player != nullptr && Player->GetHealth() > 0.0f && FVector::Dist2D(Player->GetActorLocation(), GetActorLocation()) <= Data->TraitRadius)
+		if (Player != nullptr && Player->GetHealth() > 0.0f && FVector::Dist2D(Player->GetActorLocation(), Where) <= Data->TraitRadius)
 		{
 			UVaelCombatStatics::Heal(Player, Data->TraitAmount);
 		}
@@ -785,6 +842,8 @@ void AVaelHarvestable::Tick(float DeltaSeconds)
 	{
 		SwayHanging(Now);
 	}
+
+	UpdateMotion(Now);
 
 	switch (Data->Trait)
 	{
@@ -851,7 +910,8 @@ void AVaelHarvestable::Tick(float DeltaSeconds)
 	}
 	case EVaelHarvestTrait::HealingDrip:
 	{
-		if (!bAvailable)
+		// A model with a weeping heart drips by itself (UVaelTearDripComponent)
+		if (!bAvailable || TearDrip->IsShown())
 		{
 			Drop->SetVisibility(false);
 			DropAge = -1.0f;
@@ -880,7 +940,7 @@ void AVaelHarvestable::Tick(float DeltaSeconds)
 		{
 			Drop->SetVisibility(false);
 			DropAge = -1.0f;
-			LandDrop();
+			LandDrop(GetActorLocation());
 		}
 		break;
 	}
@@ -1210,6 +1270,32 @@ void AVaelHarvestable::RefreshLook()
 
 	// Pearl plants rock in the wind and drip while there is something to pick; a picked stub stands still
 	RefreshPlantLife(Data->bLivingModel && !bBare && !bAbsent);
+
+	// A weeping flower: the light in its heart and its drops, while it grows untouched (they heal through LandDrop)
+	const bool bWeeps = Data->TearDrip.bEnabled && !bBare && !bAbsent && Model->GetStaticMesh() != nullptr && Model->IsVisible();
+	if (bWeeps && !TearDrip->IsShown())
+	{
+		TearDrip->OnHealLanded.BindUObject(this, &AVaelHarvestable::LandDrop);
+		TearDrip->Show(Model, Data->TearDrip, Data->GlowColor, Data->TraitInterval, Data->TraitRadius);
+		Drop->SetVisibility(false);
+		SetActorTickEnabled(true);
+	}
+	else if (!bWeeps && TearDrip->IsShown())
+	{
+		TearDrip->Stop();
+	}
+	TearDrip->SetBrightness(NightGlowScale() * (bBurning ? 2.0f : 1.0f));
+
+	// Caps and flowers sway in the wind and tremble in their material; the fixed values once, wind and trembling each frame
+	if (Data->Motion.bEnabled && ModelMaterial != nullptr)
+	{
+		const FVaelPlantMotion& Motion = Data->Motion;
+		ModelMaterial->SetScalarParameterValue(TEXT("WiegAb"), Motion.SwayFrom);
+		ModelMaterial->SetScalarParameterValue(TEXT("WiegBis"), FMath::Max(Motion.SwayTo, Motion.SwayFrom + 1.0f));
+		ModelMaterial->SetScalarParameterValue(TEXT("RuheWeite"), bBare ? 0.0f : Motion.IdleSway);
+		ModelMaterial->SetScalarParameterValue(TEXT("ZitterTempo"), Motion.TrembleSpeed);
+		SetActorTickEnabled(true);
+	}
 
 	// Sparks, spores, bolts and sounds only while it grows untouched; the eye of the Sturmauge keeps watching while it stands
 	const bool bLives = !Data->Ambience.IsEmpty() && !bBare && !bAbsent;

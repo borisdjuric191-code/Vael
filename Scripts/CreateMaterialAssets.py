@@ -189,7 +189,7 @@ MATERIALS = [
     {
         "asset": "DA_Material_Glockenglut",
         "display_name": unreal.Text("Glockenglut"),
-        "description": unreal.Text("Die glimmende Mitte einer Laternenglocke. Leuchtet heller, wo das Land gesund ist."),
+        "description": unreal.Text("Die glimmende Mitte einer Laternenglocke. Leuchtet in einer Laterne noch tagelang warm."),
         "region": unreal.Text("Aschenmark"),
         "color": color("ffb259"),
     },

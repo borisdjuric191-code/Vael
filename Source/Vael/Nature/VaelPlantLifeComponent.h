@@ -37,6 +37,44 @@ struct FVaelPlantLife
 	float DripSize = 3.0f;
 };
 
+/** How the parts of a plant model move in its material (World Position Offset of M_Pflanze_Lebend): the higher a vertex
+ *  stands between SwayFrom and SwayTo, the more it sways in the wind and trembles; each part (cap, flower) a little out of
+ *  step with its neighbours. The code feeds the material the wind of the region and how hard it trembles right now. */
+USTRUCT(BlueprintType)
+struct FVaelPlantMotion
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion")
+	bool bEnabled = false;
+
+	/** Height in the model (cm) where it starts to move and where it moves fully */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion")
+	float SwayFrom = 10.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion")
+	float SwayTo = 60.0f;
+
+	/** cm the top leans in a full storm, and cm it sways by itself in still air */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion", meta = (ClampMin = 0))
+	float Sway = 6.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion", meta = (ClampMin = 0))
+	float IdleSway = 0.6f;
+
+	/** cm and speed of the trembling (whistling caps, a fungus about to burst) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion", meta = (ClampMin = 0))
+	float Tremble = 1.2f;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion", meta = (ClampMin = 0))
+	float TrembleSpeed = 38.0f;
+
+	/** Places in the model (cm) where a puff of spores or dust comes out when it trembles, e.g. the pipe skirts of the Pfeifenmorchel */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion")
+	TArray<FVector> PuffPoints;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion")
+	FLinearColor PuffColor = FLinearColor(0.42f, 0.12f, 0.05f);
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Plant Motion", meta = (ClampMin = 0))
+	float PuffSize = 6.0f;
+};
+
 /**
  *  Gives a static plant model a little life (Saftperle, Eiterperle): the whole plant rocks softly about its foot and
  *  leans with the wind, and drops swell on the undersides of its bells, let go, fall and leave a small blot.

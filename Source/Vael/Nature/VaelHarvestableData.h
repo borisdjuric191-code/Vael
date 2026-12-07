@@ -8,6 +8,7 @@
 #include "Nature/VaelSparkleComponent.h"
 #include "Nature/VaelPlantLifeComponent.h"
 #include "Nature/VaelPlantAmbienceComponent.h"
+#include "Nature/VaelTearDripComponent.h"
 #include "Items/VaelMaterial.h"
 #include "Magic/VaelElementTypes.h"
 #include "VaelHarvestableData.generated.h"
@@ -205,6 +206,15 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look", meta = (EditCondition = "bLivingModel"))
 	FVaelPlantLife PlantLife;
+
+	/** A weeping flower (Tränenkelch): a dancing light in its heart and drops sinking from its tip; with the trait HealingDrip
+	 *  every trait interval one of them heals where it lands, instead of the placeholder drop under the crown */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	FVaelTearDrip TearDrip;
+
+	/** Its parts sway in the wind and tremble (the material must be M_Pflanze_Lebend or a child of it) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	FVaelPlantMotion Motion;
 
 	/** Models to grow as instead of Mesh, picked by the place; each with its hang points */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")

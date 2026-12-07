@@ -56,7 +56,7 @@ Die Drachenbrut ist zugleich Voraussetzung für den Olm-/Drachenbrut-Satz des In
 ### 1c. Wurzelforst: Rudelführer
 | # | Wesen | Kern | Status |
 |---|---|---|---|
-| W1 | **Rudelführer der Rankenluchse** (Idee „Blütenmähne“) | Leitluchs ~1,4 m Schulter, Bernstein-Blütenmähne, Rindenkörper glüht innen, schießt Ranken | ⬜ Voraussetzung für Lauscher-Satz II |
+| W1 | **Rudelführer der Rankenluchse** (Idee „Blütenmähne“) | Leitluchs ~1,4 m Schulter, Bernstein-Blütenmähne, Rindenkörper glüht innen, schießt Ranken | 🟢 in Unreal (07.12.2026): /Game/Vael/Kreaturen/Wurzelforst/Rudelfuehrer, Skelett + 9 Clips (Sturmzinnen-Werkzeuge), noch ohne Verhalten und nicht platziert. Voraussetzung für Lauscher-Satz II |
 
 ---
 
@@ -66,8 +66,8 @@ Pflanzen brauchen nur ein Modell, die Schattenform ist eine Materialvariante. Si
 
 | # | Pflanze | Region | Seltenheit | Status |
 |---|---|---|---|---|
-| P1 | **Tränenkelch** (nur Licht) | Aschenmark | selten | ⬜ |
-| P2 | **Fleischkelch** (nur Schatten) | Aschenmark | selten | ⬜ |
+| P1 | **Tränenkelch** (nur Licht) | Aschenmark | selten | 🟢 in Unreal (07.12.2026, /Game/Vael/Requisiten/Aschenmark), noch nicht platziert |
+| P2 | **Fleischkelch** (nur Schatten) | Aschenmark | selten | 🟢 in Unreal (07.12.2026, /Game/Vael/Requisiten/Aschenmark), noch nicht platziert |
 | P3 | **Aschblase** (Glasblasen voller Rauch) | Aschenmark, wild | – | ⬜ |
 | P4 | **Blasenfarn / Faulgasfarn** | Wurzelforst, Moorufer | häufig | ⬜ |
 | P5 | **Honigkanne / Schlundkanne** (Kannenpflanze) | Wurzelforst | besonders | ⬜ auch für die Kannenfalle des Ingenieurs |
@@ -75,7 +75,7 @@ Pflanzen brauchen nur ein Modell, die Schattenform ist eine Materialvariante. Si
 | P7 | **Dracheneiblüte / Narbenei** | Wurzelforst, Eihöhle | legendär | ⬜ |
 | P8 | **Morgenglut, Glutwunde, Dämmerkelch** (mythische Saat, Aussehen steht) | Aschenmark | mythisch | ⬜ |
 
-**Pilze:** Flüsterkappe und Riesenpilz (Schleierschirm) sind gebaut. In der Lore steht sonst kein offener Pilz. Neue Pilze nur nach Absprache, zum Beispiel für die Sturmzinnen.
+**Pilze:** Flüsterkappe und Riesenpilz (Schleierschirm) sind gebaut. Pfeifenmorchel, Aschenstäubling (Glutschlucker) , Adernflechte-Hauptstück („Brustkorb der Schlafenden“), Laternenglocke, Tränenkelch und Fleischkelch in Unreal (07.12.2026, noch nicht platziert; feines Adernflechten-Geflecht folgt in Blender). Offen in der Aschenmark: Aschblase. Keimpelz bekommt später einen neuen Look, den Boris mit seiner Partnerin festlegt (bis dahin bleibt das alte Modell). Pilze haben keine Licht- oder Schattenform.
 
 ---
 

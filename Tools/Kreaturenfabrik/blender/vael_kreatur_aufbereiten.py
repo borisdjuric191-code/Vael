@@ -919,6 +919,59 @@ def fransen(obj, cfg):
     log(f"Fransen: {anzahl} Streifen auf {len(wahl)} möglichen Stellen")
 
 
+def teile_zuordnen(obj, ordner, name, cfg):
+    """Splits a fused Tripo plant into parts with their own material slots M_<Name>_<Teil>, so that Unreal can give
+    each its own material (Tränenkelch 2026-12-07: see-through petals and veils, glowing heart, glass stem; one opaque
+    Tripo material makes everything milky).
+    cfg = {"regeln": file in 03_blender defining klasse(c) -> part name, with c measured from the model's lowest
+           corner in metres (after scaling),
+           "duenn": {part: [x, y]}  thick Tripo slabs become one sheet: faces facing toward the vertical axis
+           through (x, y) are removed (the material draws the sheet two-sided)}"""
+    ns = {}
+    with open(os.path.join(ordner, "03_blender", cfg["regeln"]), encoding="utf-8") as f:
+        exec(f.read(), ns)
+    klasse = ns["klasse"]
+    me = obj.data
+    # from the points: bound_box is stale right after obj.data.transform
+    lo = Vector((min(v.co.x for v in me.vertices), min(v.co.y for v in me.vertices), min(v.co.z for v in me.vertices)))
+    vorlage = obj.material_slots[0].material if obj.material_slots else None
+    namen, zahl, wahl = [], {}, []
+    for p in me.polygons:
+        k = klasse(p.center - lo)
+        if k not in namen:
+            namen.append(k)
+        wahl.append(namen.index(k))
+        zahl[k] = zahl.get(k, 0) + 1
+    me.materials.clear()     # (this also puts every face back on slot 0, so the indices are set afterwards)
+    for k in namen:
+        m = vorlage.copy() if vorlage else bpy.data.materials.new("x")
+        m.name = f"M_{name}_{k}"
+        me.materials.append(m)
+    me.polygons.foreach_set("material_index", wahl)
+    me.update()
+    log("Teile:", zahl)
+
+    duenn = cfg.get("duenn", {})
+    if duenn:
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bm.normal_update()
+        weg = []
+        for f in bm.faces:
+            k = namen[f.material_index]
+            if k in duenn:
+                c = f.calc_center_median() - lo
+                ax, ay = duenn[k]
+                raus = Vector((c.x - ax, c.y - ay, 0.0))
+                if raus.length > 1e-4 and f.normal.dot(raus) < 0:
+                    weg.append(f)
+        bmesh.ops.delete(bm, geom=weg, context="FACES")
+        bm.to_mesh(me)
+        bm.free()
+        me.update()
+        log(f"duenn: {len(weg)} innere Flaechen entfernt ({', '.join(duenn)})")
+
+
 def requisite(ordner):
     """Pflanzen, Pilze, Gesteine und andere Requisiten: ohne Skelett, in einem Schritt.
     Liest requisite.json (name, hoehe_cm), vereint die Teile, skaliert auf die Höhe, Ursprung unten mittig,
@@ -950,6 +1003,9 @@ def requisite(ordner):
     obj.data.transform(Matrix.Translation(-Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2, lo.z))))
     obj.location = (0, 0, 0)
 
+    if sb.get("teile"):
+        teile_zuordnen(obj, ordner, name, sb["teile"])
+
     ziel = sb.get("budget_dreiecke", 15000)
     n = dreiecke(obj)
     if n > ziel:
@@ -957,9 +1013,10 @@ def requisite(ordner):
         mod.ratio = ziel / n
         bpy.ops.object.modifier_apply(modifier=mod.name)
     log(f"{name}: {dreiecke(obj)} Dreiecke, {sb['hoehe_cm']} cm hoch")
-    for i, slot in enumerate(obj.material_slots):
-        if slot.material:
-            slot.material.name = f"M_{name}" if i == 0 else f"M_{name}_{i}"
+    if not sb.get("teile"):
+        for i, slot in enumerate(obj.material_slots):
+            if slot.material:
+                slot.material.name = f"M_{name}" if i == 0 else f"M_{name}_{i}"
 
     texturen_schreiben(ordner)
 
@@ -1034,6 +1091,13 @@ def requisite(ordner):
             f"jetzt {round((hi.z - lo.z) * 100)} cm hoch, {dreiecke(obj)} Dreiecke")
     if sb.get("fransen"):
         fransen(obj, sb["fransen"])
+    # "einsinken_cm": the model sits this deep in the ground (Fleischkelch, Boris 2026-12-07: root fingers half in the
+    # earth); the origin stays at ground level, so placing it on the terrain sinks it by itself
+    tiefe = sb.get("einsinken_cm")
+    if tiefe:
+        obj.data.transform(Matrix.Translation((0, 0, -tiefe / 100.0)))
+        obj.data.update()
+        log(f"{name}: {tiefe} cm in den Boden gesetzt")
     exportieren(f"SM_{name}.fbx")
 
 # ---------------------------------------------------------------- Einstieg

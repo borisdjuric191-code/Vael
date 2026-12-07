@@ -76,7 +76,7 @@ change("/Game/Vael/Items/Materials/DA_Material_Russmoos", {
 
 change("/Game/Vael/Compendium/DA_Compendium_Russmoos", {
     "display_name": unreal.Text("Keimpelz"),
-    "glimpse": unreal.Text("Ein dunkelgrüner Pelz, der mit dem Regen aus der Asche kommt und bald danach wieder vergeht. Früher hieß er Rußmoos."),
+    "glimpse": unreal.Text("Ein dunkelgrüner Pelz, der mit dem Regen aus der Asche kommt und bald danach wieder vergeht."),
     "behaviour": unreal.Text("Frisst Asche und Ruß und wächst darauf. Er sprießt mit jedem Regen; etwa jeder zweite trägt dann dünne Stiele mit blassgrün glimmenden Samenkapseln."),
     "weakness": unreal.Text("Brennt nicht. Gepflückt gibt er eine Handvoll Pelz, und wenn er Kapseln trägt, auch die Überraschungssaat."),
     "uses": unreal.Text("Tiere, die damit gefüttert werden, wachsen rein, auch wenn das Land ringsum verdorben ist. Aus seiner Saat zieht Albrun im Topf die Pflanzen, mit denen die Aschenmark wieder grün wird."),
