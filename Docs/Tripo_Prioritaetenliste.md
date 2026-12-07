@@ -3,7 +3,7 @@
 Was in Vael laut Lore-Bibel (Bestiarium, Herbarium, Erze, Leute) und Ingenieur-Bauliste noch **kein Modell** hat. Von oben nach unten abarbeiten, Erledigtes abhaken.
 
 **Rahmen**
-- Credits: zuletzt etwa 12.300 notiert, sie verfallen am **10.12.** Pro Modell H3.0 = 40, H3.5 = 60 Credits. Zeichnungen (Nano Banana) gehen über das freie Kontingent (zuletzt etwa 11 von 100 verbraucht).
+- Credits (Stand 07.12. abends): **17.000** auf dem Tripo-Konto, Abo jetzt **12.000 Credits im Monat**. Pro Modell H3.0 = 40, H3.5 = 60 Credits. Zeichnungen (Nano Banana) gehen über das freie Kontingent (zuletzt etwa 11 von 100 verbraucht).
 - Weg je Stück: erst 1 Zeichnung → Freigabe → kostenlose Multiview → 3D. Immer nur 1 Bild pro Klick.
 - ⬜ offen · 🟨 erst kurz besprechen (Optik oder Wesen noch nicht fest) · ⛔ wartet auf etwas anderes
 
