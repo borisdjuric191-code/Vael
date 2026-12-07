@@ -2582,6 +2582,20 @@ void UVaelCheatManager::VaelSchluepfen()
 	AVaelRefugiumClutch::HatchAllAwake(GetOuterAPlayerController());
 }
 
+void UVaelCheatManager::VaelWurzelpfad(const FString& Name, int32 Travel)
+{
+	if (UVaelQuestSubsystem* Quests = UVaelQuestSubsystem::Get(GetOuterAPlayerController()))
+	{
+		Quests->SetFlag(FName(*(TEXT("Wurzelpfad.") + Name)));
+	}
+	UVaelCaveTravel* CaveTravel = UVaelCaveTravel::Get(GetOuterAPlayerController());
+	if (Travel != 0 && CaveTravel != nullptr)
+	{
+		CaveTravel->Travel(GetOuterAPlayerController(), FName(*(TEXT("L_") + Name)), FVector2D::ZeroVector,
+			FText::FromString(TEXT("Refugium ") + Name), true);
+	}
+}
+
 void UVaelCheatManager::VaelFeenGeste()
 {
 	for (TActorIterator<AVaelHainFairy> It(GetWorld()); It; ++It)

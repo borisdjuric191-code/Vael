@@ -70,6 +70,12 @@ protected:
 
 private:
 
+	/** Albruns Wurzelpfad: the root tunnel over the whole screen while the group travels (VaelHUDTunnel.cpp) */
+	void DrawRootTunnel();
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTexture2D> TunnelTexture;
+
 	/** Shows newly learned formulas as notices */
 	void OnFormulaLearned(const UVaelFormula* Formula, const FText& Reason);
 

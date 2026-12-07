@@ -120,6 +120,13 @@ public:
 	UFUNCTION(Exec)
 	void VaelFeenGeste();
 
+	/**
+	 *  Wakes Albruns Wurzelpfad to a refugium (story flag Wurzelpfad.<Name>) and, unless Travel is 0, takes the group there through
+	 *  the root tunnel. Example: VaelWurzelpfad Urbaum
+	 */
+	UFUNCTION(Exec)
+	void VaelWurzelpfad(const FString& Name = TEXT("Urbaum"), int32 Travel = 1);
+
 	/** Switches the base look of the player: "Mann", "Frau" or "MetaHuman". Example: VaelGestalt Frau */
 	UFUNCTION(Exec)
 	void VaelGestalt(const FString& Look);

@@ -13,23 +13,23 @@
 namespace
 {
 	/** The fairy meshes look along +Y, an actor along +X */
-	constexpr float MeshYaw = -90.0f;
+	constexpr float HainMeshYaw = -90.0f;
 
-	constexpr int32 CustomFloats = 5;
+	constexpr int32 HainCustomFloats = 5;
 
 	/** Closer than this a flying fairy has arrived, in cm */
-	constexpr float ArriveDistance = 12.0f;
+	constexpr float HainArriveDistance = 12.0f;
 
 	/** Wing beat of the small fairies, radians (positive = forward): middle, swing, lag of the lower wings */
-	constexpr float BeatMiddle = -0.25f;
-	constexpr float BeatSwing = 0.6f;
-	constexpr float LowerWingLag = 0.9f;
-	constexpr float LegTrailFlight = 0.9f;
-	constexpr float LegTrailHover = 0.15f;
-	constexpr float LegSwing = 0.12f;
+	constexpr float HainBeatMiddle = -0.25f;
+	constexpr float HainBeatSwing = 0.6f;
+	constexpr float HainLowerWingLag = 0.9f;
+	constexpr float HainLegTrailFlight = 0.9f;
+	constexpr float HainLegTrailHover = 0.15f;
+	constexpr float HainLegSwing = 0.12f;
 
 	/** How long each gesture runs, in seconds */
-	float GestureLength(EVaelFairyGesture Gesture)
+	float HainGestureLength(EVaelFairyGesture Gesture)
 	{
 		switch (Gesture)
 		{
@@ -43,7 +43,7 @@ namespace
 	}
 
 	/** 0 → 1 → 0 over [0, 1] with soft ramps of the given share at both ends */
-	float Plateau(float T, float RampIn, float RampOut)
+	float HainPlateau(float T, float RampIn, float RampOut)
 	{
 		const float In = FMath::SmoothStep(0.0f, RampIn, T);
 		const float Out = 1.0f - FMath::SmoothStep(1.0f - RampOut, 1.0f, T);
@@ -98,7 +98,7 @@ AVaelFairyFlock::AVaelFairyFlock()
 	Fairies->SetupAttachment(Root);
 	Fairies->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Fairies->SetGenerateOverlapEvents(false);
-	Fairies->NumCustomDataFloats = CustomFloats;
+	Fairies->NumCustomDataFloats = HainCustomFloats;
 	Fairies->SetCastShadow(false);
 }
 
@@ -225,7 +225,7 @@ void AVaelFairyFlock::Tick(float DeltaSeconds)
 				: PickPlace(Random, FVector::ZeroVector, Radius);
 			Fairy.Seconds = bSwarm ? Random.FRandRange(0.4f, 1.6f) : Random.FRandRange(HoverTime.X, HoverTime.Y);
 		}
-		const bool bThere = FVector::Dist(Fairy.Location, Fairy.Target) < ArriveDistance;
+		const bool bThere = FVector::Dist(Fairy.Location, Fairy.Target) < HainArriveDistance;
 		const FVector Goal = Fairy.Target + (bThere ? VaelFairyFlight::Drift(Fairy, Clock) : FVector::ZeroVector);
 		const FVector Look = bWatch ? PlayerLocal - Fairy.Location : FRotator(0.0f, Fairy.Yaw, 0.0f).Vector();
 		VaelFairyFlight::Steer(Fairy, Goal, Look, DeltaSeconds, Settings);
@@ -237,7 +237,7 @@ void AVaelFairyFlock::ShowFairy(int32 Index, bool bLast)
 {
 	const FFairy& Fairy = Flock[Index];
 	const FRotator Pose(Fairy.Pitch, Fairy.Yaw, Fairy.Roll);
-	const FQuat Turn = Pose.Quaternion() * FRotator(0.0f, MeshYaw, 0.0f).Quaternion();
+	const FQuat Turn = Pose.Quaternion() * FRotator(0.0f, HainMeshYaw, 0.0f).Quaternion();
 	const FVector Middle(0.0f, 0.0f, BodyHeight);
 	const FVector Place = Fairy.Location + Middle - Turn.RotateVector(Middle);
 	const FTransform Now(Turn, Place);
@@ -247,10 +247,10 @@ void AVaelFairyFlock::ShowFairy(int32 Index, bool bLast)
 
 	const float SpeedShare = FMath::Min(Fairy.Velocity.Size() / FMath::Max(FlySpeed, 1.0f), 1.0f);
 	const float Swing = FMath::Sin(Clock * 2.2f + Fairy.Seed);
-	Fairies->SetCustomDataValue(Index, 0, BeatMiddle + BeatSwing * FMath::Sin(Fairy.BeatPhase), false);
-	Fairies->SetCustomDataValue(Index, 1, BeatMiddle + BeatSwing * FMath::Sin(Fairy.BeatPhase - LowerWingLag), false);
-	Fairies->SetCustomDataValue(Index, 2, FMath::Lerp(LegTrailHover, LegTrailFlight, SpeedShare), false);
-	Fairies->SetCustomDataValue(Index, 3, LegSwing * Swing, false);
+	Fairies->SetCustomDataValue(Index, 0, HainBeatMiddle + HainBeatSwing * FMath::Sin(Fairy.BeatPhase), false);
+	Fairies->SetCustomDataValue(Index, 1, HainBeatMiddle + HainBeatSwing * FMath::Sin(Fairy.BeatPhase - HainLowerWingLag), false);
+	Fairies->SetCustomDataValue(Index, 2, FMath::Lerp(HainLegTrailHover, HainLegTrailFlight, SpeedShare), false);
+	Fairies->SetCustomDataValue(Index, 3, HainLegSwing * Swing, false);
 	Fairies->SetCustomDataValue(Index, 4, Glow * (0.85f + 0.15f * FMath::Sin(Clock * 3.1f + Fairy.Seed)), bLast);
 
 	if (Lights.IsValidIndex(Index) && Lights[Index] != nullptr)
@@ -272,7 +272,7 @@ AVaelHainFairy::AVaelHainFairy()
 	Body->SetupAttachment(Root);
 	Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Body->SetGenerateOverlapEvents(false);
-	Body->NumCustomDataFloats = CustomFloats;
+	Body->NumCustomDataFloats = HainCustomFloats;
 
 	Light = CreateDefaultSubobject<UPointLightComponent>(TEXT("Light"));
 	Light->SetupAttachment(Root);
@@ -336,7 +336,7 @@ void AVaelHainFairy::StartGesture()
 
 float AVaelHainFairy::GetGestureSeconds() const
 {
-	return GestureLength(Gesture);
+	return HainGestureLength(Gesture);
 }
 
 void AVaelHainFairy::Tick(float DeltaSeconds)
@@ -382,7 +382,7 @@ void AVaelHainFairy::Tick(float DeltaSeconds)
 	FPose Pose = IdlePose();
 	if (GestureTime >= 0.0f)
 	{
-		const float Length = GestureLength(Gesture);
+		const float Length = HainGestureLength(Gesture);
 		GestureTime += DeltaSeconds;
 		if (GestureTime >= Length)
 		{
@@ -432,7 +432,7 @@ AVaelHainFairy::FPose AVaelHainFairy::IdlePose() const
 AVaelHainFairy::FPose AVaelHainFairy::GesturePose(float T) const
 {
 	FPose Pose = IdlePose();
-	const float Seconds = T * GestureLength(Gesture);
+	const float Seconds = T * HainGestureLength(Gesture);
 	switch (Gesture)
 	{
 	case EVaelFairyGesture::EyeSpots:
@@ -448,7 +448,7 @@ AVaelHainFairy::FPose AVaelHainFairy::GesturePose(float T) const
 	}
 	case EVaelFairyGesture::LeafHide:
 	{
-		const float Fold = Plateau(T, 0.18f, 0.2f);
+		const float Fold = HainPlateau(T, 0.18f, 0.2f);
 		Pose.Upper = FMath::Lerp(Pose.Upper, 1.15f, Fold);
 		Pose.Lower = FMath::Lerp(Pose.Lower, 1.05f, Fold);
 		Pose.Pitch = 14.0f * Fold;
@@ -478,8 +478,8 @@ AVaelHainFairy::FPose AVaelHainFairy::GesturePose(float T) const
 	}
 	case EVaelFairyGesture::VeilGlow:
 	{
-		const float Rise = Plateau(T, 0.25f, 0.25f);
-		const float Pour = Plateau(FMath::Clamp((T - 0.45f) / 0.4f, 0.0f, 1.0f), 0.3f, 0.3f);
+		const float Rise = HainPlateau(T, 0.25f, 0.25f);
+		const float Pour = HainPlateau(FMath::Clamp((T - 0.45f) / 0.4f, 0.0f, 1.0f), 0.3f, 0.3f);
 		Pose.Upper = FMath::Lerp(Pose.Upper, 0.35f + 0.1f * FMath::Sin(Seconds * 2.0f), Rise);
 		Pose.Lower = FMath::Lerp(Pose.Lower, 0.3f + 0.1f * FMath::Sin(Seconds * 2.0f - 0.8f), Rise);
 		Pose.Lift += 0.12f * Rise;
@@ -489,8 +489,8 @@ AVaelHainFairy::FPose AVaelHainFairy::GesturePose(float T) const
 	}
 	case EVaelFairyGesture::ElderSpread:
 	{
-		const float Spread = Plateau(T, 0.35f, 0.3f);
-		const float Bow = Plateau(FMath::Clamp((T - 0.4f) / 0.35f, 0.0f, 1.0f), 0.35f, 0.35f);
+		const float Spread = HainPlateau(T, 0.35f, 0.3f);
+		const float Bow = HainPlateau(FMath::Clamp((T - 0.4f) / 0.35f, 0.0f, 1.0f), 0.35f, 0.35f);
 		Pose.Upper = FMath::Lerp(Pose.Upper, 0.4f, Spread);
 		Pose.Lower = FMath::Lerp(Pose.Lower, 0.3f, Spread);
 		Pose.Lift = 0.04f * Spread;
@@ -506,7 +506,7 @@ AVaelHainFairy::FPose AVaelHainFairy::GesturePose(float T) const
 
 void AVaelHainFairy::Show(const FPose& Pose)
 {
-	const FQuat Turn = FRotator(Pose.Pitch, Yaw, 0.0f).Quaternion() * FRotator(0.0f, MeshYaw, 0.0f).Quaternion();
+	const FQuat Turn = FRotator(Pose.Pitch, Yaw, 0.0f).Quaternion() * FRotator(0.0f, HainMeshYaw, 0.0f).Quaternion();
 	const FVector Middle(0.0f, 0.0f, BodyHeight);
 	const FVector Feet(0.0f, 0.0f, HoverHeight + Pose.Lift * BodyHeight * 2.0f);
 	const FVector Place = Feet + Middle - Turn.RotateVector(Middle);

@@ -331,6 +331,7 @@ void AVaelHUD::DrawHUD()
 			break;
 		}
 	}
+	DrawRootTunnel();
 }
 
 bool AVaelHUD::SyncPlayerWidgets(const TArray<const AVaelPlayerController*>& PlayerControllers)

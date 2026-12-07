@@ -3,7 +3,10 @@
 #include "World/VaelCave.h"
 #include "EngineUtils.h"
 #include "TimerManager.h"
+#include "Components/PointLightComponent.h"
 #include "Components/SphereComponent.h"
+#include "HAL/PlatformTime.h"
+#include "Story/VaelQuestSubsystem.h"
 #include "Engine/GameInstance.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -20,6 +23,10 @@ namespace
 	/** Seconds after a level starts in which no mouth takes anyone (while the group is still being put down); whoever stands in
 	 *  the mouth when it is over is taken then */
 	constexpr float MouthRest = 1.0f;
+
+	/** Root tunnel: seconds it takes to cover the screen before the level opens, and to clear after the group arrived */
+	constexpr double TunnelIn = 0.9;
+	constexpr double TunnelOut = 1.8;
 }
 
 AVaelCaveEntrance::AVaelCaveEntrance()
@@ -45,6 +52,17 @@ void AVaelCaveEntrance::BeginPlay()
 		HintArea->SetGenerateOverlapEvents(true);
 		HintArea->RegisterComponent();
 		HintArea->OnComponentBeginOverlap.AddDynamic(this, &AVaelCaveEntrance::OnNear);
+	}
+	if (bRootTunnel)
+	{
+		Glow = NewObject<UPointLightComponent>(this);
+		Glow->SetupAttachment(RootComponent);
+		Glow->SetRelativeLocation(FVector(0.0f, 0.0f, 120.0f));
+		Glow->SetIntensityUnits(ELightUnits::Candelas);
+		Glow->SetAttenuationRadius(700.0f);
+		Glow->SetCastShadows(false);
+		Glow->RegisterComponent();
+		RefreshGlow();
 	}
 	FTimerHandle Handle;
 	GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this]()
@@ -77,6 +95,23 @@ void AVaelCaveEntrance::OnNear(UPrimitiveComponent* OverlappedComponent, AActor*
 	UVaelNoticeSubsystem::Post(this, Hint, Message, FLinearColor(FColor(232, 214, 186)), 3.0f);
 }
 
+bool AVaelCaveEntrance::IsOpen() const
+{
+	const UVaelQuestSubsystem* Quests = UVaelQuestSubsystem::Get(this);
+	return RequiredFlag.IsNone() || (Quests != nullptr && Quests->HasFlag(RequiredFlag));
+}
+
+void AVaelCaveEntrance::RefreshGlow()
+{
+	if (Glow != nullptr)
+	{
+		// a sleeping knot only glimmers, an open one shines warm
+		const bool bOpen = IsOpen();
+		Glow->SetIntensity(bOpen ? 40.0f : 4.0f);
+		Glow->SetLightColor(bOpen ? FLinearColor(1.0f, 0.72f, 0.38f) : FLinearColor(0.45f, 0.75f, 0.55f));
+	}
+}
+
 void AVaelCaveEntrance::TryTake(AVaelCharacter* Player)
 {
 	UVaelCaveTravel* Travel = UVaelCaveTravel::Get(this);
@@ -85,12 +120,37 @@ void AVaelCaveEntrance::TryTake(AVaelCharacter* Player)
 	{
 		return;
 	}
+	if (!IsOpen())
+	{
+		const float Now = GetWorld()->GetTimeSeconds();
+		UVaelQuestSubsystem* Quests = UVaelQuestSubsystem::Get(this);
+		if (bWakesOnTouch && Quests != nullptr)
+		{
+			// the first touch wakes the knot; the group goes on the next step in
+			Quests->SetFlag(RequiredFlag);
+			LastLocked = Now;
+			RefreshGlow();
+			UE_LOG(LogVael, Log, TEXT("Wurzelpfad %s woke up"), *RequiredFlag.ToString());
+			UVaelNoticeSubsystem::Post(this, WakeMessage, Message, FLinearColor(FColor(255, 196, 120)), 5.0f);
+		}
+		else if (Now - LastLocked > 6.0f)
+		{
+			LastLocked = Now;
+			UVaelNoticeSubsystem::Post(this, LockedHint, Message, FLinearColor(FColor(170, 190, 170)), 3.5f);
+		}
+		return;
+	}
+	// right after waking, a moment before it takes anyone, so the message can be read
+	if (GetWorld()->GetTimeSeconds() - LastLocked < 2.5f)
+	{
+		return;
+	}
 	if (bInLevel)
 	{
 		Travel->Hop(this, Destination, Message);
 		return;
 	}
-	Travel->Travel(this, TargetLevel, ReturnPlace, Message);
+	Travel->Travel(this, TargetLevel, ReturnPlace, Message, bRootTunnel);
 }
 
 // ---------------------------------------------------------------- travel
@@ -102,7 +162,23 @@ UVaelCaveTravel* UVaelCaveTravel::Get(const UObject* WorldContext)
 	return GameInstance != nullptr ? GameInstance->GetSubsystem<UVaelCaveTravel>() : nullptr;
 }
 
-void UVaelCaveTravel::Travel(const UObject* WorldContext, FName Level, const FVector2D& Place, const FText& Message)
+float UVaelCaveTravel::GetTunnelAlpha(float& OutSeconds) const
+{
+	if (!bTunnel)
+	{
+		OutSeconds = 0.0f;
+		return 0.0f;
+	}
+	const double Now = FPlatformTime::Seconds();
+	OutSeconds = static_cast<float>(Now - TunnelStart);
+	if (TunnelArrived <= 0.0)
+	{
+		return FMath::SmoothStep(0.0f, 1.0f, static_cast<float>((Now - TunnelStart) / TunnelIn));
+	}
+	return 1.0f - FMath::SmoothStep(0.0f, 1.0f, static_cast<float>((Now - TunnelArrived) / TunnelOut));
+}
+
+void UVaelCaveTravel::Travel(const UObject* WorldContext, FName Level, const FVector2D& Place, const FText& Message, bool bRootTunnel)
 {
 	UWorld* World = WorldContext != nullptr ? WorldContext->GetWorld() : nullptr;
 	if (World == nullptr || bTravelling)
@@ -119,9 +195,22 @@ void UVaelCaveTravel::Travel(const UObject* WorldContext, FName Level, const FVe
 	PendingMessage = Message;
 	Landed.Reset();
 	bTravelling = true;
-	UE_LOG(LogVael, Log, TEXT("Cave travel: %s -> %s, landing at %s"), *UWorld::RemovePIEPrefix(World->GetMapName()), *Level.ToString(),
-		Place.IsZero() ? TEXT("the PlayerStart") : *Place.ToString());
-	UGameplayStatics::OpenLevel(World, Level);
+	UE_LOG(LogVael, Log, TEXT("Cave travel: %s -> %s, landing at %s%s"), *UWorld::RemovePIEPrefix(World->GetMapName()), *Level.ToString(),
+		Place.IsZero() ? TEXT("the PlayerStart") : *Place.ToString(), bRootTunnel ? TEXT(" (Wurzelpfad)") : TEXT(""));
+	bTunnel = bRootTunnel;
+	TunnelStart = FPlatformTime::Seconds();
+	TunnelArrived = 0.0;
+	if (!bRootTunnel)
+	{
+		UGameplayStatics::OpenLevel(World, Level);
+		return;
+	}
+	// The tunnel covers the screen first; while the level loads the frozen picture is the tunnel
+	FTimerHandle Handle;
+	World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(World, [World, Level]()
+	{
+		UGameplayStatics::OpenLevel(World, Level);
+	}), static_cast<float>(TunnelIn) + 0.05f, false);
 }
 
 void UVaelCaveTravel::Hop(const UObject* WorldContext, const FVector& Place, const FText& Message)
@@ -159,6 +248,14 @@ void UVaelCaveTravel::OnPlayerReady(AVaelCharacter* Player)
 		return;
 	}
 	bTravelling = false;
+	if (bTunnel && TunnelArrived <= 0.0)
+	{
+		TunnelArrived = FPlatformTime::Seconds();
+		// the tunnel clears, then it is over
+		FTimerHandle Handle;
+		Player->GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [this]() { bTunnel = false; }),
+			static_cast<float>(TunnelOut) + 0.2f, false);
+	}
 	const AVaelPlayerController* Controller = Player->GetController<AVaelPlayerController>();
 	const int32 Slot = Controller != nullptr ? Controller->GetPlayerSlot() : 0;
 	if (Landed.Contains(Slot))

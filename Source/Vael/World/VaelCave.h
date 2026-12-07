@@ -61,6 +61,30 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Cave")
 	FText Hint;
 
+	/**
+	 *  Albruns Wurzelpfade (Lore-Bibel, Refugium): the way only opens once this story flag is set, like "Wurzelpfad.Urbaum";
+	 *  none = always open. Until then LockedHint is shown to whoever steps in.
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Cave|Wurzelpfad")
+	FName RequiredFlag;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Cave|Wurzelpfad")
+	FText LockedHint;
+
+	/** The first step into the sleeping root knot wakes it (sets RequiredFlag, shows WakeMessage); the next one takes the group */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Cave|Wurzelpfad")
+	bool bWakesOnTouch = false;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Cave|Wurzelpfad")
+	FText WakeMessage;
+
+	/** The way is a root tunnel: the screen shows it while the level loads (T_Wurzeltunnel), and a glow marks the open knot */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Cave|Wurzelpfad")
+	bool bRootTunnel = false;
+
+	/** True if the way may be taken now */
+	bool IsOpen() const;
+
 protected:
 
 	virtual void BeginPlay() override;
@@ -74,6 +98,12 @@ private:
 	TObjectPtr<USphereComponent> HintArea;
 
 	float LastHint = -100.0f;
+	float LastLocked = -100.0f;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UPointLightComponent> Glow;
+
+	void RefreshGlow();
 
 	UFUNCTION()
 	void OnNear(UPrimitiveComponent* OverlappedComponent, AActor* OtherActor, UPrimitiveComponent* OtherComp, int32 OtherBodyIndex,
@@ -97,8 +127,11 @@ public:
 
 	static UVaelCaveTravel* Get(const UObject* WorldContext);
 
-	/** Saves into memory (and the slot), remembers where to land, and opens the level */
-	void Travel(const UObject* WorldContext, FName Level, const FVector2D& Place, const FText& Message);
+	/** Saves into memory (and the slot), remembers where to land, and opens the level; through a root tunnel the screen shows it */
+	void Travel(const UObject* WorldContext, FName Level, const FVector2D& Place, const FText& Message, bool bRootTunnel = false);
+
+	/** How much of the root tunnel covers the screen now, 0..1 (the HUD draws it), and how far into it we are in seconds */
+	float GetTunnelAlpha(float& OutSeconds) const;
 
 	/** A player of the new level is set up: puts it down at the place, once per player, and shows the message */
 	void OnPlayerReady(AVaelCharacter* Player);
@@ -117,4 +150,9 @@ private:
 	FText PendingMessage;
 	TSet<int32> Landed;
 	bool bTravelling = false;
+
+	/** Root tunnel: real time it started, real time the group arrived (0 = not yet) */
+	double TunnelStart = 0.0;
+	double TunnelArrived = 0.0;
+	bool bTunnel = false;
 };
