@@ -29,3 +29,9 @@ Alle Bilder, auch die nicht genommenen Varianten, liegen in `Vael_Quellen/Feen/0
 - 004dc179: Laternen-Wesen mit Affengesicht, als erste Laternenfee-Idee
 
 **Erkenntnis für den Einbau:** Alle 8 sind aufrechte, menschenähnliche Figuren mit Flügeln, auch die kleinen. Der Größenunterschied entsteht also im Spiel über die Skalierung; die Silhouetten unterscheiden sich über Flügelform und Farbe.
+
+## Lore-Bibel (Punkt 1, 08.12.2026)
+- Reiter „Feenwesen“ angelegt (Übersichtstabelle + Abschnitt je Fee mit Größe, Aussehen, Aufgabe).
+- Bilder: Dieses Konto ist in der Lore-Bibel nur eingeladen, Bild-Upload scheitert (HTTP 404). Ersatz: eigene Bildtafel
+  „Feenwesen des Hains“ https://claude.ai/artifact/2WjRkbBH97gQQAatGebZci, im Reiter verlinkt.
+- Offen fürs Eigentümer-Konto: Bilder aus Vael_Quellen/Feen/<Name>/01_konzept/konzept.png (bzw. OneDrive Desktop/Vael/Feenbilder) direkt in den Reiter setzen.
