@@ -173,20 +173,25 @@ UVaelKoboldZaubererData::UVaelKoboldZaubererData()
 	DisplayName = LOCTEXT("Zauberer", "Kobold-Kontorältester");
 	KindId = TEXT("Kobold_Zauberer");
 	CompendiumId = KindId;
-	// The rig of 2026-11-23 (clean hands, gear, five looks: kobold_variante.py K_<Body>_<0..4>)
-	AssetName = TEXT("K_Kontoraeltester_0");
+	// Boris 2026-12-07: the Tripo route for humanoids (Smart Mesh, Tripo humanoid rig, free presets; cleaner hands).
+	// Built by Tools/Kreaturenfabrik/blender/tripo_humanoid_export.py --namen and unreal/tripo_humanoid_test.py spiel;
+	// one look only (the old K_Kontoraeltester_0..4 stay in the content but are not used any more). The model is 1 m
+	// tall, 1.06 brings it to the old size; its walk covers 62 cm/s at model size.
+	AssetName = TEXT("K_Kontoraeltester_Tripo");
+	BodyScale = 1.06f;
 	Rolle = EVaelKoboldRolle::Zauberer;
 	MaxHealth = 70.0f;
 	MoveSpeed = 60.0f;
-	MoveClipSpeed = 43.6f;
+	MoveClipSpeed = 62.0f;
 	CollisionRadius = 24.0f;
 	CollisionHalfHeight = 57.0f;
 	// Keeps away and lets the others fight
 	KeepDistance = 520.0f;
-	// Air = false copies, Earth = a misleading sign at the feet of its prey; both do no damage themselves
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(300.0f, 1000.0f), 0.8f, 0.0f, 0.0f, 0.0f, 14.0f, 0.0f, EVaelElement::Air));
-	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(150.0f, 900.0f), 0.8f, 0.0f, 0.0f, 0.0f, 7.0f, 0.0f, EVaelElement::Earth));
-	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 100.0f), 0.4f, 50.0f, 75.0f, 7.0f, 2.0f));
+	// Air = false copies, Earth = a misleading sign at the feet of its prey; both do no damage themselves. Hit times
+	// fit the cut Tripo clips: the spell gesture peaks at 1.1 s of 1.4 s, the slash at 0.55 s of 0.83 s
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(300.0f, 1000.0f), 1.1f, 0.0f, 0.0f, 0.0f, 14.0f, 0.0f, EVaelElement::Air));
+	Attacks.Add(MakeAttack(TEXT("Zaubern"), FVector2D(150.0f, 900.0f), 1.1f, 0.0f, 0.0f, 0.0f, 7.0f, 0.0f, EVaelElement::Earth));
+	Attacks.Add(MakeAttack(TEXT("Kratzen"), FVector2D(0.0f, 100.0f), 0.55f, 50.0f, 75.0f, 7.0f, 2.0f));
 }
 
 UVaelKoboldTreiberData::UVaelKoboldTreiberData()

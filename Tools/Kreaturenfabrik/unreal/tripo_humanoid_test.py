@@ -5,6 +5,7 @@ Only NEW assets under /Game/Vael/Kreaturen/Test/TripoHumanoid and the new map /G
 nothing existing is changed.
 
   import (editor closed):  UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="<this file> import"
+  spiel (editor closed):   ... -script="<this file> spiel <Name> <export folder> </Game/... folder>"
   bilder (editor window):   UnrealEditor.exe Vael.uproject -ExecCmds="py <this file> bilder <shot folder>"
 """
 import os
@@ -38,12 +39,17 @@ def log(t):
 
 
 def importieren():
-    tools = unreal.AssetToolsHelpers.get_asset_tools()
     for name, (export, _, _) in FIGUREN.items():
-        ziel = "%s/%s" % (ZIEL, name)
+        importieren_eins(name, export, "%s/%s" % (ZIEL, name))
+
+
+def importieren_eins(name, export, ziel):
+    """SK_<name>.fbx + T_<name>_basecolor.png from <export> into <ziel>; animations become A_<name>_<action>"""
+    tools = unreal.AssetToolsHelpers.get_asset_tools()
+    if True:
         if eal.does_asset_exist("%s/SK_%s" % (ziel, name)):
             log(name + " schon da")
-            continue
+            return
         # texture
         t = unreal.AssetImportTask()
         t.set_editor_property("filename", os.path.join(export, "T_%s_basecolor.png" % name))
@@ -77,18 +83,17 @@ def importieren():
         for pfad in eal.list_assets(ziel, recursive=True):
             asset = eal.load_asset(pfad)
             kurz = pfad.split(".")[-1]
-            if isinstance(asset, unreal.AnimSequence):
-                for akt in AKTIONEN:
-                    if kurz.endswith(akt) and kurz != "A_%s_%s" % (name, akt):
-                        eal.rename_asset(pfad, "%s/A_%s_%s" % (ziel, name, akt))
-                        log("Animation %s -> A_%s_%s" % (kurz, name, akt))
+            if isinstance(asset, unreal.AnimSequence) and not kurz.startswith("A_") and "Armature_" in kurz:
+                akt = kurz.split("Armature_")[-1]
+                eal.rename_asset(pfad, "%s/A_%s_%s" % (ziel, name, akt))
+                log("Animation %s -> A_%s_%s" % (kurz, name, akt))
             elif isinstance(asset, (unreal.Material, unreal.MaterialInstance)):
                 log("vom Import angelegtes Material: " + pfad)
         # material from the creature master
         skm = eal.load_asset("%s/SK_%s" % (ziel, name))
         if skm is None:
             log("SK fehlt: " + name)
-            continue
+            return
         if skm.get_editor_property("physics_asset") is None:
             unreal.get_editor_subsystem(unreal.SkeletalMeshEditorSubsystem).create_physics_asset(skm)
         mi = tools.create_asset("MI_" + name, ziel, unreal.MaterialInstanceConstant,
@@ -258,5 +263,11 @@ def bilder(shot_dir):
 
 if sys.argv[1] == "import":
     importieren()
+elif sys.argv[1] == "spiel":
+    # a figure for the game: spiel <Name> <export folder> <content folder> [neu = delete that folder's assets first]
+    if len(sys.argv) > 5 and sys.argv[5] == "neu" and eal.does_directory_exist(sys.argv[4]):
+        eal.delete_directory(sys.argv[4])
+        log("alte Assets entfernt: " + sys.argv[4])
+    importieren_eins(sys.argv[2], sys.argv[3], sys.argv[4])
 else:
     bilder(sys.argv[2])
