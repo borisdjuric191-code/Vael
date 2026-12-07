@@ -31,10 +31,12 @@ STURMZINNEN = ("Testtier", "Donnerbock", "Grollhetzer", "Donnerwiesel", "Grabhir
                "Bannkatze", "Lawinenschrat", "Sturmhulda",
                # 2026-12-06 night: built the same way, but living in other regions (REGION below wins)
                "Dornmoloch", "Malachitstier", "Dreirachen", "Zunderfuchs",
-               "Grottenulm_Baby", "Grottenulm_Jugend", "Grottenulm_Schatten", "Grottenulm_Licht")
+               "Grottenulm_Baby", "Grottenulm_Jugend", "Grottenulm_Schatten", "Grottenulm_Licht",
+               # 2026-12-07: leader of the Rankenluchse, lives in the Wurzelforst
+               "Rudelfuehrer", "Rankenluchs_Gross")
 REGION.update({"Dornmoloch": "Aschenmark", "Malachitstier": "Aschenmark", "Dreirachen": "Aschenmark",
                "Zunderfuchs": "Aschenmark", "Grottenulm_Baby": "Eisenschlund", "Grottenulm_Jugend": "Eisenschlund",
-               "Grottenulm_Schatten": "Eisenschlund", "Grottenulm_Licht": "Eisenschlund"})
+               "Grottenulm_Schatten": "Eisenschlund", "Grottenulm_Licht": "Eisenschlund", "Rudelfuehrer": "Wurzelforst", "Rankenluchs_Gross": "Wurzelforst"})
 
 
 def region(name):

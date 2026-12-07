@@ -150,10 +150,13 @@ def koerper():
     farbe = g.mix(basis, schatten, verderbnis, 2)
     adern = g.adern(7, "AderDichte", 0.06, 22.0)
     leuchten = g.mal(1, g.mal(2, adern, g.farbe("Aderfarbe", (0.55, 0.08, 1.0), 3)), g.mal(2, verderbnis, g.skalar("AderLeuchten", 6.0, 3)))
-    rau = g.maske(rm, 5, "g")
+    # Fur is matt (Boris 2026-12-07: "glänzt viel zu viel"): the Tripo roughness map is far too smooth, so it only
+    # varies between RauheitMin and 1, and the specular is low
+    rau = g.mix(g.skalar("RauheitMin", 0.72, 5), g.k(1.0, 5), g.maske(rm, 5, "g"), 4)
     return fertig(m, [(farbe, unreal.MaterialProperty.MP_BASE_COLOR, ""), (leuchten, unreal.MaterialProperty.MP_EMISSIVE_COLOR, ""),
                       (normal, unreal.MaterialProperty.MP_NORMAL, "RGB"), (rau, unreal.MaterialProperty.MP_ROUGHNESS, ""),
-                      (g.k(0.0, 1), unreal.MaterialProperty.MP_METALLIC, "")])
+                      (g.k(0.0, 1), unreal.MaterialProperty.MP_METALLIC, ""),
+                      (g.skalar("Glanz", 0.25, 1), unreal.MaterialProperty.MP_SPECULAR, "")])
 
 
 def kamm():

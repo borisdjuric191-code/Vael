@@ -18,6 +18,8 @@
 #include "Creatures/VaelVeilMonkey.h"
 #include "Creatures/VaelKelchreisser.h"
 #include "Creatures/VaelRankenluchs.h"
+#include "Creatures/VaelRudelfuehrer.h"
+#include "Creatures/VaelLifeLayer.h"
 #include "Creatures/VaelPfuhlnatter.h"
 #include "Animation/AnimSequence.h"
 
@@ -324,6 +326,122 @@ UVaelRankenluchsData::UVaelRankenluchsData()
 	// Only the crest leaf, for the Ingenieur (Boris 2026-10-21)
 	LightLoot.Add(FVaelLootEntry(TEXT("/Game/Vael/Items/Materials/DA_Material_Rankenkammblatt.DA_Material_Rankenkammblatt"), 0.6f));
 	ShadowLoot.Add(FVaelLootEntry(TEXT("/Game/Vael/Items/Materials/DA_Material_Nidblatt.DA_Material_Nidblatt"), 0.6f));
+}
+
+void UVaelRankenluchsData::FillLifeSetup(FVaelLifeSetup& Setup) const
+{
+	Setup.Pelvis = TEXT("becken");
+	Setup.Head = TEXT("kopf");
+	Setup.Jaw = TEXT("kiefer");
+	Setup.Nose = TEXT("nase");
+	Setup.Neck = { TEXT("hals") };
+	Setup.Spine = { TEXT("wirbel_01"), TEXT("wirbel_02"), TEXT("wirbel_03") };
+	Setup.Ears = { TEXT("ohrspitze_l"), TEXT("ohrspitze_r") };
+	for (int32 Spine = 1; Spine <= 10; ++Spine)
+	{
+		Setup.Crest.Add(*FString::Printf(TEXT("kamm_%02d"), Spine));
+	}
+	// The tail never rests (Boris 2026-12-07: "der Schwanz soll immer schön von links nach rechts schweifen")
+	for (int32 Bone = 1; Bone <= 10; ++Bone)
+	{
+		Setup.Tail.Add(*FString::Printf(TEXT("schweif_%02d"), Bone));
+	}
+	Setup.TailSweep = 16.0f;
+}
+
+namespace
+{
+	/** Mesh and the clips AVaelRankenluchs plays, from a creature built through Tools/Sturmzinnen */
+	void SetSturmLynxAssets(UVaelRankenluchsData& Data, const TCHAR* Name)
+	{
+		const FString Folder = FString::Printf(TEXT("/Game/Vael/Kreaturen/Wurzelforst/%s/"), Name);
+		Data.LuchsMesh = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(FString::Printf(TEXT("%sSK_%s.SK_%s"), *Folder, Name, Name)));
+		const auto Animation = [&Folder, Name](const TCHAR* Clip)
+		{
+			return TSoftObjectPtr<UAnimSequence>(FSoftObjectPath(FString::Printf(TEXT("%sA_%s_%s.A_%s_%s"), *Folder, Name, Clip, Name, Clip)));
+		};
+		Data.IdleAnimation = Animation(TEXT("Stehen_Idle"));
+		Data.CamouflageAnimation = Animation(TEXT("Tarn_Ruhe"));
+		Data.WakeAnimation = Animation(TEXT("Erwachen"));
+		Data.PounceAnimation = Animation(TEXT("Sprung_Angriff"));
+		Data.WalkAnimation = Animation(TEXT("Gehen"));
+		Data.RunAnimation = Animation(TEXT("Rennen"));
+	}
+}
+
+UVaelRankenluchsGrossData::UVaelRankenluchsGrossData()
+{
+	DisplayName = LOCTEXT("RankenluchsGross", "Großer Rankenluchs");
+	KindId = TEXT("Rankenluchs_Gross");
+	SetSturmLynxAssets(*this, TEXT("Rankenluchs_Gross"));
+	// Measured against the basic lynx in Unreal (2026-12-07): at 1.27 it stands about 12 % taller ("ein ganz wenig größer")
+	BodyScale = 1.27f;
+	// Ground speed of its cat walk and gallop at the model's size (Tools/Sturmzinnen/tier_clips log)
+	WalkAnimationSpeed = 89.0f;
+	RunAnimationSpeed = 314.0f;
+	WalkSpeed = 180.0f;
+	MoveSpeed = 580.0f;
+	AmbushSink = 18.0f;
+	MaxHealth = 130.0f;
+	CollisionRadius = 64.0f;
+	CollisionHalfHeight = 74.0f;
+	BiteRange = 240.0f;
+	BiteDamage = 8.0f;
+	PounceDamage = 16.0f;
+	PounceRange = FVector2D(360.0f, 880.0f);
+}
+
+void UVaelRankenluchsGrossData::FillLifeSetup(FVaelLifeSetup& Setup) const
+{
+	// The Sturmzinnen quadruped skeleton (Tools/Sturmzinnen/tier_skelett.py): no crest
+	Setup.Pelvis = TEXT("becken");
+	Setup.Head = TEXT("kopf");
+	Setup.Jaw = TEXT("kiefer");
+	Setup.Nose = TEXT("nase");
+	Setup.Neck = { TEXT("hals_1"), TEXT("hals_2") };
+	Setup.Spine = { TEXT("ruecken_1"), TEXT("ruecken_2"), TEXT("ruecken_3") };
+	// Ear and nose bones added 2026-12-07 (tier_skelett extras); each ear turns on its own
+	Setup.Ears = { TEXT("ohr_l"), TEXT("ohr_r") };
+	Setup.Tail.Reset();
+	for (int32 Bone = 1; Bone <= 8; ++Bone)
+	{
+		Setup.Tail.Add(*FString::Printf(TEXT("schwanz_%d"), Bone));
+	}
+	Setup.TailSweep = 16.0f;
+	Setup.Crest.Reset();
+}
+
+UVaelRudelfuehrerData::UVaelRudelfuehrerData()
+{
+	DisplayName = LOCTEXT("Rudelfuehrer", "Blütenmähne");
+	KindId = TEXT("Rudelfuehrer");
+	CreatureClass = AVaelRudelfuehrer::StaticClass();
+	SetSturmLynxAssets(*this, TEXT("Rudelfuehrer"));
+	const auto Clip = [](const TCHAR* Name)
+	{
+		return TSoftObjectPtr<UAnimSequence>(FSoftObjectPath(FString::Printf(
+			TEXT("/Game/Vael/Kreaturen/Wurzelforst/Rudelfuehrer/A_Rudelfuehrer_%s.A_Rudelfuehrer_%s"), Name, Name)));
+	};
+	RoarAnimation = Clip(TEXT("Bruellen"));
+	VineAnimation = Clip(TEXT("Rankenschuss"));
+	SwipeAnimation = Clip(TEXT("Prankenhieb"));
+	// At 1.35 it stands about 60 % taller than the basic lynx, the lion among its pack
+	BodyScale = 1.35f;
+	WalkAnimationSpeed = 88.0f;
+	RunAnimationSpeed = 294.0f;
+	WalkSpeed = 180.0f;
+	MoveSpeed = 600.0f;
+	AmbushSink = 22.0f;
+	// A leader: much tougher than its pack, wakes them all when it is hit
+	MaxHealth = 340.0f;
+	CollisionRadius = 86.0f;
+	CollisionHalfHeight = 100.0f;
+	BiteRange = 290.0f;
+	BiteDamage = 10.0f;
+	PounceDamage = 18.0f;
+	PounceRange = FVector2D(420.0f, 950.0f);
+	AggroRange = 2200.0f;
+	BodyColor = FLinearColor(0.5f, 0.3f, 0.15f);
 }
 
 UVaelKelchreisserData::UVaelKelchreisserData()

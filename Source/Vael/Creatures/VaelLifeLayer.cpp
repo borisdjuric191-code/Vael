@@ -237,5 +237,17 @@ void FVaelLifeLayer::Update(float DeltaSeconds, float Time, const USkeletalMeshC
 		}
 	}
 
+	// --- Tail: a slow sweep from side to side, the tip following late; quicker and wider when roused
+	if (Setup.TailSweep > 0.0f && Setup.Tail.Num() > 0)
+	{
+		const float Pace = 2.2f + 1.6f * Alert;
+		for (int32 Index = 0; Index < Setup.Tail.Num(); ++Index)
+		{
+			const float Along = Setup.Tail.Num() > 1 ? static_cast<float>(Index) / (Setup.Tail.Num() - 1) : 0.0f;
+			const float Sweep = Setup.TailSweep * (0.35f + 0.65f * Along) * (0.8f + 0.4f * Alert) / FMath::Sqrt(static_cast<float>(Setup.Tail.Num()));
+			Add(Setup.Tail[Index], Yaw(Sweep * FMath::Sin(Own * Pace - Index * 0.55f) + 0.25f * Sweep * LifeDrift(Own * 0.7f, 120.0f + Index)));
+		}
+	}
+
 	Animator->SetBoneTurns(Bones, Turns, Scales);
 }

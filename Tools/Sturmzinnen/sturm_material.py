@@ -38,7 +38,7 @@ KREATUREN_WURZEL = "/Game/Vael/Kreaturen"
 # 2026-12-06 night: creatures from other regions built with the same tools
 REGION = {"Dornmoloch": "Aschenmark", "Malachitstier": "Aschenmark", "Dreirachen": "Aschenmark", "Zunderfuchs": "Aschenmark",
           "Grottenulm_Baby": "Eisenschlund", "Grottenulm_Jugend": "Eisenschlund", "Grottenulm_Schatten": "Eisenschlund",
-          "Grottenulm_Licht": "Eisenschlund"}
+          "Grottenulm_Licht": "Eisenschlund", "Rudelfuehrer": "Wurzelforst", "Rankenluchs_Gross": "Wurzelforst"}
 
 
 def kreaturen(name):
@@ -103,6 +103,11 @@ EINSTELLUNG = {
                                 MetallMal=0.0),
     "Grottenulm_Licht": dict(Key1Farbe=(0.3, 0.45, 0.65), Key1Weite=0.12, Key1Leucht=(0.4, 1.2, 3.0), Key1Ruhe=0.5,
                              MetallMal=0.0),
+    # Rankenluchs family (2026-12-07): bark and moss, matt like the basic lynx (Boris: "glaenzt viel zu viel")
+    "Rankenluchs_Gross": dict(RauMal=1.3, RauPlus=0.2, MetallMal=0.0),
+    # its pitchers swell and glow one after the other (tier_kannen.py), a slow beat in amber red
+    "Rudelfuehrer": dict(RauMal=1.25, RauPlus=0.15, MetallMal=0.0, KannenPuls=1.0, KannenSchwell=1.4, KannenLeucht=2.5,
+                         KannenTempo=0.3, KannenFarbe=(1.0, 0.38, 0.12)),
 }
 
 STANDARD = dict(Entsaettigen=0.0, Tint=(1.0, 1.0, 1.0), RauMal=1.0, RauPlus=0.0, MetallMal=1.0,
@@ -204,6 +209,10 @@ def eltern_bauen(name, haut):
     oben.set_editor_property("a", False)
     frost = mal(satt(mal(plus(oben, konst(-0.35)), konst(2.5))), skalar("FrostStaerke", 0.0))
     grund = lerp(getoent, farbe("FrostFarbe", (0.85, 0.92, 1.0)), frost, "", "RGB")
+    # shadow form (2026-12-07, Rankenluchs family): the creature code drives "Verderbnis" 0..1 on all its materials;
+    # 1 turns the body to a dark violet ash grey (0 leaves every other creature as it was)
+    asche = mal(lum, farbe("SchattenFarbe", (0.5, 0.4, 0.65)), "", "RGB")
+    grund = lerp(grund, asche, skalar("Verderbnis", 0.0), "", "RGB")
 
     def maske(nr):
         abstand = op(unreal.MaterialExpressionDistance, tf, farbe("Key%dFarbe" % nr, WEIT_WEG), "RGB", "RGB")
@@ -300,6 +309,18 @@ def eltern_bauen(name, haut):
     beben = mal(mal(zitter, skalar("Beben", 0.0)), vc, "", "G")
     wpo = plus(plus(schwapp, flattern), beben)
 
+    # the Rudelfuehrer's pitchers (Tools/Sturmzinnen/tier_kannen.py, Boris 2026-12-07): vertex colour A below 0.95 is
+    # a pitcher, A / 0.9 its own beat; with KannenPuls > 0 each swells (KannenSchwell cm along its normal) and glows
+    # on its beat, one after the other. A is 1 everywhere else and on meshes without the colour, so nothing else pulses
+    kanne = mal(satt(mal(plus(konst(0.95), mal(vc, konst(-1.0), "A")), konst(100.0))), skalar("KannenPuls", 0.0))
+    k_phase = plus(mal(zeit, skalar("KannenTempo", 0.35)), mal(vc, konst(1.0 / 0.9), "A"))
+    # a short swell once per beat: sin over the fractional beat, raised to a power so it rests between
+    k_welle = satt(_sinus(neu, mel, mal(op(unreal.MaterialExpressionFrac, k_phase, ea=""), konst(6.2832))))
+    k_puls = mal(mal(k_welle, k_welle), mal(k_welle, kanne))
+    normale_wpo = neu(unreal.MaterialExpressionVertexNormalWS)
+    wpo = plus(wpo, mal(normale_wpo, mal(k_puls, skalar("KannenSchwell", 1.5))))
+    leucht = plus(leucht, mal(farbe("KannenFarbe", (1.0, 0.35, 0.12)), mal(k_puls, skalar("KannenLeucht", 3.0)), "RGB"))
+
     mel.connect_material_property(grund, "", unreal.MaterialProperty.MP_BASE_COLOR)
     mel.connect_material_property(wpo, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)
     mel.connect_material_property(tn, "RGB", unreal.MaterialProperty.MP_NORMAL)
@@ -311,6 +332,8 @@ def eltern_bauen(name, haut):
         mel.connect_material_property(farbe("HautFarbe", (0.9, 0.35, 0.35)), "RGB", unreal.MaterialProperty.MP_SUBSURFACE_COLOR)
         mel.connect_material_property(skalar("HautDurch", 0.5), "", unreal.MaterialProperty.MP_OPACITY)
     mat.set_editor_property("used_with_skeletal_mesh", True)
+    # the Rudelfuehrer's vines (tier_ranke) wear the creature's own material along spline meshes
+    mat.set_editor_property("used_with_spline_meshes", True)
     mel.recompile_material(mat)
     eal.save_asset(pfad)
     log("%s gebaut" % name)

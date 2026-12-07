@@ -33,6 +33,11 @@ struct FVaelLifeSetup
 	/** Chains of bones that sway like tendrils, root first; now and then one lifts and tastes the air */
 	TArray<TArray<FName>> Tendrils;
 
+	/** Tail, root first: sweeps slowly from side to side all the time, a wave running out to the tip (a cat's tail
+	 *  never rests); faster and wider when it is roused */
+	TArray<FName> Tail;
+	float TailSweep = 0.0f;
+
 	/** Degrees the head may turn to what it watches, and nod */
 	float LookYaw = 50.0f;
 	float LookPitch = 25.0f;

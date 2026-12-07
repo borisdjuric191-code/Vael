@@ -16,6 +16,7 @@ class UMaterialInterface;
 class USkeletalMesh;
 class UStaticMesh;
 class UVaelElementSource;
+struct FVaelLifeSetup;
 
 /**
  *  Values of a kind of creature that every creature has.
@@ -1281,6 +1282,106 @@ public:
 	/** Seconds the change between light and shadow form takes */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Corruption", meta = (ClampMin = 0))
 	float FormChangeTime = 1.5f;
+
+	/** The bones its small movements (look, ears, crest, spine) work on: the basic lynx's own skeleton */
+	virtual void FillLifeSetup(FVaelLifeSetup& Setup) const;
+};
+
+/**
+ *  Larger Rankenluchs (Boris 2026-12-07): the first Rudelfuehrer 3D model, made by mistake, a little bigger than the
+ *  basic lynx and in the same pack. Hunts and lies in ambush the same way. Built through Tools/Sturmzinnen (cat gait,
+ *  ambush and waking clips), so its skeleton is the Sturmzinnen quadruped's.
+ */
+UCLASS(BlueprintType)
+class UVaelRankenluchsGrossData : public UVaelRankenluchsData
+{
+	GENERATED_BODY()
+
+public:
+
+	UVaelRankenluchsGrossData();
+
+	virtual void FillLifeSetup(FVaelLifeSetup& Setup) const override;
+};
+
+/**
+ *  Rudelfuehrer "Bluetenmaehne" (Boris 2026-12-07): the leader of a Rankenluchs pack, lion-like with a mane of flowers.
+ *  Hunts with its pack like the others and, after the lore, has the vines the others don't:
+ *    Bruellen       rallies its pack: every lynx within PackRange wakes and runs and pounces faster for a while
+ *    Rankenschuss   vines shoot from its mane at prey further off and hold it to the ground for a moment
+ *    Prankenhieb    a heavy blow of the forepaw at prey close by, throwing it back
+ */
+UCLASS(BlueprintType)
+class UVaelRudelfuehrerData : public UVaelRankenluchsGrossData
+{
+	GENERATED_BODY()
+
+public:
+
+	UVaelRudelfuehrerData();
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> RoarAnimation;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> VineAnimation;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> SwipeAnimation;
+
+	/** Bruellen: plays the roar this fast (the clip is long), rallies at this second of the clip */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Roar", meta = (ClampMin = 0.1))
+	float RoarRate = 1.4f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Roar", meta = (ClampMin = 0))
+	float RoarRallyAt = 0.9f;
+
+	/** Seconds between two roars, picked in this range; it roars at once when it wakes */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Roar")
+	FVector2D RoarInterval = FVector2D(12.0f, 18.0f);
+
+	/** The rallied pack runs and walks this many times faster, for these seconds, and pounces again at once */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Roar", meta = (ClampMin = 1))
+	float RallySpeedFactor = 1.3f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Roar", meta = (ClampMin = 0))
+	float RallyTime = 7.0f;
+
+	/** Rankenschuss: at prey between these distances (cm), every so many seconds */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vines")
+	FVector2D VineRange = FVector2D(450.0f, 1400.0f);
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vines")
+	FVector2D VineInterval = FVector2D(7.0f, 11.0f);
+
+	/** Second of the clip the vines shoot out; the prey is held to the ground for VineRootTime and takes VineDamage */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vines", meta = (ClampMin = 0))
+	float VineShotAt = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vines", meta = (ClampMin = 0))
+	float VineRootTime = 1.6f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vines", meta = (ClampMin = 0))
+	float VineDamage = 7.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Vines")
+	FLinearColor VineColor = FLinearColor(0.09f, 0.3f, 0.05f);
+
+	/** Prankenhieb: at prey this close (cm), hitting at this second of the clip, throwing it back at this speed (cm/s) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swipe", meta = (ClampMin = 0))
+	float SwipeRange = 330.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swipe", meta = (ClampMin = 0))
+	float SwipeHitAt = 0.45f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swipe", meta = (ClampMin = 0))
+	float SwipeDamage = 18.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swipe", meta = (ClampMin = 0))
+	float SwipeKnockback = 750.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swipe")
+	FVector2D SwipeInterval = FVector2D(1.8f, 2.8f);
 };
 
 /**

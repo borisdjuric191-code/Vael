@@ -40,6 +40,11 @@ WESEN = {
     "Grottenulm_Jugend": dict(dreiecke=80000, drehung_z=16.0, laenge=1.9),
     "Grottenulm_Schatten": dict(dreiecke=80000, drehung_z=36.0, laenge=4.5),
     "Grottenulm_Licht": dict(dreiecke=80000, drehung_z=180.0, laenge=4.5),
+    # 2026-12-07: leader of the Rankenluchse (Wurzelforst), v7 with the pitcher-plant collar mane, ~1.4 m at the shoulder
+    "Rudelfuehrer": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.7),
+    # 2026-12-07: the first Rudelfuehrer 3D (made by mistake) becomes a larger Rankenluchs; built at the basic lynx's
+    # model size (1.0 m to the ear tips), the game scales it a little above the basic one
+    "Rankenluchs_Gross": dict(dreiecke=80000, drehung_z=90.0, hoehe=1.05),
 }
 
 

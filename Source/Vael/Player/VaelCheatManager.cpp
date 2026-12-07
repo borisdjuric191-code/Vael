@@ -383,6 +383,14 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 	{
 		Data = GetMutableDefault<UVaelKelchreisserData>();
 	}
+	else if (Name.StartsWith(TEXT("rudel")) || Name.StartsWith(TEXT("bluet")) || Name.StartsWith(TEXT("blüt")) || Name.StartsWith(TEXT("alpha")))
+	{
+		Data = GetMutableDefault<UVaelRudelfuehrerData>();
+	}
+	else if (Name.StartsWith(TEXT("grossluchs")) || Name.StartsWith(TEXT("großluchs")) || Name.StartsWith(TEXT("luchsgross")))
+	{
+		Data = GetMutableDefault<UVaelRankenluchsGrossData>();
+	}
 	else if (Name.StartsWith(TEXT("ranken")) || Name.StartsWith(TEXT("luchs")) || Name.StartsWith(TEXT("lynx")))
 	{
 		Data = GetMutableDefault<UVaelRankenluchsData>();

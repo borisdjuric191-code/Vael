@@ -19,6 +19,10 @@ namespace
 	/** Part of the pounce animation (seconds) in which it is in the air; before it crouches, after it lands */
 	constexpr float LynxLeapStart = 0.17f;
 	constexpr float LynxLeapEnd = 0.55f;
+	/** Speed the leap's hit throws the prey back with; time after the first bite the second follows; the bound away */
+	constexpr float LynxLeapKnockback = 500.0f;
+	constexpr float LynxSecondBiteDelay = 0.35f;
+	constexpr float LynxRetreatDash = 0.45f;
 
 	/** Seconds for blends between animations */
 	constexpr float LynxGaitBlend = 0.3f;
@@ -69,18 +73,9 @@ void AVaelRankenluchs::BeginPlay()
 
 	// A cat in its small movements (Boris 2026-11-12): it watches its prey with a low head, cocks it, the ears turn
 	// and flick each by itself, it snarls and pants, the crest breathes and bristles, the spine swings with the stride
+	// The bones come from the data: the basic lynx has its own skeleton, its larger kin the Sturmzinnen one
 	FVaelLifeSetup LifeSetup;
-	LifeSetup.Pelvis = TEXT("becken");
-	LifeSetup.Head = TEXT("kopf");
-	LifeSetup.Jaw = TEXT("kiefer");
-	LifeSetup.Nose = TEXT("nase");
-	LifeSetup.Neck = { TEXT("hals") };
-	LifeSetup.Spine = { TEXT("wirbel_01"), TEXT("wirbel_02"), TEXT("wirbel_03") };
-	LifeSetup.Ears = { TEXT("ohrspitze_l"), TEXT("ohrspitze_r") };
-	for (int32 Spine = 1; Spine <= 10; ++Spine)
-	{
-		LifeSetup.Crest.Add(*FString::Printf(TEXT("kamm_%02d"), Spine));
-	}
+	Data->FillLifeSetup(LifeSetup);
 	LifeSetup.LookYaw = 55.0f;
 	LifeSetup.LookPitch = 22.0f;
 	LifeSetup.HeadTilt = 13.0f;
@@ -153,6 +148,8 @@ void AVaelRankenluchs::EnterState(EVaelLynxState NewState)
 {
 	const UVaelRankenluchsData* Data = GetData<UVaelRankenluchsData>();
 	State = NewState;
+	bStalking = false;
+	SecondBiteAt = -1.0f;
 	StateTime = 0.0f;
 	StateDuration = 0.0f;
 
@@ -266,7 +263,29 @@ int32 AVaelRankenluchs::GetPackSide() const
 
 void AVaelRankenluchs::Move(const FVector& Direction, float Speed)
 {
-	MoveInDirection(Direction, Speed);
+	MoveInDirection(Direction, IsRallied() ? Speed * RallyFactor : Speed);
+}
+
+void AVaelRankenluchs::Rally(float Duration, float SpeedFactor)
+{
+	if (IsDead())
+	{
+		return;
+	}
+	RallyEndTime = GetWorld()->GetTimeSeconds() + Duration;
+	RallyFactor = FMath::Max(SpeedFactor, 1.0f);
+	PounceCooldown = FMath::Min(PounceCooldown, 0.3f);
+	// A lynx still lying in ambush jumps up at its leader's roar
+	WakeUp(FMath::FRandRange(0.0f, 0.3f));
+	if (State == EVaelLynxState::Return)
+	{
+		EnterState(EVaelLynxState::Hunt);
+	}
+}
+
+bool AVaelRankenluchs::IsRallied() const
+{
+	return RallyEndTime > 0.0f && GetWorld()->GetTimeSeconds() < RallyEndTime;
 }
 
 void AVaelRankenluchs::UpdateGait(float DeltaSeconds)
@@ -380,11 +399,36 @@ void AVaelRankenluchs::TickBehavior(float DeltaSeconds)
 		}
 		NoPreyTime = 0.0f;
 
-		if (Distance >= Data->PounceRange.X && Distance <= Data->PounceRange.Y && PounceCooldown <= 0.0f && !IsBlinded())
+		// Creeps up low on its prey, then explodes into the leap
+		if (bStalking)
 		{
-			FaceTowards(Target->GetActorLocation());
-			LeapDirection = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
-			EnterState(EVaelLynxState::Pounce);
+			StalkLeft -= DeltaSeconds;
+			if (Distance > Data->PounceRange.Y * 1.15f || IsBlinded())
+			{
+				bStalking = false;
+			}
+			else if (StalkLeft <= 0.0f || Distance <= Data->PounceRange.X * 1.05f)
+			{
+				bStalking = false;
+				FaceTowards(Target->GetActorLocation());
+				LeapDirection = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+				EnterState(EVaelLynxState::Pounce);
+				break;
+			}
+			else
+			{
+				TurnTowards(Target->GetActorLocation(), DeltaSeconds);
+				Move((Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D(), Data->WalkSpeed * 0.55f);
+				break;
+			}
+		}
+
+		// The pack takes turns: while one creeps or leaps the others wait on their side (not when their leader roared)
+		if (Distance >= Data->PounceRange.X && Distance <= Data->PounceRange.Y && PounceCooldown <= 0.0f && !IsBlinded()
+			&& (IsRallied() || !IsPackmateAttacking()))
+		{
+			bStalking = true;
+			StalkLeft = Distance > Data->PounceRange.X + 120.0f ? FMath::FRandRange(0.6f, 1.0f) : 0.0f;
 			break;
 		}
 
@@ -416,7 +460,14 @@ void AVaelRankenluchs::TickBehavior(float DeltaSeconds)
 			if (!bLeapHit && Target != nullptr && GetDistanceTo2D(Target) < GetCapsuleComponent()->GetScaledCapsuleRadius() + 70.0f)
 			{
 				bLeapHit = true;
-				HitPlayer(Target, Data->PounceDamage, EVaelElement::Earth);
+				if (HitPlayer(Target, Data->PounceDamage, EVaelElement::Earth))
+				{
+					// The weight of the leap throws the prey back
+					if (AVaelCharacterBase* Hit = Cast<AVaelCharacterBase>(Target))
+					{
+						Hit->ApplyKnockback((LeapDirection + FVector(0.0f, 0.0f, 0.3f)).GetSafeNormal(), LynxLeapKnockback);
+					}
+				}
 			}
 		}
 		else if (StateTime > LynxLeapEnd && !bBitten)
@@ -425,7 +476,21 @@ void AVaelRankenluchs::TickBehavior(float DeltaSeconds)
 			if (Target != nullptr && GetDistanceTo2D(Target) <= Data->BiteRange)
 			{
 				FaceTowards(Target->GetActorLocation());
-				HitPlayer(Target, Data->BiteDamage, EVaelElement::Earth);
+				if (HitPlayer(Target, Data->BiteDamage, EVaelElement::Earth))
+				{
+					// Hangs on and bites again before it lets go
+					SecondBiteAt = StateTime + LynxSecondBiteDelay;
+					StateDuration = FMath::Max(StateDuration, SecondBiteAt + 0.25f);
+				}
+			}
+		}
+		else if (SecondBiteAt >= 0.0f && StateTime >= SecondBiteAt)
+		{
+			SecondBiteAt = -1.0f;
+			if (Target != nullptr && GetDistanceTo2D(Target) <= Data->BiteRange * 1.2f)
+			{
+				FaceTowards(Target->GetActorLocation());
+				HitPlayer(Target, Data->BiteDamage * 0.5f, EVaelElement::Earth);
 			}
 		}
 		if (StateTime >= StateDuration)
@@ -447,8 +512,15 @@ void AVaelRankenluchs::TickBehavior(float DeltaSeconds)
 		// Backs off and slinks sideways round the prey
 		const FVector FromPrey = (GetActorLocation() - Target->GetActorLocation()).GetSafeNormal2D();
 		const float Distance = GetDistanceTo2D(Target);
+		// First a quick bound away out of reach, then it slinks sideways round the prey
+		if (StateTime < LynxRetreatDash)
+		{
+			Move((FromPrey + FVector::CrossProduct(FVector::UpVector, FromPrey) * RetreatSide * 0.4f).GetSafeNormal(), Data->MoveSpeed);
+			break;
+		}
 		const FVector Around = FVector::CrossProduct(FVector::UpVector, FromPrey) * RetreatSide;
 		const FVector Direction = (Around + FromPrey * (Distance < Data->RetreatDistance ? 1.0f : 0.0f)).GetSafeNormal();
+		TurnTowards(Target->GetActorLocation(), DeltaSeconds * 0.3f);
 		Move(Direction, Data->WalkSpeed * 1.4f);
 		break;
 	}
@@ -514,6 +586,11 @@ void AVaelRankenluchs::Tick(float DeltaSeconds)
 	else if (State == EVaelLynxState::Waking)
 	{
 		SunkTarget = 1.0f - FMath::Clamp(StateTime / FMath::Max(StateDuration * 0.6f, 0.1f), 0.0f, 1.0f);
+	}
+	else if (bStalking)
+	{
+		// Belly low to the ground while it creeps up
+		SunkTarget = 0.45f;
 	}
 	UpdateGait(DeltaSeconds);
 
@@ -587,4 +664,17 @@ void AVaelRankenluchs::Die()
 	// Sinks down as if lying in ambush, then the base removes it
 	PlayAnimation(CamouflageSequence, false, 0.3f);
 	Super::Die();
+}
+
+bool AVaelRankenluchs::IsPackmateAttacking() const
+{
+	const UVaelRankenluchsData* Data = GetData<UVaelRankenluchsData>();
+	for (TActorIterator<AVaelRankenluchs> It(GetWorld()); It; ++It)
+	{
+		if (*It != this && !It->IsDead() && It->IsAttacking() && GetDistanceTo2D(*It) <= Data->PackRange)
+		{
+			return true;
+		}
+	}
+	return false;
 }

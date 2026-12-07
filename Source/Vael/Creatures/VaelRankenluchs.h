@@ -30,7 +30,13 @@ enum class EVaelLynxState : uint8
 	/** Lies down again */
 	Settle,
 	/** The last of its pack, badly hurt: runs off to hide */
-	Flee
+	Flee,
+	/** Rudelfuehrer only: roars to rally its pack */
+	Roar,
+	/** Rudelfuehrer only: shoots vines that hold its prey */
+	VineShot,
+	/** Rudelfuehrer only: a heavy blow of the forepaw */
+	Swipe
 };
 
 /**
@@ -73,6 +79,16 @@ public:
 	UFUNCTION(BlueprintPure, Category="Rankenluchs")
 	bool IsCapturable() const;
 
+	/** Rallied by the roar of its pack leader: wakes, walks and runs SpeedFactor times faster for Duration seconds and
+	 *  pounces again at once */
+	void Rally(float Duration, float SpeedFactor);
+
+	/** True while it creeps up to pounce or is in the pounce: its pack waits for their turn meanwhile */
+	bool IsAttacking() const { return bStalking || State == EVaelLynxState::Pounce; }
+
+	/** True while a roar of its leader drives it on */
+	bool IsRallied() const;
+
 	/** 0 light form .. 1 shadow form, as shown right now */
 	float GetShadowForm() const { return ShadowForm; }
 
@@ -85,7 +101,7 @@ protected:
 	virtual bool HasOwnDeathClip() const override { return true; }
 	virtual TArray<FVaelLootEntry> GetLoot() const override;
 
-private:
+protected:
 
 	void EnterState(EVaelLynxState NewState);
 
@@ -147,6 +163,16 @@ private:
 	FVector LeapDirection = FVector::ForwardVector;
 	float RetreatSide = 1.0f;
 
+	/** Creeping up low before the pounce (Boris 2026-12-07: the attacks felt weak), for StalkLeft more seconds */
+	bool bStalking = false;
+	float StalkLeft = 0.0f;
+
+	/** After a pounce that struck it stays on its prey and bites again at this time of the pounce (seconds, < 0 none) */
+	float SecondBiteAt = -1.0f;
+
+	/** True if another lynx of its pack creeps up or pounces right now: they take turns */
+	bool IsPackmateAttacking() const;
+
 	/** How far the mesh is sunk into the ground right now, 0 up .. 1 AmbushSink */
 	float Sunk = 1.0f;
 
@@ -166,4 +192,8 @@ private:
 	FVector FleeGoal = FVector::ZeroVector;
 	float CaptureEndTime = -1.0f;
 	bool bHasFled = false;
+
+	/** The roar of its leader: until when (world seconds) and how much faster it moves */
+	float RallyEndTime = -1.0f;
+	float RallyFactor = 1.0f;
 };

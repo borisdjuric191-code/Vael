@@ -56,6 +56,11 @@ ART = {
     "Malachitstier": dict(rennen="trab", gehen_dauer=1.3, rennen_dauer=0.85),
     "Dreirachen": dict(rennen="galopp", gehen_dauer=1.2, akte=["Schnuppern"]),
     "Zunderfuchs": dict(rennen="galopp", lebhaft=True, schwanz=1.8, akte=["Schnuppern"]),
+    # 2026-12-07: the leader of the Rankenluchse walks calm and heavy-shouldered, roars the pack together, sniffs
+    "Rudelfuehrer": dict(rennen="galopp", gehen_dauer=1.3, rennen_dauer=0.75, schwanz=1.4, katze=True, lauerer=True,
+                         akte=["Bruellen", "Schnuppern", "Prankenhieb", "Rankenschuss"]),
+    # 2026-12-07: the larger Rankenluchs lies in ambush like the basic one (cat gait, Tarn_Ruhe, Erwachen, Sprung_Angriff)
+    "Rankenluchs_Gross": dict(gehen_dauer=1.1, rennen_dauer=0.6, schwanz=1.3, katze=True, lauerer=True, akte=["Schnuppern"]),
 }
 
 
@@ -205,7 +210,7 @@ def ruessel_pendel(p, tier, t, T, staerke=1.0, hoch=0.0):
         p.dazu(rn, wende=staerke * 7 * f * welle(t, T, -0.1 * i), beuge=staerke * 4 * f * welle(t, T / 2, 0.15 - 0.08 * i) - hoch * f)
 
 
-def gang(p, tier, t, T, phasen, duty, schritt, hub, tuck):
+def gang(p, tier, t, T, phasen, duty, schritt, hub, tuck, vor=None):
     """Places the four feet of a cyclic gait; returns the mean swing lift of front and hind (for body pitch)"""
     vorn_hub, hinten_hub = 0.0, 0.0
     for key, phase in phasen.items():
@@ -217,9 +222,9 @@ def gang(p, tier, t, T, phasen, duty, schritt, hub, tuck):
         else:
             q = (u - duty) / (1 - duty)
             dx = schritt * (-0.5 + weich(q))
-            dz = hub * math.sin(math.pi * q)
-            tk = tuck * math.sin(math.pi * min(1.0, q * 1.2))
-        fuss(p, tier, key, dx=dx, dz=dz, tuck=tk)
+            dz = (hub[key[0]] if isinstance(hub, dict) else hub) * math.sin(math.pi * q)
+            tk = (tuck[key[0]] if isinstance(tuck, dict) else tuck) * math.sin(math.pi * min(1.0, q * 1.2))
+        fuss(p, tier, key, dx=dx + (vor or {}).get(key[0], 0.0), dz=dz, tuck=tk)
         # a middle leg pair (Bannkatze): no IK, its chain swings with the opposite hind leg's phase and folds in swing
         mk = {"hr": "mittelbein_l", "hl": "mittelbein_r"}.get(key)
         if mk and mk + "_1" in tier.namen:
@@ -259,10 +264,300 @@ def idle(tier):
                 p.dazu(hn, beuge=-5 / len(tier.hals))
             p.dazu("kopf", beuge=8)
         ohren_spiel(p, tier, t, T)
+        if getattr(tier, "katze", False):
+            # a cat stands a little low and loose, the weight swaying from side to side
+            p.schieben("becken", z=-0.035 * h, y=0.012 * h * welle(t, T, 0.1))
+            p.dazu("becken", seite=1.5 * welle(t, T, 0.1))
+            # the tail never rests: a slow sweep from side to side over the whole loop, and the nose scents now and then
+            schwanz_wiegen(p, tier, t, T, 1.4)
+            nase_zucken(p, tier, t, 0.5)
         for key in tier.beine:
             fuss(p, tier, key)
         return p
     return T, pose, True
+
+
+# ---------------------------------------------------------------- Cats (Rankenluchs family, 2026-12-07)
+# Boris: "flexibler und katzenartiger": carried low, the legs folding softly under the body, paws folded far up in the
+# swing; the same principle as Tools/Rankenluchs/10_katzengang.py for the basic lynx
+
+def bein_lage(t, T, phase, duty):
+    """Where a leg of a cyclic gait is: (vor, stuetzt, schwingt) with vor the foot's place from -0.5 (back) to 0.5
+    (front), stuetzt 0..1..0 over its stance (most weight in the middle), schwingt 0..1..0 over its swing"""
+    u = (t / T + phase) % 1.0
+    if u < duty:
+        q = u / duty
+        return 0.5 - q, math.sin(math.pi * q), 0.0
+    q = (u - duty) / (1 - duty)
+    return -0.5 + weich(q), 0.0, math.sin(math.pi * q)
+
+
+def katzen_rumpf(p, tier, t, T, phasen, duty, kraft=1.0, kopf_ruhig=1.0):
+    """The body of a walking cat (Boris 2026-12-07: "die Beine bewegen sich, aber der Oberkoerper bleibt steif"):
+      - the shoulder blades swing with their forelegs (the leg reaches forward from the blade, not from a fixed
+        shoulder) and stand up over the back while their leg carries the weight
+      - pelvis and shoulder girdle each turn with their pair of legs, so the spine snakes from side to side between
+        them, and each drops a little on the side of the leg in the air
+      - the weight sways over the legs that carry it
+      - the neck takes the turning of the shoulders back out, so the head glides straight on, its eyes on the prey
+    The feet are IK targets fixed in space, so all of this moves the body over planted paws."""
+    h = tier.beinhoehe
+    L = {k: bein_lage(t, T, ph, duty) for k, ph in phasen.items()}
+    # turning of hips and shoulders (degrees): a leg forward brings its side of the girdle forward
+    huefte = -11.0 * kraft * (L["hl"][0] - L["hr"][0])
+    schulter = -13.0 * kraft * (L["vl"][0] - L["vr"][0])
+    # dropping on the swinging side, rolling over the carrying one
+    becken_rollen = -4.5 * kraft * (L["hl"][2] - L["hr"][2])
+    brust_rollen = -5.0 * kraft * (L["vl"][2] - L["vr"][2])
+    # weight sways towards the side whose legs carry
+    seitlich = 0.03 * h * kraft * ((L["hl"][1] + L["vl"][1]) - (L["hr"][1] + L["vr"][1])) * 0.5
+    p.schieben("becken", y=seitlich)
+    p.dazu("becken", wende=huefte, seite=becken_rollen)
+    r = tier.ruecken
+    # the spine carries the shoulders' turn and roll on top of the hips' (the angles add down the chain)
+    p.dazu(r[0], wende=0.25 * (schulter - huefte), seite=-0.3 * becken_rollen)
+    p.dazu(r[1], wende=0.4 * (schulter - huefte))
+    p.dazu(r[2], wende=0.35 * (schulter - huefte), seite=brust_rollen - 0.7 * becken_rollen)
+    # shoulder blades: swing with their leg and rise over the back while it carries
+    for s in ("l", "r"):
+        sb = "schulterblatt_" + s
+        if sb in tier.namen:
+            vor, stuetzt, _ = L["v" + s]
+            p.dazu(sb, beuge=-26.0 * kraft * vor)
+            p.schieben(sb, z=0.035 * h * kraft * stuetzt)
+    # the head stays on course: the neck turns and rolls back what the shoulders did
+    n = max(len(tier.hals), 1)
+    for hn in tier.hals:
+        p.dazu(hn, wende=-kopf_ruhig * schulter * 0.75 / n, seite=-kopf_ruhig * brust_rollen * 0.6 / n)
+    p.dazu("kopf", wende=-kopf_ruhig * schulter * 0.25, seite=-kopf_ruhig * brust_rollen * 0.4)
+
+
+def katze_gehen(tier, dauer):
+    T = dauer
+    h = tier.beinhoehe
+    phasen = {"hl": 0.0, "vl": 0.75, "hr": 0.5, "vr": 0.25}
+    duty, schritt, hub, tuck = 0.62, 0.95 * h, 0.17 * h, 85   # a long, gliding cat stride
+    gemein.log(tier.name, "  Gehen (Katze): %.0f cm/s Bodentempo" % (100 * schritt / (duty * T)))
+
+    def pose(t):
+        p = Pose()
+        w = 2 * math.pi * t / T
+        # front paws step out ahead of the shoulder: swept back as far as behind it, the low-carried foreleg ran out of
+        # reach at the end of the stance and snapped from straight to folded
+        gang(p, tier, t, T, phasen, duty, schritt, hub, tuck, vor={"v": 0.14 * h})
+        # carried low; the hips rise a little over each carrying hind leg (twice a stride), the back sags between
+        p.schieben("becken", z=-0.09 * h - 0.014 * h * math.cos(2 * w))
+        katzen_rumpf(p, tier, t, T, phasen, duty)
+        r = tier.ruecken
+        p.dazu(r[1], beuge=1.5 * math.cos(2 * w + 0.6))
+        # the head glides low and level, the neck stretched forward
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(10.0 + 2.0 * math.cos(2 * w + 1.2)) / len(tier.hals))
+        p.dazu("kopf", beuge=-9.0 - 2.0 * math.cos(2 * w + 1.2))
+        # the tail sweeps from side to side, a wave running out to its tip
+        schwanz_wiegen(p, tier, t, T, 1.8, hoch=-3)
+        ohren_spiel(p, tier, t, T)
+        return p
+    return T, pose, True
+
+
+def katze_rennen(tier, dauer):
+    """Rotary gallop: the spine coils (hind paws far forward under the belly) and stretches long"""
+    T = dauer
+    h = tier.beinhoehe
+    phasen = {"hl": 0.0, "hr": 0.08, "vr": 0.42, "vl": 0.52}
+    # the hind hock must stay well below the hip in the swing: with the front's lift and fold it rose to hip height
+    # and ran through the hip (the knee flipped, a 150 degree jolt)
+    duty, schritt = 0.34, 1.0 * h
+    hub, tuck = {"v": 0.24 * h, "h": 0.1 * h}, {"v": 95, "h": 40}
+    gemein.log(tier.name, "  Rennen (Katze): %.0f cm/s Bodentempo" % (100 * schritt / (duty * T)))
+
+    def pose(t):
+        p = Pose()
+        gang(p, tier, t, T, phasen, duty, schritt, hub, tuck, vor={"v": 0.22 * h})
+        # in the gallop the blades swing far and the girdles turn less (both legs of a pair move nearly together)
+        katzen_rumpf(p, tier, t, T, phasen, duty, kraft=0.8, kopf_ruhig=0.8)
+        beugen = math.cos(2 * math.pi * (t / T + 0.04))
+        p.schieben("becken", x=0.05 * h * beugen, z=-0.09 * h + 0.08 * h * math.sin(2 * math.pi * (t / T - 0.12)))
+        p.dazu("becken", beuge=-10 * beugen)
+        r = tier.ruecken
+        p.dazu(r[0], beuge=-8 * beugen)
+        p.dazu(r[1], beuge=6 * beugen)
+        p.dazu(r[2], beuge=10 * beugen)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(8 - 8 * beugen) / len(tier.hals))
+        p.dazu("kopf", beuge=-4 + 6 * beugen)
+        schwanz_wiegen(p, tier, t, T, 0.5, hoch=2)
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-6)
+        return p
+    return T, pose, True
+
+
+def katze_lauern(tier):
+    """Tarn_Ruhe: lies flat in the undergrowth, forelegs stretched out in front, hind legs folded under, head low between
+    the paws, the tail laid along the ground; very slight breathing (loop)"""
+    T = 2.0
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = lauer_pose(tier)
+        atem = welle(t, T)
+        p.schieben("becken", z=0.006 * h * atem)
+        p.dazu(tier.ruecken[1], beuge=0.8 * atem)
+        schwanz_wiegen(p, tier, t, T, 0.25)
+        return p
+    return T, pose, True
+
+
+LAUER_HALS = 14.0   # neck bend lying in wait: head low and forward, not tucked into the chest
+
+
+def lauer_pose(tier):
+    h = tier.beinhoehe
+    p = Pose()
+    p.schieben("becken", z=-0.55 * h, x=-0.05 * h)
+    p.dazu("becken", beuge=4)
+    for hn in tier.hals:
+        p.dazu(hn, beuge=LAUER_HALS / len(tier.hals))
+    p.dazu("kopf", beuge=-6)
+    for key in ("vl", "vr"):
+        fuss(p, tier, key, dx=0.42 * h, dz=0.0)
+    for key in ("hl", "hr"):
+        fuss(p, tier, key, dx=0.22 * h, dz=-0.02 * h, tuck=30)
+    for i, sn in enumerate(tier.schwanz):
+        p.dazu(sn, beuge=(40 if i == 0 else 6), wende=12 * (i + 1) / len(tier.schwanz))
+    for o in ("ohr_l", "ohr_r", "ohren"):
+        if o in tier.namen:
+            p.dazu(o, beuge=-15)
+    return p
+
+
+def mischen(a, b, s):
+    """Blends two poses (angles, offsets and the IK jobs, which must be the same legs in the same order)"""
+    p = Pose()
+    for n in set(a.winkel) | set(b.winkel):
+        wa, wb = a.winkel.get(n, (0, 0, 0)), b.winkel.get(n, (0, 0, 0))
+        p.winkel[n] = tuple(x + (y - x) * s for x, y in zip(wa, wb))
+    for n in set(a.versatz) | set(b.versatz):
+        va, vb = a.versatz.get(n, Vector()), b.versatz.get(n, Vector())
+        p.versatz[n] = va.lerp(vb, s)
+    for ja, jb in zip(a.ik, b.ik):
+        p.ik.append((ja[0], ja[1], ja[2].lerp(jb[2], s), ja[3], ja[4],
+                     tuple(x + (y - x) * s for x, y in zip(ja[5], jb[5]))))
+    return p
+
+
+def katze_erwachen(tier):
+    """Erwachen 1.0 s: from Tarn_Ruhe to standing; the head comes up first, then the body"""
+    D = 1.0
+    stehen_pose = idle(tier)[1]
+    lauern = lauer_pose(tier)
+
+    def pose(t):
+        steh = stehen_pose(0.0)
+        a = weich((t - 0.15) / 0.7)
+        p = mischen(lauern, steh, a)
+        k = weich(t / 0.4)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=-(LAUER_HALS * (1 - a) - LAUER_HALS * (1 - k)) / len(tier.hals) - 8 * huegel(t, 0.2, 0.4, 0.6, 0.9) / len(tier.hals))
+        return p
+    return D, pose, False
+
+
+def katze_ansprung(tier):
+    """Sprung_Angriff 0.8 s, in place (the game moves it through the air from 0.17 to 0.55 s): crouch with a butt
+    wiggle, the leap with the front paws reaching and striking, the hind legs stretched back, soft landing"""
+    D = 0.8
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        f = t * 30.0
+        geduckt = huegel(f, 0, 3, 4, 6)
+        flug = huegel(f, 5, 7, 14, 17)
+        landen = huegel(f, 15, 17, 19, 24)
+        wackeln = math.sin(2 * math.pi * f / 2.5) * huegel(f, 0, 1, 3, 5)
+        p.schieben("becken", x=-0.08 * h * geduckt + 0.06 * h * flug, y=0.02 * h * wackeln,
+                   z=-0.2 * h * geduckt + 0.12 * h * flug - 0.12 * h * landen)
+        p.dazu("becken", beuge=8 * geduckt - 10 * flug, seite=4 * wackeln)
+        r = tier.ruecken
+        p.dazu(r[0], beuge=-6 * flug)
+        p.dazu(r[2], beuge=-5 * geduckt + 6 * flug)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(14 * geduckt - 10 * flug + 6 * landen) / len(tier.hals))
+        p.dazu("kopf", beuge=-8 * geduckt + 10 * flug)
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-28 * huegel(f, 7, 10, 15, 19))
+        greif = huegel(f, 5, 8, 13, 16)
+        schub = huegel(f, 6, 8, 13, 17)
+        for key in ("vl", "vr"):
+            fuss(p, tier, key, dx=0.55 * h * greif, dz=0.42 * h * greif, tuck=25 * greif)
+        for key in ("hl", "hr"):
+            fuss(p, tier, key, dx=-0.45 * h * schub, dz=0.3 * h * schub, tuck=70 * schub)
+        schwanz_wiegen(p, tier, t, D, 0.4 + wackeln * 0.6, hoch=-10 * flug)
+        return p
+    return D, pose, False
+
+
+def katze_prankenhieb(tier):
+    """Prankenhieb 0.9 s (Rudelfuehrer): the weight goes back onto the hind legs, the right forepaw rises high, claws
+    spread, and slams down and forward (the hit at 0.45 s), then it settles back onto four feet"""
+    D = 0.9
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        heben = huegel(t, 0.0, 0.3, 0.32, 0.42)
+        schlag = huegel(t, 0.3, 0.45, 0.55, 0.85)
+        zurueck = huegel(t, 0.0, 0.28, 0.45, 0.75)
+        p.schieben("becken", x=-0.07 * h * zurueck + 0.05 * h * schlag, z=0.04 * h * heben - 0.05 * h * schlag)
+        p.dazu("becken", beuge=-5 * heben + 4 * schlag, seite=-3 * heben)
+        r = tier.ruecken
+        p.dazu(r[2], beuge=-6 * heben + 5 * schlag, wende=-4 * heben)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(-6 * heben + 12 * schlag) / len(tier.hals))
+        p.dazu("kopf", beuge=4 * heben - 6 * schlag)
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-22 * huegel(t, 0.15, 0.3, 0.55, 0.8))
+        fuss(p, tier, "vr", dx=0.3 * h * heben + 0.5 * h * schlag, dz=0.5 * h * heben + 0.04 * h * schlag, tuck=50 * heben)
+        fuss(p, tier, "vl", dx=-0.05 * h * zurueck)
+        for key in ("hl", "hr"):
+            fuss(p, tier, key, dx=0.06 * h * zurueck)
+        schwanz_wiegen(p, tier, t, D, 0.6, hoch=6 * heben)
+        return p
+    return D, pose, False
+
+
+def katze_rankenschuss(tier):
+    """Rankenschuss 1.1 s (Rudelfuehrer): braces low, draws the head back into the mane, then throws head and neck
+    forward with the jaw wide, the moment the vines shoot out (0.5 s); holds the pull a moment and stands again"""
+    D = 1.1
+    h = tier.beinhoehe
+
+    def pose(t):
+        p = Pose()
+        spannen = huegel(t, 0.0, 0.35, 0.45, 0.55)
+        stoss = huegel(t, 0.42, 0.52, 0.8, 1.05)
+        p.schieben("becken", x=-0.06 * h * spannen + 0.04 * h * stoss, z=-0.08 * h * spannen - 0.05 * h * stoss)
+        p.dazu("becken", beuge=3 * spannen)
+        r = tier.ruecken
+        p.dazu(r[2], beuge=6 * spannen - 4 * stoss)
+        for hn in tier.hals:
+            p.dazu(hn, beuge=(-18 * spannen + 22 * stoss) / len(tier.hals))
+        p.dazu("kopf", beuge=10 * spannen - 18 * stoss)
+        if tier.kiefer:
+            p.dazu("kiefer", beuge=-8 * spannen - 30 * stoss)
+        for key in ("vl", "vr"):
+            fuss(p, tier, key, dx=0.08 * h * spannen)
+        for key in ("hl", "hr"):
+            fuss(p, tier, key, dx=-0.04 * h * spannen)
+        schwanz_wiegen(p, tier, t, D, 0.5, hoch=-6 * spannen + 10 * stoss)
+        for o in ("ohr_l", "ohr_r", "ohren"):
+            if o in tier.namen:
+                p.dazu(o, beuge=-20 * (spannen + stoss))
+        return p
+    return D, pose, False
 
 
 def idle_lebhaft(tier):
@@ -315,6 +610,7 @@ def schnuppern(tier):
         for hn in tier.hals:
             p.dazu(hn, beuge=36 * tief / len(tier.hals), wende=22 * such / len(tier.hals))
         p.dazu("kopf", beuge=22 * tief + 3 * schnupf, wende=14 * such - 20 * huegel(t, 2.7, 2.85, 3.0, 3.2))
+        nase_zucken(p, tier, t, 0.4 + tief, buendel=1.2)
         schwanz_wiegen(p, tier, t, D / 3, 1.2, hoch=14 * tief)
         stand(p, tier)
         return p
@@ -351,8 +647,24 @@ def maennchen(tier):
     return D, pose, False
 
 
+def nase_zucken(p, tier, t, staerke=1.0, tempo=7.0, buendel=0.5):
+    """A cat's nose twitches while it scents: quick little lifts of the nose bone, in short bursts"""
+    if "nase" not in tier.namen:
+        return
+    stoss = max(0.0, math.sin(2 * math.pi * buendel * t)) ** 2   # 0.5 Hz: whole bursts in loops of 2 and 4 s
+    p.dazu("nase", beuge=-9 * staerke * stoss * max(0.0, math.sin(2 * math.pi * tempo * t)), seite=2 * staerke * stoss * math.sin(2 * math.pi * tempo * 0.5 * t))
+
+
 def ohren_spiel(p, tier, t, T):
     """Long ears (Grollhetzer, one bone for both): two quick flicks per loop and a slow turn to listen"""
+    # two ears of their own (Rankenluchs family, Boris 2026-12-07: "die Ohren einzeln bewegen"): each turns to its own
+    # sounds at its own time and flicks now and then, never both together
+    for s, versatz, vz in (("l", 0.0, 1.0), ("r", 0.43, -1.0)):
+        o = "ohr_" + s
+        if o not in tier.namen:
+            continue
+        zuck = huegel(t, (0.18 + versatz) % 1 * T, (0.21 + versatz) % 1 * T, (0.23 + versatz) % 1 * T, (0.27 + versatz) % 1 * T)
+        p.dazu(o, wende=vz * (14 * unruhe(t, T, 11.0 + 5 * versatz) + 6 * zuck), seite=vz * 12 * zuck, beuge=-4 * zuck)
     if "ohren" not in tier.namen:
         return
     zuck = huegel(t, 0.22 * T, 0.25 * T, 0.27 * T, 0.31 * T) - huegel(t, 0.64 * T, 0.67 * T, 0.69 * T, 0.73 * T)
@@ -889,7 +1201,8 @@ def rolle(tier):
 
 
 AKTE = {"Bruellen": bruellen, "Heulen": heulen, "Beben": beben, "Trompeten": trompeten, "Steigen": steigen, "Fluegel_Strecken": fluegel_strecken,
-        "Aufrichten": aufrichten, "Kratzen": kratzen, "Rolle": rolle, "Schnuppern": schnuppern, "Maennchen": maennchen}
+        "Aufrichten": aufrichten, "Kratzen": kratzen, "Rolle": rolle, "Schnuppern": schnuppern, "Maennchen": maennchen,
+        "Prankenhieb": katze_prankenhieb, "Rankenschuss": katze_rankenschuss}
 
 
 # ---- birds (Scherbenuhu): flies like the Kahlschwinge; the model stands with its wings raised about 45 degrees,
@@ -1117,6 +1430,15 @@ def main():
             "Treffer": treffer(tier),
             "Tod": tod(tier),
         }
+        tier.katze = art.get("katze", False)
+        if tier.katze:
+            clips["Gehen"] = katze_gehen(tier, art.get("gehen_dauer", 1.2))
+            clips["Rennen"] = katze_rennen(tier, art.get("rennen_dauer", 0.62))
+            # the clips AVaelRankenluchs plays: ambush, waking, pounce
+            if art.get("lauerer"):
+                clips["Tarn_Ruhe"] = katze_lauern(tier)
+                clips["Erwachen"] = katze_erwachen(tier)
+            clips["Sprung_Angriff"] = katze_ansprung(tier)
         for akt in art.get("akte", []):
             clips[akt] = AKTE[akt](tier)
         if "fluegel_l_1" in tier.namen:

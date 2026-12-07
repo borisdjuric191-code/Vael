@@ -318,6 +318,10 @@ def backen(name, arm, aktion, dauer, pose_bei, schleife):
             return max(math.degrees(a[n][1].rotation_difference(b[n][1]).angle) for n in a)
         naht = schritt(werte[-2], werte[0])
         sonst = max(schritt(werte[i], werte[i + 1]) for i in range(rahmen - 1))
+        if sonst > 60:
+            i = max(range(rahmen - 1), key=lambda i: schritt(werte[i], werte[i + 1]))
+            n = max(werte[i], key=lambda n: werte[i][n][1].rotation_difference(werte[i + 1][n][1]).angle)
+            log(name, "  groesster Schritt bei Bild %d: Knochen %s" % (i, n))
         log(name, "  Naht %s: %.2f Grad (groesster Schritt sonst %.2f)%s" % (
             aktion, naht, sonst, "  <-- RUCK" if naht > sonst * 1.6 + 0.3 else ""))
         werte[-1] = werte[0]
