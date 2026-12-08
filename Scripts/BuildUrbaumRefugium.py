@@ -100,6 +100,11 @@ GALLERIES = [
 ]
 # the spiral stair (Pinterest pins 4 and 16): free in the hall in front of the far wall, round a column wound with ivy; two and a
 # half turns up to the crown gallery, a bridge to the upper gallery on the way (it leaves where the stair faces the wall)
+# hanging bridges (Tripo Deko_Haengebruecke in a sagging row) across the hall between two points of the crown gallery
+HALL_BRIDGES = [
+    {"name": "Haengebruecke_Quer", "gallery": 2, "a": (132.0, -32.0), "sag": 170.0},
+    {"name": "Haengebruecke_Bogen", "gallery": 2, "a": (100.0, 24.0), "sag": 120.0},
+]
 SPIRAL_AT = (5.0, 950.0)   # angle, radius in the hall
 SPIRAL_PATH = 260.0        # radius of the walking line
 SPIRAL_WIDTH = 220.0
@@ -960,6 +965,86 @@ def room(spec, wood, dark, bark, moss, lantern, lantern_mat, scatter, meshes):
             g.set_editor_property("tags", [unreal.Name(TAG)])
 
 
+def hanging_bridge(spec, f, lantern, lantern_mat):
+    """A rope bridge across the hall: Tripo bridge pieces along a sagging line, a hidden walk and side stops under each,
+    rope knots at both ends, glow-fungus lanterns hanging from the middle. Returns the view entries (one per piece)."""
+    g = GALLERIES[spec["gallery"]]
+    folder = f + "/" + spec["name"]
+    tag = spec["name"]
+    h = g["h"]
+    p0 = polar(spec["a"][0], g["r"][0] - 10.0, h)
+    p1 = polar(spec["a"][1], g["r"][0] - 10.0, h)
+    dx, dy = p1.x - p0.x, p1.y - p0.y
+    length = math.hypot(dx, dy)
+    ux, uy = dx / length, dy / length
+    yaw = math.degrees(math.atan2(dy, dx))
+    n = max(3, int(round(length / 420.0)))
+    seg = length / n
+    sag = spec["sag"]
+
+    def z_at(t):
+        return p0.z - sag * 4.0 * t * (1.0 - t)
+
+    # how close it passes the spiral stair (column + steps reach ~400 from its axis)
+    c = polar(*SPIRAL_AT)
+    t_near = max(0.0, min(length, (c.x - p0.x) * ux + (c.y - p0.y) * uy))
+    gap = math.hypot(p0.x + ux * t_near - c.x, p0.y + uy * t_near - c.y)
+    if gap < 430.0:
+        notes.append("{} passes the spiral stair at {:.0f} cm".format(tag, gap))
+    entries = []
+    for k in range(n):
+        t0, t1 = k / float(n), (k + 1) / float(n)
+        tm = (t0 + t1) * 0.5
+        zm = z_at(tm)
+        pitch = math.degrees(math.atan2(z_at(t1) - z_at(t0), seg))
+        mid = unreal.Vector(p0.x + ux * length * tm, p0.y + uy * length * tm, zm)
+        tripo("Deko_Haengebruecke", unreal.Vector(mid.x, mid.y, zm - 32.0), "Haengebruecke", folder, yaw=yaw, pitch=pitch, width=seg + 40.0,
+              stretch=(1.0, 0.78, 0.7), tags=(tag,))
+        box(unreal.Vector(mid.x, mid.y, zm - 15.0), (seg + 12.0, 115.0, 30.0), "Bruecke (Lauf)", folder, yaw=yaw, pitch=pitch, hidden=True,
+            tags=(tag,))
+        for side in (-1.0, 1.0):
+            wall_stop(unreal.Vector(mid.x - uy * side * 70.0, mid.y + ux * side * 70.0, zm + 65.0), (seg + 12.0, 8.0, 130.0), "Bruecke (Halt)",
+                      folder, yaw=yaw, pitch=pitch, tags=(tag,))
+        # the view entry: the corners of this piece as a ring sector round the hall's middle
+        pts = []
+        for along in (-seg * 0.5 - 20.0, seg * 0.5 + 20.0):
+            for across in (-90.0, 90.0):
+                x = mid.x + ux * along - uy * across - O[0].x
+                y = mid.y + uy * along + ux * across - O[0].y
+                pts.append((math.hypot(x, y), math.degrees(math.atan2(y, x))))
+        r_lo, r_hi = min(q[0] for q in pts), max(q[0] for q in pts)
+        a_ref = pts[0][1]
+        rel = [((q[1] - a_ref + 180.0) % 360.0) - 180.0 for q in pts]
+        if r_lo < seg or max(rel) - min(rel) > 120.0:
+            angles, radii = (0.0, 360.0), (0.0, r_hi)
+        else:
+            angles, radii = (a_ref + min(rel), a_ref + max(rel)), (r_lo, r_hi)
+        entries.append(unreal.VaelRefugeTerrace(tag=tag, height=zm - O[0].z, angles=unreal.Vector2D(*angles), radii=unreal.Vector2D(*radii)))
+        # lanterns hanging under the middle pieces, lantern blossoms here and there
+        if 0 < k < n - 1 and k % 2 == 1:
+            tripo("Licht_Gluehpilzlaterne", unreal.Vector(mid.x, mid.y, zm - 40.0), "Gluehpilzlaterne (Bruecke)", folder,
+                  yaw=rng.uniform(0, 360), height=rng.uniform(85.0, 110.0), anchor="top", tags=(tag,), shadow=False)
+            point_light(unreal.Vector(mid.x, mid.y, zm - 160.0), "Brueckenlicht", folder, (0.55, 0.95, 0.85), 25.0, 800.0, tags=(tag,))
+        elif lantern is not None and rng.random() < 0.6:
+            mesh_actor(lantern, unreal.Vector(mid.x - uy * 50.0, mid.y + ux * 50.0, zm - 90.0 - rng.uniform(0, 40)), "Lichterbluete", folder,
+                       yaw=rng.uniform(0, 360), scale=rng.uniform(0.35, 0.5), material=lantern_mat, shadow=False, tags=(tag,))
+    for end, a in ((p0, spec["a"][0]), (p1, spec["a"][1])):
+        for side in (-1.0, 1.0):
+            tripo("Deko_Seilknoten", unreal.Vector(end.x - uy * side * 75.0, end.y + ux * side * 75.0, end.z), "Seilknoten", folder, yaw=yaw,
+                  height=45.0, tags=(tag,), shadow=False)
+    return entries
+
+
+def bridge_ends():
+    """(gallery, angle, half width in degrees) of every hanging bridge landing"""
+    out = []
+    for spec in HALL_BRIDGES:
+        g = GALLERIES[spec["gallery"]]
+        for a in spec["a"]:
+            out.append((g, a, math.degrees(95.0 / g["r"][0])))
+    return out
+
+
 def spiral_point(theta, radius=SPIRAL_PATH, lift=0.0):
     c = polar(*SPIRAL_AT)
     d = math.radians(SPIRAL_START + theta)
@@ -1100,13 +1185,14 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     bridges = spiral_bridges()
     for g in GALLERIES:
         pieces += floor_ring(g, wood, f + "/" + g["name"], brackets_out=True, bracket="Konsole_Wurzelbogen")
-        gaps = [(x[4], math.degrees(120.0 / g["r"][0])) for x in bridges if x[0] is g]
+        gaps = [(x[4], math.degrees(120.0 / g["r"][0])) for x in bridges if x[0] is g] + [(x[1], x[2]) for x in bridge_ends() if x[0] is g]
         railing(g, g["r"][0] + 20.0, f + "/" + g["name"], kind="Gelaender_Silberast", gaps=gaps)
         # posts of dark wood under the inner edge, from the floor or from the gallery below
         a0, a1 = g["a"]
         for k in range(int((a1 - a0) / 15.0) + 1):
             a = a0 + 4.0 + 15.0 * k
-            if a > a1 or any(abs(a - x["a"]) < 7.0 for x in ROOMS) or any(abs(a - x[4]) < 5.0 for x in bridges):
+            if a > a1 or any(abs(a - x["a"]) < 7.0 for x in ROOMS) or any(abs(a - x[4]) < 5.0 for x in bridges) or \
+                    any(abs(a - x[1]) < 5.0 for x in bridge_ends() if x[0] is g):
                 continue
             below = [x["h"] for x in GALLERIES if x["h"] < g["h"] and x["a"][0] <= a <= x["a"][1]]
             base = max(below) if below else 0.0
@@ -1116,6 +1202,9 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     end_rails(GALLERIES[2], {}, f + "/Galerie_Krone", kind="Gelaender_Silberast")
     planks = sum(stair(s, dark, f + "/Treppen") for s in HALL_STAIRS)
     spiral_stair(f, bark, scatter, meshes, lantern, lantern_mat)
+    bridge_view = []
+    for spec in HALL_BRIDGES:
+        bridge_view += hanging_bridge(spec, f, lantern, lantern_mat)
 
     # the middle: a pool in a stone circle, light falling onto it through a shaft from far above
     tripo("Boden_Steinkreis", polar(0.0, 0.0), "Steinkreis (Becken)", f + "/Mitte", yaw=rng.uniform(0, 360), width=720.0)
@@ -1177,6 +1266,23 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     tripo("Station_Braustation", brew, "Braustation", f + "/Stationen", yaw=facing_centre(108.0), width=200.0)
     wall_stop(unreal.Vector(brew.x, brew.y, brew.z + 70.0), (120.0, 180.0, 140.0), "Braustation (Kollision)", f + "/Stationen", yaw=108.0)
     spawn(unreal.VaelBrewTable, brew, "Braustation (Hexenkueche)", f + "/Spiel", unreal.Rotator(0.0, 0.0, 108.0 + 180.0))
+    bench = polar(121.0, 1230.0)
+    tripo("Moebel_Kraeuterbank", bench, "Arbeitstisch (Kraeuter)", f + "/Stationen", yaw=facing_centre(121.0), width=190.0)
+    wall_stop(unreal.Vector(bench.x, bench.y, bench.z + 50.0), (90.0, 190.0, 100.0), "Arbeitstisch (Kollision)", f + "/Stationen", yaw=121.0)
+    tripo("Deko_Tontoepfe", polar(124.0, 1120.0), "Tonschalen", f + "/Stationen", yaw=facing_centre(124.0), width=80.0)
+    # the washing line on the camera half by the low wall, with the herb baskets under it
+    line = polar(168.0, R - 260.0)
+    tripo("Deko_Waescheleine", line, "Waescheleine", f + "/Boden", yaw=168.0 + 90.0, width=360.0)
+    tripo("Deko_Weidenkorb", polar(172.0, R - 330.0), "Waeschekorb", f + "/Boden", yaw=rng.uniform(0, 360), height=50.0)
+    # a round reading table by the shelf wall, a basket and pots on it
+    reading = polar(-42.0, 1180.0)
+    tripo("Moebel_Baumscheibentisch", reading, "Lesetisch", f + "/Tafel", yaw=rng.uniform(0, 360), width=140.0)
+    wall_stop(unreal.Vector(reading.x, reading.y, reading.z + 40.0), (100.0, 100.0, 80.0), "Lesetisch (Kollision)", f + "/Tafel")
+    for s in (-1.0, 1.0):
+        mesh_actor(SHAPES["cylinder"], polar(-42.0 + s * 6.0, 1180.0, 22.0), "Hocker", f + "/Tafel", scale=(0.4, 0.4, 0.45), material=dark,
+                   collision=True)
+    tripo("Deko_Tontoepfe", unreal.Vector(reading.x, reading.y, reading.z + 62.0), "Tonschalen (Lesetisch)", f + "/Tafel", yaw=rng.uniform(0, 360),
+          width=55.0)
     board = polar(338.0, 1330.0)
     tripo("Station_Waagetafel", board, "Waagetafel", f + "/Stationen", yaw=facing_centre(338.0), height=230.0)
     spawn(unreal.VaelBalanceBoard, board, "Wurzeltafel (Waage)", f + "/Spiel", unreal.Rotator(0.0, 0.0, 338.0 + 180.0))
@@ -1211,10 +1317,14 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
             else:
                 tripo("Moebel_Hohlstammregal", polar(a, R - 80.0), "Buecherregal", f + "/Regale", yaw=facing_centre(a), height=255.0)
             wall_stop(polar(a, R - 70.0, 120.0), (120.0, 170.0, 240.0), "Regal (Kollision)", f + "/Regale", yaw=a)
+            # herbs drying on the bark between the shelves
+            if k % 2 == 0 and wall_free(a + 3.5, floor_keep):
+                tripo("Deko_Kraeuterbuendel", polar(a + 3.5, R - 25.0, 400.0), "Kraeuterbuendel (Wand)", f + "/Regale", yaw=facing_centre(a + 3.5),
+                      height=rng.uniform(70.0, 95.0), anchor="top", shadow=False)
             k += 1
         a += 7.0
     for g in GALLERIES:
-        keep = [(EXIT_ANGLE, 9.0)] if g["name"] == "Galerie_Oben" else []
+        keep = ([(EXIT_ANGLE, 9.0)] if g["name"] == "Galerie_Oben" else []) + [(x[1], 6.0) for x in bridge_ends() if x[0] is g]
         a = g["a"][0] + 4.0
         n = 0
         while a <= g["a"][1] - 4.0:
@@ -1337,6 +1447,13 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     flock("Laternenfee", polar(0.0, 0.0, 300.0), f + "/Feen", radius=1100.0, heights=(150.0, 1100.0))
     flock("Kleeling", polar(45.0, 1000.0), f + "/Feen", radius=400.0)
     flock("Rosenmantis", polar(200.0, 600.0), f + "/Feen", radius=500.0)
+    # more of them up in the hall: lantern fae round the balconies and bridges, clover swarms by the spiral stair, mantises over the shelves
+    flock("Laternenfee", polar(60.0, 700.0, 1150.0), f + "/Feen", radius=900.0, heights=(0.0, 700.0))
+    flock("Kleeling", polar(5.0, 950.0, 500.0), f + "/Feen", radius=450.0, heights=(0.0, 700.0))
+    flock("Kleeling", polar(110.0, 1300.0, 450.0), f + "/Feen", radius=350.0, heights=(40.0, 300.0))
+    flock("Rosenmantis", polar(20.0, 1250.0, 900.0), f + "/Feen", radius=600.0, heights=(60.0, 600.0))
+    single_fairy("Fuehlermotte", polar(112.0, 1620.0, GALLERIES[2]["h"] + 2.0), facing_centre(112.0), f + "/Feen")
+    single_fairy("Welkblatt", polar(82.0, R - 200.0, 1702.0), facing_centre(82.0), f + "/Feen")
 
     # warm light everywhere, the cool shaft in the middle
     for k in range(8):
@@ -1360,7 +1477,7 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     # the view: galleries and their stairs fade while they hide a player
     view = spawn(unreal.VaelRefugeView, polar(0.0, 0.0), "Durchsicht (Galerien)", f)
     view.set_editor_property("terraces", [unreal.VaelRefugeTerrace(tag=g["name"], height=g["h"], angles=unreal.Vector2D(*g["a"]),
-                                                                   radii=unreal.Vector2D(*g["r"])) for g in GALLERIES])
+                                                                   radii=unreal.Vector2D(*g["r"])) for g in GALLERIES] + bridge_view)
     log("Halle: {} Bodenstuecke, {} Stufen, {} Pflanzen".format(pieces, planks, plants))
     exit_mouth = polar(EXIT_ANGLE, 1700.0, GALLERIES[1]["h"] + 100.0)
     tripo("Tuer_Silberast", polar(EXIT_ANGLE, R - 10.0, GALLERIES[1]["h"]), "Kronenpforte innen (Tuerrahmen)", f + "/Eingang",

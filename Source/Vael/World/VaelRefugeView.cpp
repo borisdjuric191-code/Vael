@@ -150,10 +150,16 @@ void AVaelRefugeView::Tick(float DeltaSeconds)
 		CollectWait = 3.0f;
 		Collect();
 	}
+	// several entries may share a tag (a hanging bridge is a row of small pieces): it fades if any of them covers a player
+	TMap<FName, bool> Covering;
 	for (const FVaelRefugeTerrace& Terrace : Terraces)
 	{
-		const bool bCovering = Players.ContainsByPredicate([this, &Terrace](const FVector& Place) { return Covers(Terrace, Place); });
-		SetShown(Terrace.Tag, !bCovering);
+		bool& bCovering = Covering.FindOrAdd(Terrace.Tag, false);
+		bCovering |= Players.ContainsByPredicate([this, &Terrace](const FVector& Place) { return Covers(Terrace, Place); });
+	}
+	for (const TPair<FName, bool>& Each : Covering)
+	{
+		SetShown(Each.Key, !Each.Value);
 	}
 	for (const FVaelRefugeHouse& House : Houses)
 	{
