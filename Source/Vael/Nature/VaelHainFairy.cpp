@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
+#include "UObject/ConstructorHelpers.h"
 #include "World/VaelRefugiumClutch.h"
 
 namespace
@@ -16,6 +17,9 @@ namespace
 	constexpr float HainMeshYaw = -90.0f;
 
 	constexpr int32 HainCustomFloats = 5;
+
+	/** Drops in the stream of the pouring Schleierfee */
+	constexpr int32 HainDropCount = 14;
 
 	/** Closer than this a flying fairy has arrived, in cm */
 	constexpr float HainArriveDistance = 12.0f;
@@ -236,7 +240,14 @@ void AVaelFairyFlock::Tick(float DeltaSeconds)
 void AVaelFairyFlock::ShowFairy(int32 Index, bool bLast)
 {
 	const FFairy& Fairy = Flock[Index];
-	const FRotator Pose(Fairy.Pitch, Fairy.Yaw, Fairy.Roll);
+	// The Laternenfee rocks her lantern: a small sway all the time, now and then a wide swing
+	float Sway = 0.0f;
+	if (LanternSwing > 0.0f)
+	{
+		const float Wide = FMath::Pow(FMath::Max(FMath::Sin(Clock * 0.45f + Fairy.Seed), 0.0f), 4.0f);
+		Sway = LanternSwing * (0.25f + 0.75f * Wide) * FMath::Sin(Clock * 2.6f + Fairy.Seed * 1.7f);
+	}
+	const FRotator Pose(Fairy.Pitch, Fairy.Yaw, Fairy.Roll + Sway);
 	const FQuat Turn = Pose.Quaternion() * FRotator(0.0f, HainMeshYaw, 0.0f).Quaternion();
 	const FVector Middle(0.0f, 0.0f, BodyHeight);
 	const FVector Place = Fairy.Location + Middle - Turn.RotateVector(Middle);
@@ -280,6 +291,17 @@ AVaelHainFairy::AVaelHainFairy()
 	Light->SetIntensity(0.0f);
 	Light->SetAttenuationRadius(500.0f);
 	Light->SetCastShadows(false);
+
+	Drops = CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("Drops"));
+	Drops->SetupAttachment(Root);
+	Drops->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Drops->SetGenerateOverlapEvents(false);
+	Drops->SetCastShadow(false);
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> DropShape(TEXT("/Engine/BasicShapes/Sphere.Sphere"));
+	if (DropShape.Succeeded())
+	{
+		Drops->SetStaticMesh(DropShape.Object);
+	}
 }
 
 void AVaelHainFairy::OnConstruction(const FTransform& Transform)
@@ -301,12 +323,42 @@ void AVaelHainFairy::BuildFairy()
 	Light->SetRelativeLocation(FVector(0.0f, 0.0f, HoverHeight + BodyHeight * 1.3f));
 	Light->SetIntensity(0.0f);
 	Light->SetVisibility(LightIntensity > 0.0f);
+	Drops->ClearInstances();
 	if (FairyMesh == nullptr)
 	{
 		return;
 	}
 	Body->AddInstance(FTransform::Identity);
+	if (DropMaterial != nullptr)
+	{
+		Drops->SetMaterial(0, DropMaterial);
+		for (int32 Index = 0; Index < HainDropCount; ++Index)
+		{
+			Drops->AddInstance(FTransform(FQuat::Identity, FVector::ZeroVector, FVector::ZeroVector));
+		}
+	}
 	Show(IdlePose());
+}
+
+void AVaelHainFairy::ShowDrops(float Share)
+{
+	const int32 Count = Drops->GetInstanceCount();
+	if (Count == 0)
+	{
+		return;
+	}
+	// from her hands, a little in front of her, down to the bed: a thin stream of glowing drops
+	const FVector Front = FRotator(0.0f, Yaw, 0.0f).Vector();
+	const FVector Hands = Front * BodyHeight * 0.75f + FVector(0.0f, 0.0f, HoverHeight + BodyHeight * 0.9f);
+	const float Fall = Hands.Z;
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const float Phase = FMath::Frac(Clock * 1.4f + float(Index) / Count + 0.13f * FMath::Sin(Index * 2.3f));
+		const FVector Place = Hands + Front * (Phase * 18.0f) - FVector(0.0f, 0.0f, Fall * Phase * Phase);
+		const float Size = Share > 0.01f ? 0.035f * Share * (1.0f - 0.4f * Phase) : 0.0f;
+		Drops->UpdateInstanceTransform(Index, FTransform(FQuat::Identity, Place, FVector(Size, Size, Size * 1.7f)), false,
+			Index == Count - 1, true);
+	}
 }
 
 void AVaelHainFairy::BeginPlay()
@@ -380,6 +432,7 @@ void AVaelHainFairy::Tick(float DeltaSeconds)
 	Yaw = FMath::FInterpTo(Yaw, WantedYaw, DeltaSeconds, 1.5f);
 
 	FPose Pose = IdlePose();
+	float Pouring = 0.0f;
 	if (GestureTime >= 0.0f)
 	{
 		const float Length = HainGestureLength(Gesture);
@@ -390,10 +443,17 @@ void AVaelHainFairy::Tick(float DeltaSeconds)
 		}
 		else
 		{
-			Pose = GesturePose(GestureTime / Length);
+			const float T = GestureTime / Length;
+			Pose = GesturePose(T);
+			// the Schleierfee waters the bed before her while she bends forward (same timing as her pose)
+			if (Gesture == EVaelFairyGesture::VeilGlow)
+			{
+				Pouring = HainPlateau(FMath::Clamp((T - 0.45f) / 0.4f, 0.0f, 1.0f), 0.2f, 0.25f);
+			}
 		}
 	}
 	Show(Pose);
+	ShowDrops(Pouring);
 }
 
 AVaelHainFairy::FPose AVaelHainFairy::IdlePose() const

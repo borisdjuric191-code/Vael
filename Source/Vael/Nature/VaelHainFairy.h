@@ -75,6 +75,11 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fairy Flock|Look", meta = (ClampMin = 0, ClampMax = 4))
 	int32 MaxLights = 2;
 
+	/** Laternenfee: she swings her lantern; the body rocks sideways by up to this many degrees, now and then wide
+	 *  (0 = no swinging). Her light swings with it */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fairy Flock|Look", meta = (ClampMin = 0, ClampMax = 45))
+	float LanternSwing = 0.0f;
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Fairy Flock|Flight", meta = (ClampMin = 0, ClampMax = 24))
 	int32 Count = 3;
 
@@ -155,7 +160,7 @@ enum class EVaelFairyGesture : uint8
 	LeafHide,
 	/** Fühlermotte: shivers her wings warm like a moth, then three strong beats and a short hop */
 	Shiver,
-	/** Schleierfee: hovers; rises, spreads the veil wide and glows, then bends forward as if pouring */
+	/** Schleierfee: hovers; rises, spreads the veil wide and glows, then bends forward and waters the bed before her (DropMaterial) */
 	VeilGlow,
 	/** Hainälteste: spreads her wings slowly and wide, lifts, and bows her head */
 	ElderSpread,
@@ -177,10 +182,18 @@ class VAEL_API AVaelHainFairy : public AActor
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UPointLightComponent> Light;
 
+	/** Schleierfee: water drops that fall from in front of her while she pours (only with a DropMaterial) */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UInstancedStaticMeshComponent> Drops;
+
 public:
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Hain Fairy|Look")
 	TObjectPtr<UStaticMesh> FairyMesh;
+
+	/** Schleierfee: while she pours, drops of this glowing water fall onto the bed before her (none = no drops) */
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Hain Fairy|Gesture")
+	TObjectPtr<UMaterialInterface> DropMaterial;
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Hain Fairy|Look")
 	TObjectPtr<UMaterialInterface> FairyMaterial;
@@ -261,6 +274,9 @@ private:
 	FPose IdlePose() const;
 	FPose GesturePose(float T) const;
 	void Show(const FPose& Pose);
+
+	/** The drops of her pouring; Share = how strongly she pours (0 = none) */
+	void ShowDrops(float Share);
 
 	float Clock = 0.0f;
 	float Seed = 0.0f;

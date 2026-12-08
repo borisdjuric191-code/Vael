@@ -112,3 +112,8 @@ Bitte heute Nacht selbstständig abarbeiten, in dieser Reihenfolge. Lokal commit
   - Hainälteste spreizt die Flügel; sie erscheint erst nach `VaelRefugium 2 Urbaum`.
 - Hinweis: `-VaelRefugiumStufe` wirkt nur in Leveln mit einem Gelege-Actor. Im Refugium am Urbaum `VaelRefugium 2 Urbaum` verwenden.
 - Lore-Bibel-Bilder: ein zweiter Upload-Versuch scheiterte wieder. Die Lore-Bibel gehört zu einer anderen Organisation („outside_organization“); dieses Konto kann darin lesen und Text bearbeiten, aber keine Bilder speichern. Die Bilder müssen vom Konto der Besitzerin oder des Besitzers eingefügt werden. Sie liegen bereit in `OneDrive/Desktop/Vael/Feenbilder/Fee_*.jpg` und in `Vael_Quellen/<Name>/01_konzept/`.
+- **Laterne schwenken und Gießen sind jetzt gebaut:**
+  - Die Laternenfee wiegt sich mit der Laterne hin und her, ab und zu weit ausholend; das Licht schwingt mit (`LanternSwing`).
+  - Die Schleierfee lässt beim Vorbeugen einen Strahl leuchtender Tropfen auf das Beet vor sich fallen (`DropMaterial`).
+  - Beides gilt im Refugium und in der offenen Welt.
+  - Bilder: `Docs/Bilder/Feen/Laternenfee_Schwenken.png`, `Docs/Bilder/Feen/Schleierfee_Giessen.png`.

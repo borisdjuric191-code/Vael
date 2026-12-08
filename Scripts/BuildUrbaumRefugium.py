@@ -389,6 +389,7 @@ def fairies(level_actors_tag):
             flock.set_editor_property(key, value)
         if name == "Laternenfee":
             flock.set_editor_property("light_offset", unreal.Vector(4.7, 2.4, 12.0))
+            flock.set_editor_property("lantern_swing", 16.0)  # she swings her lantern
         flock.build_flock()
         placed += 1
     # the larger ones on the floors, facing outwards (to the camera side)
@@ -413,6 +414,8 @@ def fairies(level_actors_tag):
                            ("gesture", getattr(unreal.VaelFairyGesture, gesture)), ("hover_height", hover),
                            ("light_intensity", light), ("required_stage", stage), ("gesture_range", 350.0 + takt["hoehe_cm"] * 3.0)):
             fairy.set_editor_property(key, value)
+        if name == "Schleierfee":  # she waters: glowing drops fall while she bends forward
+            fairy.set_editor_property("drop_material", load("/Game/Vael/Wurzelforst/Blockout/Materialien/MI_WF_Feenlicht"))
         fairy.build_fairy()
         placed += 1
     return placed

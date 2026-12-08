@@ -40,13 +40,13 @@ SEED = 8
 # name, kind, how many places, settings
 FAIRIES = {
     "Kleeling": {"art": "schwarm", "orte": 3, "anzahl": (7, 10), "fliegen": 200.0, "schlag": (12.0, 18.0), "hoehen": (40.0, 230.0), "radius": 550.0},
-    "Laternenfee": {"art": "schar", "orte": 2, "anzahl": (2, 2), "fliegen": 110.0, "schlag": (4.0, 7.0), "hoehen": (160.0, 420.0), "radius": 800.0,
+    "Laternenfee": {"art": "schar", "orte": 2, "anzahl": (2, 2), "fliegen": 110.0, "schlag": (4.0, 7.0), "hoehen": (160.0, 420.0), "radius": 800.0, "schwenken": 16.0,
                     "leuchten": 1.0, "licht": 8.0, "licht_ort": (4.7, 2.4, 12.0)},
     "Rosenmantis": {"art": "schar", "orte": 2, "anzahl": (3, 3), "fliegen": 280.0, "schlag": (14.0, 20.0), "hoehen": (60.0, 220.0), "radius": 450.0},
     "Welkblatt": {"art": "geste", "orte": 2, "geste": "LEAF_HIDE"},
     "Fuehlermotte": {"art": "geste", "orte": 2, "geste": "SHIVER"},
     "Pfauenauge": {"art": "geste", "orte": 2, "geste": "EYE_SPOTS"},
-    "Schleierfee": {"art": "geste", "orte": 2, "geste": "VEIL_GLOW", "schweben": 35.0, "licht": 25.0},
+    "Schleierfee": {"art": "geste", "orte": 2, "geste": "VEIL_GLOW", "schweben": 35.0, "licht": 25.0, "tropfen": "/Game/Vael/Wurzelforst/Blockout/Materialien/MI_WF_Feenlicht"},
     # the Hainälteste lives only once, on floor 4 of the refugium (BuildUrbaumRefugium.py), not at the open-world Urbaum
     "Hainaelteste": {"art": "geste", "orte": 0, "geste": "ELDER_SPREAD", "stufe": 2},
 }
@@ -339,6 +339,8 @@ def place(fairies, level_path):
             fairy.set_editor_property("light_intensity", info.get("licht", 0.0))
             fairy.set_editor_property("required_stage", info.get("stufe", 0))
             fairy.set_editor_property("gesture_range", 350.0 + height * 3.0)
+            if "tropfen" in info:  # the Schleierfee waters: glowing drops fall while she bends forward
+                fairy.set_editor_property("drop_material", unreal.load_asset(info["tropfen"]))
             fairy.build_fairy()
         else:
             fairy = actors.spawn_actor_from_class(unreal.VaelFairyFlock, unreal.Vector(x, y, z), unreal.Rotator(0.0, 0.0, outward))
@@ -353,6 +355,7 @@ def place(fairies, level_path):
             fairy.set_editor_property("beat_rate", unreal.Vector2D(*info["schlag"]))
             fairy.set_editor_property("glow", info.get("leuchten", 0.0))
             fairy.set_editor_property("light_intensity", info.get("licht", 0.0))
+            fairy.set_editor_property("lantern_swing", info.get("schwenken", 0.0))  # the Laternenfee swings her lantern
             if "licht_ort" in info:
                 fairy.set_editor_property("light_offset", unreal.Vector(*info["licht_ort"]))
             fairy.build_flock()
