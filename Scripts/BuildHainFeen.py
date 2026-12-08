@@ -9,8 +9,8 @@
 #   bent by World Position Offset from the UV map "Takt" and the custom data of the instances (no skeleton, as the
 #   Ragwurzfee), a glow from custom data 4; one instance MI_Fee_<Name> per fairy with the hinges from 03_analyse/takt.json,
 # - places them around the Urbaum: Kleelinge as swarms, Laternenfeen and Rosenmantis as small flocks (AVaelFairyFlock),
-#   the larger ones alone with their gesture (AVaelHainFairy); the Hainälteste once, hidden until the refugium of the
-#   Urbaum reaches stage 2 (Akt II).
+#   the larger ones alone with their gesture (AVaelHainFairy). The Hainälteste lives only in the refugium L_Urbaum
+#   (BuildUrbaumRefugium.py), hidden there until the refugium of the Urbaum reaches stage 2 (Akt II).
 # Everything it places is tagged HainFeen (Outliner folder Wurzelforst/3_Ewiger_Hain/Feen); rerunning replaces only that.
 #
 # Run with the editor closed:
@@ -47,7 +47,8 @@ FAIRIES = {
     "Fuehlermotte": {"art": "geste", "orte": 2, "geste": "SHIVER"},
     "Pfauenauge": {"art": "geste", "orte": 2, "geste": "EYE_SPOTS"},
     "Schleierfee": {"art": "geste", "orte": 2, "geste": "VEIL_GLOW", "schweben": 35.0, "licht": 25.0},
-    "Hainaelteste": {"art": "geste", "orte": 1, "geste": "ELDER_SPREAD", "stufe": 2},
+    # the Hainälteste lives only once, on floor 4 of the refugium (BuildUrbaumRefugium.py), not at the open-world Urbaum
+    "Hainaelteste": {"art": "geste", "orte": 0, "geste": "ELDER_SPREAD", "stufe": 2},
 }
 FERN_HOVER = 140.0  # cm the larger fairies float over the ferns at the Urbaum of the open world
 RING = (9.0, 14.0)   # m from the trunk axis (the tree stands at half size: trunk 3 m, roots to 12 m)

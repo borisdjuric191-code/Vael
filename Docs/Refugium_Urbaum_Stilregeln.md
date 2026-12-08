@@ -56,6 +56,27 @@ Die Stilregeln stammen von der Pinterest-Wand „Refugium Hain“ (15 Pins, ange
 
 ## Offen
 
-- Der Nebel wirkt im Spiel noch schwach. Es fehlen Lichtstrahlen durch die Krone; das Glutkammer-Mesh dafür steht, sieht hier aber kaum.
+- Lichtstrahlen durch die Krone sind kaum zu sehen (Glutkammer-Mesh). Der Nebel ist seit dem zweiten Bau sichtbar.
 - Die Hütten sind aus Grundformen gebaut (Zylinder, Kegel, Kisten). Eigene Tripo-Hütten oder Rindendächer wären der nächste Schritt (nur mit Zustimmung, Tripo-Regel).
 - Hängebrücken zwischen den Ebenen (Pin 6, 11) sind noch nicht gebaut.
+
+## Punkt 4: Albruns Wurzelpfad (Hin- und Rückweg)
+
+- **Wurzelknoten in der offenen Welt:**
+  - Er liegt am Urbaum im Wurzelforst, 22 m südwestlich vom Stamm, also zur Kamera hin.
+  - In L_Vael steht er etwa bei 3260 / 699 m (`VaelTeleport 3256.5 695.5` stellt die Figur davor).
+  - Gesetzt wird er mit `Scripts/PlaceUrbaumWurzelpfad.py` im Blockout und kommt mit `PortWurzelforstToWelt.py` in die Welt.
+- **Freischalten:**
+  - Der Knoten schläft (schwaches grünes Licht, Hinweis „Ein Wurzelknoten schläft hier …“).
+  - Die erste Berührung weckt ihn: Story-Flag `Wurzelpfad.Urbaum`, Nachricht, warmes Licht.
+  - Ab dann trägt er die Figur durch den Wurzeltunnel (Ladebild `T_Wurzeltunnel`) ins Refugium, mit Ankunft am Spielerstart.
+- **Rückweg:**
+  - Der Knoten am Ende des Laternenwegs im Refugium führt zurück.
+  - Die Figur landet 4 m vor dem Knoten in der Welt, also außerhalb seines Mundes, damit sie nicht gleich wieder zurückreist.
+- **Reihenfolge beim Neubau** (Editor geschlossen): `PlaceUrbaumWurzelpfad.py` → `BuildHainFeen.py` → `BuildUrbaumRefugium.py` → `PortWurzelforstToWelt.py`.
+- **Cheat zum Testen:** `VaelWurzelpfad Urbaum` setzt das Flag und reist sofort.
+- **Geprüft (08.12.2026):**
+  - Hin: wecken, dann betreten, dann Reise nach L_Urbaum.
+  - Zurück: Landung bei 3259 / 697 m in L_Vael.
+  - Das Tunnelbild ist während der Reise zu sehen (`Docs/Bilder/Refugium/Wurzelpfad_Tunnel.png`).
+- **Hainälteste:** Sie kommt nur noch einmal vor, auf Ebene 4 des Refugiums, und erscheint erst ab Stufe 2 (Akt II). Am Urbaum der offenen Welt steht sie nicht mehr.
