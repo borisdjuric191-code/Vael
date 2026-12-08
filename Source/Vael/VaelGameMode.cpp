@@ -15,6 +15,7 @@
 #include "Creatures/VaelTrainingDummy.h"
 #include "GameFramework/PlayerStart.h"
 #include "TimerManager.h"
+#include "HAL/IConsoleManager.h"
 #include "UI/VaelNoticeSubsystem.h"
 #include "UI/VaelHUD.h"
 #include "Vael.h"
@@ -302,6 +303,15 @@ void AVaelGameMode::RespawnGroup()
 void AVaelGameMode::StartPlay()
 {
 	Super::StartPlay();
+
+	// The Lumen surface cache atlas costs about 1.1 GB of video memory at 8192 against 0.28 GB at 4096, and the editor keeps a
+	// second one for the editor world while a test game runs (Boris 2026-12-08: video memory exhausted, the game crawled).
+	// Only the joined Eisenschlund caves with their thousands of rock pieces need the big one; every other world gets 4096.
+	if (IConsoleVariable* Atlas = IConsoleManager::Get().FindConsoleVariable(TEXT("r.LumenScene.SurfaceCache.AtlasSize")))
+	{
+		const bool bCaves = GetWorld()->GetMapName().Contains(TEXT("Eisenschlund"));
+		Atlas->Set(bCaves ? 8192 : 4096, ECVF_SetByCode);
+	}
 
 	// What earlier games had to load in the middle of a fight comes in the background now (Boris 2026-11-27: stutter in fights)
 	VaelAssets::PreloadRemembered();
