@@ -102,3 +102,13 @@ Bitte heute Nacht selbstständig abarbeiten, in dieser Reihenfolge. Lokal commit
 - Tunnelbild nachbessern?
 
 **Bilder:** `Docs/Bilder/Refugium/`
+
+**Nachtrag (08.12., nach der Prüfung):**
+- Die Gesten der Feen 4–8 sind jetzt alle im Spiel belegt, je Fee mit vier Bildern im Abstand von 0,8 s in `Docs/Bilder/Feen/Gesten_4bis8.png`:
+  - Welkblatt faltet die Blattflügel,
+  - Fühlermotte zittert und klappt,
+  - Pfauenauge reißt die Augenflecken auf,
+  - Schleierfee lässt den Schleier leuchten,
+  - Hainälteste spreizt die Flügel; sie erscheint erst nach `VaelRefugium 2 Urbaum`.
+- Hinweis: `-VaelRefugiumStufe` wirkt nur in Leveln mit einem Gelege-Actor. Im Refugium am Urbaum `VaelRefugium 2 Urbaum` verwenden.
+- Lore-Bibel-Bilder: ein zweiter Upload-Versuch scheiterte wieder. Die Lore-Bibel gehört zu einer anderen Organisation („outside_organization“); dieses Konto kann darin lesen und Text bearbeiten, aber keine Bilder speichern. Die Bilder müssen vom Konto der Besitzerin oder des Besitzers eingefügt werden. Sie liegen bereit in `OneDrive/Desktop/Vael/Feenbilder/Fee_*.jpg` und in `Vael_Quellen/<Name>/01_konzept/`.
