@@ -92,7 +92,14 @@ private:
 
 	void SetShown(FName Tag, bool bShown);
 
-	/** Actors by tag, found once */
+	/** Finds the tagged actors near the view again and gives them the state of their tag. In the open world L_Vael the pieces
+	 *  stream in with their cells after BeginPlay (since 08.12.2026 the refuge stands at the real Urbaum there) */
+	void Collect();
+
+	/** Seconds until the next Collect while a player is near */
+	float CollectWait = 0.0f;
+
+	/** Actors by tag */
 	TMap<FName, TArray<TWeakObjectPtr<AActor>>> Tagged;
 	TMap<FName, bool> Shown;
 };

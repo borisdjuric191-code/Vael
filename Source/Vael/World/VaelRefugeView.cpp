@@ -21,9 +21,25 @@ AVaelRefugeView::AVaelRefugeView()
 	RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Root"));
 }
 
+namespace
+{
+	/** Only pieces this close to the view belong to it, and it only works while a player is this close (cm, 2D) */
+	constexpr float NearRadius = 9000.0f;
+}
+
 void AVaelRefugeView::BeginPlay()
 {
 	Super::BeginPlay();
+	// the inner walls start hidden: nobody is inside yet
+	for (const FVaelRefugeHouse& House : Houses)
+	{
+		Shown.Add(InnerTag(House.RoofTag), false);
+	}
+	Collect();
+}
+
+void AVaelRefugeView::Collect()
+{
 	TSet<FName> Wanted;
 	for (const FVaelRefugeTerrace& Terrace : Terraces)
 	{
@@ -34,8 +50,14 @@ void AVaelRefugeView::BeginPlay()
 		Wanted.Add(House.RoofTag);
 		Wanted.Add(InnerTag(House.RoofTag));
 	}
+	Tagged.Reset();
+	const FVector Axis = GetActorLocation();
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
+		if (It->Tags.IsEmpty() || FVector::DistSquared2D(It->GetActorLocation(), Axis) > FMath::Square(NearRadius))
+		{
+			continue;
+		}
 		for (const FName& Tag : It->Tags)
 		{
 			if (Wanted.Contains(Tag))
@@ -44,10 +66,19 @@ void AVaelRefugeView::BeginPlay()
 			}
 		}
 	}
-	// the inner walls start hidden: nobody is inside yet
-	for (const FVaelRefugeHouse& House : Houses)
+	// pieces that came in late take the state their tag already has
+	for (const TPair<FName, bool>& Each : Shown)
 	{
-		SetShown(InnerTag(House.RoofTag), false);
+		if (const TArray<TWeakObjectPtr<AActor>>* List = Tagged.Find(Each.Key))
+		{
+			for (const TWeakObjectPtr<AActor>& Actor : *List)
+			{
+				if (Actor.IsValid() && Actor->IsHidden() == Each.Value)
+				{
+					Actor->SetActorHiddenInGame(!Each.Value);
+				}
+			}
+		}
 	}
 }
 
@@ -99,12 +130,25 @@ void AVaelRefugeView::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 	TArray<FVector> Players;
+	bool bNear = false;
 	for (FConstPlayerControllerIterator It = GetWorld()->GetPlayerControllerIterator(); It; ++It)
 	{
 		if (const APawn* Pawn = It->IsValid() ? (*It)->GetPawn() : nullptr)
 		{
 			Players.Add(Pawn->GetActorLocation());
+			bNear |= FVector::DistSquared2D(Pawn->GetActorLocation(), GetActorLocation()) <= FMath::Square(NearRadius);
 		}
+	}
+	if (!bNear)
+	{
+		CollectWait = 0.0f;
+		return;
+	}
+	CollectWait -= DeltaSeconds;
+	if (CollectWait <= 0.0f)
+	{
+		CollectWait = 3.0f;
+		Collect();
 	}
 	for (const FVaelRefugeTerrace& Terrace : Terraces)
 	{
