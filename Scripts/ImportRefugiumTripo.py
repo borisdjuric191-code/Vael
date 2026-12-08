@@ -71,8 +71,14 @@ def import_one(fbx):
 
 
 def main():
+    # VAEL_NUR="A,B": import only these models and keep the sizes of all others
+    nur = [x for x in os.environ.get("VAEL_NUR", "").split(",") if x]
     masse = {}
+    if nur and os.path.exists(MASSE):
+        masse = json.load(open(MASSE, encoding="utf-8"))
     for fbx in quellen():
+        if nur and os.path.splitext(os.path.basename(fbx))[0] not in nur:
+            continue
         name, data = import_one(fbx)
         if data:
             masse[name] = data

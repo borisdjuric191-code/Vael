@@ -234,6 +234,37 @@ def plank_floor(centre, radius, label, folder, material, thick=40.0, tile=300.0)
         r += width
 
 
+def hide(actor):
+    """Keeps an actor as collision only (its look comes from a Tripo model)"""
+    if actor is not None:
+        actor.set_actor_hidden_in_game(True)
+        actor.static_mesh_component.set_editor_property("visible", False)
+    return actor
+
+
+def tree_post(foot, height, label, folder, tags=(), thick=55.0):
+    """A slender silver tree trunk (Tripo Stammstuetze) from foot up to height, its fork carrying what lies on top;
+    squeezed or widened so its trunk stays about thick cm whatever its height"""
+    f = max(0.6, min(1.7, thick / (0.075 * height)))
+    return tripo("Stammstuetze", foot, label, folder, yaw=rng.uniform(0, 360),
+                 height=height, stretch=(f, f, 1.0), tags=tags)
+
+
+def flat_rug(centre, diameter, label, folder, yaw=0.0, tags=()):
+    """The Tripo rug was modelled standing up: laid flat (roll 90), squashed to a few cm, then moved so it lies round centre"""
+    data = TRIPO.get("Teppich")
+    if not data:
+        notes.append("Tripo missing Teppich")
+        return None
+    s = diameter / (data["max"][0] - data["min"][0])
+    actor = mesh_actor(load(data["mesh"]), centre, label, folder, yaw=yaw, roll=90.0, scale=(s, s * 0.06, s), tags=tags, shadow=False)
+    origin, extent = actor.get_actor_bounds(False)
+    loc = actor.get_actor_location()
+    actor.set_actor_location(unreal.Vector(loc.x + centre.x - origin.x, loc.y + centre.y - origin.y, loc.z + centre.z + 1.5 - (origin.z - extent.z)),
+                             False, False)
+    return actor
+
+
 def post(location, height, radius, label, folder, material, tags=(), collision=True):
     return mesh_actor(SHAPES["cylinder"], unreal.Vector(location.x, location.y, location.z + height * 0.5), label, folder,
                       scale=(radius / 50.0, radius / 50.0, height / 100.0), material=material, collision=collision, tags=tags)
@@ -1073,7 +1104,10 @@ def spiral_stair(f, bark, scatter, meshes, lantern, lantern_mat):
     tags = ("Wendeltreppe",)
     c = polar(*SPIRAL_AT)
     bridges = spiral_bridges()
-    column = post(c, WALL_H - 300.0, SPIRAL_PATH - SPIRAL_WIDTH * 0.5 - 5.0, "Saeule der Wendeltreppe", folder, bark, tags=tags)
+    column = hide(post(c, WALL_H - 300.0, SPIRAL_PATH - SPIRAL_WIDTH * 0.5 - 5.0, "Saeule der Wendeltreppe (Kollision)", folder, bark, tags=tags))
+    # the column is a real old trunk (Tripo Saeulenstamm): sunk a little so its buttress roots spread over the floor, its curled crown on top
+    tripo("Saeulenstamm", unreal.Vector(c.x, c.y, c.z - 220.0), "Saeulenstamm der Wendeltreppe", folder, yaw=rng.uniform(0, 360),
+          height=WALL_H + 150.0, tags=tags)
     step = 10.0
     count = int(SPIRAL_TURN / step)
     for i in range(count):
@@ -1110,8 +1144,6 @@ def spiral_stair(f, bark, scatter, meshes, lantern, lantern_mat):
         p = unreal.Vector(c.x + math.cos(math.radians(a)) * 115.0, c.y + math.sin(math.radians(a)) * 115.0, c.z + z)
         if meshes.get("ivy"):
             scatter.add(rng.choice(meshes["ivy"]), p, a + 90.0, rng.uniform(0.6, 0.9), pitch=90.0)
-    tripo("Konsole_Astfaecher", unreal.Vector(c.x, c.y, c.z + WALL_H - 300.0), "Saeulenkrone", folder, yaw=rng.uniform(0, 360), width=300.0,
-          anchor="bottom", tags=tags, shadow=False)
     # the bridges to the galleries
     for g, theta, start, end, _ in bridges:
         d = math.degrees(math.atan2(end.y - start.y, end.x - start.x))
@@ -1196,7 +1228,9 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
                 continue
             below = [x["h"] for x in GALLERIES if x["h"] < g["h"] and x["a"][0] <= a <= x["a"][1]]
             base = max(below) if below else 0.0
-            post(polar(a, g["r"][0] + 40.0, base), g["h"] - 30.0 - base, 22.0, "Stuetze", f + "/" + g["name"], dark, tags=(g["name"],))
+            hide(post(polar(a, g["r"][0] + 40.0, base), g["h"] - 30.0 - base, 22.0, "Stuetze (Kollision)", f + "/" + g["name"], dark,
+                      tags=(g["name"],)))
+            tree_post(polar(a, g["r"][0] + 40.0, base), g["h"] - base, "Stammstuetze", f + "/" + g["name"], tags=(g["name"],))
     end_rails(GALLERIES[1], {55.0: (1495.0, 1745.0)}, f + "/Galerie_Oben", kind="Gelaender_Silberast")
     end_rails(GALLERIES[0], {100.0: (1495.0, 1745.0), 148.0: (1495.0, 1745.0)}, f + "/Galerie_Unten", kind="Gelaender_Silberast")
     end_rails(GALLERIES[2], {}, f + "/Galerie_Krone", kind="Gelaender_Silberast")
@@ -1304,41 +1338,46 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     def wall_free(a, keep):
         return not any(abs(((a - x + 180.0) % 360.0) - 180.0) < w for x, w in keep)
 
-    floor_keep = [(WATERFALL_ANGLE, 17.0), (135.0, 13.0)]
+    # tall root-wood book walls (Tripo Buecherwand, made shallow) side by side, a herb bench now and then; book stacks at their feet
+    floor_keep = [(WATERFALL_ANGLE, 18.0), (135.0, 14.0)]
     k = 0
-    a = -56.0
+    a = -54.0
     while a <= 146.0:
         if wall_free(a, floor_keep):
-            if k % 7 == 3:
-                tripo("Moebel_Kraeuterbank", polar(a, R - 70.0), "Kraeuterbank", f + "/Regale", yaw=facing_centre(a), width=180.0)
+            if k % 4 == 3:
+                tripo("Moebel_Kraeuterbank", polar(a, R - 70.0), "Kraeuterbank", f + "/Regale", yaw=facing_centre(a), width=190.0)
                 tripo("Deko_Tontoepfe", polar(a + 3.0, R - 190.0), "Tontoepfe", f + "/Regale", yaw=facing_centre(a), width=90.0)
-            elif k % 3 == 1:
-                tripo("Moebel_Wandregal", polar(a, R - 45.0), "Wandregal", f + "/Regale", yaw=facing_centre(a), height=240.0)
+                tripo("Deko_Kraeuterbuendel", polar(a, R - 25.0, 420.0), "Kraeuterbuendel (Wand)", f + "/Regale", yaw=facing_centre(a),
+                      height=rng.uniform(80.0, 100.0), anchor="top", shadow=False)
+                wall_stop(polar(a, R - 70.0, 60.0), (90.0, 190.0, 120.0), "Kraeuterbank (Kollision)", f + "/Regale", yaw=a)
             else:
-                tripo("Moebel_Hohlstammregal", polar(a, R - 80.0), "Buecherregal", f + "/Regale", yaw=facing_centre(a), height=255.0)
-            wall_stop(polar(a, R - 70.0, 120.0), (120.0, 170.0, 240.0), "Regal (Kollision)", f + "/Regale", yaw=a)
-            # herbs drying on the bark between the shelves
-            if k % 2 == 0 and wall_free(a + 3.5, floor_keep):
-                tripo("Deko_Kraeuterbuendel", polar(a + 3.5, R - 25.0, 400.0), "Kraeuterbuendel (Wand)", f + "/Regale", yaw=facing_centre(a + 3.5),
-                      height=rng.uniform(70.0, 95.0), anchor="top", shadow=False)
+                tall = 410.0 if not (100.0 <= a <= 148.0) else 400.0
+                tripo("Buecherwand", polar(a, R - 40.0), "Buecherwand", f + "/Regale", yaw=facing_centre(a), height=tall, stretch=(1.0, 0.45, 1.0))
+                wall_stop(polar(a, R - 45.0, tall * 0.5), (70.0, 280.0, tall), "Buecherwand (Kollision)", f + "/Regale", yaw=a)
+                if k % 3 == 1:
+                    tripo("Buecherstapel", polar(a + rng.uniform(-2.0, 2.0), R - 150.0), "Buecherstapel", f + "/Regale",
+                          yaw=facing_centre(a) + rng.uniform(-30, 30), width=rng.uniform(90.0, 120.0))
             k += 1
-        a += 7.0
+        a += 10.5
     for g in GALLERIES:
         keep = ([(EXIT_ANGLE, 9.0)] if g["name"] == "Galerie_Oben" else []) + [(x[1], 6.0) for x in bridge_ends() if x[0] is g]
-        a = g["a"][0] + 4.0
+        tall = 280.0 if g["name"] == "Galerie_Krone" else 330.0
+        a = g["a"][0] + 5.0
         n = 0
         while a <= g["a"][1] - 4.0:
             if wall_free(a, keep):
                 if n % 4 == 2:
                     tripo("Deko_Weidenkorb", polar(a, R - 90.0, g["h"]), "Weidenkorb", f + "/" + g["name"], yaw=rng.uniform(0, 360), height=55.0,
                           tags=(g["name"],))
+                    tripo("Buecherstapel", polar(a + 3.0, R - 130.0, g["h"]), "Buecherstapel", f + "/" + g["name"],
+                          yaw=facing_centre(a) + rng.uniform(-30, 30), width=90.0, tags=(g["name"],))
                 else:
-                    tripo("Moebel_Wandregal", polar(a, R - 40.0, g["h"]), "Wandregal", f + "/" + g["name"], yaw=facing_centre(a),
-                          height=190.0 if g["name"] == "Galerie_Krone" else 230.0, tags=(g["name"],))
-                    wall_stop(polar(a, R - 40.0, g["h"] + 100.0), (70.0, 160.0, 200.0), "Regal (Kollision)", f + "/" + g["name"], yaw=a,
+                    tripo("Buecherwand", polar(a, R - 35.0, g["h"]), "Buecherwand", f + "/" + g["name"], yaw=facing_centre(a), height=tall,
+                          stretch=(1.0, 0.45, 1.0), tags=(g["name"],))
+                    wall_stop(polar(a, R - 40.0, g["h"] + tall * 0.5), (60.0, 220.0, tall), "Buecherwand (Kollision)", f + "/" + g["name"], yaw=a,
                               tags=(g["name"],))
             n += 1
-            a += 8.0
+            a += 9.0
 
     # hanging glow-fungus lanterns under every gallery edge (a light at every third), lantern blossoms, herbs drying, ivy hanging down
     for g in GALLERIES:
@@ -1438,6 +1477,29 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     for a, kind, w in ((208.0, "Boden_Pilzgruppe", 160.0), (222.0, "Boden_Farnstein", 170.0), (258.0, "Boden_Pilzgruppe", 130.0)):
         tripo(kind, polar(a, R - 160.0), kind.split("_")[1], f + "/Boden", yaw=rng.uniform(0, 360), width=w)
 
+    # woven moss rugs (Tripo Teppich) under the long table, the reading table and the work corner
+    flat_rug(polar(200.0, 950.0), 520.0, "Moosteppich (Tafel)", f + "/Boden", yaw=rng.uniform(0, 360))
+    flat_rug(polar(-42.0, 1180.0), 330.0, "Moosteppich (Lesetisch)", f + "/Boden", yaw=rng.uniform(0, 360))
+    flat_rug(polar(116.0, 1180.0), 380.0, "Moosteppich (Werkecke)", f + "/Boden", yaw=rng.uniform(0, 360))
+    for a, r in ((-48.0, 1230.0), (196.0, 1180.0), (212.0, 760.0)):
+        tripo("Buecherstapel", polar(a, r), "Buecherstapel", f + "/Boden", yaw=rng.uniform(0, 360), width=rng.uniform(85.0, 110.0))
+    # the root chandelier with glow fungi high over the middle, on a dark root rope from the dark above; fades like a gallery
+    lamp_top = 2350.0
+    tripo("Kronleuchter", polar(0.0, 0.0, lamp_top), "Wurzelkronleuchter", f + "/Licht", yaw=rng.uniform(0, 360), height=720.0, anchor="top",
+          tags=("Kronleuchter",), shadow=False)
+    post(polar(0.0, 0.0, lamp_top - 20.0), 4500.0 - lamp_top, 18.0, "Wurzelseil", f + "/Licht", dark, collision=False, tags=("Kronleuchter",))
+    for k in range(4):
+        a = 90.0 * k + 45.0
+        point_light(polar(a, 200.0, lamp_top - 420.0), "Kronleuchterlicht", f + "/Licht", (0.5, 0.95, 0.9), 45.0, 1600.0, tags=("Kronleuchter",))
+    # ivy curtains hanging from the gallery edges and the balconies
+    for gi, a in ((2, 72.0), (2, 96.0), (2, 118.0), (1, 12.0), (1, 38.0), (0, 112.0)):
+        g = GALLERIES[gi]
+        tripo("Efeuvorhang", polar(a, g["r"][0] + 15.0, g["h"] - 25.0), "Efeuvorhang", f + "/" + g["name"], yaw=facing_centre(a) + 180.0,
+              height=330.0 if gi else 280.0, anchor="top", tags=(g["name"],), shadow=False)
+    for a in (42.0, 122.0):
+        tripo("Efeuvorhang", polar(a, R - 250.0, 1700.0), "Efeuvorhang (Balkon)", f + "/Wand", yaw=facing_centre(a) + 180.0, height=360.0,
+              anchor="top", shadow=False)
+
     # the side rooms
     for spec in ROOMS:
         room(spec, wood, dark, bark, moss, lantern, lantern_mat, scatter, meshes)
@@ -1477,7 +1539,9 @@ def build_hall(wood, dark, bark, moss, lantern, lantern_mat):
     # the view: galleries and their stairs fade while they hide a player
     view = spawn(unreal.VaelRefugeView, polar(0.0, 0.0), "Durchsicht (Galerien)", f)
     view.set_editor_property("terraces", [unreal.VaelRefugeTerrace(tag=g["name"], height=g["h"], angles=unreal.Vector2D(*g["a"]),
-                                                                   radii=unreal.Vector2D(*g["r"])) for g in GALLERIES] + bridge_view)
+                                                                   radii=unreal.Vector2D(*g["r"])) for g in GALLERIES] + bridge_view +
+                         [unreal.VaelRefugeTerrace(tag="Kronleuchter", height=1650.0, angles=unreal.Vector2D(0.0, 360.0),
+                                                   radii=unreal.Vector2D(0.0, 380.0))])
     log("Halle: {} Bodenstuecke, {} Stufen, {} Pflanzen".format(pieces, planks, plants))
     exit_mouth = polar(EXIT_ANGLE, 1700.0, GALLERIES[1]["h"] + 100.0)
     tripo("Tuer_Silberast", polar(EXIT_ANGLE, R - 10.0, GALLERIES[1]["h"]), "Kronenpforte innen (Tuerrahmen)", f + "/Eingang",

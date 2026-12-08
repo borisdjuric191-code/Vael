@@ -55,6 +55,34 @@
    4.601849639129796e-07
   ]
  },
+ "Buecherstapel": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Buecherstapel/M_Buecherstapel",
+  "max": [
+   50.00000762939453,
+   35.42176055908203,
+   72.503662109375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Buecherstapel/SM_RF_Buecherstapel",
+  "min": [
+   -50.00000762939453,
+   -35.42176055908203,
+   -6.958630933695531e-07
+  ]
+ },
+ "Buecherwand": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Buecherwand/M_Buecherwand",
+  "max": [
+   35.067752838134766,
+   15.553288459777832,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Buecherwand/SM_RF_Buecherwand",
+  "min": [
+   -35.067752838134766,
+   -15.553281784057617,
+   -5.475266107168864e-07
+  ]
+ },
  "Dach_Lebendholz": {
   "material": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Lebendholz/M_Dach_Lebendholz",
   "max": [
@@ -179,6 +207,20 @@
    -49.79859161376953,
    -41.76636505126953,
    1.9861064970427833e-07
+  ]
+ },
+ "Efeuvorhang": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Efeuvorhang/M_Efeuvorhang",
+  "max": [
+   28.338626861572266,
+   10.287473678588867,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Efeuvorhang/SM_RF_Efeuvorhang",
+  "min": [
+   -28.338626861572266,
+   -10.287477493286133,
+   2.791656186218461e-07
   ]
  },
  "Feennest_Astloch": {
@@ -347,6 +389,20 @@
    -50.00000762939453,
    -31.225595474243164,
    -1.3042820512509934e-07
+  ]
+ },
+ "Kronleuchter": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Kronleuchter/M_Kronleuchter",
+  "max": [
+   43.71338653564453,
+   36.477664947509766,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Kronleuchter/SM_RF_Kronleuchter",
+  "min": [
+   -43.71338653564453,
+   -36.4776611328125,
+   1.08137930965313e-06
   ]
  },
  "Licht_Fackelpfosten": {
@@ -531,6 +587,20 @@
    1.3857236353942426e-06
   ]
  },
+ "Saeulenstamm": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Saeulenstamm/M_Saeulenstamm",
+  "max": [
+   27.682498931884766,
+   29.629520416259766,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Saeulenstamm/SM_RF_Saeulenstamm",
+  "min": [
+   -27.68250274658203,
+   -29.629520416259766,
+   3.496658251833651e-08
+  ]
+ },
  "Schleierweide": {
   "material": "/Game/Vael/Refugium/Urbaum/Tripo/Schleierweide/M_Schleierweide",
   "max": [
@@ -585,6 +655,20 @@
    -41.49781036376953,
    -37.96997833251953,
    -2.3304360752263165e-07
+  ]
+ },
+ "Stammstuetze": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Stammstuetze/M_Stammstuetze",
+  "max": [
+   16.210939407348633,
+   16.572572708129883,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Stammstuetze/SM_RF_Stammstuetze",
+  "min": [
+   -16.210939407348633,
+   -16.572572708129883,
+   -5.217140142121934e-07
   ]
  },
  "Station_Braustation": {
@@ -655,6 +739,20 @@
    -50.00000762939453,
    -16.615291595458984,
    4.4844617264061526e-07
+  ]
+ },
+ "Teppich": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Teppich/M_Teppich",
+  "max": [
+   50.00000762939453,
+   10.069275856018066,
+   99.03564453125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Teppich/SM_RF_Teppich",
+  "min": [
+   -50.00000762939453,
+   -10.069278717041016,
+   1.796264825770777e-08
   ]
  },
  "Tuer_Silberast": {
