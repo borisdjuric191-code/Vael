@@ -1,0 +1,534 @@
+{
+ "Aschenbock": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Aschenbock/M_Aschenbock",
+  "max": [
+   50.00000762939453,
+   24.1302433013916,
+   90.78369140625
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Aschenbock/SM_Tier_Aschenbock",
+  "min": [
+   -50.00000762939453,
+   -24.130260467529297,
+   -3.42395537700213e-07
+  ]
+ },
+ "Aschenhase": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Aschenhase/M_Aschenhase",
+  "max": [
+   50.00000762939453,
+   19.51141929626465,
+   98.40087890625
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Aschenhase/SM_Tier_Aschenhase",
+  "min": [
+   -50.00000762939453,
+   -19.511425018310547,
+   -5.796080699838058e-07
+  ]
+ },
+ "Blitzschwalbe": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Blitzschwalbe/M_Blitzschwalbe",
+  "max": [
+   49.999996185302734,
+   37.5335807800293,
+   49.786376953125
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Blitzschwalbe/SM_Tier_Blitzschwalbe",
+  "min": [
+   -50.000003814697266,
+   -37.533573150634766,
+   1.5959568600010243e-06
+  ]
+ },
+ "Bluetenkitz": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Bluetenkitz/M_Bluetenkitz",
+  "max": [
+   49.64295196533203,
+   16.18804931640625,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Bluetenkitz/SM_Tier_Bluetenkitz",
+  "min": [
+   -49.64295196533203,
+   -16.188051223754883,
+   -2.8753638048328867e-07
+  ]
+ },
+ "Bluetenreh": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Bluetenreh/M_Bluetenreh",
+  "max": [
+   45.76416778564453,
+   20.1141300201416,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Bluetenreh/SM_Tier_Bluetenreh",
+  "min": [
+   -45.76416778564453,
+   -20.114139556884766,
+   2.6897754423771403e-07
+  ]
+ },
+ "Brandungsrobbe": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Brandungsrobbe/M_Brandungsrobbe",
+  "max": [
+   42.60255432128906,
+   50.000003814697266,
+   40.7684326171875
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Brandungsrobbe/SM_Tier_Brandungsrobbe",
+  "min": [
+   -42.6025505065918,
+   -50.00000762939453,
+   1.5888869029367925e-06
+  ]
+ },
+ "Farnhase": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Farnhase/M_Farnhase",
+  "max": [
+   44.79676055908203,
+   21.75749969482422,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Farnhase/SM_Tier_Farnhase",
+  "min": [
+   -44.79676055908203,
+   -21.75750732421875,
+   3.8788382994425774e-07
+  ]
+ },
+ "Feldschaf": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Feldschaf/M_Feldschaf",
+  "max": [
+   50.00000762939453,
+   23.510746002197266,
+   81.2255859375
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Feldschaf/SM_Tier_Feldschaf",
+  "min": [
+   -50.00000762939453,
+   -23.510751724243164,
+   4.218336187022942e-07
+  ]
+ },
+ "Firnochse": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Firnochse/M_Firnochse",
+  "max": [
+   50.00000762939453,
+   21.731569290161133,
+   75.59814453125
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Firnochse/SM_Tier_Firnochse",
+  "min": [
+   -50.00000762939453,
+   -21.731576919555664,
+   -3.6270503755986283e-07
+  ]
+ },
+ "Flechtenkauz": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Flechtenkauz/M_Flechtenkauz",
+  "max": [
+   35.113525390625,
+   37.899784088134766,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Flechtenkauz/SM_Tier_Flechtenkauz",
+  "min": [
+   -35.113525390625,
+   -37.89978790283203,
+   1.0861150485652615e-06
+  ]
+ },
+ "Flechtenkauz_Flug": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Flechtenkauz_Flug/M_Flechtenkauz_Flug",
+  "max": [
+   50.00000762939453,
+   21.5789852142334,
+   46.9573974609375
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Flechtenkauz_Flug/SM_Tier_Flechtenkauz_Flug",
+  "min": [
+   -50.00000762939453,
+   -21.578983306884766,
+   -9.231712851942575e-07
+  ]
+ },
+ "Foliantenratte": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Foliantenratte/M_Foliantenratte",
+  "max": [
+   30.758668899536133,
+   50.000003814697266,
+   46.484375
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Foliantenratte/SM_Tier_Foliantenratte",
+  "min": [
+   -30.758676528930664,
+   -50.00000762939453,
+   -5.7282214527276665e-09
+  ]
+ },
+ "Funkenfink_Flug": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Funkenfink_Flug/M_Funkenfink_Flug",
+  "max": [
+   50.00000762939453,
+   25.939943313598633,
+   41.973876953125
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Funkenfink_Flug/SM_Tier_Funkenfink_Flug",
+  "min": [
+   -50.00000762939453,
+   -25.939945220947266,
+   -1.096920186682837e-06
+  ]
+ },
+ "Funkenmuecken": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Funkenmuecken/M_Funkenmuecken",
+  "max": [
+   50.00000762939453,
+   24.0112247467041,
+   62.738037109375
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Funkenmuecken/SM_Tier_Funkenmuecken",
+  "min": [
+   -50.00000762939453,
+   -24.0112361907959,
+   -2.8596730317076435e-08
+  ]
+ },
+ "Gewitterqualle": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Gewitterqualle/M_Gewitterqualle",
+  "max": [
+   38.39112091064453,
+   37.1826171875,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Gewitterqualle/SM_Tier_Gewitterqualle",
+  "min": [
+   -38.39112091064453,
+   -37.18262481689453,
+   4.921333243146364e-07
+  ]
+ },
+ "Glockeneule_Flug": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Glockeneule_Flug/M_Glockeneule_Flug",
+  "max": [
+   50.00000762939453,
+   21.156307220458984,
+   32.513427734375
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Glockeneule_Flug/SM_Tier_Glockeneule_Flug",
+  "min": [
+   -50.00000762939453,
+   -21.156314849853516,
+   -6.863253361188981e-07
+  ]
+ },
+ "Glutmotte": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Glutmotte/M_Glutmotte",
+  "max": [
+   50.00000762939453,
+   26.7578182220459,
+   16.81671142578125
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Glutmotte/SM_Tier_Glutmotte",
+  "min": [
+   -50.00000762939453,
+   -26.7578182220459,
+   9.000267482406343e-07
+  ]
+ },
+ "Gratsegler": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Gratsegler/M_Gratsegler",
+  "max": [
+   50.00000762939453,
+   24.37439727783203,
+   44.8150634765625
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Gratsegler/SM_Tier_Gratsegler",
+  "min": [
+   -50.00000762939453,
+   -24.374393463134766,
+   1.0139476671611192e-06
+  ]
+ },
+ "Kerzenschnecke": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Kerzenschnecke/M_Kerzenschnecke",
+  "max": [
+   50.00000762939453,
+   24.84283447265625,
+   62.054443359375
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Kerzenschnecke/SM_Tier_Kerzenschnecke",
+  "min": [
+   -50.00000762939453,
+   -24.84284019470215,
+   -8.185566002794076e-08
+  ]
+ },
+ "Kiefernhaeher": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Kiefernhaeher/M_Kiefernhaeher",
+  "max": [
+   50.00000762939453,
+   20.585628509521484,
+   38.7054443359375
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Kiefernhaeher/SM_Tier_Kiefernhaeher",
+  "min": [
+   -50.00000762939453,
+   -20.585636138916016,
+   -8.627423540019663e-07
+  ]
+ },
+ "Kohlenechse": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Kohlenechse/M_Kohlenechse",
+  "max": [
+   50.00000762939453,
+   26.129154205322266,
+   34.1217041015625
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Kohlenechse/SM_Tier_Kohlenechse",
+  "min": [
+   -50.00000762939453,
+   -26.129154205322266,
+   -9.100315878640686e-07
+  ]
+ },
+ "Moosgeweihhirsch": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Moosgeweihhirsch/M_Moosgeweihhirsch",
+  "max": [
+   41.39099884033203,
+   20.83892250061035,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Moosgeweihhirsch/SM_Tier_Moosgeweihhirsch",
+  "min": [
+   -41.39099884033203,
+   -20.83893585205078,
+   1.6968073168754927e-07
+  ]
+ },
+ "Nebelreiher": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Nebelreiher/M_Nebelreiher",
+  "max": [
+   31.362918853759766,
+   16.192626953125,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Nebelreiher/SM_Tier_Nebelreiher",
+  "min": [
+   -31.362918853759766,
+   -16.192626953125,
+   2.661262783476559e-07
+  ]
+ },
+ "Nebelreiher_Flug": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Nebelreiher_Flug/M_Nebelreiher_Flug",
+  "max": [
+   50.00000762939453,
+   29.867555618286133,
+   40.0787353515625
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Nebelreiher_Flug/SM_Tier_Nebelreiher_Flug",
+  "min": [
+   -50.00000762939453,
+   -29.867557525634766,
+   -1.2874104413640453e-06
+  ]
+ },
+ "Pfeifmurmel": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Pfeifmurmel/M_Pfeifmurmel",
+  "max": [
+   19.7998104095459,
+   50.000003814697266,
+   55.0048828125
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Pfeifmurmel/SM_Tier_Pfeifmurmel",
+  "min": [
+   -19.79981231689453,
+   -50.00000762939453,
+   1.300616759181139e-06
+  ]
+ },
+ "Raureifhuhn": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Raureifhuhn/M_Raureifhuhn",
+  "max": [
+   50.00000762939453,
+   24.343873977661133,
+   37.078857421875
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Raureifhuhn/SM_Tier_Raureifhuhn",
+  "min": [
+   -50.00000762939453,
+   -24.343875885009766,
+   -4.6271944142972643e-07
+  ]
+ },
+ "Russkraehe_Flug": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Russkraehe_Flug/M_Russkraehe_Flug",
+  "max": [
+   50.00000762939453,
+   25.231929779052734,
+   30.6060791015625
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Russkraehe_Flug/SM_Tier_Russkraehe_Flug",
+  "min": [
+   -50.00000762939453,
+   -25.231937408447266,
+   -1.2005681071514118e-07
+  ]
+ },
+ "Schlackenkaefer": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Schlackenkaefer/M_Schlackenkaefer",
+  "max": [
+   49.999996185302734,
+   42.96570587158203,
+   51.617431640625
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Schlackenkaefer/SM_Tier_Schlackenkaefer",
+  "min": [
+   -50.000003814697266,
+   -42.96570587158203,
+   1.8622164361659088e-06
+  ]
+ },
+ "Schlackenkugel": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Schlackenkugel/M_Schlackenkugel",
+  "max": [
+   49.39881134033203,
+   50.000003814697266,
+   99.139404296875
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Schlackenkugel/SM_Tier_Schlackenkugel",
+  "min": [
+   -49.39881134033203,
+   -50.00000762939453,
+   1.9911546189632645e-08
+  ]
+ },
+ "Schneeglimmer": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Schneeglimmer/M_Schneeglimmer",
+  "max": [
+   50.00000762939453,
+   10.733796119689941,
+   51.025390625
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Schneeglimmer/SM_Tier_Schneeglimmer",
+  "min": [
+   -50.00000762939453,
+   -10.733797073364258,
+   1.7646712535679399e-07
+  ]
+ },
+ "Silberhoernchen": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Silberhoernchen/M_Silberhoernchen",
+  "max": [
+   50.00000762939453,
+   20.9991397857666,
+   80.950927734375
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Silberhoernchen/SM_Tier_Silberhoernchen",
+  "min": [
+   -50.00000762939453,
+   -20.999149322509766,
+   -6.402368626368116e-07
+  ]
+ },
+ "Speiertaube": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Speiertaube/M_Speiertaube",
+  "max": [
+   50.00000762939453,
+   25.961305618286133,
+   49.64599609375
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Speiertaube/SM_Tier_Speiertaube",
+  "min": [
+   -50.00000762939453,
+   -25.961307525634766,
+   -1.1189306405867683e-06
+  ]
+ },
+ "Spiralschnecke": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Spiralschnecke/M_Spiralschnecke",
+  "max": [
+   50.00000762939453,
+   24.526981353759766,
+   70.404052734375
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Spiralschnecke/SM_Tier_Spiralschnecke",
+  "min": [
+   -50.00000762939453,
+   -24.526981353759766,
+   -5.495938921740162e-07
+  ]
+ },
+ "Strohmaus": {
+  "material": "/Game/Vael/Tiere/Aschenmark/Strohmaus/M_Strohmaus",
+  "max": [
+   27.392587661743164,
+   50.000003814697266,
+   54.229736328125
+  ],
+  "mesh": "/Game/Vael/Tiere/Aschenmark/Strohmaus/SM_Tier_Strohmaus",
+  "min": [
+   -27.392587661743164,
+   -50.00000762939453,
+   -1.1216991424589651e-07
+  ]
+ },
+ "Tauschnaepper": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Tauschnaepper/M_Tauschnaepper",
+  "max": [
+   50.00000762939453,
+   23.167423248291016,
+   82.51953125
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Tauschnaepper/SM_Tier_Tauschnaepper",
+  "min": [
+   -50.00000762939453,
+   -23.167421340942383,
+   4.2940359890053514e-07
+  ]
+ },
+ "Tauschnaepper_Flug": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Tauschnaepper_Flug/M_Tauschnaepper_Flug",
+  "max": [
+   50.00000762939453,
+   37.29248046875,
+   63.519287109375
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Tauschnaepper_Flug/SM_Tier_Tauschnaepper_Flug",
+  "min": [
+   -50.00001525878906,
+   -37.29248809814453,
+   -1.4700303836434614e-06
+  ]
+ },
+ "Zinnenflatter": {
+  "material": "/Game/Vael/Tiere/Sturmzinnen/Zinnenflatter/M_Zinnenflatter",
+  "max": [
+   50.00000762939453,
+   18.00537109375,
+   46.5484619140625
+  ],
+  "mesh": "/Game/Vael/Tiere/Sturmzinnen/Zinnenflatter/SM_Tier_Zinnenflatter",
+  "min": [
+   -50.00000762939453,
+   -18.00537109375,
+   -7.564919997093966e-07
+  ]
+ },
+ "Zunderigel": {
+  "material": "/Game/Vael/Tiere/Wurzelforst/Zunderigel/M_Zunderigel",
+  "max": [
+   50.00000762939453,
+   36.9598388671875,
+   74.737548828125
+  ],
+  "mesh": "/Game/Vael/Tiere/Wurzelforst/Zunderigel/SM_Tier_Zunderigel",
+  "min": [
+   -50.00000762939453,
+   -36.959842681884766,
+   -4.60084748965528e-07
+  ]
+ }
+}

@@ -45,6 +45,11 @@ PACKS = {
 }
 TAG = "UrbaumRefugium"
 SEED = 61
+# The Tripo models of the refugium (Scripts/ImportRefugiumTripo.py, 08.12.2026): sizes and paths per model. They are only the
+# look; walking still happens on the simple boxes (style rules: walkable geometry is our own kit).
+TRIPO_DATA = os.path.join(ROOT, "Scripts", "Data", "Refugium", "tripo_masse.json")
+TRIPO = json.load(open(TRIPO_DATA, encoding="utf-8")) if os.path.exists(TRIPO_DATA) else {}
+TRIPO_FRONT = 90.0  # a Tripo model looks along its local +Y (the drawing's front); door of a hut, face of a frame
 
 TREE_SCALE = 0.6          # the Tripo tree is 48 m; here 29 m, trunk radius about 3.7 m
 TRUNK_RADIUS = 380.0      # cm, collision and where the floors start
@@ -74,6 +79,7 @@ HOUSES = [
     {"ebene": 4, "a": 275.0, "r": 640.0, "groesse": 140.0, "innen": "schrein", "tuer": -90.0},
 ]
 WALL_HEIGHT = 270.0
+LOOKOUT_RADIUS = 1000.0  # the hanging bridge leaves the outer end of floor 1 here
 LOW_WALL = 105.0
 
 assets = unreal.EditorAssetLibrary
@@ -151,7 +157,60 @@ def point_light(location, label, folder, color, intensity, radius, tags=()):
     return light
 
 
+def tripo(name, location, label, folder, yaw=0.0, width=None, height=None, depth=None, pitch=0.0, roll=0.0, tags=(), shadow=True,
+          anchor="bottom", stretch=None):
+    """A Tripo model fitted by one measure (width = local X, depth = local Y, height = Z), standing with its bottom
+    (anchor "bottom"), its top ("top") or its middle ("centre") on location; turned by yaw around its own middle.
+    stretch: (x, y, z) extra factors on top of the uniform fit. Returns the actor and its size in cm after fitting."""
+    data = TRIPO.get(name)
+    mesh = load(data["mesh"]) if data else None
+    if mesh is None:
+        notes.append("Tripo missing " + name)
+        return None, (0.0, 0.0, 0.0)
+    lo, hi = data["min"], data["max"]
+    size = [hi[i] - lo[i] for i in range(3)]
+    if width:
+        s = width / size[0]
+    elif height:
+        s = height / size[2]
+    elif depth:
+        s = depth / size[1]
+    else:
+        s = 1.0
+    f = stretch or (1.0, 1.0, 1.0)
+    scale = (s * f[0], s * f[1], s * f[2])
+    # the middle of the model in its own space, turned with the actor, so location is the middle of the footprint
+    mid = [(lo[i] + hi[i]) * 0.5 * scale[i] for i in range(3)]
+    c, s_ = math.cos(math.radians(yaw)), math.sin(math.radians(yaw))
+    offset = unreal.Vector(mid[0] * c - mid[1] * s_, mid[0] * s_ + mid[1] * c, 0.0)
+    z = {"bottom": lo[2] * scale[2], "top": hi[2] * scale[2], "centre": mid[2]}[anchor]
+    where = unreal.Vector(location.x - offset.x, location.y - offset.y, location.z - z)
+    actor = mesh_actor(mesh, where, label, folder, yaw=yaw, pitch=pitch, roll=roll, scale=scale, tags=tags, shadow=shadow)
+    return actor, (size[0] * scale[0], size[1] * scale[1], size[2] * scale[2])
+
+
 # ---------------------------------------------------------------- pieces
+
+def rail_kind(height):
+    """Dark braided roots near the ground, silver branches with pointed arches up in the crown"""
+    return "Gelaender_Wurzelgeflecht" if height < 1000.0 else "Gelaender_Silberast"
+
+
+RAIL_HEIGHT = 100.0
+
+
+def rail(kind, location, label, folder, yaw, length, tags, pitch=0.0):
+    """One carved railing module along yaw, stretched to length, always about a metre high"""
+    data = TRIPO.get(kind)
+    if not data:
+        notes.append("Tripo missing " + kind)
+        return None
+    size_x = data["max"][0] - data["min"][0]
+    size_z = data["max"][2] - data["min"][2]
+    s = length / size_x
+    return tripo(kind, location, label, folder, yaw=yaw, pitch=pitch, width=length, tags=tags,
+                 stretch=(1.0, 1.0, RAIL_HEIGHT / (size_z * s)))[0]
+
 
 def floor_ring(terrace, wood, dark):
     """Planks of one floor as boxes around the trunk, beams under them, a railing along the outer edge"""
@@ -168,11 +227,13 @@ def floor_ring(terrace, wood, dark):
         width = 2.0 * r1 * math.sin(math.radians(step * 0.5)) + 12.0
         box(polar(a, mid, h - 15.0), (r1 - r0, width, 30.0), "{} Boden {:02d}".format(name, k + 1), folder, yaw=a,
             material=wood, tags=(name,))
-        # a beam under every second piece, from the trunk out and down to the bark
+        # a carved bracket (Tripo Konsole) under every second piece, its flat top under the planks, its back to the trunk;
+        # dark root arches on the lower floors, silver branch fans higher up
         if k % 2 == 0:
             length = r1 - r0
-            mesh_actor(SHAPES["cube"], polar(a, r0 + length * 0.45, h - 60.0), "{} Balken {:02d}".format(name, k + 1), folder, yaw=a,
-                       pitch=-12.0, scale=(length * 0.95 / 100.0, 0.28, 0.32), material=dark, tags=(name,))
+            kind = "Konsole_Wurzelbogen" if terrace["h"] < 1000.0 else "Konsole_Astfaecher"
+            tripo(kind, polar(a, r0 + length * 0.55, h - 30.0), "{} Konsole {:02d}".format(name, k + 1), folder, yaw=a,
+                  width=min(length * 0.6, 380.0), anchor="top", tags=(name,))
     return count
 
 
@@ -190,15 +251,12 @@ def railing(terrace, gaps, wood, dark):
         b = min(a + step_deg, a1)
         mid = (a + b) * 0.5
         if not any(abs(mid - g) < w for g, w in gaps):
-            post(polar(a, edge, h), 115.0, 7.0, "{} Pfosten".format(name), folder, dark, tags=(name,))
             chord = 2.0 * edge * math.sin(math.radians((b - a) * 0.5))
-            box(polar(mid, edge, h + 100.0), (10.0, chord + 6.0, 10.0), "{} Handlauf".format(name), folder, yaw=mid, material=wood,
-                tags=(name,))
-            # the lower rail stops a fall, curved branches of wood between
-            box(polar(mid, edge, h + 50.0), (6.0, chord + 6.0, 70.0), "{} Bruestung".format(name), folder, yaw=mid, material=dark,
+            # one carved railing module per piece (Tripo Gelaender, posts at both ends, neighbours share them)
+            rail(rail_kind(h), polar(mid, edge, h), "{} Gelaender".format(name), folder, mid - 90.0, chord + 14.0, (name,))
+            # an invisible wall stops a fall
+            box(polar(mid, edge, h + 50.0), (6.0, chord + 6.0, 110.0), "{} Bruestung".format(name), folder, yaw=mid, material=dark,
                 tags=(name,), collision=True).static_mesh_component.set_visibility(False)
-            box(polar(mid, edge, h + 45.0), (5.0, chord, 5.0), "{} Mittelholm".format(name), folder, yaw=mid, material=wood,
-                tags=(name,), collision=False)
             pieces += 1
         a = b
     return pieces
@@ -216,10 +274,8 @@ def end_rails(terrace, keep_free, wood, dark):
             nxt = min(r + 170.0, r1 - 20.0)
             mid = (r + nxt) * 0.5
             if free is None or not (free[0] - 30.0 < mid < free[1] + 30.0):
-                post(polar(angle, r, h), 115.0, 7.0, "{} Pfosten Ende".format(name), folder, dark, tags=(name,))
-                box(polar(angle, mid, h + 100.0), (nxt - r + 6.0, 10.0, 10.0), "{} Handlauf Ende".format(name), folder, yaw=angle,
-                    material=wood, tags=(name,))
-                box(polar(angle, mid, h + 50.0), (nxt - r + 6.0, 6.0, 70.0), "{} Bruestung Ende".format(name), folder, yaw=angle,
+                rail(rail_kind(h), polar(angle, mid, h), "{} Gelaender Ende".format(name), folder, angle, nxt - r + 14.0, (name,))
+                box(polar(angle, mid, h + 50.0), (nxt - r + 6.0, 6.0, 110.0), "{} Bruestung Ende".format(name), folder, yaw=angle,
                     material=dark, tags=(name,)).static_mesh_component.set_visibility(False)
             r = nxt
 
@@ -251,38 +307,82 @@ def stair(spec, wood, dark):
         slope = math.hypot(length, zb - za)
         box(mid, (slope + 14.0, width, 20.0), "{} Rampe {:02d}".format(spec["name"], k + 1), folder, yaw=yaw, pitch=pitch,
             material=dark, tags=tags)
-        # steps every 32 cm along the way
-        steps = max(1, int(length / 32.0))
-        for s in range(steps):
-            t = (s + 0.5) / steps
-            p = unreal.Vector(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, za + (zb - za) * t + 4.0)
-            box(p, (22.0, width - 8.0, 8.0), "{} Stufe".format(spec["name"]), folder, yaw=yaw, material=wood, collision=False, tags=tags)
-            planks += 1
-        # rails on both sides
+        if "radial" in spec:
+            # the wide stair from the ground: planks every 32 cm along the way
+            steps = max(1, int(length / 32.0))
+            for s in range(steps):
+                t = (s + 0.5) / steps
+                p = unreal.Vector(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, za + (zb - za) * t + 4.0)
+                box(p, (22.0, width - 8.0, 8.0), "{} Stufe".format(spec["name"]), folder, yaw=yaw, material=wood, collision=False,
+                    tags=tags)
+                planks += 1
+        else:
+            # the winding stairs up the bark: bracket fungi as steps (Tripo Pilzstufe), every 55 cm, layered over each other;
+            # tinder fungus low, pearl porling high; the ramp under them carries the walking
+            steps = max(1, int(length / 55.0))
+            kind = "Pilzstufe_Zunderschwamm" if z1 <= 900.0 else "Pilzstufe_Perlmuttporling"
+            for s in range(steps):
+                t = (s + 0.5) / steps
+                p = unreal.Vector(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, za + (zb - za) * t + 6.0)
+                tripo(kind, p, "{} Pilzstufe".format(spec["name"]), folder, yaw=yaw + 90.0 + rng.uniform(-8.0, 8.0),
+                      width=width * rng.uniform(0.85, 0.98), anchor="top", tags=tags)
+                planks += 1
+        # carved railings on both sides, tilted with the stair
         side = unreal.Vector(-math.sin(math.radians(yaw)), math.cos(math.radians(yaw)), 0.0)
         for sign in ((-1.0, 1.0) if (k > 0 or "radial" in spec) else ()):  # the foot of a winding stair stays open at the sides
             off = unreal.Vector(side.x * sign * (width * 0.5 - 6.0), side.y * sign * (width * 0.5 - 6.0), 0.0)
-            box(unreal.Vector(mid.x + off.x, mid.y + off.y, mid.z + 100.0), (slope + 10.0, 8.0, 8.0), "{} Handlauf".format(spec["name"]),
-                folder, yaw=yaw, pitch=pitch, material=wood, collision=False, tags=tags)
-            box(unreal.Vector(mid.x + off.x, mid.y + off.y, mid.z + 55.0), (slope + 10.0, 6.0, 90.0), "{} Bruestung".format(spec["name"]),
+            pieces = max(1, int(math.ceil(slope / 200.0)))
+            for q in range(pieces):
+                t = (q + 0.5) / pieces
+                p = unreal.Vector(a.x + (b.x - a.x) * t + off.x, a.y + (b.y - a.y) * t + off.y, za + (zb - za) * t)
+                rail(rail_kind(z1), p, "{} Gelaender".format(spec["name"]), folder, yaw, slope / pieces + 12.0, tags, pitch=pitch)
+            box(unreal.Vector(mid.x + off.x, mid.y + off.y, mid.z + 55.0), (slope + 10.0, 6.0, 110.0), "{} Bruestung".format(spec["name"]),
                 folder, yaw=yaw, pitch=pitch, tags=tags).static_mesh_component.set_visibility(False)
-            post(unreal.Vector(a.x + off.x, a.y + off.y, za), 110.0, 6.0, "{} Pfosten".format(spec["name"]), folder, dark, tags=tags,
-                 collision=False)
     return planks
 
 
+# the look of each hut (Tripo, 08.12.2026): shell, roof, door frame, window frame
+HUT_LOOK = [
+    ("Huette_Wurzelgeflecht", "Dach_Rindenschindel", "Tuer_Wurzelbogen", "Fenster_Wurzelrund"),
+    ("Huette_Lehmfachwerk", "Dach_Pilzhut", "Tuer_Wurzelbogen", "Fenster_Wurzelrund"),
+    ("Huette_Wurzelgeflecht", "Dach_Lebendholz", "Tuer_Wurzelbogen", "Fenster_Wurzelrund"),
+    ("Huette_Lehmfachwerk", "Dach_Rindenschindel", "Tuer_Wurzelbogen", "Fenster_Wurzelrund"),
+    ("Huette_Silberflechtwerk", "Dach_Pilzhut", "Tuer_Silberast", "Fenster_Silberspitzoval"),
+    ("Huette_Silberflechtwerk", "Dach_Lebendholz", "Tuer_Silberast", "Fenster_Silberspitzoval"),
+    ("Huette_Silberflechtwerk", "Dach_Pilzhut", "Tuer_Silberast", "Fenster_Silberspitzoval"),
+]
+SHELL_HEIGHT = 265.0
+
+
 def house(index, spec, floor_h, wood, dark, roof_mat, moss, lantern, lantern_mat, view_houses):
-    """A round hut: floor, walls with a door to the outside (low on the camera side), pointed roof, things inside, a lantern"""
+    """A round hut. Outside: the Tripo shell with its roof (both lifted away while someone is inside). Inside: low walls with a
+    door to the outside (low on the camera side), a carved door and window frames, furniture; they only show while someone is
+    inside (tag <roof>_Innen, AVaelRefugeView). The walls always block."""
     tag = "Ebene_{}".format(spec["ebene"]) if spec["ebene"] > 0 else "Boden"
     roof_tag = "Dach_{}".format(index + 1)
+    inner_tag = roof_tag + "_Innen"
+    shell_kind, roof_kind, door_kind, window_kind = HUT_LOOK[index % len(HUT_LOOK)]
     folder = "Refugium/Huetten/Huette {} ({})".format(index + 1, spec["innen"])
     centre = polar(spec["a"], spec["r"], floor_h)
     radius = spec["groesse"]
     out_yaw = spec["a"] + spec.get("tuer", 0.0)  # door outwards on the ground, along the walkway up on the floors
     tags = (tag,)
+    inner = (inner_tag,)
     # floor a little above the planks, so it reads as the hut's own
     mesh_actor(SHAPES["cylinder"], unreal.Vector(centre.x, centre.y, floor_h + 4.0), "Huettenboden", folder,
                scale=(radius * 2.05 / 100.0, radius * 2.05 / 100.0, 0.08), material=wood, collision=True, tags=tags)
+
+    # the shell: Tripo hut, its door towards out_yaw, stretched up so the door is high enough even on small huts
+    data = TRIPO.get(shell_kind)
+    width = radius * 2.0 * 1.08
+    stretch = (1.0, 1.0, 1.0)
+    if data:
+        natural = (data["max"][2] - data["min"][2]) * width / (data["max"][0] - data["min"][0])
+        stretch = (1.0, 1.0, max(1.0, SHELL_HEIGHT / natural))
+    shell, shell_size = tripo(shell_kind, unreal.Vector(centre.x, centre.y, floor_h), "Huette", folder, yaw=out_yaw - TRIPO_FRONT,
+                              width=width, stretch=stretch, tags=(tag, roof_tag))
+    top = floor_h + (shell_size[2] if shell is not None else WALL_HEIGHT)
+
     segments = 12
     seg_width = 2.0 * radius * math.sin(math.pi / segments) + 8.0
     # the door leaves out one wall piece on big huts and three on small ones, so it is always over a metre wide
@@ -295,72 +395,92 @@ def house(index, spec, floor_h, wood, dark, roof_mat, moss, lantern, lantern_mat
         normal = (math.cos(math.radians(a)), math.sin(math.radians(a)))
         camera_side = normal[0] * CAMERA_BACK[0] + normal[1] * CAMERA_BACK[1]
         height = LOW_WALL if camera_side > 0.25 else WALL_HEIGHT
-        p = unreal.Vector(centre.x + normal[0] * radius, centre.y + normal[1] * radius, floor_h + height * 0.5)
-        box(p, (16.0, seg_width, height), "Wand", folder, yaw=a, material=wood if k % 2 else dark, tags=tags)
-        # a window in the high walls beside the door: a warm pane set into the wall
+        p = unreal.Vector(centre.x + normal[0] * (radius - 6.0), centre.y + normal[1] * (radius - 6.0), floor_h + height * 0.5)
+        box(p, (16.0, seg_width, height), "Wand", folder, yaw=a, material=wood if k % 2 else dark, tags=inner)
+        # a window in the high walls beside the door: a warm pane in a carved frame
         if height == WALL_HEIGHT and k in (2, segments - 2):
-            box(unreal.Vector(p.x + normal[0] * 2.0, p.y + normal[1] * 2.0, floor_h + 170.0), (18.0, seg_width * 0.45, 55.0), "Fenster",
-                folder, yaw=a, material=SHAPES["fenster"], collision=False, tags=tags)
-    # door frame: two posts and a lintel of dark wood
+            pane = unreal.Vector(p.x - normal[0] * 10.0, p.y - normal[1] * 10.0, floor_h + 170.0)
+            box(pane, (18.0, seg_width * 0.45, 55.0), "Fenster", folder, yaw=a, material=SHAPES["fenster"], collision=False, tags=inner)
+            tripo(window_kind, unreal.Vector(pane.x, pane.y, floor_h + 170.0), "Fensterrahmen", folder, yaw=a - TRIPO_FRONT + 180.0,
+                  width=seg_width * 0.75, anchor="centre", tags=inner, shadow=False)
+    # the door frame inside the opening, its face to the room
     door = (math.cos(math.radians(out_yaw)), math.sin(math.radians(out_yaw)))
     side = (-door[1], door[0])
-    edge = door_half + math.degrees(9.0 / radius)  # posts just outside the opening
-    for sign in (-1.0, 1.0):
-        a = math.radians(out_yaw + sign * edge)
-        post(unreal.Vector(centre.x + math.cos(a) * radius, centre.y + math.sin(a) * radius, floor_h), 220.0, 9.0, "Tuerpfosten", folder,
-             dark, tags=tags)
+    edge = door_half + math.degrees(9.0 / radius)
     opening = 2.0 * radius * math.sin(math.radians(edge))
-    depth = radius * math.cos(math.radians(edge))
-    box(unreal.Vector(centre.x + door[0] * depth, centre.y + door[1] * depth, floor_h + 225.0), (20.0, opening + 20.0, 18.0), "Tuersturz",
-        folder, yaw=out_yaw, material=dark, collision=False, tags=tags)
-    # roof: a pointed cone of bark with a moss cap, overhanging the walls; lifted away while someone is inside
-    roof_h = radius * 1.6
-    mesh_actor(SHAPES["cone"], unreal.Vector(centre.x, centre.y, floor_h + WALL_HEIGHT + roof_h * 0.5 - 10.0), "Dach", folder,
-               yaw=rng.uniform(0, 360), roll=rng.uniform(-4, 4), scale=(radius * 2.5 / 100.0, radius * 2.5 / 100.0, roof_h / 100.0),
-               material=roof_mat, tags=(tag, roof_tag))
-    mesh_actor(SHAPES["sphere"], unreal.Vector(centre.x, centre.y, floor_h + WALL_HEIGHT + roof_h * 0.82), "Moosmuetze", folder,
-               scale=(radius * 0.6 / 100.0, radius * 0.6 / 100.0, radius * 0.35 / 100.0), material=moss, tags=(tag, roof_tag))
+    depth = radius * math.cos(math.radians(edge)) - 8.0
+    tripo(door_kind, unreal.Vector(centre.x + door[0] * depth, centre.y + door[1] * depth, floor_h), "Tuerrahmen", folder,
+          yaw=out_yaw - TRIPO_FRONT + 180.0, width=opening + 40.0, tags=inner)
+
+    # roof: Tripo roof on the shell, overhanging it, not taller than the old cone; lifted away while someone is inside
+    data = TRIPO.get(roof_kind)
+    roof_w = radius * 2.0 * 1.32
+    roof_stretch = (1.0, 1.0, 1.0)
+    if data:
+        natural = (data["max"][2] - data["min"][2]) * roof_w / (data["max"][0] - data["min"][0])
+        roof_stretch = (1.0, 1.0, min(1.0, radius * 1.7 / natural))
+    tripo(roof_kind, unreal.Vector(centre.x, centre.y, top - 25.0), "Dach", folder, yaw=rng.uniform(0, 360), width=roof_w,
+          stretch=roof_stretch, tags=(tag, roof_tag))
     view_houses.append({"tag": roof_tag, "centre": unreal.Vector(centre.x, centre.y, floor_h + 130.0),
                         "extent": unreal.Vector(radius + 20.0, radius + 20.0, 150.0), "yaw": out_yaw})
 
     # inside, everything against the back wall (the trunk side), so the door stays free
     back = (-door[0], -door[1])
 
-    def inner(distance, across, z=0.0):
+    def at(distance, across, z=0.0):
         return unreal.Vector(centre.x + back[0] * distance + side[0] * across, centre.y + back[1] * distance + side[1] * across, floor_h + z)
 
+    facing = out_yaw - TRIPO_FRONT  # furniture with its front to the door
+    small = radius < 170.0
     kind = spec["innen"]
     if kind == "schlafen":
-        box(inner(radius * 0.45, -radius * 0.25, 22.0), (95.0, 190.0, 40.0), "Bettgestell", folder, yaw=out_yaw, material=dark, tags=tags)
-        box(inner(radius * 0.45, -radius * 0.25, 48.0), (85.0, 180.0, 14.0), "Moosbett", folder, yaw=out_yaw, material=moss,
-            collision=False, tags=tags)
-        mesh_actor(SHAPES["cylinder"], inner(radius * 0.2, radius * 0.5, 30.0), "Hocker", folder, scale=(0.4, 0.4, 0.6),
-                   material=wood, collision=True, tags=tags)
+        box(at(radius * 0.45, -radius * 0.25, 22.0), (95.0, 190.0, 40.0), "Bett (Kollision)", folder, yaw=out_yaw, material=dark,
+            tags=tags, hidden=True)
+        tripo("Moebel_Moosbett", at(radius * 0.45, -radius * 0.25), "Moosbett", folder, yaw=facing + 90.0, depth=150.0 if small else 195.0,
+              tags=tags)
+        tripo("Deko_Weidenkorb", at(radius * 0.2, radius * 0.5), "Weidenkorb", folder, yaw=rng.uniform(0, 360), height=45.0, tags=tags)
     elif kind in ("stube", "werkstatt"):
-        mesh_actor(SHAPES["cylinder"], inner(radius * 0.1, 0.0, 40.0), "Tisch", folder, scale=(1.0, 1.0, 0.8), material=wood,
-                   collision=True, tags=tags)
+        tripo("Moebel_Baumscheibentisch", at(radius * 0.1, 0.0), "Baumscheibentisch", folder, yaw=rng.uniform(0, 360),
+              width=105.0 if small else 140.0, tags=tags)
+        box(at(radius * 0.1, 0.0, 40.0), (90.0, 90.0, 80.0), "Tisch (Kollision)", folder, tags=tags, hidden=True)
         for k in range(3):
             a = math.radians(120.0 * k + 30.0)
-            mesh_actor(SHAPES["cylinder"], inner(radius * 0.1 + math.cos(a) * 85.0, math.sin(a) * 85.0, 22.0), "Hocker", folder,
+            mesh_actor(SHAPES["cylinder"], at(radius * 0.1 + math.cos(a) * 85.0, math.sin(a) * 85.0, 22.0), "Hocker", folder,
                        scale=(0.35, 0.35, 0.45), material=dark, collision=True, tags=tags)
         if kind == "werkstatt":
-            box(inner(radius * 0.7, radius * 0.3, 45.0), (60.0, 150.0, 90.0), "Werkbank", folder, yaw=out_yaw, material=dark, tags=tags)
+            tripo("Moebel_Kraeuterbank", at(radius * 0.7, radius * 0.3), "Kraeuterbank", folder, yaw=facing, width=150.0, tags=tags)
+            box(at(radius * 0.7, radius * 0.3, 45.0), (60.0, 150.0, 90.0), "Werkbank (Kollision)", folder, yaw=out_yaw, tags=tags,
+                hidden=True)
     elif kind == "vorrat":
-        for k in range(4):
-            mesh_actor(SHAPES["cylinder"], inner(radius * 0.55, (k - 1.5) * 70.0, 45.0), "Fass", folder, scale=(0.55, 0.55, 0.9),
-                       material=wood if k % 2 else dark, collision=True, tags=tags)
+        tripo("Deko_Tontoepfe", at(radius * 0.55, -radius * 0.35), "Tontoepfe", folder, yaw=facing, width=110.0, tags=tags)
+        tripo("Deko_Weidenkorb", at(radius * 0.5, radius * 0.25), "Weidenkorb", folder, yaw=rng.uniform(0, 360), height=70.0, tags=tags)
+        tripo("Deko_Weidenkorb", at(radius * 0.2, radius * 0.55), "Weidenkorb", folder, yaw=rng.uniform(0, 360), height=50.0, tags=tags)
+        box(at(radius * 0.5, 0.0, 40.0), (70.0, 200.0, 80.0), "Vorrat (Kollision)", folder, yaw=out_yaw, tags=tags, hidden=True)
     elif kind == "schrein":
-        mesh_actor(SHAPES["sphere"], inner(radius * 0.4, 0.0, 50.0), "Schreinstein", folder, scale=(0.8, 0.8, 1.0), material=moss,
+        mesh_actor(SHAPES["sphere"], at(radius * 0.4, 0.0, 50.0), "Schreinstein", folder, scale=(0.8, 0.8, 1.0), material=moss,
                    collision=True, tags=tags)
+        tripo("Licht_Mondgluehbluete", at(radius * 0.35, radius * 0.5), "Mondgluehbluete", folder, yaw=facing, height=150.0, tags=tags)
     # a shelf on the back wall
-    box(inner(radius * 0.86, radius * 0.35, 140.0), (24.0, 110.0, 160.0), "Regal", folder, yaw=out_yaw, material=dark, tags=tags)
-    # a lantern blossom hanging inside, and its light
-    if lantern is not None:
-        mesh_actor(lantern, inner(0.0, 0.0, 215.0), "Laterne", folder, scale=0.35, material=lantern_mat, tags=(tag, roof_tag), shadow=False)
-    point_light(inner(0.0, 0.0, 190.0), "Huettenlicht", folder, (1.0, 0.68, 0.38), 9.0, radius * 3.2, tags=tags)
+    shelf = "Moebel_Hohlstammregal" if kind in ("vorrat", "werkstatt") else "Moebel_Wandregal"
+    tripo(shelf, at(radius * 0.8, radius * 0.35), "Regal", folder, yaw=facing, height=150.0 if small else 175.0, tags=tags)
+    box(at(radius * 0.86, radius * 0.35, 80.0), (24.0, 90.0, 160.0), "Regal (Kollision)", folder, yaw=out_yaw, tags=tags, hidden=True)
+    # herbs hanging to dry from the ceiling
+    tripo("Deko_Kraeuterbuendel", at(radius * 0.6, -radius * 0.45, 250.0), "Kraeuterbuendel", folder, yaw=facing, height=55.0,
+          anchor="top", tags=tags, shadow=False)
+    # a glow-mushroom lantern hanging inside, and its light
+    tripo("Licht_Gluehpilzlaterne", at(0.0, 0.0, 255.0), "Gluehpilzlaterne", folder, yaw=rng.uniform(0, 360), height=70.0, anchor="top",
+          tags=(tag, roof_tag), shadow=False)
+    point_light(at(0.0, 0.0, 175.0), "Huettenlicht", folder, (1.0, 0.68, 0.38), 9.0, radius * 3.2, tags=tags)
+    point_light(at(0.0, 0.0, 205.0), "Laternenschein", folder, (0.55, 0.95, 0.85), 3.0, radius * 2.0, tags=tags)
     if spec.get("rast"):
-        spawn(unreal.VaelRestSpot, inner(radius * 0.2, -radius * 0.25, 0.0), "Rastplatz (Moosbett)", "Spiel")
+        spawn(unreal.VaelRestSpot, at(radius * 0.2, -radius * 0.25, 0.0), "Rastplatz (Moosbett)", "Spiel")
+    # outside: a basket or pots by the door
+    by_door = unreal.Vector(centre.x + door[0] * (radius + 60.0) + side[0] * 110.0, centre.y + door[1] * (radius + 60.0) + side[1] * 110.0,
+                            floor_h)
+    tripo("Deko_Tontoepfe" if index % 2 else "Deko_Weidenkorb", by_door, "Vor der Tuer", folder, yaw=rng.uniform(0, 360),
+          height=55.0, tags=tags)
     return centre
+
 
 
 def fairies(level_actors_tag):
@@ -489,6 +609,157 @@ def import_tunnel_picture():
         log("tunnel picture imported")
 
 
+def gate(kind, location, yaw, width, stage, label, block):
+    """A sleeping barrier (AVaelRefugeGate) with a Tripo Sperre: gone once the refugium reaches its stage"""
+    data = TRIPO.get(kind)
+    mesh = load(data["mesh"]) if data else None
+    if mesh is None:
+        notes.append("Tripo missing " + kind)
+        return None
+    g = spawn(unreal.VaelRefugeGate, location, label, "Spiel/Sperren", unreal.Rotator(0.0, 0.0, yaw))
+    g.set_editor_property("refugium", "Urbaum")
+    g.set_editor_property("open_at_stage", stage)
+    s = width / (data["max"][0] - data["min"][0])
+    g.setup_gate(mesh, None, unreal.Vector(s, s, s), unreal.Vector(*block))
+    barrier = g.get_editor_property("barrier")
+    lo, hi = data["min"], data["max"]
+    barrier.set_editor_property("relative_location", unreal.Vector(-(lo[0] + hi[0]) * 0.5 * s, -(lo[1] + hi[1]) * 0.5 * s, -lo[2] * s))
+    return g
+
+
+def dress(dark):
+    """Everything of the Hain around the huts (Tripo, 08.12.2026): gate and arch on the way, platforms under the ground huts,
+    torch posts on the floors, glow lanterns under them, ground clusters, the garden with beds, brew station and root board,
+    washing line, fairy nests, the sleeping barriers and the lookout with the hanging bridge. Returns the number of lights."""
+    lights = 0
+    folder = "Refugium/Hain"
+    # the way in: the arch of the Hain, then the bridge gate at the foot of the wide stair
+    tripo("Hain_Eingangsbogen", polar(225.0, 2850.0), "Eingangsbogen des Hains", folder, yaw=225.0 - TRIPO_FRONT, height=480.0)
+    tripo("Steg_Brueckentor", polar(225.0, 2400.0), "Brueckentor", folder, yaw=225.0 - TRIPO_FRONT, height=430.0)
+    # tree-slice platforms under the two ground huts
+    for spec in HOUSES:
+        if spec["ebene"] == 0:
+            tripo("Plattform_Baumscheibe", polar(spec["a"], spec["r"], 3.0), "Baumscheibe", "Refugium/Huetten", yaw=rng.uniform(0, 360),
+                  width=spec["groesse"] * 2.6, anchor="top", tags=("Boden",))
+    # torch posts at both ends of every floor (flame and warm light; the post itself is unlit wood), a glow lantern under it
+    for t in TERRACES:
+        for k, a in enumerate((t["a"][0] + 3.0, t["a"][1] - 3.0)):
+            p = polar(a, t["r"][1] - 55.0, t["h"])
+            tripo("Licht_Fackelpfosten", p, "Fackelpfosten", "Refugium/Licht", yaw=a - TRIPO_FRONT, height=190.0, tags=(t["name"],))
+            point_light(unreal.Vector(p.x, p.y, p.z + 200.0), "Fackellicht", "Refugium/Licht", (1.0, 0.55, 0.22), 12.0, 650.0,
+                        tags=(t["name"],))
+            lights += 1
+        mid = (t["a"][0] + t["a"][1]) * 0.5
+        lp = polar(mid, (t["r"][0] + t["r"][1]) * 0.5, t["h"] - 40.0)
+        tripo("Licht_Gluehpilzlaterne", lp, "Gluehpilzlaterne", "Refugium/Licht", yaw=rng.uniform(0, 360), height=90.0, anchor="top",
+              tags=(t["name"],), shadow=False)
+        point_light(unreal.Vector(lp.x, lp.y, lp.z - 70.0), "Pilzlicht", "Refugium/Licht", (0.55, 0.95, 0.85), 5.0, 500.0, tags=(t["name"],))
+        lights += 1
+    # ground clusters: mushroom groups and fern stones in the clearing, never on the way or by a hut
+    placed = []
+    for kind, count, size in (("Boden_Pilzgruppe", 12, (90.0, 170.0)), ("Boden_Farnstein", 9, (110.0, 190.0))):
+        tries = 0
+        while count > 0 and tries < 400:
+            tries += 1
+            a = rng.uniform(0, 360)
+            r = rng.uniform(1500.0, 3600.0)
+            p = polar(a, r)
+            if abs(((a - 225.0 + 180.0) % 360.0) - 180.0) < 11.0 or any(math.hypot(p.x - q.x, p.y - q.y) < 450.0 for q in placed):
+                continue
+            if any(spec["ebene"] == 0 and math.hypot(p.x - polar(spec["a"], spec["r"]).x, p.y - polar(spec["a"], spec["r"]).y) <
+                   spec["groesse"] + 250.0 for spec in HOUSES):
+                continue
+            tripo(kind, p, kind.split("_")[1], folder + "/Boden", yaw=rng.uniform(0, 360), width=rng.uniform(*size))
+            placed.append(p)
+            count -= 1
+    # the garden: a stone circle with three seed beds (players sow here, VaelRefugiumClutch stage 1), the brew station,
+    # and the root board of Die Waage at the foot of the stair
+    ring = polar(160.0, 2650.0)
+    tripo("Boden_Steinkreis", ring, "Steinkreis (Garten)", folder + "/Garten", yaw=rng.uniform(0, 360), width=520.0)
+    for k in range(3):
+        a = 160.0 + (k - 1) * 120.0
+        bed = unreal.Vector(ring.x + math.cos(math.radians(a)) * 160.0, ring.y + math.sin(math.radians(a)) * 160.0, 0.0)
+        tripo("Station_Saatbeet", bed, "Saatbeet {}".format(k + 1), folder + "/Garten", yaw=a + 90.0, width=170.0)
+        clutch = spawn(unreal.VaelRefugiumClutch, unreal.Vector(bed.x, bed.y, 2.0), "Beetplatz {} (Stufe I)".format(k + 1), "Spiel/Beete",
+                       unreal.Rotator(0.0, 0.0, a))
+        clutch.set_editor_property("refugium", "Urbaum")
+        clutch.set_editor_property("stage", 1)
+        clutch.set_editor_property("place_id", "Garten{:02d}".format(k + 1))
+    brew = polar(172.0, 2180.0)
+    tripo("Station_Braustation", brew, "Braustation", folder + "/Garten", yaw=172.0 - TRIPO_FRONT, width=190.0)
+    box(unreal.Vector(brew.x, brew.y, 70.0), (110.0, 170.0, 140.0), "Braustation (Kollision)", folder + "/Garten", yaw=172.0 + 90.0,
+        hidden=True)
+    spawn(unreal.VaelBrewTable, unreal.Vector(brew.x, brew.y, 0.0), "Braustation (Hexenkueche)", "Spiel",
+          unreal.Rotator(0.0, 0.0, 172.0 - 180.0))
+    board = polar(236.0, 2480.0)
+    tripo("Station_Waagetafel", board, "Waagetafel", folder + "/Garten", yaw=236.0 - TRIPO_FRONT, height=210.0)
+    spawn(unreal.VaelBalanceBoard, board, "Wurzeltafel (Waage)", "Spiel", unreal.Rotator(0.0, 0.0, 236.0 - 180.0))
+    lights += 2
+    # a washing line between two posts beside the workshop hut
+    line = polar(207.0, 2320.0)
+    tripo("Deko_Waescheleine", line, "Waescheleine", folder, yaw=207.0 + 90.0, width=380.0)
+    # fairy nests: knot holes in the trunk, cocoons hanging under the floors
+    for h, a in ((260.0, 165.0), (1150.0, 255.0), (2150.0, 205.0), (2600.0, 280.0)):
+        tripo("Feennest_Astloch", polar(a, TRUNK_RADIUS - 20.0, h), "Feennest (Astloch)", folder + "/Feennester", yaw=a - TRIPO_FRONT,
+              height=130.0, anchor="centre", shadow=False)
+    for t in TERRACES[1:3]:
+        for a in (t["a"][0] + 12.0, t["a"][1] - 15.0):
+            tripo("Feennest_Kokon", polar(a, t["r"][0] + 160.0, t["h"] - 30.0), "Feennest (Kokon)", folder + "/Feennester",
+                  yaw=rng.uniform(0, 360), height=95.0, anchor="top", tags=(t["name"],), shadow=False)
+    # the sleeping barriers: a thorn wall closes the stair to floor 4 until Akt II (stage 2, the Hainälteste)
+    s3 = STAIRS[3]
+    radius, a_from, _ = s3["bogen"]
+    gate("Sperre_Dornenwall", polar(a_from + 8.0, radius, s3["z"][0] + 45.0), a_from + 8.0, s3["breite"] + 90.0, 2, "Dornenwall (Stufe 2)",
+         (s3["breite"] * 0.5 + 30.0, 30.0, 150.0))
+
+    # the lookout: from the outer end of floor 1 a hanging bridge to a bracket-fungus platform on a dark stem; a sleeping bud
+    # keeps it closed until stage 3
+    t = TERRACES[0]
+    h = t["h"]
+    r = LOOKOUT_RADIUS
+    a0 = t["a"][1]
+    a1 = a0 + 17.0
+    mid = (a0 + a1) * 0.5
+    chord = 2.0 * r * math.sin(math.radians((a1 - a0) * 0.5))
+    bridge_yaw = mid + 90.0
+    tripo("Deko_Haengebruecke", polar(mid, r, h - 40.0), "Haengebruecke", folder + "/Ausguck", yaw=bridge_yaw, width=chord + 60.0,
+          tags=(t["name"],))
+    box(polar(mid, r, h - 15.0), (chord + 40.0, 150.0, 30.0), "Bruecke (Lauf)", folder + "/Ausguck", yaw=bridge_yaw, hidden=True,
+        tags=(t["name"],))
+    for sign in (-1.0, 1.0):
+        side = polar(mid, r + sign * 80.0, h + 50.0)
+        box(side, (chord + 40.0, 8.0, 120.0), "Bruecke (Halt)", folder + "/Ausguck", yaw=bridge_yaw, hidden=True, tags=(t["name"],))
+    for a in (a0 + 1.0, a1 - 1.0):
+        for sign in (-1.0, 1.0):
+            tripo("Deko_Seilknoten", polar(a, r + sign * 85.0, h), "Seilknoten", folder + "/Ausguck", yaw=bridge_yaw, height=40.0,
+                  tags=(t["name"],), shadow=False)
+    deck = polar(a1 + 9.0, r)
+    deck_r = 190.0
+    post(polar(a1 + 9.0, r, 0.0), h - 60.0, 45.0, "Stamm des Ausgucks", folder + "/Ausguck", dark, tags=("Boden",))
+    tripo("Plattform_Baumpilz", unreal.Vector(deck.x, deck.y, h + 4.0), "Ausguck (Baumpilz)", folder + "/Ausguck",
+          yaw=a1 + 9.0 - TRIPO_FRONT, width=deck_r * 2.3, anchor="top", tags=(t["name"],))
+    walk = mesh_actor(SHAPES["cylinder"], unreal.Vector(deck.x, deck.y, h - 15.0), "Ausguck (Boden)", folder + "/Ausguck",
+                      scale=(deck_r * 2.0 / 100.0, deck_r * 2.0 / 100.0, 0.3), collision=True, tags=(t["name"],))
+    walk.static_mesh_component.set_editor_property("visible", False)
+    walk.set_actor_hidden_in_game(True)
+    # a ring of invisible walls around the lookout, open towards the bridge
+    to_bridge = math.degrees(math.atan2(polar(mid, r).y - deck.y, polar(mid, r).x - deck.x))
+    for k in range(12):
+        a = 30.0 * k
+        if abs(((a - to_bridge + 180.0) % 360.0) - 180.0) < 25.0:
+            continue
+        p = unreal.Vector(deck.x + math.cos(math.radians(a)) * deck_r, deck.y + math.sin(math.radians(a)) * deck_r, h + 50.0)
+        box(p, (10.0, 2.0 * deck_r * math.sin(math.radians(15.0)) + 20.0, 120.0), "Ausguck (Halt)", folder + "/Ausguck", yaw=a,
+            hidden=True, tags=(t["name"],))
+    tripo("Licht_Mondgluehbluete", unreal.Vector(deck.x, deck.y, h), "Mondgluehbluete (Ausguck)", folder + "/Ausguck",
+          yaw=rng.uniform(0, 360), height=190.0, tags=(t["name"],))
+    point_light(unreal.Vector(deck.x, deck.y, h + 160.0), "Ausgucklicht", folder + "/Ausguck", (0.85, 0.82, 1.0), 6.0, 500.0,
+                tags=(t["name"],))
+    lights += 1
+    gate("Sperre_Schlafknospe", polar(a0 + 2.5, r, h), a0 + 2.5, 200.0, 3, "Schlafknospe (Stufe 3)", (90.0, 40.0, 140.0))
+    return lights
+
+
 def build():
     import_tunnel_picture()
     if assets.does_asset_exist(LEVEL_PATH):
@@ -545,7 +816,7 @@ def build():
     rails = railing(TERRACES[0], [(225.0, 9.0)], wood, dark)
     for t in TERRACES[1:]:
         rails += railing(t, [], wood, dark)
-    end_rails(TERRACES[0], {}, wood, dark)
+    end_rails(TERRACES[0], {TERRACES[0]["a"][1]: (LOOKOUT_RADIUS - 110.0, LOOKOUT_RADIUS + 110.0)}, wood, dark)
     end_rails(TERRACES[1], {220.0: (650.0, 870.0)}, wood, dark)
     end_rails(TERRACES[2], {235.0: (490.0, 710.0)}, wood, dark)
     end_rails(TERRACES[3], {225.0: (500.0, 700.0)}, wood, dark)
@@ -581,13 +852,13 @@ def build():
                 point_light(polar(a, r, t["h"] - 120.0), "Laternenlicht", "Refugium/Licht", (1.0, 0.66, 0.34), 14.0, 700.0, tags=(t["name"],))
                 lights += 1
     # ground lanterns along the way from the root knot to the stair
+    # moon-glow blossoms (Tripo) light the way from the root knot to the stair, a cool white against the amber of the tree
     for k in range(6):
         p = polar(225.0 + (8.0 if k % 2 else -8.0), 3000.0 - k * 130.0, 0.0)
-        post(p, 160.0, 8.0, "Wegpfahl", "Refugium/Weg", dark, collision=False)
-        if lantern is not None:
-            mesh_actor(lantern, unreal.Vector(p.x, p.y, 150.0), "Weglaterne", "Refugium/Weg", scale=0.3, material=lantern_mat, shadow=False)
-        point_light(unreal.Vector(p.x, p.y, 170.0), "Weglicht", "Refugium/Weg", (1.0, 0.66, 0.34), 6.0, 450.0)
+        tripo("Licht_Mondgluehbluete", p, "Mondgluehbluete", "Refugium/Weg", yaw=rng.uniform(0, 360), height=rng.uniform(170.0, 210.0))
+        point_light(unreal.Vector(p.x, p.y, 150.0), "Weglicht", "Refugium/Weg", (0.85, 0.82, 1.0), 6.0, 450.0)
         lights += 1
+    lights += dress(dark)
 
     # Plants: ferns and sorrel on the ground (not on the way), ivy on the railings, moss pads
     meshes = {key: pack(path) for key, path in PACKS.items()}

@@ -29,7 +29,8 @@ struct FVaelRefugeTerrace
 	FVector2D Radii = FVector2D(400.0f, 1000.0f);
 };
 
-/** A house whose roof (actors with RoofTag) is lifted away while a player is inside, so the camera sees in */
+/** A house whose roof (actors with RoofTag) is lifted away while a player is inside, so the camera sees in. Actors tagged
+ *  "<RoofTag>_Innen" do the opposite: they are only shown while a player is inside (the low inner walls of a Tripo hut). */
 USTRUCT(BlueprintType)
 struct FVaelRefugeHouse
 {

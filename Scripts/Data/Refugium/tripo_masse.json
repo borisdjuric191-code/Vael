@@ -1,0 +1,702 @@
+{
+ "Boden_Farnstein": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Boden_Farnstein/M_Boden_Farnstein",
+  "max": [
+   50.00000762939453,
+   36.16944122314453,
+   73.980712890625
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Boden_Farnstein/SM_RF_Boden_Farnstein",
+  "min": [
+   -50.00000762939453,
+   -36.169437408447266,
+   3.4416291327943327e-07
+  ]
+ },
+ "Boden_Pilzgruppe": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Boden_Pilzgruppe/M_Boden_Pilzgruppe",
+  "max": [
+   50.00000762939453,
+   45.010379791259766,
+   61.285400390625
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Boden_Pilzgruppe/SM_RF_Boden_Pilzgruppe",
+  "min": [
+   -50.00000762939453,
+   -45.01038360595703,
+   1.8269997781317215e-06
+  ]
+ },
+ "Boden_Steinkreis": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Boden_Steinkreis/M_Boden_Steinkreis",
+  "max": [
+   50.00000762939453,
+   48.78235626220703,
+   44.76318359375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Boden_Steinkreis/SM_RF_Boden_Steinkreis",
+  "min": [
+   -50.00000762939453,
+   -48.78235626220703,
+   1.9993481146229897e-06
+  ]
+ },
+ "Borkenahn": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Borkenahn/M_Borkenahn",
+  "max": [
+   35.925296783447266,
+   21.463008880615234,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Borkenahn/SM_RF_Borkenahn",
+  "min": [
+   -35.925296783447266,
+   -21.463014602661133,
+   4.601849639129796e-07
+  ]
+ },
+ "Dach_Lebendholz": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Lebendholz/M_Dach_Lebendholz",
+  "max": [
+   50.00000762939453,
+   48.971561431884766,
+   88.336181640625
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Lebendholz/SM_RF_Dach_Lebendholz",
+  "min": [
+   -50.00000762939453,
+   -48.97156524658203,
+   -1.8762232230074005e-06
+  ]
+ },
+ "Dach_Pilzhut": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Pilzhut/M_Dach_Pilzhut",
+  "max": [
+   49.90235137939453,
+   50.000003814697266,
+   48.2391357421875
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Pilzhut/SM_RF_Dach_Pilzhut",
+  "min": [
+   -49.90235137939453,
+   -50.00000762939453,
+   1.2351190434856107e-06
+  ]
+ },
+ "Dach_Rindenschindel": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Rindenschindel/M_Dach_Rindenschindel",
+  "max": [
+   49.774173736572266,
+   50.000003814697266,
+   78.3203125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Dach_Rindenschindel/SM_RF_Dach_Rindenschindel",
+  "min": [
+   -49.77417755126953,
+   -50.00000762939453,
+   -1.768305423865968e-06
+  ]
+ },
+ "Deko_Haengebruecke": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Haengebruecke/M_Deko_Haengebruecke",
+  "max": [
+   50.00000762939453,
+   18.119808197021484,
+   41.497802734375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Haengebruecke/SM_RF_Deko_Haengebruecke",
+  "min": [
+   -50.00000762939453,
+   -18.11981964111328,
+   -5.392222419686732e-07
+  ]
+ },
+ "Deko_Kraeuterbuendel": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Kraeuterbuendel/M_Deko_Kraeuterbuendel",
+  "max": [
+   38.42774200439453,
+   10.520936965942383,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Kraeuterbuendel/SM_RF_Deko_Kraeuterbuendel",
+  "min": [
+   -38.42774200439453,
+   -10.5209379196167,
+   -1.5557380095287954e-07
+  ]
+ },
+ "Deko_Seilknoten": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Seilknoten/M_Deko_Seilknoten",
+  "max": [
+   50.00000762939453,
+   19.1314697265625,
+   66.094970703125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Seilknoten/SM_RF_Deko_Seilknoten",
+  "min": [
+   -50.00000762939453,
+   -19.13147735595703,
+   4.628861915989546e-07
+  ]
+ },
+ "Deko_Tontoepfe": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Tontoepfe/M_Deko_Tontoepfe",
+  "max": [
+   50.00000762939453,
+   28.039552688598633,
+   64.990234375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Tontoepfe/SM_RF_Deko_Tontoepfe",
+  "min": [
+   -50.00000762939453,
+   -28.039554595947266,
+   -1.381652339205175e-07
+  ]
+ },
+ "Deko_Waescheleine": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Waescheleine/M_Deko_Waescheleine",
+  "max": [
+   50.00000762939453,
+   10.357662200927734,
+   53.4423828125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Waescheleine/SM_RF_Deko_Waescheleine",
+  "min": [
+   -50.00000762939453,
+   -10.357662200927734,
+   -3.9688839592599834e-07
+  ]
+ },
+ "Deko_Weidenkorb": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Weidenkorb/M_Deko_Weidenkorb",
+  "max": [
+   49.79859161376953,
+   41.766361236572266,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Deko_Weidenkorb/SM_RF_Deko_Weidenkorb",
+  "min": [
+   -49.79859161376953,
+   -41.76636505126953,
+   1.9861064970427833e-07
+  ]
+ },
+ "Feennest_Astloch": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Feennest_Astloch/M_Feennest_Astloch",
+  "max": [
+   29.608158111572266,
+   31.164552688598633,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Feennest_Astloch/SM_RF_Feennest_Astloch",
+  "min": [
+   -29.60816192626953,
+   -31.164554595947266,
+   9.003426271192438e-08
+  ]
+ },
+ "Feennest_Kokon": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Feennest_Kokon/M_Feennest_Kokon",
+  "max": [
+   41.60157012939453,
+   16.632081985473633,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Feennest_Kokon/SM_RF_Feennest_Kokon",
+  "min": [
+   -41.60157012939453,
+   -16.632081985473633,
+   -1.4218272781363339e-08
+  ]
+ },
+ "Fenster_Silberspitzoval": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Fenster_Silberspitzoval/M_Fenster_Silberspitzoval",
+  "max": [
+   35.766605377197266,
+   10.262299537658691,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Fenster_Silberspitzoval/SM_RF_Fenster_Silberspitzoval",
+  "min": [
+   -35.766605377197266,
+   -10.262300491333008,
+   2.1363472058055777e-07
+  ]
+ },
+ "Fenster_Wurzelrund": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Fenster_Wurzelrund/M_Fenster_Wurzelrund",
+  "max": [
+   41.73279571533203,
+   18.428041458129883,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Fenster_Wurzelrund/SM_RF_Fenster_Wurzelrund",
+  "min": [
+   -41.73279571533203,
+   -18.428043365478516,
+   2.327605130858501e-07
+  ]
+ },
+ "Gelaender_Silberast": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Gelaender_Silberast/M_Gelaender_Silberast",
+  "max": [
+   50.00000762939453,
+   5.673985958099365,
+   57.94677734375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Gelaender_Silberast/SM_RF_Gelaender_Silberast",
+  "min": [
+   -50.00000762939453,
+   -5.673985958099365,
+   -4.906891604150587e-08
+  ]
+ },
+ "Gelaender_Wurzelgeflecht": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Gelaender_Wurzelgeflecht/M_Gelaender_Wurzelgeflecht",
+  "max": [
+   50.00000762939453,
+   11.85683822631836,
+   51.348876953125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Gelaender_Wurzelgeflecht/SM_RF_Gelaender_Wurzelgeflecht",
+  "min": [
+   -50.00000762939453,
+   -11.85683822631836,
+   4.568164229112881e-07
+  ]
+ },
+ "Hain_Eingangsbogen": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Hain_Eingangsbogen/M_Hain_Eingangsbogen",
+  "max": [
+   40.53345489501953,
+   24.11347198486328,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Hain_Eingangsbogen/SM_RF_Hain_Eingangsbogen",
+  "min": [
+   -40.53345489501953,
+   -24.11347007751465,
+   7.94443565155234e-07
+  ]
+ },
+ "Huette_Lehmfachwerk": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Huette_Lehmfachwerk/M_Huette_Lehmfachwerk",
+  "max": [
+   50.00000762939453,
+   48.50769805908203,
+   58.1298828125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Huette_Lehmfachwerk/SM_RF_Huette_Lehmfachwerk",
+  "min": [
+   -50.00000762939453,
+   -48.50769805908203,
+   -1.3691828826267738e-06
+  ]
+ },
+ "Huette_Silberflechtwerk": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Huette_Silberflechtwerk/M_Huette_Silberflechtwerk",
+  "max": [
+   50.00000762939453,
+   48.84949493408203,
+   59.466552734375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Huette_Silberflechtwerk/SM_RF_Huette_Silberflechtwerk",
+  "min": [
+   -50.00000762939453,
+   -48.8494987487793,
+   1.1105264547950355e-06
+  ]
+ },
+ "Huette_Wurzelgeflecht": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Huette_Wurzelgeflecht/M_Huette_Wurzelgeflecht",
+  "max": [
+   50.00000762939453,
+   47.61048126220703,
+   55.743408203125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Huette_Wurzelgeflecht/SM_RF_Huette_Wurzelgeflecht",
+  "min": [
+   -50.00000762939453,
+   -47.61048126220703,
+   3.2315350040335034e-07
+  ]
+ },
+ "Konsole_Astfaecher": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Konsole_Astfaecher/M_Konsole_Astfaecher",
+  "max": [
+   50.00000762939453,
+   16.180416107177734,
+   83.721923828125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Konsole_Astfaecher/SM_RF_Konsole_Astfaecher",
+  "min": [
+   -50.00000762939453,
+   -16.1804256439209,
+   4.752252777961985e-07
+  ]
+ },
+ "Konsole_Wurzelbogen": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Konsole_Wurzelbogen/M_Konsole_Wurzelbogen",
+  "max": [
+   50.00000762939453,
+   31.225582122802734,
+   94.696044921875
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Konsole_Wurzelbogen/SM_RF_Konsole_Wurzelbogen",
+  "min": [
+   -50.00000762939453,
+   -31.225595474243164,
+   -1.3042820512509934e-07
+  ]
+ },
+ "Licht_Fackelpfosten": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Licht_Fackelpfosten/M_Licht_Fackelpfosten",
+  "max": [
+   23.977664947509766,
+   20.359800338745117,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Licht_Fackelpfosten/SM_RF_Licht_Fackelpfosten",
+  "min": [
+   -23.977664947509766,
+   -20.359806060791016,
+   2.425150853468949e-07
+  ]
+ },
+ "Licht_Gluehpilzlaterne": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Licht_Gluehpilzlaterne/M_Licht_Gluehpilzlaterne",
+  "max": [
+   21.934513092041016,
+   18.119810104370117,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Licht_Gluehpilzlaterne/SM_RF_Licht_Gluehpilzlaterne",
+  "min": [
+   -21.934513092041016,
+   -18.119813919067383,
+   1.7610017266633804e-07
+  ]
+ },
+ "Licht_Mondgluehbluete": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Licht_Mondgluehbluete/M_Licht_Mondgluehbluete",
+  "max": [
+   29.132083892822266,
+   22.790525436401367,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Licht_Mondgluehbluete/SM_RF_Licht_Mondgluehbluete",
+  "min": [
+   -29.132083892822266,
+   -22.790531158447266,
+   4.575503567139094e-07
+  ]
+ },
+ "Moebel_Baumscheibentisch": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Baumscheibentisch/M_Moebel_Baumscheibentisch",
+  "max": [
+   48.96546173095703,
+   50.000003814697266,
+   63.439937591552734
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Baumscheibentisch/SM_RF_Moebel_Baumscheibentisch",
+  "min": [
+   -48.96546173095703,
+   -50.00000762939453,
+   6.592457566512167e-07
+  ]
+ },
+ "Moebel_Hohlstammregal": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Hohlstammregal/M_Moebel_Hohlstammregal",
+  "max": [
+   34.4879150390625,
+   28.1036434173584,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Hohlstammregal/SM_RF_Moebel_Hohlstammregal",
+  "min": [
+   -34.4879150390625,
+   -28.1036376953125,
+   1.207639343192568e-06
+  ]
+ },
+ "Moebel_Kraeuterbank": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Kraeuterbank/M_Moebel_Kraeuterbank",
+  "max": [
+   50.00000762939453,
+   23.63434410095215,
+   81.488037109375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Kraeuterbank/SM_RF_Moebel_Kraeuterbank",
+  "min": [
+   -50.00000762939453,
+   -23.634347915649414,
+   -4.5578303797810804e-07
+  ]
+ },
+ "Moebel_Moosbett": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Moosbett/M_Moebel_Moosbett",
+  "max": [
+   43.8812370300293,
+   50.0,
+   72.125244140625
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Moosbett/SM_RF_Moebel_Moosbett",
+  "min": [
+   -43.8812255859375,
+   -50.0000114440918,
+   2.0513728031801293e-06
+  ]
+ },
+ "Moebel_Wandregal": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Wandregal/M_Moebel_Wandregal",
+  "max": [
+   37.92725372314453,
+   19.053653717041016,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Moebel_Wandregal/SM_RF_Moebel_Wandregal",
+  "min": [
+   -37.92725372314453,
+   -19.053653717041016,
+   9.358599584174954e-08
+  ]
+ },
+ "Moosfels": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Moosfels/M_Moosfels",
+  "max": [
+   50.00000762939453,
+   28.121946334838867,
+   95.013427734375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Moosfels/SM_RF_Moosfels",
+  "min": [
+   -50.00000762939453,
+   -28.1219482421875,
+   2.766312263702275e-07
+  ]
+ },
+ "Pilzstufe_Perlmuttporling": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Pilzstufe_Perlmuttporling/M_Pilzstufe_Perlmuttporling",
+  "max": [
+   50.00000762939453,
+   42.922977447509766,
+   50.384521484375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Pilzstufe_Perlmuttporling/SM_RF_Pilzstufe_Perlmuttporling",
+  "min": [
+   -50.00000762939453,
+   -42.92298126220703,
+   9.96805965769454e-07
+  ]
+ },
+ "Pilzstufe_Zunderschwamm": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Pilzstufe_Zunderschwamm/M_Pilzstufe_Zunderschwamm",
+  "max": [
+   50.00000762939453,
+   47.427371978759766,
+   51.15966796875
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Pilzstufe_Zunderschwamm/SM_RF_Pilzstufe_Zunderschwamm",
+  "min": [
+   -50.00000762939453,
+   -47.42737579345703,
+   6.430382768485288e-07
+  ]
+ },
+ "Plattform_Baumpilz": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Plattform_Baumpilz/M_Plattform_Baumpilz",
+  "max": [
+   50.00000762939453,
+   44.577030181884766,
+   82.415771484375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Plattform_Baumpilz/SM_RF_Plattform_Baumpilz",
+  "min": [
+   -50.00000762939453,
+   -44.57703399658203,
+   2.531867551169853e-07
+  ]
+ },
+ "Plattform_Baumscheibe": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Plattform_Baumscheibe/M_Plattform_Baumscheibe",
+  "max": [
+   50.00000762939453,
+   42.8863525390625,
+   52.47802734375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Plattform_Baumscheibe/SM_RF_Plattform_Baumscheibe",
+  "min": [
+   -50.00001525878906,
+   -42.88636016845703,
+   1.3857236353942426e-06
+  ]
+ },
+ "Schleierweide": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Schleierweide/M_Schleierweide",
+  "max": [
+   33.944705963134766,
+   19.85321044921875,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Schleierweide/SM_RF_Schleierweide",
+  "min": [
+   -33.944705963134766,
+   -19.853214263916016,
+   6.523759452647937e-07
+  ]
+ },
+ "Silberlaeufer": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Silberlaeufer/M_Silberlaeufer",
+  "max": [
+   22.482303619384766,
+   9.9807710647583,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Silberlaeufer/SM_RF_Silberlaeufer",
+  "min": [
+   -22.482303619384766,
+   -9.980778694152832,
+   2.5048552743101027e-07
+  ]
+ },
+ "Sperre_Dornenwall": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Sperre_Dornenwall/M_Sperre_Dornenwall",
+  "max": [
+   50.00000762939453,
+   16.47186851501465,
+   59.31396484375
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Sperre_Dornenwall/SM_RF_Sperre_Dornenwall",
+  "min": [
+   -50.00000762939453,
+   -16.47186851501465,
+   1.1413742129207094e-07
+  ]
+ },
+ "Sperre_Schlafknospe": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Sperre_Schlafknospe/M_Sperre_Schlafknospe",
+  "max": [
+   41.49781036376953,
+   37.969974517822266,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Sperre_Schlafknospe/SM_RF_Sperre_Schlafknospe",
+  "min": [
+   -41.49781036376953,
+   -37.96997833251953,
+   -2.3304360752263165e-07
+  ]
+ },
+ "Station_Braustation": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Station_Braustation/M_Station_Braustation",
+  "max": [
+   50.00000762939453,
+   34.634403228759766,
+   88.690185546875
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Station_Braustation/SM_RF_Station_Braustation",
+  "min": [
+   -50.00000762939453,
+   -34.634403228759766,
+   -6.613803975596966e-07
+  ]
+ },
+ "Station_Saatbeet": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Station_Saatbeet/M_Station_Saatbeet",
+  "max": [
+   50.00000762939453,
+   31.909177780151367,
+   42.828369140625
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Station_Saatbeet/SM_RF_Station_Saatbeet",
+  "min": [
+   -50.00000762939453,
+   -31.909181594848633,
+   1.1085257938248105e-06
+  ]
+ },
+ "Station_Waagetafel": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Station_Waagetafel/M_Station_Waagetafel",
+  "max": [
+   31.298831939697266,
+   16.522212982177734,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Station_Waagetafel/SM_RF_Station_Waagetafel",
+  "min": [
+   -31.298831939697266,
+   -16.522220611572266,
+   -3.966211750139337e-07
+  ]
+ },
+ "Steg_Brueckentor": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Steg_Brueckentor/M_Steg_Brueckentor",
+  "max": [
+   40.37781524658203,
+   29.544071197509766,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Steg_Brueckentor/SM_RF_Steg_Brueckentor",
+  "min": [
+   -40.377811431884766,
+   -29.54407501220703,
+   1.2611315014510183e-06
+  ]
+ },
+ "Steg_Plankensteg": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Steg_Plankensteg/M_Steg_Plankensteg",
+  "max": [
+   50.00000762939453,
+   16.615293502807617,
+   35.0006103515625
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Steg_Plankensteg/SM_RF_Steg_Plankensteg",
+  "min": [
+   -50.00000762939453,
+   -16.615291595458984,
+   4.4844617264061526e-07
+  ]
+ },
+ "Tuer_Silberast": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Tuer_Silberast/M_Tuer_Silberast",
+  "max": [
+   39.32495880126953,
+   8.19015884399414,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Tuer_Silberast/SM_RF_Tuer_Silberast",
+  "min": [
+   -39.32495880126953,
+   -8.190157890319824,
+   4.131123887418653e-08
+  ]
+ },
+ "Tuer_Wurzelbogen": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Tuer_Wurzelbogen/M_Tuer_Wurzelbogen",
+  "max": [
+   40.73181915283203,
+   14.456174850463867,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Tuer_Wurzelbogen/SM_RF_Tuer_Wurzelbogen",
+  "min": [
+   -40.73181915283203,
+   -14.456181526184082,
+   1.1440432956533186e-07
+  ]
+ },
+ "Zunderhuene": {
+  "material": "/Game/Vael/Refugium/Urbaum/Tripo/Zunderhuene/M_Zunderhuene",
+  "max": [
+   44.57704162597656,
+   50.000003814697266,
+   95.81298828125
+  ],
+  "mesh": "/Game/Vael/Refugium/Urbaum/Tripo/Zunderhuene/SM_RF_Zunderhuene",
+  "min": [
+   -44.5770378112793,
+   -50.00000762939453,
+   -1.6769286048656795e-06
+  ]
+ }
+}

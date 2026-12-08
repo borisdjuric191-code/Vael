@@ -6,6 +6,14 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 
+namespace
+{
+	FName InnerTag(FName RoofTag)
+	{
+		return FName(*(RoofTag.ToString() + TEXT("_Innen")));
+	}
+}
+
 AVaelRefugeView::AVaelRefugeView()
 {
 	PrimaryActorTick.bCanEverTick = true;
@@ -24,6 +32,7 @@ void AVaelRefugeView::BeginPlay()
 	for (const FVaelRefugeHouse& House : Houses)
 	{
 		Wanted.Add(House.RoofTag);
+		Wanted.Add(InnerTag(House.RoofTag));
 	}
 	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
 	{
@@ -34,6 +43,11 @@ void AVaelRefugeView::BeginPlay()
 				Tagged.FindOrAdd(Tag).Add(*It);
 			}
 		}
+	}
+	// the inner walls start hidden: nobody is inside yet
+	for (const FVaelRefugeHouse& House : Houses)
+	{
+		SetShown(InnerTag(House.RoofTag), false);
 	}
 }
 
@@ -106,5 +120,6 @@ void AVaelRefugeView::Tick(float DeltaSeconds)
 			return FMath::Abs(Local.X) <= House.Extent.X && FMath::Abs(Local.Y) <= House.Extent.Y && FMath::Abs(Local.Z) <= House.Extent.Z;
 		});
 		SetShown(House.RoofTag, !bInside);
+		SetShown(InnerTag(House.RoofTag), bInside);
 	}
 }
