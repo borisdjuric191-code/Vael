@@ -74,3 +74,31 @@ Bitte heute Nacht selbstständig abarbeiten, in dieser Reihenfolge. Lokal commit
 - Gedächtnis aktualisieren mit einer neuen Übergabe-Notiz für morgen: was fertig ist, was offen ist, was Boris entscheiden muss.
 - Bilder aus dem Spiel bereitlegen: alle Feen, das Refugium von oben und von nah, und ein Ablauf vom Betreten über den Wurzelpfad.
 - Was nicht klappt oder eine Entscheidung braucht, nicht raten. Aufschreiben und mit dem nächsten Punkt weitermachen.
+
+---
+
+## Stand am Morgen (08.12.2026)
+
+| Punkt | Stand | Commit |
+|---|---|---|
+| 0 | Bestand geprüft, alle 8 Modelle da | 8b3c8ed31 |
+| 1 | Reiter „Feenwesen“ steht; Bilder ließen sich mit diesem Konto nicht hochladen, darum ist die Bildtafel „Feenwesen des Hains“ verlinkt | 0b945e2d3 |
+| 2 | Alle 8 Feen am Urbaum: Schwärme bzw. Scharen für 1–3, Gesten für 4–8 (über das Material, ohne Skelett) | 4739613f5 |
+| 3 | Refugium L_Urbaum: 4 Ebenen, 7 Hütten, Stilregeln in `Docs/Refugium_Urbaum_Stilregeln.md` | c83558913 |
+| 4 | Wurzelpfad hin und zurück mit Tunnelbild, Rundgang ohne Hängenbleiben | 0bc07e26c, 0f4b8943a, d610d0647 |
+
+**Offen:**
+- Im Refugium fehlen noch: Beete, Stationen, Waage-Tafel und die gesperrten Bereiche für die Geschichtsstufen.
+- Hängebrücken.
+- Eigene Hüttenmodelle.
+- Gesten, die der Auftrag nannte, aber nicht gebaut sind: Laterne schwenken, Gießen.
+- `VaelSpawn` für Feen.
+- Nahaufnahmen je Fee.
+
+**Zu entscheiden:**
+- Reicht die Geste über das Material oder sollen echte Rigs her?
+- Reicht das Wecken durch Berührung oder soll eine Albrun-Szene den Pfad freischalten?
+- Die Bilder für die Lore-Bibel vom Besitzerkonto aus einfügen.
+- Tunnelbild nachbessern?
+
+**Bilder:** `Docs/Bilder/Refugium/`
