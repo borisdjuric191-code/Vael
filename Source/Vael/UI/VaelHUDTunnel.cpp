@@ -62,8 +62,8 @@ void AVaelHUD::DrawRootChoice(const TArray<const AVaelPlayerController*>& Player
 	const float S = UiScale;
 	const FLinearColor Panel(FColor(13, 9, 10, 215));
 	const FLinearColor Rim(FColor(77, 59, 45));
-	const FLinearColor Bone(FColor(234, 220, 196));
-	const FLinearColor Dim(FColor(168, 151, 138));
+	const FLinearColor RowText(FColor(234, 220, 196));
+	const FLinearColor HelpText(FColor(168, 151, 138));
 	const FLinearColor Amber(FColor(255, 176, 88));
 	const FLinearColor Moss(FColor(120, 168, 120));
 
@@ -87,11 +87,11 @@ void AVaelHUD::DrawRootChoice(const TArray<const AVaelPlayerController*>& Player
 			DrawBox(Left + 14.0f * S, Y, Width - 28.0f * S, RowHeight - 4.0f * S, FLinearColor(FColor(70, 44, 20, 220)));
 			DrawBox(Left + 14.0f * S, Y, 4.0f * S, RowHeight - 4.0f * S, Amber);
 		}
-		DrawLabel(Ways[Index]->DisplayName, Left + 32.0f * S, Y + 6.0f * S, 22.0f * S, bChosen ? Amber : Bone, 0.0f);
+		DrawLabel(Ways[Index]->DisplayName, Left + 32.0f * S, Y + 6.0f * S, 22.0f * S, bChosen ? Amber : RowText, 0.0f);
 		Y += RowHeight;
 	}
 	DrawLabel(LOCTEXT("Help", "Hoch/Runter: Ziel wählen · Bestätigen: reisen · Zurück: schließen"),
-		Left + Width * 0.5f, Y + 10.0f * S, 15.0f * S, Dim, 0.5f);
+		Left + Width * 0.5f, Y + 10.0f * S, 15.0f * S, HelpText, 0.5f);
 }
 
 #undef LOCTEXT_NAMESPACE

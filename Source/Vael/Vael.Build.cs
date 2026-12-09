@@ -30,7 +30,7 @@ public class Vael : ModuleRules
 			"StaticMeshDescription"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "ProceduralMeshComponent", "Landscape" });
+		PrivateDependencyModuleNames.AddRange(new string[] { "RenderCore", "RHI", "ProceduralMeshComponent", "Landscape", "Foliage" });
 
 		// The world scripts copy actors between levels with the editor (Debug/VaelWorldBuilder)
 		if (Target.bBuildEditor)

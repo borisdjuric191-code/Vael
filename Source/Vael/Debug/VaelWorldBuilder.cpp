@@ -14,6 +14,8 @@
 #include "Materials/MaterialExpression.h"
 #include "EngineUtils.h"
 #include "LandscapeProxy.h"
+#include "LandscapeEdit.h"
+#include "LandscapeEditLayer.h"
 #include "Engine/Engine.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -89,6 +91,93 @@ AActor* UVaelWorldBuilder::CreateLandscapeFromRaw(UObject* WorldContext, const F
 	return Landscape;
 #else
 	return nullptr;
+#endif
+}
+
+#if WITH_EDITOR
+namespace
+{
+	/** The landscape, its info and the guid of its base edit layer, or false */
+	bool LandscapeBaseLayer(AActor* Actor, ALandscape*& Landscape, ULandscapeInfo*& Info, FGuid& Layer)
+	{
+		ALandscapeProxy* Proxy = Cast<ALandscapeProxy>(Actor);
+		Landscape = Proxy != nullptr ? Proxy->GetLandscapeActor() : nullptr;
+		Info = Landscape != nullptr ? Landscape->GetLandscapeInfo() : nullptr;
+		const ULandscapeEditLayerBase* Base = Landscape != nullptr ? Landscape->GetEditLayerConst(0) : nullptr;
+		Layer = Base != nullptr ? Base->GetGuid() : FGuid();
+		return Info != nullptr;
+	}
+}
+#endif
+
+bool UVaelWorldBuilder::ExportLandscapeHeights(AActor* LandscapeActor, const FString& RawFile, int32& MinX, int32& MinY, int32& SizeX, int32& SizeY)
+{
+#if WITH_EDITOR
+	ALandscape* Landscape = nullptr;
+	ULandscapeInfo* Info = nullptr;
+	FGuid Layer;
+	int32 MaxX = 0;
+	int32 MaxY = 0;
+	if (!LandscapeBaseLayer(LandscapeActor, Landscape, Info, Layer) || !Info->GetLandscapeExtent(MinX, MinY, MaxX, MaxY))
+	{
+		UE_LOG(LogVael, Error, TEXT("ExportLandscapeHeights: %s is no landscape with an extent"), *GetNameSafe(LandscapeActor));
+		return false;
+	}
+	SizeX = MaxX - MinX + 1;
+	SizeY = MaxY - MinY + 1;
+	TArray<uint16> Heights;
+	Heights.SetNumZeroed(SizeX * SizeY);
+	{
+		FScopedSetLandscapeEditingLayer Scope(Landscape, Layer);
+		FLandscapeEditDataInterface Edit(Info);
+		Edit.GetHeightDataFast(MinX, MinY, MaxX, MaxY, Heights.GetData(), 0);
+	}
+	TArray<uint8> Bytes;
+	Bytes.SetNumUninitialized(Heights.Num() * 2);
+	FMemory::Memcpy(Bytes.GetData(), Heights.GetData(), Bytes.Num());
+	return FFileHelper::SaveArrayToFile(Bytes, *RawFile);
+#else
+	return false;
+#endif
+}
+
+bool UVaelWorldBuilder::ImportLandscapeHeights(AActor* LandscapeActor, const FString& RawFile)
+{
+#if WITH_EDITOR
+	ALandscape* Landscape = nullptr;
+	ULandscapeInfo* Info = nullptr;
+	FGuid Layer;
+	int32 MinX = 0;
+	int32 MinY = 0;
+	int32 MaxX = 0;
+	int32 MaxY = 0;
+	if (!LandscapeBaseLayer(LandscapeActor, Landscape, Info, Layer) || !Info->GetLandscapeExtent(MinX, MinY, MaxX, MaxY))
+	{
+		UE_LOG(LogVael, Error, TEXT("ImportLandscapeHeights: %s is no landscape with an extent"), *GetNameSafe(LandscapeActor));
+		return false;
+	}
+	const int32 SizeX = MaxX - MinX + 1;
+	const int32 SizeY = MaxY - MinY + 1;
+	TArray<uint8> Bytes;
+	if (!FFileHelper::LoadFileToArray(Bytes, *RawFile) || Bytes.Num() != SizeX * SizeY * 2)
+	{
+		UE_LOG(LogVael, Error, TEXT("ImportLandscapeHeights: %s missing or not %d x %d 16 bit values"), *RawFile, SizeX, SizeY);
+		return false;
+	}
+	TArray<uint16> Heights;
+	Heights.SetNumUninitialized(SizeX * SizeY);
+	FMemory::Memcpy(Heights.GetData(), Bytes.GetData(), Bytes.Num());
+	{
+		FScopedSetLandscapeEditingLayer Scope(Landscape, Layer, [Landscape]() { Landscape->RequestLayersContentUpdateForceAll(); });
+		FLandscapeEditDataInterface Edit(Info);
+		Edit.SetHeightData(MinX, MinY, MaxX, MaxY, Heights.GetData(), 0, true);
+		Edit.Flush();
+	}
+	// as after the import: the layers are rendered together on the GPU (needs -AllowCommandletRendering in a commandlet)
+	Landscape->ForceLayersFullUpdate();
+	return true;
+#else
+	return false;
 #endif
 }
 

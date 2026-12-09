@@ -60,6 +60,18 @@ public:
 	static AActor* CreateLandscapeFromRaw(UObject* WorldContext, const FString& RawFile, int32 SizeX, int32 SizeY, FVector Location, FVector Scale,
 		UMaterialInterface* Material, int32 GridSize);
 
+	/**
+	 *  Writes the heights of a landscape (all its loaded proxies, base edit layer) as raw 16 bit little endian, X fastest,
+	 *  and gives the extent in landscape quads (MinX/MinY, SizeX x SizeY values). False if that fails.
+	 *  With ImportLandscapeHeights a script can change the ground in place: everything standing on it stays.
+	 */
+	UFUNCTION(BlueprintCallable, Category="Vael|World")
+	static bool ExportLandscapeHeights(AActor* Landscape, const FString& RawFile, int32& MinX, int32& MinY, int32& SizeX, int32& SizeY);
+
+	/** Puts heights written like ExportLandscapeHeights (same extent) back into the base edit layer of the landscape */
+	UFUNCTION(BlueprintCallable, Category="Vael|World")
+	static bool ImportLandscapeHeights(AActor* Landscape, const FString& RawFile);
+
 	/** The actors as the text the editor copies (Ctrl+C), without the clipboard; empty in a game */
 	UFUNCTION(BlueprintCallable, Category="Vael|World", meta = (WorldContext = "WorldContext"))
 	static FString CopyActorsAsText(UObject* WorldContext, const TArray<AActor*>& Actors);

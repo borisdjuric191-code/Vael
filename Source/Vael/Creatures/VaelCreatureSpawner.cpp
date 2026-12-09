@@ -162,6 +162,13 @@ void AVaelCreatureSpawner::SpawnWhenGroundIsThere()
 	constexpr int32 SpawnerMaxGroundTries = 20;
 	constexpr float SpawnerGroundRetryInterval = 0.5f;
 
+	// Its cell may have streamed out again while it waited for the ground (fast travel through the world)
+	UWorld* World = GetWorld();
+	if (World == nullptr || !IsValid(this) || IsActorBeingDestroyed() || GetLevel() == nullptr || !GetLevel()->bIsVisible)
+	{
+		return;
+	}
+
 	FVector Ground;
 	if (!AVaelCreature::FindGround(GetWorld(), GetActorLocation(), Ground) && ++GroundTries < SpawnerMaxGroundTries)
 	{
