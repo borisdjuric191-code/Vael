@@ -16,7 +16,10 @@ import unreal
 lib = unreal.MaterialEditingLibrary
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
-VERSION = 1.2      # 1.2: own pebble texture (Tools/Welt/kiesel_textur.py), landscape grass kept off the beaches
+VERSION = 1.3      # 1.2: own pebble texture (Tools/Welt/kiesel_textur.py), landscape grass kept off the beaches
+                   # 1.3: pebbles in three sizes with a normal map and real relief (Nanite displacement)
+PEBBLE_TILES = (240.0, 410.0)     # cm per tile of T_Strand_Kiesel, two scales against repetition
+PEBBLE_RELIEF_CM = 6.0            # as RELIEF_CM in Tools/Welt/kiesel_textur.py
 MASKS = "C:/Projekte/Vael/Saved/Gelaende/strand"
 META = "C:/Projekte/Vael/Saved/Gelaende/Gelaende.json"
 FOLDER = "/Game/Vael/Welt/Strand"
@@ -53,19 +56,20 @@ def import_mask(region):
     return t
 
 
-def pebble_texture():
-    path = FOLDER + "/T_Strand_Kiesel"
+def pebble_texture(name="T_Strand_Kiesel", normal=False):
+    path = FOLDER + "/" + name
     task = unreal.AssetImportTask()
-    task.set_editor_property("filename", MASKS + "/T_Strand_Kiesel.png")
+    task.set_editor_property("filename", MASKS + "/" + name + ".png")
     task.set_editor_property("destination_path", FOLDER)
-    task.set_editor_property("destination_name", "T_Strand_Kiesel")
+    task.set_editor_property("destination_name", name)
     task.set_editor_property("automated", True)
     task.set_editor_property("replace_existing", True)
     task.set_editor_property("save", False)
     tools.import_asset_tasks([task])
     t = unreal.load_asset(path)
-    t.set_editor_property("srgb", True)
-    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
+    t.set_editor_property("srgb", not normal)
+    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP if normal
+                          else unreal.TextureCompressionSettings.TC_DEFAULT)
     assets.save_loaded_asset(t, False)
     return t
 
@@ -207,10 +211,14 @@ def add_beach(material, region, info):
     ash = g.mul(g.add(g.mul(sand_gray, g.const(0.6)), g.const(0.4)), g.color((0.014, 0.0135, 0.015)))     # the ash ground is dark already: this must be clearly darker
     # rounded pebbles at two sizes (1.6 m and 2.7 m per tile), blended by a slow breakup so the tiles do not repeat
     kiesel = pebble_texture()
-    k1 = g.tex(kiesel, g.div(plane, g.const(160.0)))
-    k2 = g.tex(kiesel, g.div(plane, g.const(270.0)))
+    kiesel_n = pebble_texture("T_Strand_Kiesel_N", normal=True)
+    uv1, uv2 = g.div(plane, g.const(PEBBLE_TILES[0])), g.div(plane, g.const(PEBBLE_TILES[1]))
+    k1 = g.tex(kiesel, uv1)
+    k2 = g.tex(kiesel, uv2)
     kmix = g.sat(g.mul(g.sub(breakup, g.const(0.5)), g.const(3.0)))
     gravel = g.lerp(g.mask(k1, r=True, g=True, b=True), g.mask(k2, r=True, g=True, b=True), kmix)
+    gravel_h = g.lerp(g.mask(k1, r=True, out="A"), g.mask(k2, r=True, out="A"), kmix)
+    gravel_n = g.lerp(g.mask(g.tex(kiesel_n, uv1), r=True, g=True, b=True), g.mask(g.tex(kiesel_n, uv2), r=True, g=True, b=True), kmix)
     mud = g.mul(g.add(g.mul(sand_gray, g.const(0.7)), g.const(0.3)), g.color((0.17, 0.155, 0.13)))      # grey-brown, not orange
     moss = moss_texture()
     log("Moos: {}".format(moss.get_path_name() if moss else None))
@@ -262,6 +270,30 @@ def add_beach(material, region, info):
         g.link(beach_rough, r, "B")
         g.link(amount, r, "Alpha")
         lib.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # the pebbles' own light and relief: normal map and Nanite displacement where gravel or shingle lies
+    stone = g.mul(amount, g.sat(g.add(w_g, g.mul(w_a, g.const(0.7)))))
+    normal_node = lib.get_material_property_input_node(material, unreal.MaterialProperty.MP_NORMAL)
+    normal_out = lib.get_material_property_input_node_output_name(material, unreal.MaterialProperty.MP_NORMAL)
+    if normal_node is not None:
+        nrm = g.node(unreal.MaterialExpressionLinearInterpolate)
+        g.link(normal_node, nrm, "A", normal_out)
+        g.link(gravel_n, nrm, "B")
+        g.link(stone, nrm, "Alpha")
+        lib.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
+    else:
+        nrm = g.node(unreal.MaterialExpressionLinearInterpolate)
+        g.link(g.color((0.0, 0.0, 1.0)), nrm, "A")
+        g.link(gravel_n, nrm, "B")
+        g.link(stone, nrm, "Alpha")
+        lib.connect_material_property(nrm, "", unreal.MaterialProperty.MP_NORMAL)
+    if not material.get_editor_property("enable_tessellation"):
+        # no relief yet: tessellation with 10 cm (landscape scale 100), all at the centre except the pebbles
+        unreal.VaelWorldBuilder.connect_displacement(material, g.const(0.5), "", 0.1, 0.5)
+    scaling = material.get_editor_property("displacement_scaling")
+    span_cm = scaling.magnitude * 100.0        # displacement is scaled by the landscape scale (100)
+    disp = g.add(g.const(scaling.center), g.mul(g.sub(gravel_h, g.const(0.3)), g.const(PEBBLE_RELIEF_CM / span_cm)))
+    log("{}: Kieselrelief {} (Verschiebung {:.0f} cm um {})".format(material.get_name(),
+        unreal.VaelWorldBuilder.blend_displacement(material, disp, stone), span_cm, scaling.center))
     # landscape grass: none on ash, gravel and shingle beaches (the mud flats keep theirs)
     hard = g.sat(g.add(g.add(w_r, w_g), w_a))
     gate = g.sub(g.const(1.0), g.sat(g.mul(g.mul(g.mul(g.mul(hard, low), flat), g.mul(inside(u), inside(v))), g.const(1.6))))

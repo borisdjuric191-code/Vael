@@ -13,6 +13,7 @@ class UVaelFlakesComponent;
  *  away from a player, a small gust runs over the ground: a low trail of ash dust drifting along, grey flakes skating
  *  and tumbling with it. With wind weather the gusts follow the wind of the region and come more often; otherwise a
  *  light breeze from a slowly turning direction. Placed once in an open world (not streamed); does nothing elsewhere.
+ *  Gusts only start inside the region named Aschenmark.
  */
 UCLASS()
 class AVaelAshDrift : public AActor

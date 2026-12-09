@@ -44,6 +44,12 @@ void AVaelAshDrift::StartGust(const FVector& PlayerLocation, bool bWindy)
 	const float Angle = FMath::FRandRange(0.0f, UE_TWO_PI);
 	const FVector Spot = PlayerLocation + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * FMath::FRandRange(StartDistance.X, StartDistance.Y);
 	const float Length = FMath::FRandRange(RunLength.X, RunLength.Y) * (bWindy ? 1.5f : 1.0f);
+	// only the Aschenmark has loose ash: elsewhere the flakes settled as pale specks on meadows and beaches (09.12.2026)
+	const AVaelRegion* Region = AVaelRegion::GetRegionAt(GetWorld(), Spot);
+	if (Region == nullptr || Region->GetRegionName().ToString() != TEXT("Aschenmark"))
+	{
+		return;
+	}
 	FVector Ground;
 	if (!AVaelCreature::FindGround(GetWorld(), Spot - Direction * Length * 0.5f + FVector(0.0f, 0.0f, 400.0f), Ground))
 	{

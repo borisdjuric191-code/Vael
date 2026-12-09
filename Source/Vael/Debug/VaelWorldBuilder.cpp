@@ -8,6 +8,7 @@
 #include "LandscapeEditTypes.h"
 #include "Materials/MaterialExpressionLandscapeGrassOutput.h"
 #include "Materials/MaterialExpressionMultiply.h"
+#include "Materials/MaterialExpressionLinearInterpolate.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Engine/Texture2D.h"
@@ -394,6 +395,38 @@ int32 UVaelWorldBuilder::GateLandscapeGrass(UMaterial* Material, UMaterialExpres
 	}
 #endif
 	return Count;
+}
+
+bool UVaelWorldBuilder::BlendDisplacement(UMaterial* Material, UMaterialExpression* Value, UMaterialExpression* Alpha)
+{
+#if WITH_EDITOR
+	if (Material == nullptr || Value == nullptr || Alpha == nullptr || !Material->bEnableTessellation)
+	{
+		return false;
+	}
+	Material->Modify();
+	FScalarMaterialInput& Displacement = Material->GetEditorOnlyData()->Displacement;
+	UMaterialExpressionLinearInterpolate* Lerp = NewObject<UMaterialExpressionLinearInterpolate>(Material, NAME_None, RF_Transactional);
+	Material->GetExpressionCollection().AddExpression(Lerp);
+	Lerp->Material = Material;
+	Lerp->MaterialExpressionEditorX = Value->MaterialExpressionEditorX + 250;
+	Lerp->MaterialExpressionEditorY = Value->MaterialExpressionEditorY;
+	if (Displacement.Expression != nullptr)
+	{
+		Lerp->A.Connect(Displacement.OutputIndex, Displacement.Expression);
+	}
+	else
+	{
+		Lerp->ConstA = Material->DisplacementScaling.Center;
+	}
+	Lerp->B.Connect(0, Value);
+	Lerp->Alpha.Connect(0, Alpha);
+	Displacement.Connect(0, Lerp);
+	Material->PostEditChange();
+	return true;
+#else
+	return false;
+#endif
 }
 
 bool UVaelWorldBuilder::ConnectDisplacement(UMaterial* Material, UMaterialExpression* Expression, const FString& OutputName, float Magnitude, float Center)

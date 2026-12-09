@@ -101,6 +101,11 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vael|World")
 	static bool ConnectDisplacement(UMaterial* Material, UMaterialExpression* Expression, const FString& OutputName, float Magnitude, float Center);
 
+	/** Blends the material's Nanite displacement towards Value by Alpha (both single outputs, 0..1 like the displacement
+	 *  itself); a missing displacement counts as the centre. Keeps the magnitude. False if the material has no tessellation. */
+	UFUNCTION(BlueprintCallable, Category="Vael|World")
+	static bool BlendDisplacement(UMaterial* Material, UMaterialExpression* Value, UMaterialExpression* Alpha);
+
 	/** Turns Nanite on for every landscape of the world and builds its Nanite meshes and grass maps, so materials with displacement really
 	 *  move the ground; returns the number of landscape actors updated */
 	UFUNCTION(BlueprintCallable, Category="Vael|World", meta = (WorldContext = "WorldContext"))
