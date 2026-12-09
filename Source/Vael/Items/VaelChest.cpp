@@ -38,16 +38,36 @@ AVaelChest::AVaelChest()
 	Box->SetRelativeScale3D(ChestSize / 100.0f);
 	Box->SetRelativeLocation(FVector(0.0f, 0.0f, ChestSize.Z * 0.5f));
 
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
-	if (CubeMesh.Succeeded())
+	// An old wooden chest from the Megascans pack (10.12.2026), fitted into the size of the old box and standing on the ground;
+	// the grey engine box only if the pack is missing
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> ChestMesh(TEXT("/Game/Megascans/3D_Assets/OldWoodenChest/SM_OldWoodenChest.SM_OldWoodenChest"));
+	if (ChestMesh.Succeeded())
 	{
-		Box->SetStaticMesh(CubeMesh.Object);
+		Box->SetStaticMesh(ChestMesh.Object);
+		const FBox Bounds = ChestMesh.Object->GetBoundingBox();
+		const FVector Size = Bounds.GetSize();
+		// the long side of the chest along X like the box
+		const bool bTurn = Size.Y > Size.X;
+		const float Long = FMath::Max(Size.X, Size.Y);
+		const float Fit = Long > 1.0f ? ChestSize.X / Long : 1.0f;
+		Box->SetRelativeScale3D(FVector(Fit));
+		Box->SetRelativeRotation(FRotator(0.0f, bTurn ? 90.0f : 0.0f, 0.0f));
+		Box->SetRelativeLocation(FVector(0.0f, 0.0f, -Bounds.Min.Z * Fit));
+		bModelLook = true;
 	}
-
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> CubeMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
-	if (CubeMaterial.Succeeded())
+	else
 	{
-		Box->SetMaterial(0, CubeMaterial.Object);
+		static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube.Cube"));
+		if (CubeMesh.Succeeded())
+		{
+			Box->SetStaticMesh(CubeMesh.Object);
+		}
+
+		static ConstructorHelpers::FObjectFinder<UMaterialInterface> CubeMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+		if (CubeMaterial.Succeeded())
+		{
+			Box->SetMaterial(0, CubeMaterial.Object);
+		}
 	}
 }
 
@@ -126,6 +146,11 @@ FText AVaelChest::GetInteractPrompt() const
 
 void AVaelChest::RefreshLook()
 {
+	if (bModelLook)
+	{
+		// the real chest keeps its own look, only the grey box is tinted
+		return;
+	}
 	if (UMaterialInstanceDynamic* Material = Box->CreateAndSetMaterialInstanceDynamic(0))
 	{
 		Material->SetVectorParameterValue(TEXT("Color"), bOpened ? OpenChestColor : ClosedChestColor);

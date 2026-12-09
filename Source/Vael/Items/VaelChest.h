@@ -20,9 +20,12 @@ class AVaelChest : public AActor, public IVaelInteractable
 {
 	GENERATED_BODY()
 
-	/** Placeholder look */
+	/** The chest itself (the Megascans wooden chest, or a grey box if the pack is missing) */
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> Box;
+
+	/** True when Box shows the wooden chest model instead of the grey engine box */
+	bool bModelLook = false;
 
 protected:
 

@@ -1218,6 +1218,14 @@ void UVaelCheatManager::VaelSaat(const FString& What)
 	}
 }
 
+void UVaelCheatManager::VaelSaatWeg()
+{
+	if (UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(this))
+	{
+		Garden->ClearSownInAschenmark(GetWorld());
+	}
+}
+
 void UVaelCheatManager::VaelGestalt(const FString& Look)
 {
 	const APlayerController* PlayerController = GetOuterAPlayerController();

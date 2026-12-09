@@ -370,6 +370,10 @@ public:
 	void WriteSave(UVaelSaveGame& Save) const;
 	void ReadSave(const UVaelSaveGame& Save);
 
+	/** Takes every sown plant inside the Aschenmark (open world 0..2017 m x 0..2521 m) out of the garden, with its actor and
+	 *  its green, so the ash land looks as it was made. Returns how many went. Cheat: VaelSaatWeg */
+	int32 ClearSownInAschenmark(UWorld* World);
+
 private:
 
 	/** Whatever appears in the level while playing stays free of the green on the ground */

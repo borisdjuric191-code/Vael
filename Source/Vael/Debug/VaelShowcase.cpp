@@ -381,11 +381,22 @@ void AVaelShowcase::Tick(float DeltaSeconds)
 		}
 	}
 
-	// -VaelShowcaseEye=X,Y,Z -VaelShowcaseFocus=X,Y,Z: fixed camera at a world place in cm, for things the game camera can't see well
+	// -VaelShowcaseEye=X,Y,Z -VaelShowcaseFocus=X,Y,Z: fixed camera at a world place in cm, for things the game camera can't see well.
+	// Several places separated by | (Eye=A|B|C, Focus=a|b|c): picture n is taken from place n, the last one stays.
 	FString EyeText;
 	FString FocusText;
 	if (FParse::Value(FCommandLine::Get(), TEXT("-VaelShowcaseEye="), EyeText, false) && FParse::Value(FCommandLine::Get(), TEXT("-VaelShowcaseFocus="), FocusText, false))
 	{
+		TArray<FString> EyeList;
+		TArray<FString> FocusList;
+		EyeText.ParseIntoArray(EyeList, TEXT("|"));
+		FocusText.ParseIntoArray(FocusList, TEXT("|"));
+		if (EyeList.Num() > 0 && EyeList.Num() == FocusList.Num())
+		{
+			const int32 Place = FMath::Min(ShotsTaken, EyeList.Num() - 1);
+			EyeText = EyeList[Place];
+			FocusText = FocusList[Place];
+		}
 		APlayerController* PlayerController = GetWorld()->GetFirstPlayerController();
 		TArray<FString> EyeParts;
 		TArray<FString> FocusParts;
@@ -405,6 +416,16 @@ void AVaelShowcase::Tick(float DeltaSeconds)
 
 			const FVector Eye(FCString::Atof(*EyeParts[0]), FCString::Atof(*EyeParts[1]), FCString::Atof(*EyeParts[2]));
 			const FVector Focus(FCString::Atof(*FocusParts[0]), FCString::Atof(*FocusParts[1]), FCString::Atof(*FocusParts[2]));
+			// The world streams around the player, not around this camera: with several places the figure is carried along
+			// (to the camera place, out of the picture; it falls onto the ground there), so the far places are loaded in time
+			if (EyeList.Num() > 1 && ShowcasePlace != FMath::Min(ShotsTaken, EyeList.Num() - 1))
+			{
+				ShowcasePlace = FMath::Min(ShotsTaken, EyeList.Num() - 1);
+				if (APawn* Pawn = PlayerController->GetPawn())
+				{
+					Pawn->TeleportTo(Eye, Pawn->GetActorRotation(), false, true);
+				}
+			}
 			Closeup->SetActorLocationAndRotation(Eye, (Focus - Eye).Rotation());
 			if (PlayerController->GetViewTarget() != Closeup)
 			{

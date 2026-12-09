@@ -40,6 +40,9 @@ private:
 	float Interval = 1.5f;
 	int32 NumShots = 6;
 	int32 ShotsTaken = 0;
+
+	/** Which of several -VaelShowcaseEye places the figure was last carried to, -1 before the first */
+	int32 ShowcasePlace = -1;
 	float Countdown = 3.0f;
 	float FireTime = -1.0f;
 	float Age = 0.0f;

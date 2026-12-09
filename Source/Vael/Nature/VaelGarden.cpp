@@ -587,6 +587,37 @@ int32 UVaelGardenSubsystem::GetNumHarvested() const
 	return Sown.FilterByPredicate([](const FVaelSavedPlant& Plant) { return Plant.bHarvested; }).Num();
 }
 
+namespace
+{
+	bool InAschenmark(const FVector& Location)
+	{
+		return Location.X > 0.0 && Location.X < 201700.0 && Location.Y > 0.0 && Location.Y < 252100.0;
+	}
+}
+
+int32 UVaelGardenSubsystem::ClearSownInAschenmark(UWorld* World)
+{
+	const int32 Before = Sown.Num();
+	Sown.RemoveAll([](const FVaelSavedPlant& Plant)
+	{
+		const FString Level = Plant.Level.ToString();
+		return (Level.Contains(TEXT("L_Vael")) || Level.Contains(TEXT("Aschenmark"))) && InAschenmark(Plant.Location);
+	});
+	if (World != nullptr)
+	{
+		for (TActorIterator<AVaelSownPlant> It(World); It; ++It)
+		{
+			const AVaelRegion* Region = AVaelRegion::GetRegionAt(World, It->GetActorLocation());
+			if (InAschenmark(It->GetActorLocation()) && (Region == nullptr || Region->GetRegionName().ToString() == TEXT("Aschenmark")))
+			{
+				It->Destroy();
+			}
+		}
+	}
+	UE_LOG(LogTemp, Log, TEXT("Garden: %d sown plants taken out of the Aschenmark"), Before - Sown.Num());
+	return Before - Sown.Num();
+}
+
 FVaelSavedPlant* UVaelGardenSubsystem::FindSown(const UWorld* World, const FVector& Location)
 {
 	if (World == nullptr)
@@ -719,6 +750,7 @@ void UVaelGardenSubsystem::WriteSave(UVaelSaveGame& Save) const
 	Save.GardenClock = Clock;
 	Save.ResearchedPlants = Researched;
 	Save.SownPlants = Sown;
+	Save.bAschenmarkSaatBereinigt = true;
 	Save.PotPlant = PotPlant;
 	Save.PotSecondsLeft = PotSecondsLeft;
 }
@@ -727,6 +759,11 @@ void UVaelGardenSubsystem::ReadSave(const UVaelSaveGame& Save)
 {
 	Researched = Save.ResearchedPlants;
 	Sown = Save.SownPlants;
+	if (!Save.bAschenmarkSaatBereinigt)
+	{
+		// Once: the test plants of the Aschenmark spread their green over the ash land (Boris 09.12.2026)
+		ClearSownInAschenmark(nullptr);
+	}
 	PotPlant = Save.PotPlant;
 	PotSecondsLeft = Save.PotSecondsLeft;
 	Clock = Save.GardenClock;

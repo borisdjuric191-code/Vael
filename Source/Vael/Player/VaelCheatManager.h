@@ -55,6 +55,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelSaat(const FString& What);
 
+	/** Takes every sown plant in the Aschenmark away again, with its green. Example: VaelSaatWeg */
+	UFUNCTION(Exec)
+	void VaelSaatWeg();
+
 	/** Refugium: sets the stage the story has reached (1 to 5), the clutches of that stage wake. Example: VaelRefugium 3 */
 	UFUNCTION(Exec)
 	void VaelRefugium(int32 Stage, const FString& Name = TEXT("Glutkammer"));

@@ -1,6 +1,7 @@
 # The ground of the Aschenmark without visible repetition: M_AM_Boden made anew from eight layers
 # (Tools/Welt/aschenmark_boden.py: Asche, rissige Erde, Schlacke, Fels, Kies, Moos, verbranntes Gras, Weg), packed
-# into two texture arrays (albedo + height, normal + roughness + occlusion).
+# into two texture arrays (albedo + height, normal + roughness + occlusion). Since 10.12.2026 Asche, Schlacke and Weg come
+# from Fab scans (Tools/Welt/aschenmark_boden_fab.py, run after aschenmark_boden.py).
 #
 # - Hex tiling: the ground is cut into small triangles of about 3 m; every corner turns and shifts the layers at random,
 #   the three corners are blended, so no tile ever repeats in a row.
@@ -22,7 +23,7 @@ FOLDER = WORLD_FOLDER + "/Boden"
 LAYERS = 8
 M = 100.0
 SIZE_X, SIZE_Y = 2017, 2521
-KIT_VERSION = 3.2
+KIT_VERSION = 3.3
 TRACK_MAPS = 4   # one track map per player (UVaelFootprintSubsystem::NumMaps)
 # The displacement is scaled by the landscape scale (100 in X, Y and Z): 0.12 = 12 cm
 DISPLACEMENT_CM = 0.12
@@ -136,7 +137,7 @@ for (int i = 0; i < 7; i++) { W[i] *= Free; }
 W[3] = max(W[3], Steep * 1.6);
 W[7] = smoothstep(0.25, 0.85, Way) * 2.0 * (1.0 - Steep);
 
-float Scale[8] = { 4.0, 3.5, 3.0, 6.0, 2.5, 3.0, 3.5, 3.0 };
+float Scale[8] = { 2.6, 3.5, 2.4, 6.0, 2.5, 3.0, 3.5, 2.2 };
 float3 HW;
 float2 V[3];
 Hex.Corners(UV / 3.0, HW, V[0], V[1], V[2]);

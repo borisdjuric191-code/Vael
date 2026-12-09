@@ -218,6 +218,10 @@ public:
 	UPROPERTY()
 	TArray<FVaelSavedPlant> SownPlants;
 
+	/** The test plants sown in the Aschenmark were taken out once (10.12.2026); set on every later save */
+	UPROPERTY()
+	bool bAschenmarkSaatBereinigt = false;
+
 	/** Seconds the garden has been played; the green around a plant grows by it */
 	UPROPERTY()
 	float GardenClock = 0.0f;

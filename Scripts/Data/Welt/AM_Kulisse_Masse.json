@@ -1,0 +1,462 @@
+{
+ "Adlerfarn": {
+  "mi": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/MI_AM_Adlerfarn",
+  "varianten": [
+   {
+    "kollision": false,
+    "max": [
+     54.587440490722656,
+     86.22718048095703,
+     81.05056762695312
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/SM_AM_Adlerfarn_A",
+    "min": [
+     -85.03291320800781,
+     -64.10243225097656,
+     -4.617545127868652
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     69.76051330566406,
+     69.57357788085938,
+     48.88465881347656
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/SM_AM_Adlerfarn_B",
+    "min": [
+     -70.37284851074219,
+     -65.55675506591797,
+     -12.262672424316406
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     55.74866485595703,
+     30.86626434326172,
+     84.59832763671875
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/SM_AM_Adlerfarn_C",
+    "min": [
+     -39.58747100830078,
+     -79.70638275146484,
+     -10.543402671813965
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     77.05795288085938,
+     67.09152221679688,
+     54.11007308959961
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/SM_AM_Adlerfarn_D",
+    "min": [
+     -62.58863067626953,
+     -58.622352600097656,
+     -3.3326621055603027
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     72.41470336914062,
+     63.993324279785156,
+     53.85673522949219
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/SM_AM_Adlerfarn_E",
+    "min": [
+     -83.45176696777344,
+     -77.16192626953125,
+     -0.26720985770225525
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     47.695167541503906,
+     38.99016571044922,
+     50.125526428222656
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Adlerfarn/SM_AM_Adlerfarn_F",
+    "min": [
+     -66.07789611816406,
+     -48.620243072509766,
+     -13.627084732055664
+    ]
+   }
+  ]
+ },
+ "Boden_Aschehaufen": {
+  "AO": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Aschehaufen_AO",
+  "BaseColor": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Aschehaufen_BaseColor",
+  "Displacement": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Aschehaufen_Displacement",
+  "Normal": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Aschehaufen_Normal",
+  "Roughness": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Aschehaufen_Roughness"
+ },
+ "Boden_Lavasand": {
+  "AO": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavasand_AO",
+  "BaseColor": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavasand_BaseColor",
+  "Displacement": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavasand_Displacement",
+  "Normal": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavasand_Normal",
+  "Roughness": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavasand_Roughness"
+ },
+ "Boden_Lavawelle": {
+  "AO": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavawelle_AO",
+  "BaseColor": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavawelle_BaseColor",
+  "Displacement": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavawelle_Displacement",
+  "Normal": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavawelle_Normal",
+  "Roughness": "/Game/Vael/Welt/Aschenmark/Boden/T_AM_Lavawelle_Roughness"
+ },
+ "Brandbaum": {
+  "kalt": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandbaum/MI_AM_Brandbaum_Kalt",
+  "kollision": true,
+  "max": [
+   53.88534927368164,
+   55.093666076660156,
+   304.6299133300781
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandbaum/SM_AM_Brandbaum",
+  "mi": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandbaum/MI_AM_Brandbaum",
+  "min": [
+   -69.11466217041016,
+   -70.21550750732422,
+   -10.577532768249512
+  ]
+ },
+ "Brandeiche": {
+  "kollision": true,
+  "max": [
+   38.55591583251953,
+   41.69922637939453,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandeiche/SM_AM_Brandeiche",
+  "min": [
+   -38.55591583251953,
+   -41.6992301940918,
+   -3.5977043921775476e-07
+  ]
+ },
+ "Brandstamm": {
+  "kalt": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandstamm/MI_AM_Brandstamm_Kalt",
+  "kollision": true,
+  "max": [
+   76.36893463134766,
+   55.816688537597656,
+   245.8855438232422
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandstamm/SM_AM_Brandstamm",
+  "mi": "/Game/Vael/Welt/Aschenmark/Kulisse/Brandstamm/MI_AM_Brandstamm",
+  "min": [
+   -54.23799133300781,
+   -57.502628326416016,
+   -6.277591228485107
+  ]
+ },
+ "Felspfad": {
+  "kollision": false,
+  "max": [
+   174.19166564941406,
+   61.552608489990234,
+   10.12441349029541
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Felspfad/SM_AM_Felspfad",
+  "min": [
+   -175.0192108154297,
+   -60.06623840332031,
+   -2.138068675994873
+  ]
+ },
+ "Glutkrater": {
+  "kollision": true,
+  "max": [
+   50.00029373168945,
+   51.28901672363281,
+   32.39126968383789
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Glutkrater/SM_AM_Glutkrater",
+  "min": [
+   -50.00028610229492,
+   -51.28901672363281,
+   1.076513399311807e-06
+  ]
+ },
+ "Grasnelke": {
+  "mi": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/MI_AM_Grasnelke",
+  "varianten": [
+   {
+    "kollision": false,
+    "max": [
+     15.465603828430176,
+     19.474546432495117,
+     20.50798225402832
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_A",
+    "min": [
+     -15.663658142089844,
+     -17.451309204101562,
+     -1.966326355934143
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     4.153542995452881,
+     3.966176986694336,
+     17.120281219482422
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_B",
+    "min": [
+     -3.852628469467163,
+     -3.9626102447509766,
+     -0.023669546470046043
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     16.21715545654297,
+     21.14630699157715,
+     21.488466262817383
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_C",
+    "min": [
+     -15.1857328414917,
+     -16.490129470825195,
+     -1.1677091121673584
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     17.963369369506836,
+     16.601482391357422,
+     18.137540817260742
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_D",
+    "min": [
+     -16.21352767944336,
+     -18.102195739746094,
+     -0.27596333622932434
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     13.51445198059082,
+     14.934476852416992,
+     14.596526145935059
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_E",
+    "min": [
+     -17.475627899169922,
+     -19.142433166503906,
+     -0.22302059829235077
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     4.834433078765869,
+     4.489434719085693,
+     16.043779373168945
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_F",
+    "min": [
+     -5.955930233001709,
+     -5.284483909606934,
+     -0.29854440689086914
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     7.092576503753662,
+     2.833552122116089,
+     12.992477416992188
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_G",
+    "min": [
+     -6.26312780380249,
+     -4.438352584838867,
+     -0.7696536183357239
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     4.527285099029541,
+     4.964847564697266,
+     13.718544006347656
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Grasnelke/SM_AM_Grasnelke_H",
+    "min": [
+     -6.950326919555664,
+     -3.6766581535339355,
+     -0.14509491622447968
+    ]
+   }
+  ]
+ },
+ "Mauerruine": {
+  "kollision": true,
+  "max": [
+   50.0,
+   37.18567657470703,
+   48.9349365234375
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Mauerruine/SM_AM_Mauerruine",
+  "min": [
+   -50.0,
+   -37.18567657470703,
+   1.4401498447114136e-06
+  ]
+ },
+ "Riesengebeine": {
+  "kollision": true,
+  "max": [
+   49.96949768066406,
+   50.0,
+   37.567138671875
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Riesengebeine/SM_AM_Riesengebeine",
+  "min": [
+   -49.9694938659668,
+   -50.0,
+   2.0825873434660025e-06
+  ]
+ },
+ "Schilf": {
+  "mi": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/MI_AM_Schilf",
+  "varianten": [
+   {
+    "kollision": false,
+    "max": [
+     16.597797393798828,
+     19.63595199584961,
+     81.13139343261719
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/SM_AM_Schilf_A",
+    "min": [
+     -23.383092880249023,
+     -17.331497192382812,
+     -1.5125610828399658
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     16.205678939819336,
+     18.41300392150879,
+     85.75421142578125
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/SM_AM_Schilf_B",
+    "min": [
+     -16.766393661499023,
+     -13.873703956604004,
+     -1.690854549407959
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     41.244991302490234,
+     47.19710922241211,
+     68.86507415771484
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/SM_AM_Schilf_C",
+    "min": [
+     -40.13385772705078,
+     -38.332984924316406,
+     -9.318331718444824
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     21.16321563720703,
+     16.594614028930664,
+     48.35090637207031
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/SM_AM_Schilf_D",
+    "min": [
+     -16.812761306762695,
+     -14.508938789367676,
+     -1.8004451990127563
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     13.683115005493164,
+     12.252437591552734,
+     74.63642883300781
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/SM_AM_Schilf_E",
+    "min": [
+     -14.494546890258789,
+     -11.534980773925781,
+     -1.3860893249511719
+    ]
+   },
+   {
+    "kollision": false,
+    "max": [
+     21.49631690979004,
+     22.990821838378906,
+     32.424713134765625
+    ],
+    "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Schilf/SM_AM_Schilf_F",
+    "min": [
+     -18.502891540527344,
+     -17.724903106689453,
+     -5.087646961212158
+    ]
+   }
+  ]
+ },
+ "Totbaum": {
+  "kollision": true,
+  "max": [
+   345.3095703125,
+   121.99254608154297,
+   855.9429931640625
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Totbaum/SM_AM_Totbaum",
+  "min": [
+   -80.69041442871094,
+   -177.0253143310547,
+   -25.4719295501709
+  ]
+ },
+ "Turmruine": {
+  "kollision": true,
+  "max": [
+   39.72473907470703,
+   40.16419219970703,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Turmruine/SM_AM_Turmruine",
+  "min": [
+   -39.72473907470703,
+   -40.16419219970703,
+   -1.69814072137342e-07
+  ]
+ },
+ "Wegelaterne": {
+  "kollision": true,
+  "max": [
+   17.526247024536133,
+   16.563417434692383,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Welt/Aschenmark/Kulisse/Wegelaterne/SM_AM_Wegelaterne",
+  "min": [
+   -17.526248931884766,
+   -16.563417434692383,
+   2.567217052273918e-07
+  ]
+ }
+}
