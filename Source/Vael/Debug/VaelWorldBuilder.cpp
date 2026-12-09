@@ -6,6 +6,8 @@
 #include "LandscapeInfo.h"
 #include "LandscapeSubsystem.h"
 #include "LandscapeEditTypes.h"
+#include "Materials/MaterialExpressionLandscapeGrassOutput.h"
+#include "Materials/MaterialExpressionMultiply.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Engine/Texture2D.h"
@@ -344,6 +346,56 @@ AActor* UVaelWorldBuilder::SpawnInstanceCell(UObject* WorldContext, FVector Orig
 	return Actor;
 }
 
+int32 UVaelWorldBuilder::GateLandscapeGrass(UMaterial* Material, UMaterialExpression* Gate, const FString& GateOutputName)
+{
+	int32 Count = 0;
+#if WITH_EDITOR
+	if (Material == nullptr || Gate == nullptr)
+	{
+		return 0;
+	}
+	int32 GateIndex = 0;
+	const TArray<FExpressionOutput>& Outputs = Gate->GetOutputs();
+	for (int32 Index = 0; Index < Outputs.Num(); ++Index)
+	{
+		if (!GateOutputName.IsEmpty() && Outputs[Index].OutputName.ToString() == GateOutputName)
+		{
+			GateIndex = Index;
+		}
+	}
+	Material->Modify();
+	TArray<UMaterialExpressionLandscapeGrassOutput*> GrassOutputs;
+	for (UMaterialExpression* Expression : Material->GetExpressions())
+	{
+		if (UMaterialExpressionLandscapeGrassOutput* Grass = Cast<UMaterialExpressionLandscapeGrassOutput>(Expression))
+		{
+			GrassOutputs.Add(Grass);
+		}
+	}
+	for (UMaterialExpressionLandscapeGrassOutput* Grass : GrassOutputs)
+	{
+		Grass->Modify();
+		for (FGrassInput& Input : Grass->GrassTypes)
+		{
+			if (Input.Input.Expression == nullptr)
+			{
+				continue;
+			}
+			UMaterialExpressionMultiply* Multiply = NewObject<UMaterialExpressionMultiply>(Material, NAME_None, RF_Transactional);
+			Material->GetExpressionCollection().AddExpression(Multiply);
+			Multiply->Material = Material;
+			Multiply->MaterialExpressionEditorX = Grass->MaterialExpressionEditorX - 250;
+			Multiply->MaterialExpressionEditorY = Grass->MaterialExpressionEditorY + 120 * Count;
+			Multiply->A.Connect(Input.Input.OutputIndex, Input.Input.Expression);
+			Multiply->B.Connect(GateIndex, Gate);
+			Input.Input.Connect(0, Multiply);
+			++Count;
+		}
+	}
+#endif
+	return Count;
+}
+
 bool UVaelWorldBuilder::ConnectDisplacement(UMaterial* Material, UMaterialExpression* Expression, const FString& OutputName, float Magnitude, float Center)
 {
 #if WITH_EDITOR
@@ -414,6 +466,9 @@ int32 UVaelWorldBuilder::EnableLandscapeNanite(UObject* WorldContext)
 	if (ULandscapeSubsystem* Subsystem = World->GetSubsystem<ULandscapeSubsystem>())
 	{
 		Subsystem->BuildNanite(UE::Landscape::EBuildFlags::ForceRebuild | UE::Landscape::EBuildFlags::WriteFinalLog, Proxies);
+		// the grass maps too: they are saved with the landscape and hold the grass of the old ground and old material
+		// (the beaches keep their landscape grass off through the material, StrandBoden.py)
+		Subsystem->BuildGrassMaps(UE::Landscape::EBuildFlags::ForceRebuild | UE::Landscape::EBuildFlags::WriteFinalLog);
 	}
 	for (ALandscapeProxy* Proxy : Proxies)
 	{

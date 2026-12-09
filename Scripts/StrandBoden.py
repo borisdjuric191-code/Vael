@@ -3,8 +3,10 @@
 # the masks T_Strand_<Region> (Tools/Welt/strand_masken.py, texel = landscape vertex) say which beach, the material keeps it
 # to the low, flat strip by the water (height and slope) and darkens the wet edge.
 #   R black ash sand (Aschenmark)   G gravel (the Maul)   B mud flat with moss (Wurzelforst)   A grey shingle (Sturmzinnen coves)
-# Only existing textures, nothing new from Fab. Run after any rebuild of a ground material (it marks itself with the
-# parameter StrandVersion and does nothing twice):
+# Existing textures plus one made here: T_Strand_Kiesel (Tools/Welt/kiesel_textur.py), rounded pebbles. The landscape grass
+# of the material (LandscapeGrassOutput) is kept off ash, gravel and shingle beaches. Run after any rebuild of a ground
+# material (it marks itself with the asset tag VaelStrand and does nothing twice; an older version needs the material as it
+# was before the beach, e.g. from git):
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script=Scripts/StrandBoden.py
 import json
 import os
@@ -14,7 +16,7 @@ import unreal
 lib = unreal.MaterialEditingLibrary
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
-VERSION = 1.1
+VERSION = 1.2      # 1.2: own pebble texture (Tools/Welt/kiesel_textur.py), landscape grass kept off the beaches
 MASKS = "C:/Projekte/Vael/Saved/Gelaende/strand"
 META = "C:/Projekte/Vael/Saved/Gelaende/Gelaende.json"
 FOLDER = "/Game/Vael/Welt/Strand"
@@ -47,6 +49,23 @@ def import_mask(region):
     t.set_editor_property("address_x", unreal.TextureAddress.TA_CLAMP)
     t.set_editor_property("address_y", unreal.TextureAddress.TA_CLAMP)
     t.set_editor_property("lod_group", unreal.TextureGroup.TEXTUREGROUP_TERRAIN_WEIGHTMAP)
+    assets.save_loaded_asset(t, False)
+    return t
+
+
+def pebble_texture():
+    path = FOLDER + "/T_Strand_Kiesel"
+    task = unreal.AssetImportTask()
+    task.set_editor_property("filename", MASKS + "/T_Strand_Kiesel.png")
+    task.set_editor_property("destination_path", FOLDER)
+    task.set_editor_property("destination_name", "T_Strand_Kiesel")
+    task.set_editor_property("automated", True)
+    task.set_editor_property("replace_existing", True)
+    task.set_editor_property("save", False)
+    tools.import_asset_tasks([task])
+    t = unreal.load_asset(path)
+    t.set_editor_property("srgb", True)
+    t.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_DEFAULT)
     assets.save_loaded_asset(t, False)
     return t
 
@@ -144,9 +163,13 @@ class G:
 
 def add_beach(material, region, info):
     # marked twice: the parameter (not every material lists unconnected parameters) and an asset tag
-    if assets.get_metadata_tag(material, "VaelStrand") or "StrandVersion" in [str(n) for n in lib.get_scalar_parameter_names(material)]:
+    tag = assets.get_metadata_tag(material, "VaelStrand")
+    if tag or "StrandVersion" in [str(n) for n in lib.get_scalar_parameter_names(material)]:
         import_mask(region)        # only the mask anew (after kuesten_form.py and strand_masken.py ran again)
-        log("{}: schon drin, Maske neu eingelesen".format(material.get_name()))
+        if tag != str(VERSION):
+            log("{}: Strand {} drin, nicht {}: erst das Material ohne Strand zurückholen (git)".format(material.get_name(), tag, VERSION))
+        else:
+            log("{}: schon drin, Maske neu eingelesen".format(material.get_name()))
         return False
     base_node = lib.get_material_property_input_node(material, unreal.MaterialProperty.MP_BASE_COLOR)
     base_out = lib.get_material_property_input_node_output_name(material, unreal.MaterialProperty.MP_BASE_COLOR)
@@ -182,14 +205,19 @@ def add_beach(material, region, info):
 
     # the four beaches
     ash = g.mul(g.add(g.mul(sand_gray, g.const(0.6)), g.const(0.4)), g.color((0.014, 0.0135, 0.015)))     # the ash ground is dark already: this must be clearly darker
-    gravel = g.mul(g.mul(pebbles, g.add(g.mul(pebbles_h, g.const(0.8)), g.const(0.5))), g.color((0.5, 0.48, 0.45)))
+    # rounded pebbles at two sizes (1.6 m and 2.7 m per tile), blended by a slow breakup so the tiles do not repeat
+    kiesel = pebble_texture()
+    k1 = g.tex(kiesel, g.div(plane, g.const(160.0)))
+    k2 = g.tex(kiesel, g.div(plane, g.const(270.0)))
+    kmix = g.sat(g.mul(g.sub(breakup, g.const(0.5)), g.const(3.0)))
+    gravel = g.lerp(g.mask(k1, r=True, g=True, b=True), g.mask(k2, r=True, g=True, b=True), kmix)
     mud = g.mul(g.add(g.mul(sand_gray, g.const(0.7)), g.const(0.3)), g.color((0.17, 0.155, 0.13)))      # grey-brown, not orange
     moss = moss_texture()
     log("Moos: {}".format(moss.get_path_name() if moss else None))
     if moss is not None:
         moss_c = g.mul(g.mask(g.tex(moss, g.div(plane, g.const(300.0))), r=True, g=True, b=True), g.color((0.75, 0.8, 0.6)))
         mud = g.lerp(mud, moss_c, g.sat(g.mul(g.sub(breakup, g.const(0.55)), g.const(4.0))))
-    shingle = g.mul(g.lerp(sand, pebbles, g.const(0.5)), g.color((0.36, 0.38, 0.41)))
+    shingle = g.lerp(g.mul(sand, g.color((0.3, 0.31, 0.33))), g.mul(gravel, g.color((0.9, 0.95, 1.05))), g.const(0.7))
 
     # the sample's own channel pins (its first pin is RGB only, without alpha)
     w_r, w_g, w_b, w_a = (g.mask(m, r=True, out="R"), g.mask(m, r=True, out="G"), g.mask(m, r=True, out="B"), g.mask(m, r=True, out="A"))
@@ -234,6 +262,10 @@ def add_beach(material, region, info):
         g.link(beach_rough, r, "B")
         g.link(amount, r, "Alpha")
         lib.connect_material_property(r, "", unreal.MaterialProperty.MP_ROUGHNESS)
+    # landscape grass: none on ash, gravel and shingle beaches (the mud flats keep theirs)
+    hard = g.sat(g.add(g.add(w_r, w_g), w_a))
+    gate = g.sub(g.const(1.0), g.sat(g.mul(g.mul(g.mul(g.mul(hard, low), flat), g.mul(inside(u), inside(v))), g.const(1.6))))
+    log("{}: Gras gesperrt an {} Eingängen".format(material.get_name(), unreal.VaelWorldBuilder.gate_landscape_grass(material, gate, "")))
     lib.recompile_material(material)
     stats = lib.get_statistics(material)
     log("{}: {} Pixel-Anweisungen, {} Sampler (0 Anweisungen heißt: Fehler)".format(

@@ -35,10 +35,32 @@ MESHES = {
     "Fels_A": "/Game/Rock_Collection_04/Meshes/Rock_01/StaticMeshes/SM_Rock_01",
     "Fels_B": "/Game/Rock_Collection_04/Meshes/Rock_04/StaticMeshes/SM_Rock_04",
 }
+# plants of the coast (Boris 09.12.2026 "Strände bepflanzen"): the wet beach stays bare (gravel, ash, mud show), behind it a
+# belt of dune grass and dry herbs, broom further back, moss on ash and on the cliff tops, small white and pink flowers.
+# All realistic Megascans, no collision, upright.
+MS3 = "/Game/Megascans/3D_Plants/"
+FAB = "/Game/Fab/Megascans/Plants/"
+PLANTS = {
+    "Gras": [MS3 + "ThatchingGrass/SM_ThatchingGrass00_V" + v for v in ("2", "6", "10", "13", "18")],
+    "Kraut": [MS3 + "DryPlant/SM_DryPlant00_V" + v for v in "123456"] + [MS3 + "DryPlantSetA/SM_DryPlantSet_V" + v for v in "123679"],
+    "Staude": [MS3 + "DryPlantSetB/SM_DryPlantSet01_V" + v for v in ("01", "02", "06", "09", "10", "11", "12", "13")],
+    "Distel": [MS3 + "DeadHerbWeed/SM_DeadHerbWeed"],
+    "Ginster": [MS3 + "DeadBroomBush/SM_DeadBroomBush_V" + v for v in "123456789"],
+    "Moos": ["/Game/Megascans/3D_Assets/IcelandicMossClusters/SM_IcelandicMossClusters_0" + v for v in "01245678"],
+    "Kresse": [FAB + "Bog_Marshcress_theqfivr/Raw/theqfivr_tier_0/StaticMeshes/SM_theqfivr_Var" + v for v in "ABCDE"],
+    "Weissbluete": [FAB + "Matted_Pratia_uegjcflia/Raw/uegjcflia_tier_0/StaticMeshes/SM_uegjcflia_Var" + v for v in "ABCDEFGH"],
+    "Rosabluete": [FAB + "Violet_Wood_Sorrel_uchkajuia/Low/uchkajuia_tier_3/StaticMeshes/SM_uchkajuia_Var" + v for v in "ABC"],
+}
+for _group, _paths in PLANTS.items():
+    for _k, _path in enumerate(_paths):
+        MESHES["{}_{}".format(_group, _k)] = _path
+P = {g: ["{}_{}".format(g, k) for k in range(len(v))] for g, v in PLANTS.items()}
 # pieces without a fitting material of their own get the coast's rock colour (PlaceKueste.py)
 OWN_MATERIAL = {"Pfuetze": "/Game/Vael/Maps/Hoehlen/Teile/MI_HK_Pfuetze"}
 TINTED = {"Kiesel_A", "Kiesel_B", "Kiesel_C", "Geroell_A", "Geroell_B", "Platte", "Felsnase", "Lava_A", "Lava_B", "Lava_C"}
-CULL = {"Kiesel": 6000.0, "Pfuetze": 7000.0, "Ast": 8000.0, "Platte": 8000.0}
+CULL = {"Kiesel": 6000.0, "Pfuetze": 7000.0, "Ast": 8000.0, "Platte": 8000.0, "Gras": 9000.0, "Kraut": 7000.0,
+        "Staude": 7000.0, "Distel": 6000.0, "Ginster": 12000.0, "Moos": 6000.0, "Kresse": 6000.0, "Weissbluete": 4500.0,
+        "Rosabluete": 4500.0}
 # per coast: (piece list, pieces per 100 m², height band m, spacing m, scale range, align to the ground, sink m)
 RULES = {
     ASCHE: [
@@ -46,6 +68,11 @@ RULES = {
         (["Lava_A", "Lava_B", "Lava_C"], 0.22, (0.0, 2.6), 1.6, (0.6, 1.8), True, 0.12),
         (["Felsnase"], 0.012, (0.2, 2.6), 6.0, (0.8, 1.6), False, 0.25),
         (["Ast_A", "Ast_B"], 0.02, (0.3, 1.6), 4.0, (0.8, 1.3), True, 0.04),
+        # ash coast: bare black beach, behind it moss on the ash and a few dry herbs, sparse grass
+        (P["Moos"], 0.45, (2.4, 12.0), 1.6, (0.7, 1.4), True, 0.02),
+        (P["Distel"], 0.06, (2.6, 12.0), 3.0, (0.8, 1.3), False, 0.02),
+        (P["Kraut"], 0.08, (2.8, 12.0), 2.5, (0.7, 1.2), False, 0.02),
+        (P["Gras"], 0.06, (3.0, 12.0), 3.0, (0.7, 1.1), False, 0.02),
     ],
     GEROELL: [
         (["Kiesel_A", "Kiesel_B", "Kiesel_C"], 1.6, (0.0, 2.6), 1.1, (0.9, 1.5), True, 0.03),
@@ -54,6 +81,12 @@ RULES = {
         (["Pfuetze"], 0.08, (0.05, 0.45), 3.0, (1.0, 2.0), True, 0.0),
         (["Ast_A", "Ast_B"], 0.03, (0.3, 1.8), 4.0, (0.8, 1.3), True, 0.04),
         (["Stamm"], 0.008, (0.3, 1.8), 8.0, (0.8, 1.2), True, 0.2),
+        # behind the stones: a belt of dune grass, dry herbs, broom further back, white and pink blooms
+        (P["Gras"], 0.55, (2.7, 12.0), 1.2, (0.8, 1.3), False, 0.02),
+        (P["Kraut"], 0.2, (2.8, 12.0), 1.8, (0.7, 1.2), False, 0.02),
+        (P["Ginster"], 0.025, (3.5, 14.0), 6.0, (0.7, 1.1), False, 0.05),
+        (P["Weissbluete"], 0.14, (2.8, 12.0), 1.5, (0.8, 1.4), True, 0.01),
+        (P["Rosabluete"], 0.05, (3.0, 12.0), 2.5, (0.8, 1.3), True, 0.01),
     ],
     WATT: [
         (["Moosstein_C"], 0.12, (0.05, 1.8), 2.0, (0.8, 1.5), True, 0.06),
@@ -62,19 +95,39 @@ RULES = {
         (["Platte"], 0.08, (0.05, 1.2), 2.0, (1.0, 1.7), True, 0.04),
         (["Ast_A", "Ast_B"], 0.04, (0.2, 1.6), 4.0, (0.8, 1.3), True, 0.04),
         (["Stamm"], 0.015, (0.2, 1.6), 7.0, (0.8, 1.3), True, 0.2),
+        # mud flats: marsh cress at the wet edge, then reedy grass, moss, flowers; herbs and broom on the drier ground
+        (P["Kresse"], 0.35, (0.1, 0.7), 1.0, (0.8, 1.3), True, 0.01),
+        (P["Gras"], 0.6, (0.6, 3.5), 1.1, (0.8, 1.4), False, 0.02),
+        (P["Kresse"], 0.15, (0.7, 3.0), 1.6, (0.8, 1.3), True, 0.01),
+        (P["Moos"], 0.2, (0.5, 4.0), 1.8, (0.7, 1.3), True, 0.02),
+        (P["Weissbluete"], 0.12, (0.8, 4.0), 1.5, (0.8, 1.4), True, 0.01),
+        (P["Rosabluete"], 0.04, (1.0, 5.0), 2.5, (0.8, 1.3), True, 0.01),
+        (P["Staude"], 0.18, (3.0, 10.0), 1.8, (0.7, 1.2), False, 0.02),
+        (P["Ginster"], 0.02, (3.5, 12.0), 6.0, (0.7, 1.1), False, 0.05),
     ],
     BUCHT: [
         (["Kiesel_A", "Kiesel_B", "Kiesel_C"], 1.0, (0.0, 2.6), 1.2, (0.9, 1.5), True, 0.03),
         (["Haufen"], 0.15, (-1.0, 3.0), 7.0, (0.6, 1.1), False, 0.15),
         (["Ast_A", "Ast_B"], 0.03, (0.3, 1.8), 4.0, (0.8, 1.3), True, 0.04),
         (["Stamm"], 0.015, (0.3, 1.8), 7.0, (0.8, 1.2), True, 0.2),
+        # behind the shingle: grass, herbs, moss, a few white blooms
+        (P["Gras"], 0.35, (2.7, 12.0), 1.3, (0.7, 1.2), False, 0.02),
+        (P["Kraut"], 0.12, (2.8, 12.0), 2.0, (0.7, 1.1), False, 0.02),
+        (P["Moos"], 0.2, (2.6, 12.0), 1.8, (0.7, 1.3), True, 0.02),
+        (P["Weissbluete"], 0.08, (2.8, 12.0), 1.8, (0.8, 1.3), True, 0.01),
     ],
     KLIPPE: [
         (["Brocken_A", "Brocken_C"], 0.5, (-7.0, 6.0), 6.0, (0.5, 1.3), False, 0.3),
         (["Nadel_A", "Nadel_B", "Nadel_C"], 0.0025, (-13.0, -4.0), 140.0, (0.6, 1.2), False, 2.0),
+        # cliff tops: wind-blown moss and grass, low herbs, now and then a pink bloom
+        (P["Moos"], 0.4, (8.0, 60.0), 1.6, (0.7, 1.4), True, 0.02),
+        (P["Gras"], 0.2, (8.0, 60.0), 1.6, (0.6, 1.0), False, 0.02),
+        (P["Staude"], 0.08, (8.0, 60.0), 2.5, (0.6, 1.0), False, 0.02),
+        (P["Rosabluete"], 0.04, (8.0, 60.0), 2.5, (0.8, 1.2), True, 0.01),
     ],
 }
 KIND_NAME = {KLIPPE: "Bucht", BUCHT: "Bucht", GEROELL: "Geroell", ASCHE: "Asche", WATT: "Watt"}
+OLD_LAND = 0.3    # share of the plants on ground that was land before (it has plants of its own)
 KEEP = 22.0       # m around camps, places and protected things
 
 
@@ -100,6 +153,10 @@ def main():
         h = (np.fromfile("{}/{}.r16".format(DIR, name), dtype="<u2").reshape(sy, sx).astype(np.float32) - 32768.0) / 128.0
         kind = np.fromfile("{}/Kueste_{}.u8".format(DIR, name), dtype=np.uint8).reshape(sy, sx)
         gy, gx = np.gradient(h, s)          # rows = j = world Y, cols = i = world X
+        # plants in full where the ground was sea before the coast shaping (bare), on the old land only OLD_LAND of them:
+        # its own plants were moved with the ground by GelaendeImport.py and stay
+        before = (np.fromfile("{}/umriss/{}.r16".format(DIR, name), dtype="<u2").reshape(sy, sx).astype(np.float32) - 32768.0) / 128.0
+        bare = before < 0.0
         occupied = {}
         for k, rules in RULES.items():
             for names, density, (lo, hi), gap, (s0, s1), align, sink in rules:
@@ -110,6 +167,8 @@ def main():
                 if len(jj) == 0:
                     continue
                 p = density / 100.0 * s * s
+                if names[0].split("_")[0] in PLANTS:
+                    p = p * np.where(bare[jj, ii], 1.0, OLD_LAND)
                 pick = rng.random(len(jj)) < p
                 jj, ii = jj[pick], ii[pick]
                 grid = occupied.setdefault(gap, set())

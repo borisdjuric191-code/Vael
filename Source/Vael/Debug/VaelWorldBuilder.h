@@ -91,12 +91,17 @@ public:
 
 	/** One actor for a patch of land with a hierarchical instanced mesh per batch: thousands of scenery pieces as a few
 	 *  hundred actors, streamed by World Partition like any other actor. Returns the actor. */
+	/** Multiplies every connected input of the material's LandscapeGrassOutput by Gate (0 = no grass there), so landscape
+	 *  grass keeps off places the material marks, e.g. the beaches. Returns how many grass inputs were gated. */
+	UFUNCTION(BlueprintCallable, Category="Vael|World")
+	static int32 GateLandscapeGrass(UMaterial* Material, UMaterialExpression* Gate, const FString& GateOutputName);
+
 	/** Feeds a material output into the Nanite displacement of a material (Python cannot reach that hidden input) and turns
 	 *  tessellation on: Magnitude in cm, Center = the value that stays where it is (0..1). False if the output is not there. */
 	UFUNCTION(BlueprintCallable, Category="Vael|World")
 	static bool ConnectDisplacement(UMaterial* Material, UMaterialExpression* Expression, const FString& OutputName, float Magnitude, float Center);
 
-	/** Turns Nanite on for every landscape of the world and builds its Nanite meshes, so materials with displacement really
+	/** Turns Nanite on for every landscape of the world and builds its Nanite meshes and grass maps, so materials with displacement really
 	 *  move the ground; returns the number of landscape actors updated */
 	UFUNCTION(BlueprintCallable, Category="Vael|World", meta = (WorldContext = "WorldContext"))
 	static int32 EnableLandscapeNanite(UObject* WorldContext);
