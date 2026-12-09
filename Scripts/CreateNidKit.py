@@ -21,7 +21,7 @@ import unreal
 FOLDER = "/Game/Vael/Nid"
 NOISE = "/Game/Vael/Effects/Feuer/T_Feuer_Rauschen"
 WAVES = "/Engine/Functions/Engine_MaterialFunctions02/ExampleContent/Textures/water_n.water_n"
-KIT_VERSION = 1.6
+KIT_VERSION = 1.9
 
 library = unreal.MaterialEditingLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -269,6 +269,154 @@ def build_mist(noise):
     })
 
 
+# The cell look (Boris 2026-12-09, after a picture he liked; inspiration only): along the middle of an open vein a chain of
+# glowing cells, their walls dark; around it a dark, fibrous margin running along the vein with small ember-coloured
+# granules in it; outside that a pale, cracked crust, fine dark capillary cracks branching into it, the outline lobed and
+# ragged. One function shared by both outputs of the material, all in metres (the same size of detail on thick and thin
+# veins). Colours per region come from the material instances MI_Nid_Zellader_<Region>.
+CELL_HLSL_CORE = r"""
+float2 p = float2((U - 0.5) * W, V - T * Flow);
+float2 seed = float2(Seed * 37.0, Seed * 11.0);
+float d = abs(U - 0.5) * 2.0;
+// value noise, two octaves, for lobed zone borders
+float2 q = p * float2(2.6, 1.3) + seed;
+float n = 0.0; float amp = 0.6;
+for (int o = 0; o < 2; o++) {
+    float2 i0 = floor(q); float2 f0 = frac(q); f0 = f0 * f0 * (3.0 - 2.0 * f0);
+    float a = frac(sin(dot(i0, float2(127.1, 311.7))) * 43758.5453);
+    float b = frac(sin(dot(i0 + float2(1, 0), float2(127.1, 311.7))) * 43758.5453);
+    float c = frac(sin(dot(i0 + float2(0, 1), float2(127.1, 311.7))) * 43758.5453);
+    float e = frac(sin(dot(i0 + float2(1, 1), float2(127.1, 311.7))) * 43758.5453);
+    n += amp * lerp(lerp(a, b, f0.x), lerp(c, e, f0.x), f0.y);
+    q = q * 2.7 + 5.3; amp *= 0.4;
+}
+// the edges of the liquid strip sink into the ground, so the zones sit in its inner part; a hidden stretch (Verdeckt 1)
+// shows only the crust, swelling over the vein
+float dz = lerp(d + (n - 0.42) * 0.22, 0.46 + d * 0.32 + (n - 0.42) * 0.2, Verdeckt);
+// cells along the middle
+float cs = clamp(W * 0.12, 0.06, 0.3);
+float2 cp = p / cs + seed; float2 ci = floor(cp); float2 cf = frac(cp);
+float F1 = 8.0; float F2 = 8.0; float cid = 0.0;
+for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    float2 g = float2(i, j); float2 h = ci + g;
+    float2 r0 = frac(sin(float2(dot(h, float2(127.1, 311.7)), dot(h, float2(269.5, 183.3)))) * 43758.5453);
+    float2 r = g + 0.15 + r0 * 0.7 - cf; float dd = dot(r, r);
+    if (dd < F1) { F2 = F1; F1 = dd; cid = r0.x; } else if (dd < F2) { F2 = dd; }
+}
+float wall = sqrt(F2) - sqrt(F1);
+// cracks of the crust: larger plates, and capillaries finer near the margin
+float2 kp = p / 0.16 + seed * 1.7 + n * 0.8; float2 ki = floor(kp); float2 kf = frac(kp);
+float K1 = 8.0; float K2 = 8.0;
+for (int j2 = -1; j2 <= 1; j2++) for (int i2 = -1; i2 <= 1; i2++) {
+    float2 g = float2(i2, j2); float2 h = ki + g;
+    float2 r0 = frac(sin(float2(dot(h, float2(41.3, 289.1)), dot(h, float2(173.9, 61.7)))) * 43758.5453);
+    float2 r = g + r0 - kf; float dd = dot(r, r);
+    if (dd < K1) { K2 = K1; K1 = dd; } else if (dd < K2) { K2 = dd; }
+}
+float crackEdge = sqrt(K2) - sqrt(K1);
+float2 lp = p / 0.05 + seed * 3.1 + n * 1.5; float2 li = floor(lp); float2 lf = frac(lp);
+float L1 = 8.0; float L2 = 8.0;
+for (int j3 = -1; j3 <= 1; j3++) for (int i3 = -1; i3 <= 1; i3++) {
+    float2 g = float2(i3, j3); float2 h = li + g;
+    float2 r0 = frac(sin(float2(dot(h, float2(93.7, 17.3)), dot(h, float2(51.1, 241.9)))) * 43758.5453);
+    float2 r = g + r0 - lf; float dd = dot(r, r);
+    if (dd < L1) { L2 = L1; L1 = dd; } else if (dd < L2) { L2 = dd; }
+}
+float capEdge = sqrt(L2) - sqrt(L1);
+// granules in the margin
+float2 gp = p / 0.035 + seed * 5.7; float2 gi = floor(gp); float2 gf = frac(gp);
+float2 gr = frac(sin(float2(dot(gi, float2(12.9, 78.2)), dot(gi, float2(39.3, 11.1)))) * 43758.5453);
+float gran = (1.0 - smoothstep(0.12, 0.26, length(gf - 0.2 - gr * 0.6))) * step(0.55, frac(gr.x * 7.13 + gr.y));
+// zones
+float core = 1.0 - smoothstep(0.14, 0.22, dz);
+float crust = smoothstep(0.36, 0.44, dz);
+float margin = saturate(1.0 - core - crust);
+float fibre = 0.0;
+{ float2 fq = p * float2(38.0, 2.2) + seed + n * 2.0; float2 i0 = floor(fq); float2 f0 = frac(fq); f0 = f0 * f0 * (3.0 - 2.0 * f0);
+  float a = frac(sin(dot(i0, float2(127.1, 311.7))) * 43758.5453); float b = frac(sin(dot(i0 + float2(1, 0), float2(127.1, 311.7))) * 43758.5453);
+  float c = frac(sin(dot(i0 + float2(0, 1), float2(127.1, 311.7))) * 43758.5453); float e = frac(sin(dot(i0 + float2(1, 1), float2(127.1, 311.7))) * 43758.5453);
+  fibre = lerp(lerp(a, b, f0.x), lerp(c, e, f0.x), f0.y); }
+float cellIn = smoothstep(0.08, 0.3, wall);
+float breath = 0.8 + 0.2 * sin(T * Puls + cid * 6.283 + V * 0.35);
+float crack = 1.0 - smoothstep(0.0, 0.035, crackEdge);
+float cap = (1.0 - smoothstep(0.0, 0.05, capEdge)) * (1.0 - smoothstep(0.44, 0.7, dz));
+float cracked = saturate(crack + cap * 0.9);
+float shape = saturate(1.0 - sqrt(F1) * 1.5);
+float3 cellCol = lerp(Wand, Zelle * (0.25 + 0.55 * shape) * (0.7 + 0.5 * cid), cellIn);
+float3 marginCol = Saum * (0.45 + 1.1 * fibre);
+marginCol = lerp(marginCol, Korn, gran * (0.4 + 0.6 * margin));
+float3 crustCol = lerp(Kruste * (0.8 + 0.4 * n), Riss, cracked);
+float3 col = core * cellCol + margin * marginCol + crust * crustCol;
+float rough = core * lerp(0.6, 0.22, cellIn) + margin * 0.75 + crust * lerp(0.92, 0.7, cracked);
+float3 glow = Glut * Leuchten * (core * cellIn * shape * shape * breath * (0.4 + 0.6 * cid) + margin * gran * 0.08 + crust * cap * 0.015);
+float mask = 1.0 - smoothstep(0.66, 0.76, dz + cracked * 0.05);
+"""
+CELL_INPUTS = ["U", "V", "W", "Seed", "T", "Flow", "Puls", "Leuchten", "Verdeckt", "Zelle", "Wand", "Saum", "Korn", "Kruste", "Riss", "Glut"]
+# Colours per region: (Zelle, Wand, Saum, Korn, Kruste, Riss, Glut, Leuchten)
+CELL_REGIONS = {
+    # Aschenmark: hot magenta cells, a dark teal margin with ember granules, a pale ash crust
+    "Aschenmark": ((0.42, 0.03, 0.24), (0.01, 0.025, 0.03), (0.012, 0.045, 0.05), (0.55, 0.16, 0.02), (0.25, 0.22, 0.19), (0.03, 0.025, 0.03), (1.0, 0.08, 0.55), 3.0),
+    # Wurzelforst: violet cells, a moss-dark margin with amber granules, a pale lichen crust
+    "Wurzelforst": ((0.26, 0.05, 0.45), (0.01, 0.025, 0.018), (0.015, 0.05, 0.035), (0.5, 0.3, 0.05), (0.24, 0.26, 0.2), (0.025, 0.03, 0.02), (0.55, 0.12, 1.0), 3.5),
+}
+
+
+def custom(g, code, inputs, column):
+    slots = []
+    for name in inputs:
+        slot = unreal.CustomInput()
+        slot.set_editor_property("input_name", name)
+        slots.append(slot)
+    return g.node(unreal.MaterialExpressionCustom, column, code=code, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4, inputs=slots)
+
+
+def build_cells():
+    material = new_material("M_Nid_Zellader")
+    if material is None:
+        return
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+    g = Graph(material)
+    g.scalar("KitVersion", KIT_VERSION, 26)
+    u, v, width, vein, time = vein_coordinates(g)
+    first = CELL_REGIONS["Aschenmark"]
+    sources = {"U": u, "V": v, "W": width, "Seed": vein, "T": time, "Flow": g.scalar("Fliessen", 0.12, 22),
+               "Puls": g.scalar("Puls", 0.8, 22), "Leuchten": g.scalar("Leuchten", first[7], 22), "Verdeckt": g.scalar("Verdeckt", 0.0, 22)}
+    for index, name in enumerate(["Zelle", "Wand", "Saum", "Korn", "Kruste", "Riss", "Glut"]):
+        sources[name] = g.vector(name, first[index], 22)
+    surface = custom(g, CELL_HLSL_CORE + "return float4(col, rough);", CELL_INPUTS, 12)
+    light = custom(g, CELL_HLSL_CORE + "return float4(glow, mask);", CELL_INPUTS, 12)
+    for node in (surface, light):
+        for name in CELL_INPUTS:
+            g.link(sources[name], node, name)
+    finish(material, {
+        unreal.MaterialProperty.MP_BASE_COLOR: g.mask(surface, 8, "RGB"),
+        unreal.MaterialProperty.MP_ROUGHNESS: g.mask(surface, 8, "A"),
+        unreal.MaterialProperty.MP_SPECULAR: g.const(0.25, 8),
+        unreal.MaterialProperty.MP_EMISSIVE_COLOR: g.mask(light, 8, "RGB"),
+        unreal.MaterialProperty.MP_OPACITY_MASK: g.mask(light, 8, "A"),
+    })
+
+
+def region_instances():
+    """MI_Nid_Zellader_<Region> (open liquid) and MI_Nid_Wulst_<Region> (a hidden stretch: the same look, crust only), always
+    set again from CELL_REGIONS"""
+    cells = unreal.load_asset(FOLDER + "/M_Nid_Zellader")
+    if cells is None:
+        return
+    for region, (zelle, wand, saum, korn, kruste, riss, glut, leuchten) in CELL_REGIONS.items():
+        for name, hidden in (("MI_Nid_Zellader_" + region, 0.0), ("MI_Nid_Wulst_" + region, 1.0)):
+            path = FOLDER + "/" + name
+            mi = unreal.load_asset(path) if assets.does_asset_exist(path) else                 tools.create_asset(name, FOLDER, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+            mi.set_editor_property("parent", cells)
+            library.clear_all_material_instance_parameters(mi)
+            for key, rgb in (("Zelle", zelle), ("Wand", wand), ("Saum", saum), ("Korn", korn), ("Kruste", kruste), ("Riss", riss), ("Glut", glut)):
+                library.set_material_instance_vector_parameter_value(mi, key, unreal.LinearColor(rgb[0], rgb[1], rgb[2], 1.0))
+            library.set_material_instance_scalar_parameter_value(mi, "Leuchten", leuchten)
+            library.set_material_instance_scalar_parameter_value(mi, "Verdeckt", hidden)
+            assets.save_loaded_asset(mi, False)
+            made.append(path)
+
+
 def main():
     noise = unreal.load_asset(NOISE)
     waves = unreal.load_asset(WAVES)
@@ -279,6 +427,8 @@ def main():
         build_ridge(noise)
         build_bubble()
         build_mist(noise)
+        build_cells()
+        region_instances()
     for line in made:
         log("made " + line)
     for line in notes:
