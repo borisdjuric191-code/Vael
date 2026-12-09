@@ -228,4 +228,6 @@ def main():
 
 AM = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Data", "Welt", "AM_Orte.json"), encoding="utf-8"))
 SZ = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "Data", "Welt", "SZ_Orte.json"), encoding="utf-8"))
-main()
+# FillNpcTiere.py only borrows ART, BLICK and spawn()
+if os.environ.get("VAEL_TIERE_NUR_LADEN") != "1":
+    main()
