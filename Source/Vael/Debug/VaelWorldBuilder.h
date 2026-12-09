@@ -68,6 +68,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Vael|World")
 	static bool ExportLandscapeHeights(AActor* Landscape, const FString& RawFile, int32& MinX, int32& MinY, int32& SizeX, int32& SizeY);
 
+	/** As ExportLandscapeHeights, but the final heightmap (all edit layers merged, what the game draws); logs the edit layers */
+	UFUNCTION(BlueprintCallable, Category="Vael|World")
+	static bool ExportLandscapeFinalHeights(AActor* Landscape, const FString& RawFile);
+
 	/** Puts heights written like ExportLandscapeHeights (same extent) back into the base edit layer of the landscape */
 	UFUNCTION(BlueprintCallable, Category="Vael|World")
 	static bool ImportLandscapeHeights(AActor* Landscape, const FString& RawFile);

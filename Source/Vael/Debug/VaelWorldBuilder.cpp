@@ -5,6 +5,7 @@
 #include "Landscape.h"
 #include "LandscapeInfo.h"
 #include "LandscapeSubsystem.h"
+#include "LandscapeEditTypes.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/FileHelper.h"
 #include "Engine/Texture2D.h"
@@ -129,6 +130,40 @@ bool UVaelWorldBuilder::ExportLandscapeHeights(AActor* LandscapeActor, const FSt
 	Heights.SetNumZeroed(SizeX * SizeY);
 	{
 		FScopedSetLandscapeEditingLayer Scope(Landscape, Layer);
+		FLandscapeEditDataInterface Edit(Info);
+		Edit.GetHeightDataFast(MinX, MinY, MaxX, MaxY, Heights.GetData(), 0);
+	}
+	TArray<uint8> Bytes;
+	Bytes.SetNumUninitialized(Heights.Num() * 2);
+	FMemory::Memcpy(Bytes.GetData(), Heights.GetData(), Bytes.Num());
+	return FFileHelper::SaveArrayToFile(Bytes, *RawFile);
+#else
+	return false;
+#endif
+}
+
+bool UVaelWorldBuilder::ExportLandscapeFinalHeights(AActor* LandscapeActor, const FString& RawFile)
+{
+#if WITH_EDITOR
+	ALandscape* Landscape = nullptr;
+	ULandscapeInfo* Info = nullptr;
+	FGuid Layer;
+	int32 MinX = 0, MinY = 0, MaxX = 0, MaxY = 0;
+	if (!LandscapeBaseLayer(LandscapeActor, Landscape, Info, Layer) || !Info->GetLandscapeExtent(MinX, MinY, MaxX, MaxY))
+	{
+		return false;
+	}
+	for (int32 Index = 0; Index < Landscape->GetEditLayersConst().Num(); ++Index)
+	{
+		const ULandscapeEditLayerBase* EditLayer = Landscape->GetEditLayerConst(Index);
+		UE_LOG(LogVael, Warning, TEXT("[Ebenen] %s %d: %s sichtbar %d alpha %.2f"), *Landscape->GetActorLabel(), Index,
+			*EditLayer->GetName().ToString(), EditLayer->IsVisible() ? 1 : 0, EditLayer->GetAlphaForTargetType(ELandscapeToolTargetType::Heightmap));
+	}
+	const int32 SizeX = MaxX - MinX + 1;
+	const int32 SizeY = MaxY - MinY + 1;
+	TArray<uint16> Heights;
+	Heights.SetNumZeroed(SizeX * SizeY);
+	{
 		FLandscapeEditDataInterface Edit(Info);
 		Edit.GetHeightDataFast(MinX, MinY, MaxX, MaxY, Heights.GetData(), 0);
 	}
@@ -369,10 +404,20 @@ int32 UVaelWorldBuilder::EnableLandscapeNanite(UObject* WorldContext)
 			It->PostEditChangeProperty(Changed);
 		}
 	}
+	// build through the landscape subsystem like the editor's Build menu: it waits for every async build and pumps the
+	// finalize steps itself (calling UpdateNaniteRepresentation per proxy and saving at once hung a commandlet for hours)
+	TArray<ALandscapeProxy*> Proxies;
 	for (TActorIterator<ALandscapeProxy> It(World); It; ++It)
 	{
-		It->UpdateNaniteRepresentation(nullptr);
-		It->MarkPackageDirty();
+		Proxies.Add(*It);
+	}
+	if (ULandscapeSubsystem* Subsystem = World->GetSubsystem<ULandscapeSubsystem>())
+	{
+		Subsystem->BuildNanite(UE::Landscape::EBuildFlags::ForceRebuild | UE::Landscape::EBuildFlags::WriteFinalLog, Proxies);
+	}
+	for (ALandscapeProxy* Proxy : Proxies)
+	{
+		Proxy->MarkPackageDirty();
 		++Count;
 	}
 #endif

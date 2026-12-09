@@ -214,11 +214,13 @@ def main():
         wall.set_actor_label("Kuestenwand")
         wall.set_folder_path("Grenzen/Kueste")
         wall.set_editor_property("tags", [unreal.Name(WALL_TAG)])
-    # the landscapes draw as Nanite: without a new Nanite mesh the game still shows the old ground (09.12.2026)
-    log("Nanite neu für {} Landschaftsteile".format(unreal.VaelWorldBuilder.enable_landscape_nanite(world)))
+    # Nanite is not built here: in a commandlet the build hung for hours. Afterwards run Scripts/LandschaftNanite.py in the
+    # full editor without a window (it merges the edit layers with ticking frames, builds Nanite and saves) (09.12.2026)
+    log("danach Scripts/LandschaftNanite.py im Editor ausführen (Nanite)")
     unreal.EditorLoadingAndSavingUtils.save_map(world, WELT)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     log("fertig")
 
 
-main()
+if os.environ.get("VAEL_GELAENDE_NUR_LADEN") != "1":     # KuesteUnterwasser.py only borrows Ground
+    main()

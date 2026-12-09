@@ -175,7 +175,9 @@ def main():
         steps = int(REACH / s) + 2
         d_land = distance(sea, steps, s)      # on land: metres to the sea
         d_sea = distance(land, steps, s)      # in the sea: metres to the land
-        d = np.where(land, d_land, -d_sea)
+        # signed and smoothed over ~10 m: the 8-neighbour growth counts in whole cells, and its chessboard steps showed as a
+        # zigzag lip along the water (09.12.2026)
+        d = box_blur(np.where(land, d_land, -d_sea), max(2, int(5.0 / s)))
         near = (np.abs(d) < REACH) & ~other
 
         # which coast, as soft weights (types blend over ~40 m instead of a seam)
@@ -206,13 +208,20 @@ def main():
                 top = 14.0 + 20.0 * U.noise(sy, sx, 180.0, 37, mx, my)
                 cliff_land = np.maximum(h, np.where(d < 12.0, -3.0 + (top + 3.0) * smooth(d / 12.0),
                                                     top - np.maximum(0.0, d - 25.0) * 0.35))
-                return np.where(d >= 0, cliff_land, np.minimum(h, np.maximum(-18.0, -5.0 + d * 0.4)))
+                # the foot goes on below the water without a jump (-3 m at the line, then steeply down), exact for 15 m
+                foot = np.maximum(-18.0, -3.0 + d * 0.6)
+                t = smooth((-d - 15.0) / 15.0)
+                return np.where(d >= 0, cliff_land, foot * (1.0 - t) + np.minimum(h, foot) * t)
             slope, sea_slope, floor = {BUCHT: (0.12, 0.15, -8.0), GEROELL: (0.10, 0.10, -8.0),
                                        ASCHE: (0.07, 0.08, -10.0), WATT: (0.035, 0.025, -4.0)}[kk]
-            beach = 0.25 + d * slope
-            # right at the water the profile is exact (fills the old steps), further in it only lowers
-            land_side = np.where((d < 20.0) & (h < 3.0), beach, np.maximum(np.minimum(h, beach), h - 8.0))
-            return np.where(d >= 0, land_side, np.minimum(h, np.maximum(floor, d * sea_slope)))
+            # one continuous line through the water: 0.25 m at the coast line, the beach slope on land, the shore slope
+            # in the water (the water itself meets it ~2-10 m out). Within ~15 m of the line on both sides it is exact
+            # (the stepped shelves of the outline rebuild go), further away it only lowers the old ground, blended softly.
+            beach = 0.25 + d * np.where(d >= 0, slope, sea_slope)
+            shore = np.maximum(floor, beach)
+            exact = (1.0 - smooth((np.abs(d) - 12.0) / 14.0)) * np.where(d >= 0, 1.0 - smooth((h - 2.0) / 3.0), 1.0)
+            loose = np.where(d >= 0, np.maximum(np.minimum(h, beach), h - 8.0), np.minimum(h, shore))
+            return shore * exact + loose * (1.0 - exact)
 
         shaped = w_base * profile(base) + w_maul * profile(GEROELL)
         if base == KLIPPE:
