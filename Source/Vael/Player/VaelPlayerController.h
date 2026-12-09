@@ -95,6 +95,7 @@ class UVaelAutoAimComponent;
 class UVaelFormula;
 class UVaelShop;
 class AVaelRefugiumClutch;
+class AVaelWurzelpfad;
 class UVaelQuest;
 class UInputMappingContext;
 class UInputAction;
@@ -400,6 +401,21 @@ public:
 
 	/** The whole group travels to a found camp of the map (by its place in the list of found camps); false if there is none */
 	bool TravelToCamp(int32 Index);
+
+	/** Opens the list of awake Wurzelpfade at an arch (AVaelWurzelpfad): up and down choose, confirm travels, close shuts it */
+	void OpenRootChoice(AVaelWurzelpfad* From);
+
+	/** Shuts the list of Wurzelpfade */
+	void CloseRootChoice();
+
+	/** Travels to a row of the open list (and shuts it) */
+	void ConfirmRootChoice(int32 Index);
+
+	/** The arch whose list this player has open, null if none */
+	AVaelWurzelpfad* GetRootChoiceFrom() const { return RootChoiceFrom.Get(); }
+
+	/** Which destination of the open list is chosen */
+	int32 GetRootChoiceSelection() const { return RootChoiceSelection; }
 
 	/** Index of the selected formula in the grimoire, in the order of all formulas */
 	int32 GetGrimoireSelection() const { return GrimoireSelection; }
@@ -817,6 +833,10 @@ protected:
 
 	/** Chosen found camp on the open map */
 	int32 MapCampSelection = 0;
+
+	/** The arch whose list of Wurzelpfade is open, and the chosen destination */
+	TWeakObjectPtr<AVaelWurzelpfad> RootChoiceFrom;
+	int32 RootChoiceSelection = 0;
 
 	/** Selected row of the shop page, and the shop it shows */
 	int32 ShopSelection = 0;

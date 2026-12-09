@@ -73,6 +73,9 @@ private:
 	/** Albruns Wurzelpfad: the root tunnel over the whole screen while the group travels (VaelHUDTunnel.cpp) */
 	void DrawRootTunnel();
 
+	/** The list of awake Wurzelpfade of whoever stands at an arch with it open (AVaelWurzelpfad) */
+	void DrawRootChoice(const TArray<const AVaelPlayerController*>& PlayerControllers);
+
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture2D> TunnelTexture;
 

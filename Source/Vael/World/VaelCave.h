@@ -140,7 +140,7 @@ public:
 	bool IsTravelling() const { return bTravelling || bHopping; }
 
 	/** Within one level: every player down at a place (cm, Z = floor height), side by side, and the message */
-	void Hop(const UObject* WorldContext, const FVector& Place, const FText& Message);
+	void Hop(const UObject* WorldContext, const FVector& Place, const FText& Message, bool bRootTunnel = false);
 
 private:
 

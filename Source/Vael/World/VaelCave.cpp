@@ -147,7 +147,7 @@ void AVaelCaveEntrance::TryTake(AVaelCharacter* Player)
 	}
 	if (bInLevel)
 	{
-		Travel->Hop(this, Destination, Message);
+		Travel->Hop(this, Destination, Message, bRootTunnel);
 		return;
 	}
 	Travel->Travel(this, TargetLevel, ReturnPlace, Message, bRootTunnel);
@@ -213,32 +213,70 @@ void UVaelCaveTravel::Travel(const UObject* WorldContext, FName Level, const FVe
 	}), static_cast<float>(TunnelIn) + 0.05f, false);
 }
 
-void UVaelCaveTravel::Hop(const UObject* WorldContext, const FVector& Place, const FText& Message)
+void UVaelCaveTravel::Hop(const UObject* WorldContext, const FVector& Place, const FText& Message, bool bRootTunnel)
 {
 	UWorld* World = WorldContext != nullptr ? WorldContext->GetWorld() : nullptr;
 	if (World == nullptr || bHopping)
 	{
 		return;
 	}
-	// A short rest so the mouth at the other end doesn't take the group straight back
 	bHopping = true;
-	FTimerHandle Rest;
-	World->GetTimerManager().SetTimer(Rest, FTimerDelegate::CreateWeakLambda(this, [this]() { bHopping = false; }), 2.5f, false);
-	UE_LOG(LogVael, Log, TEXT("Cave hop in %s to %s"), *UWorld::RemovePIEPrefix(World->GetMapName()), *Place.ToCompactString());
-	int32 Slot = 0;
-	for (TActorIterator<AVaelCharacter> It(World); It; ++It)
+	UE_LOG(LogVael, Log, TEXT("Cave hop in %s to %s%s"), *UWorld::RemovePIEPrefix(World->GetMapName()), *Place.ToCompactString(),
+		bRootTunnel ? TEXT(" (Wurzelpfad)") : TEXT(""));
+	TWeakObjectPtr<UWorld> WeakWorld(World);
+	auto Arrive = [this, WeakWorld, Place, Message]()
 	{
-		if (!It->IsPlayerControlled())
+		UWorld* ArriveWorld = WeakWorld.Get();
+		if (ArriveWorld == nullptr)
 		{
-			continue;
+			bHopping = false;
+			bTunnel = false;
+			return;
 		}
-		const float Angle = Slot++ * HALF_PI + 0.4f;
-		VaelTravel::Land(*It, FVector2D(Place) + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * 180.0f, Place.Z + 220.0f, Place.Z - 150.0f);
-	}
-	if (!Message.IsEmpty())
+		// A short rest so the mouth at the other end doesn't take the group straight back
+		FTimerHandle Rest;
+		ArriveWorld->GetTimerManager().SetTimer(Rest, FTimerDelegate::CreateWeakLambda(this, [this]() { bHopping = false; }), 2.5f, false);
+		int32 Slot = 0;
+		for (TActorIterator<AVaelCharacter> It(ArriveWorld); It; ++It)
+		{
+			if (!It->IsPlayerControlled())
+			{
+				continue;
+			}
+			const float Angle = Slot++ * HALF_PI + 0.4f;
+			VaelTravel::Land(*It, FVector2D(Place) + FVector2D(FMath::Cos(Angle), FMath::Sin(Angle)) * 180.0f, Place.Z + 220.0f, Place.Z - 150.0f);
+		}
+		if (!Message.IsEmpty())
+		{
+			UVaelNoticeSubsystem::Post(ArriveWorld, Message, FText::GetEmpty(), FLinearColor(FColor(232, 214, 186)), 3.5f);
+		}
+		if (bTunnel)
+		{
+			// the tunnel stays a moment longer while the ground there streams in, then clears
+			FTimerHandle Clear;
+			ArriveWorld->GetTimerManager().SetTimer(Clear, FTimerDelegate::CreateWeakLambda(this, [this, WeakWorld]()
+			{
+				TunnelArrived = FPlatformTime::Seconds();
+				if (UWorld* ClearWorld = WeakWorld.Get())
+				{
+					FTimerHandle Done;
+					ClearWorld->GetTimerManager().SetTimer(Done, FTimerDelegate::CreateWeakLambda(this, [this]() { bTunnel = false; }),
+						static_cast<float>(TunnelOut) + 0.2f, false);
+				}
+			}), 0.8f, false);
+		}
+	};
+	if (!bRootTunnel)
 	{
-		UVaelNoticeSubsystem::Post(WorldContext, Message, FText::GetEmpty(), FLinearColor(FColor(232, 214, 186)), 3.5f);
+		Arrive();
+		return;
 	}
+	// Through the root tunnel: it covers the screen first, then the group is carried
+	bTunnel = true;
+	TunnelStart = FPlatformTime::Seconds();
+	TunnelArrived = 0.0;
+	FTimerHandle Handle;
+	World->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, Arrive), static_cast<float>(TunnelIn) + 0.05f, false);
 }
 
 void UVaelCaveTravel::OnPlayerReady(AVaelCharacter* Player)

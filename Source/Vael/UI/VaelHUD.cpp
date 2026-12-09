@@ -331,6 +331,7 @@ void AVaelHUD::DrawHUD()
 			break;
 		}
 	}
+	DrawRootChoice(PlayerControllers);
 	DrawRootTunnel();
 }
 

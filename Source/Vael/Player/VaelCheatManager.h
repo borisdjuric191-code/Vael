@@ -127,6 +127,13 @@ public:
 	UFUNCTION(Exec)
 	void VaelWurzelpfad(const FString& Name = TEXT("Urbaum"), int32 Travel = 1);
 
+	/**
+	 *  Uses the nearest gate arch of the Wurzelpfade (AVaelWurzelpfad) within 10 m like the interact button: wakes it, or opens its
+	 *  list; with Choice >= 0 the list is confirmed at once on that row. Example: VaelBogen, then VaelBogen 0
+	 */
+	UFUNCTION(Exec)
+	void VaelBogen(int32 Choice = -1);
+
 	/** Switches the base look of the player: "Mann", "Frau" or "MetaHuman". Example: VaelGestalt Frau */
 	UFUNCTION(Exec)
 	void VaelGestalt(const FString& Look);

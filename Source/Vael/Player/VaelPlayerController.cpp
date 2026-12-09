@@ -4,6 +4,7 @@
 #include "UI/VaelWorldMap.h"
 #include "World/VaelProgressSubsystem.h"
 #include "World/VaelTravel.h"
+#include "World/VaelWurzelpfad.h"
 #include "Engineer/VaelEngineerComponent.h"
 #include "Engineer/VaelEngineerIdeas.h"
 #include "Engineer/VaelWorkbench.h"
@@ -2039,6 +2040,53 @@ bool AVaelPlayerController::TravelToCamp(int32 Index)
 	return true;
 }
 
+void AVaelPlayerController::OpenRootChoice(AVaelWurzelpfad* From)
+{
+	if (From == nullptr || bGrimoireOpen)
+	{
+		return;
+	}
+	if (bMapOpen)
+	{
+		ToggleMap();
+	}
+	const bool bWasOpen = RootChoiceFrom.IsValid();
+	RootChoiceFrom = From;
+	RootChoiceSelection = 0;
+	NextNavigateTime = 0.0;
+	// The list takes the menu keys like the map: up and down choose, confirm travels
+	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+	if (!bWasOpen && InputSubsystem != nullptr && MenuMappingContext != nullptr)
+	{
+		InputSubsystem->AddMappingContext(MenuMappingContext, 1);
+	}
+}
+
+void AVaelPlayerController::ConfirmRootChoice(int32 Index)
+{
+	AVaelWurzelpfad* Arch = RootChoiceFrom.Get();
+	const TArray<AVaelWurzelpfad*> Ways = Arch != nullptr ? Arch->GetDestinations() : TArray<AVaelWurzelpfad*>();
+	CloseRootChoice();
+	if (Ways.IsValidIndex(Index))
+	{
+		Arch->TravelTo(Ways[Index]);
+	}
+}
+
+void AVaelPlayerController::CloseRootChoice()
+{
+	if (RootChoiceFrom.IsExplicitlyNull())
+	{
+		return;
+	}
+	RootChoiceFrom = nullptr;
+	UEnhancedInputLocalPlayerSubsystem* InputSubsystem = ULocalPlayer::GetSubsystem<UEnhancedInputLocalPlayerSubsystem>(GetLocalPlayer());
+	if (InputSubsystem != nullptr && MenuMappingContext != nullptr && !bMapOpen && !bGrimoireOpen)
+	{
+		InputSubsystem->RemoveMappingContext(MenuMappingContext);
+	}
+}
+
 bool AVaelPlayerController::OpenGrimoire(EVaelMenuPage Page)
 {
 	if (bGrimoireOpen || GetPawn<AVaelCharacter>() == nullptr)
@@ -2140,6 +2188,27 @@ void AVaelPlayerController::OnMenuNavigate(const FInputActionValue& Value)
 	const float Direction = Value.Get<float>();
 	const UGameInstance* GameInstance = GetGameInstance();
 	const UVaelGrimoireSubsystem* Grimoire = GameInstance != nullptr ? GameInstance->GetSubsystem<UVaelGrimoireSubsystem>() : nullptr;
+
+	// At an arch: choose among the awake Wurzelpfade
+	if (AVaelWurzelpfad* Arch = RootChoiceFrom.Get())
+	{
+		if (FMath::Abs(Direction) < 0.5f)
+		{
+			return;
+		}
+		const double ChoiceNow = FPlatformTime::Seconds();
+		if (NextNavigateTime > 0.0 && ChoiceNow < NextNavigateTime)
+		{
+			return;
+		}
+		NextNavigateTime = ChoiceNow + (NextNavigateTime > 0.0 ? MenuRepeatInterval : MenuRepeatDelay);
+		const int32 NumWays = Arch->GetDestinations().Num();
+		if (NumWays > 0)
+		{
+			RootChoiceSelection = (RootChoiceSelection + (Direction > 0.0f ? -1 : 1) + NumWays) % NumWays;
+		}
+		return;
+	}
 
 	// On the open map: choose among the found camps
 	if (!bGrimoireOpen && bMapOpen && FMath::Abs(Direction) >= 0.5f)
@@ -2277,6 +2346,12 @@ void AVaelPlayerController::OnMenuPage(const FInputActionValue& Value)
 void AVaelPlayerController::OnMenuConfirm()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
+
+	if (RootChoiceFrom.IsValid())
+	{
+		ConfirmRootChoice(RootChoiceSelection);
+		return;
+	}
 
 	if (!bGrimoireOpen && bMapOpen)
 	{
@@ -2937,6 +3012,11 @@ void AVaelPlayerController::OnMenuNavigateReleased()
 
 void AVaelPlayerController::OnMenuClose()
 {
+	if (!RootChoiceFrom.IsExplicitlyNull())
+	{
+		CloseRootChoice();
+		return;
+	}
 	if (!bGrimoireOpen && bMapOpen)
 	{
 		ToggleMap();

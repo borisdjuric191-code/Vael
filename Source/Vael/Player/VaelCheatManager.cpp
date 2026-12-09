@@ -22,6 +22,7 @@
 #include "Items/VaelPotionEffects.h"
 #include "Creatures/VaelTrainingDummy.h"
 #include "World/VaelCave.h"
+#include "World/VaelWurzelpfad.h"
 #include "Combat/VaelAttributeSet.h"
 #include "AbilitySystemComponent.h"
 #include "Compendium/VaelCompendiumSubsystem.h"
@@ -2589,6 +2590,19 @@ void UVaelCheatManager::VaelWurzelpfad(const FString& Name, int32 Travel)
 		Quests->SetFlag(FName(*(TEXT("Wurzelpfad.") + Name)));
 	}
 	UVaelCaveTravel* CaveTravel = UVaelCaveTravel::Get(GetOuterAPlayerController());
+	// An arch of that name (AVaelWurzelpfad) wakes too, and the group comes out in front of it
+	for (TActorIterator<AVaelWurzelpfad> It(GetWorld()); It; ++It)
+	{
+		if (It->PathName == FName(*Name))
+		{
+			It->Wake();
+			if (Travel != 0 && CaveTravel != nullptr)
+			{
+				CaveTravel->Hop(GetOuterAPlayerController(), It->GetArrivalPoint(), It->DisplayName, true);
+			}
+			return;
+		}
+	}
 	if (Travel == 0 || CaveTravel == nullptr)
 	{
 		return;
@@ -6010,4 +6024,48 @@ void UVaelCheatManager::VaelTreppenTest(const FString& Kind, int32 Count, float 
 			}
 		}), 1.0f, true);
 	}), 14.0f, false);
+}
+
+void UVaelCheatManager::VaelBogen(int32 Choice)
+{
+	AVaelPlayerController* Controller = Cast<AVaelPlayerController>(GetOuterAPlayerController());
+	AVaelCharacter* Player = Controller != nullptr ? Controller->GetPawn<AVaelCharacter>() : nullptr;
+	if (Player == nullptr)
+	{
+		return;
+	}
+	AVaelWurzelpfad* Nearest = nullptr;
+	float Best = 1000.0f;
+	for (TActorIterator<AVaelWurzelpfad> It(GetWorld()); It; ++It)
+	{
+		const float Distance = FVector::Dist2D(It->GetActorLocation(), Player->GetActorLocation());
+		if (Distance < Best)
+		{
+			Best = Distance;
+			Nearest = *It;
+		}
+	}
+	if (Nearest == nullptr)
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelBogen: no arch within 10 m"));
+		return;
+	}
+	if (Choice >= 0 && Controller->GetRootChoiceFrom() == Nearest)
+	{
+		Controller->ConfirmRootChoice(Choice);
+		return;
+	}
+	const bool bWasAwake = Nearest->IsAwake();
+	Nearest->Interact(Player);
+	FString List;
+	for (const AVaelWurzelpfad* Way : Nearest->GetDestinations())
+	{
+		List += Way->DisplayName.ToString() + TEXT("; ");
+	}
+	UE_LOG(LogVael, Log, TEXT("VaelBogen: %s %s, list open %d, destinations: %s"), *Nearest->PathName.ToString(),
+		bWasAwake ? TEXT("was awake") : TEXT("woke"), Controller->GetRootChoiceFrom() != nullptr ? 1 : 0, *List);
+	if (Choice >= 0 && Controller->GetRootChoiceFrom() == Nearest)
+	{
+		Controller->ConfirmRootChoice(Choice);
+	}
 }
