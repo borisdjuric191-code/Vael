@@ -111,6 +111,7 @@ def main():
     moved, gone, listed, inst_moved, inst_gone = 0, 0, {}, 0, 0
     gone_by = {}
     protect = []
+    bridges = []
     walls_old = 0
     for actor in actors:
         if actor is None:
@@ -125,6 +126,11 @@ def main():
                 editor.destroy_actor(actor)
             continue
         if skip(actor):
+            continue
+        # bridges span the water and are never moved; their ground is kept by the shaping tools (Schutz.json)
+        where = (str(actor.get_folder_path()) + " " + label).lower()
+        if "brücke" in where or "bruecke" in where:
+            bridges.append([round(p.x, 1), round(p.y, 1), label])
             continue
         # instanced scenery: each copy by itself
         isms = actor.get_components_by_class(unreal.InstancedStaticMeshComponent)
@@ -178,7 +184,7 @@ def main():
         # things that must stay on land: Tools/Welt/gelaende_umriss.py keeps land round them on its next run
         old = json.load(open(os.path.join(DIR, "Schutz.json"))) if os.path.exists(os.path.join(DIR, "Schutz.json")) else []
         seen = {(round(a[0]), round(a[1])) for a in old}
-        old += [a for a in protect if (round(a[0]), round(a[1])) not in seen]
+        old += [a for a in protect + bridges if (round(a[0]), round(a[1])) not in seen]
         json.dump(old, open(os.path.join(DIR, "Schutz.json"), "w"), indent=0)
         log("Schutz.json: {} Stellen".format(len(old)))
         return
@@ -208,6 +214,8 @@ def main():
         wall.set_actor_label("Kuestenwand")
         wall.set_folder_path("Grenzen/Kueste")
         wall.set_editor_property("tags", [unreal.Name(WALL_TAG)])
+    # the landscapes draw as Nanite: without a new Nanite mesh the game still shows the old ground (09.12.2026)
+    log("Nanite neu für {} Landschaftsteile".format(unreal.VaelWorldBuilder.enable_landscape_nanite(world)))
     unreal.EditorLoadingAndSavingUtils.save_map(world, WELT)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
     log("fertig")

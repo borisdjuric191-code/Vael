@@ -347,4 +347,5 @@ def main():
     log("fertig, {} Kuestenwaende".format(len(umbau["walls"])))
 
 
-main()
+if __name__ == "__main__" and os.environ.get("VAEL_UMRISS_NUR_LADEN") != "1":
+    main()
