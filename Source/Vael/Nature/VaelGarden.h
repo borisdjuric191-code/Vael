@@ -307,6 +307,9 @@ public:
 	/** Plants sown in a level, light and shadow forms (harvested ones count until they are gone) */
 	void CountSown(FName Level, int32& OutLight, int32& OutShadow) const;
 
+	/** The same, only those inside a box of the level (a refugium inside the open world L_Vael) */
+	void CountSownIn(FName Level, const FBox& Area, int32& OutLight, int32& OutShadow) const;
+
 	/** What a surprise seed becomes: a kind nobody has researched yet while there is one, so chance never blocks for long */
 	FName PickSurprise() const;
 

@@ -1,32 +1,36 @@
-# Baut den Seherturm der alten Akademie (Sturmzinnen, im Auge) als Innenlevel L_Seherturm: sieben Etagen nach oben bis zum
+# Baut den Seherturm der alten Akademie (Sturmzinnen, im Auge) in L_Vael, neben dem Land: sieben Etagen nach oben bis zum
 # Relikt (Boris 03.12.2026: wie Dungeons in Diablo, eine Etage nach der anderen; erst Grundrisse und Platzhalter, ausgefüllt wird
 # später). Plan: Docs/Akademie_Seherturm_Plan.md.
 #
 # - Grundrisse: Scripts/Data/Seherturm/Etage_<0..6>.json, 4 m je Zelle, oben ist Norden (+X), Legende in jeder Datei
-# - alle sieben Etagen in EINEM Level, 400 m nebeneinander: vom Turmtor geht es einmal hinein (Ladebild), die Treppen springen
-#   dann ohne Laden von Etage zu Etage (AVaelCaveEntrance mit bInLevel, wie die Höhlen des Eisenschlunds in L_Vael)
+# - alle sieben Etagen 400 m nebeneinander, südlich des Landes (Ort: Scripts/Data/Welt/Innenraeume.json, Einbau: vael_einbau.py,
+#   seit 09.12.2026; vorher das eigene Level L_Seherturm mit Ladebild): Turmtor, Treppen und Ausgang springen ohne Laden
+#   (AVaelCaveEntrance mit bInLevel, wie die Höhlen des Eisenschlunds)
 # - Platzhalter aus Grundformen und Blockout-Materialien: Boden, Mauern (zur Kamera hin niedrig), Säulen, Regale, Kanzeln,
 #   Altar, Beichtstühle, Tore, Schutt, Breschen, Feuerbecken mit Licht, das Relikt; Gegnerplätze als TargetPoints
 #   (Tag VaelSeherturmGegner, Boss: VaelSeherturmBoss)
-# - je Etage eine Region (Name oben rechts), Innenraum (AVaelIndoorLevel: keine Sonne, kein Wetter), Spielerstart am Tor
-# - in L_Vael: der Eingang am Turmtor (Tag VaelSeherturm), Ort aus Scripts/Data/Welt/SZ_Orte.json
+# - je Etage eine Region (Name oben rechts), Innenraum (AVaelIndoorLevel: keine Sonne, kein Wetter), Ankunft am Tor
+# - der Eingang am Turmtor in der Welt (Ort aus Scripts/Data/Welt/SZ_Orte.json); alles trägt den Tag VaelSeherturm
 #
 # Mit geschlossenem Editor:
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/BuildSeherturm.py" -AllowCommandletRendering -unattended -nosplash
-# VAEL_TURM_OHNE_WELT=1 baut nur den Turm (L_Vael bleibt unberührt).
 
 import json
 import math
 import os
 import random
 
+import sys
+
 import unreal
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import vael_einbau  # noqa: E402
 
 PROJECT = unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir())
 DATA = os.path.join(PROJECT, "Scripts", "Data", "Seherturm")
 WELT = os.path.join(PROJECT, "Scripts", "Data", "Welt")
-LEVEL = "/Game/Vael/Maps/Seherturm/L_Seherturm"
-LEVEL_NAME = "L_Seherturm"
+LEVEL_NAME = "L_Seherturm"     # Tag der Regionen (AVaelIndoorLevel::PlaceKeyAt)
 WORLD = "/Game/Vael/Maps/L_Vael"
 BLOCKOUT = "/Game/Vael/Maps/Blockout"
 TAG = "VaelSeherturm"
@@ -346,8 +350,8 @@ def baue_etage(e, alle, welt_tor):
             elif ch == "E":
                 teil("Tor", x - S / 2 + 30.0, y, 0.0, 90.0, folder + "/Bau", "Turmtor (innen)", scale=(0.62, 0.62, 0.62), collision=False)
                 mund = spawn(unreal.VaelCaveEntrance, unreal.Vector(x - 150.0, y, 120.0), folder + "/Spiel", "Ausgang auf den Damm")
-                mund.set_editor_property("target_level", unreal.Name("L_Vael"))
-                mund.set_editor_property("return_place", unreal.Vector2D(welt_tor["draussen"][0] * M, welt_tor["draussen"][1] * M))
+                mund.set_editor_property("return_place",
+                                         unreal.Vector2D(welt_tor["draussen"][0] * M, welt_tor["draussen"][1] * M))
                 mund.set_editor_property("message", unreal.Text("Das Auge"))
                 mund.set_editor_property("hint_radius", 520.0)
                 mund.set_editor_property("hint", unreal.Text("Hinaus auf den Damm"))
@@ -396,9 +400,7 @@ def welt_tor():
 
 
 def build_level(etagen, tor):
-    if assets.does_asset_exist(LEVEL):
-        assets.delete_asset(LEVEL)
-    assets.make_directory("/Game/Vael/Maps/Seherturm")
+    # gebaut wird in einer leeren, ungespeicherten Karte; vael_einbau setzt das Ergebnis nach L_Vael
     world = unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
     indoor = spawn(unreal.VaelIndoorLevel, unreal.Vector(0, 0, 500), "Spiel", "Innenraum")
     indoor.set_editor_property("place_name", unreal.Text("Seherturm"))
@@ -430,45 +432,38 @@ def build_level(etagen, tor):
         settings.set_editor_property("override_" + key, True)
         settings.set_editor_property(key, value)
     post.set_editor_property("settings", settings)
-    if unreal.EditorLoadingAndSavingUtils.save_map(world, LEVEL):
-        log("gespeichert: " + LEVEL)
-    else:
-        unreal.log_error("[BuildSeherturm] " + LEVEL + " konnte nicht gespeichert werden")
 
 
-def build_world_entrance(tor):
-    if not levels.load_level(WORLD):
-        log("konnte " + WORLD + " nicht öffnen")
-        return
-    world = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world()
-    try:
-        descs = unreal.WorldPartitionBlueprintLibrary.get_actor_descs()
-        unreal.WorldPartitionBlueprintLibrary.load_actors([d.guid for d in descs])
-    except Exception as error:  # noqa: BLE001
-        log("konnte nicht alle Actors laden: {}".format(error))
-    for actor in editor.get_all_level_actors():
-        if unreal.Name(TAG) in actor.get_editor_property("tags"):
-            editor.destroy_actor(actor)
+def build_world_entrance(world, tor, ankunft, neu):
+    """Der Eingang am Turmtor springt zur Ankunft in der Torhalle, der Ausgang der Torhalle zurück auf den Damm"""
     x, y, z = tor["tor"]
     mouth = editor.spawn_actor_from_class(unreal.VaelCaveEntrance, unreal.Vector(x * M, y * M, z * M + 120.0), unreal.Rotator(0, 0, 0))
     mouth.set_actor_label("Eingang Seherturm")
     mouth.set_folder_path("Sturmzinnen/Orte/Seherturm")
     mouth.set_editor_property("tags", [unreal.Name(TAG)])
-    mouth.set_editor_property("target_level", unreal.Name(LEVEL_NAME))
+    mouth.set_editor_property("bInLevel", True)
+    mouth.set_editor_property("destination", ankunft)
     mouth.set_editor_property("message", unreal.Text("Seherturm · Torhalle"))
     mouth.set_editor_property("hint_radius", 700.0)
     mouth.set_editor_property("hint", unreal.Text("Seherturm betreten"))
+    for actor in neu:
+        if isinstance(actor, unreal.VaelCaveEntrance) and not actor.get_editor_property("bInLevel"):
+            place = actor.get_editor_property("return_place")
+            ground = vael_einbau.boden(world, place.x, place.y)
+            actor.set_editor_property("bInLevel", True)
+            actor.set_editor_property("destination", unreal.Vector(place.x, place.y, ground if ground is not None else z * M))
+            actor.set_editor_property("target_level", unreal.Name("None"))
+            log("Ausgang -> Damm {:.0f} / {:.0f} m, Boden {}".format(place.x / M, place.y / M, ground))
     log("Eingang in L_Vael bei {:.0f} / {:.0f} m, {:.1f} m".format(x, y, z))
-    unreal.EditorLoadingAndSavingUtils.save_map(world, WORLD)
-    unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
 
 
 def main():
     etagen = lade_etagen()
     tor = welt_tor()
     build_level(etagen, tor)
-    if not os.environ.get("VAEL_TURM_OHNE_WELT"):
-        build_world_entrance(tor)
+    world, versatz, ankunft, neu = vael_einbau.einbauen("Seherturm", TAG, "Sturmzinnen/Seherturm (innen)", instanzen=True)
+    build_world_entrance(world, tor, ankunft, neu)
+    vael_einbau.speichern(world)
     log("fertig: {} Etagen, {}".format(len(etagen), counts))
 
 

@@ -1,14 +1,13 @@
 # The engineer's corner of the first camp (goal 16.11., Boris: "die Schmiedesachen im ersten Lager, eine Inventarbox daneben,
-# schön Platz, nicht den Ausgang versperren, die Leute neu auslegen"). The same layout in both maps that hold the Lager der
-# Ueberlebenden: L_Aschenmark (the map the game starts in) and L_Vael (the open world, the camp in Kesselgrund). Everything is
-# placed relative to the campfire, so both look the same.
+# schön Platz, nicht den Ausgang versperren, die Leute neu auslegen"). In L_Vael, the camp in Kesselgrund (until 09.12.2026 also
+# in the old workshop map L_Aschenmark). Everything is placed relative to the campfire.
 #
 # The camp is round (palisade ~8.7 m round the fire), its gate is the open arc in the north-west. The engineer gets the east side
 # along the palisade: forge, bellows, quenching barrel, anvil with hammer and tongs, the store chest (C++ VaelStorageChest), the
 # workbench (C++ VaelWorkbench) and two crates; the forge is usable (C++ VaelForge). What stood there moves: the horse trough and
 # its hitching post to the free north side, the bucket and the barrel on its stand of tent 1 next to that tent. The barrel with the
 # lantern and the crates at the gate move to the palisade beside the southern gate post, so the way in stays wide.
-# In the Glutkammer the forge of his workshop is usable (VaelForge at SM_IW_Esse).
+# The forge of his workshop in the Glutkammer (VaelForge at SM_IW_Esse) came into L_Vael with the Glutkammer (09.12.2026).
 # Idempotent: pieces carry the tag VaelLagerSchmiede / VaelEsse, moved props go to fixed places.
 #
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/PlaceLagerSchmiede.py" -unattended -nosplash
@@ -18,10 +17,8 @@ import unreal
 
 LEVELS = [
     # level, folder of the camp (where the ground area "Lagerfeuer" lies), world partition
-    ("/Game/Vael/Maps/L_Aschenmark", "Lager", False),
     ("/Game/Vael/Maps/L_Vael", "Kesselgrund (aus L_Aschenmark)/Lager", True),
 ]
-GLUTKAMMER = "/Game/Vael/Maps/Refugium/L_Glutkammer"
 TAG = "VaelLagerSchmiede"
 ESSE_TAG = "VaelEsse"
 WORKSHOP = "/Game/Vael/Refugium/Glutkammer/Werkstatt"
@@ -165,32 +162,5 @@ def place_camp(level, camp_folder, partitioned):
     log("{}: {} old removed, {} props moved, {} pieces, chest at the fire + {}".format(level, len(old), moved, len(placed), CHEST))
 
 
-def place_glutkammer():
-    """The forge of his workshop becomes usable: a VaelForge where SM_IW_Esse stands, sparks off the anvil"""
-    if not levels.load_level(GLUTKAMMER):
-        log("could not load " + GLUTKAMMER)
-        return
-    everything = actors.get_all_level_actors()
-    for actor in [a for a in everything if unreal.Name(ESSE_TAG) in a.get_editor_property("tags")]:
-        actors.destroy_actor(actor)
-    by_mesh = lambda n: [a for a in everything if isinstance(a, unreal.StaticMeshActor) and a.static_mesh_component.static_mesh is not None  # noqa: E731
-                         and a.static_mesh_component.static_mesh.get_name() == n]
-    esse, anvil = by_mesh("SM_IW_Esse"), by_mesh("SM_IW_Amboss")
-    if not esse:
-        log("no SM_IW_Esse in the Glutkammer (run Scripts/BuildWerkstatt.py first)")
-        return
-    forge = actors.spawn_actor_from_class(unreal.VaelForge, esse[0].get_actor_location(), esse[0].get_actor_rotation())
-    forge.set_folder_path("Stufe I/Werkstatt Ingenieur")
-    forge.set_actor_label("Esse (Ingenieur)")
-    forge.set_editor_property("tags", [unreal.Name(ESSE_TAG)])
-    forge.get_component_by_class(unreal.PointLightComponent).set_intensity(25.0)
-    if anvil:
-        local = esse[0].get_actor_transform().inverse_transform_location(anvil[0].get_actor_location())
-        forge.set_editor_property("spark_offset", unreal.Vector(local.x, local.y, 85.0))
-    unreal.EditorLoadingAndSavingUtils.save_map(world(), GLUTKAMMER)
-    log("forge in the Glutkammer at {}".format(esse[0].get_actor_location()))
-
-
-place_glutkammer()
 for level_path, camp, wp in LEVELS:
     place_camp(level_path, camp, wp)

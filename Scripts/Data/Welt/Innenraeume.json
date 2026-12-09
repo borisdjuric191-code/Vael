@@ -1,0 +1,7 @@
+{
+ "hinweis": "Innenräume in L_Vael neben dem Land (das Land beginnt bei X 0, Norden ist +X). Mitte unten des Raums in Metern. Belegt: Halle im Urbaum bei X -600 / Y 711 (130 m breit, BuildUrbaumRefugium.py), Höhlen des Eisenschlunds X -2220..-1500 / Y 2789..3485 (PortHoehlenToWelt.py). Gesetzt von Scripts/vael_einbau.py.",
+ "orte": {
+  "Glutkammer": {"x": -600, "y": 1500, "z": 100},
+  "Seherturm": {"x": -2250, "y": 2000, "z": 100}
+ }
+}

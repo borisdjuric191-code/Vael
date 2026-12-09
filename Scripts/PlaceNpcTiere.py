@@ -2,7 +2,8 @@
 Scripts/ImportNpcTiere.py) as AVaelWildlife groups: each group one kind round a home, walking, grazing and fleeing,
 or circling in the air, or drifting. No skeleton yet, the code moves the static meshes.
 
-  Wurzelforst -> L_Wurzelforst_Blockout (kit world cm, the port script carries them into L_Vael)
+  Wurzelforst -> L_Vael (places in cm of the old blockout L_Wurzelforst_Blockout, turned into the world as
+                 PortWurzelforstToWelt.py did, on the ground; the blockout is gone since 09.12.2026)
   Aschenmark, Sturmzinnen -> L_Vael (world metres of AM_Orte.json / SZ_Orte.json)
 
 Everything is tagged VaelNpcTiere (Outliner folder <Region>/NPC-Tiere); a new run replaces only that.
@@ -19,7 +20,6 @@ import unreal
 
 MASSE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Data", "Tiere", "tiere_masse.json")
 TAG = "VaelNpcTiere"
-WF_LEVEL = "/Game/Vael/Maps/L_Wurzelforst_Blockout"
 WELT = "/Game/Vael/Maps/L_Vael"
 M = 100.0
 editor = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
@@ -194,17 +194,7 @@ def clear():
 
 def main():
     masse = json.load(open(MASSE, encoding="utf-8"))
-    # Wurzelforst into its blockout
-    world = unreal.EditorLoadingAndSavingUtils.load_map(WF_LEVEL)
-    removed = clear()
-    n = 0
-    for name, spots in WURZELFORST:
-        for i, (x, y, z) in enumerate(spots):
-            spawn(name, (x, y, z + 50.0), "Wurzelforst", i + 1, masse)
-            n += 1
-    unreal.EditorLoadingAndSavingUtils.save_map(world, WF_LEVEL)
-    log("Wurzelforst: {} Gruppen ({} alte entfernt)".format(n, removed))
-    # Aschenmark and Sturmzinnen into the open world
+    # all regions into the open world
     if not levels.load_level(WELT):
         log("NOTE konnte " + WELT + " nicht öffnen")
         return
@@ -215,7 +205,16 @@ def main():
     except Exception as error:  # noqa: BLE001
         log("NOTE konnte nicht alle Actors laden: {}".format(error))
     removed = clear()
-    counts = {}
+    counts = {"Wurzelforst": 0}
+    for name, spots in WURZELFORST:
+        for i, (bx, by, bz) in enumerate(spots):
+            # the blockout turned into the world (PortWurzelforstToWelt.to_world), then down onto the ground
+            x, y = 250000.0 - by, bx + 175100.0
+            hit = unreal.SystemLibrary.line_trace_single(world, unreal.Vector(x, y, bz + 300.0), unreal.Vector(x, y, bz - 3000.0),
+                                                         unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True)
+            z = hit.to_tuple()[4].z if hit is not None else bz
+            spawn(name, (x, y, z + 50.0), "Wurzelforst", i + 1, masse)
+            counts["Wurzelforst"] += 1
     for region, plan in (("Aschenmark", ascheplaetze()), ("Sturmzinnen", sturmplaetze())):
         counts[region] = 0
         for name, spots in plan:

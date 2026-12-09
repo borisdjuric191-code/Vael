@@ -1,5 +1,12 @@
 # Offene Welt L_Vael · Übergabe (Stand 13. November 2026)
 
+> **Seit 09.12.2026 gibt es nur noch eine Karte: L_Vael.**
+> - Editor und Spiel starten darin.
+> - Gelöscht sind die Werkstatt-Karten L_Aschenmark, L_Wurzelforst_Blockout und L_Eisenschlund, die Innenkarten L_Glutkammer, L_Urbaum und L_Seherturm sowie die Probekarten.
+> - Glutkammer, Halle im Urbaum, Seherturm und Höhlen liegen als Innenräume südlich neben dem Land (`Scripts/Data/Welt/Innenraeume.json`, `Scripts/vael_einbau.py`). Man betritt sie über Türen ohne Ladebild.
+> - Die Port-Skripte und die Skripte der Werkstatt-Karten liegen in `Scripts/Archiv/Werkstattkarten` und laufen nicht mehr.
+> - Was unten über Werkstatt-Karten und Ports steht, ist Geschichte.
+
 Die Welt besteht aus vier Regionen im Ring um das Herz, offen verbunden in **L_Vael**. Übersichtskarte: `Docs/Karte/vael_regionen.png` (auch in der Lore-Bibel, Reiter „Weltkarte“). Vorgehen von Boris: erst alle Karten grob, Details (Dörfer, Häuschen, NPC-Plätze, Nähte) später mit Liebe.
 
 ## Regionen und wo sie herkommen

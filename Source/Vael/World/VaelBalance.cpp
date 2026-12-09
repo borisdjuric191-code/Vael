@@ -28,7 +28,8 @@
 
 #define LOCTEXT_NAMESPACE "VaelBalance"
 
-const TCHAR* UVaelBalanceSubsystem::RefugiumLevel = TEXT("L_Glutkammer");
+const TCHAR* UVaelBalanceSubsystem::RefugiumLevel = TEXT("L_Vael");
+const TCHAR* UVaelBalanceSubsystem::RefugiumPlace = TEXT("Glutkammer");
 const TCHAR* UVaelBalanceSubsystem::RefugiumRegion = TEXT("Aschenmark");
 
 namespace
@@ -273,7 +274,18 @@ float UVaelBalanceSubsystem::GetRefugiumDrift(int32* OutLightBeds, int32* OutSha
 	int32 Shadow = 0;
 	if (const UVaelGardenSubsystem* Garden = GetGameInstance() != nullptr ? GetGameInstance()->GetSubsystem<UVaelGardenSubsystem>() : nullptr)
 	{
-		Garden->CountSown(FName(RefugiumLevel), Light, Shadow);
+		// The beds are the plants sown inside the place of the Glutkammer (always loaded, like every indoor marker of L_Vael)
+		if (UWorld* World = GetGameInstance()->GetWorld())
+		{
+			for (TActorIterator<AVaelIndoorLevel> It(World); It; ++It)
+			{
+				if (!It->bWholeLevel && It->PlaceName.ToString() == RefugiumPlace)
+				{
+					Garden->CountSownIn(FName(RefugiumLevel), FBox::BuildAABB(It->GetActorLocation(), It->Extent), Light, Shadow);
+					break;
+				}
+			}
+		}
 	}
 	if (OutLightBeds != nullptr)
 	{

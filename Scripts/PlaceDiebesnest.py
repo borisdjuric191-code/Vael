@@ -1,14 +1,13 @@
 # The Diebesnest of the Schleieraffen (Boris 29.11.: the Langfinger-Kluft "wie die anderen im Spiel"): a hollow stump just outside
 # the palisade of the Lager der Ueberlebenden, south-east, where the monkeys hoard what they steal from the camp. Searching it
 # gives the hoard (Schleierpelz, Klammerfinger, ...) once per save and every engineer the four plans of the Langfinger-Kluft
-# (C++ AVaelThiefNest). Placed relative to the campfire in both maps that hold the camp, like PlaceLagerSchmiede.py.
+# (C++ AVaelThiefNest). Placed relative to the campfire in L_Vael, like PlaceLagerSchmiede.py.
 # Only adds one actor; idempotent by the tag VaelDiebesnest.
 #
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/PlaceDiebesnest.py" -unattended -nosplash
 import unreal
 
 LEVELS = [
-    ("/Game/Vael/Maps/L_Aschenmark", "Lager", False),
     ("/Game/Vael/Maps/L_Vael", "Kesselgrund (aus L_Aschenmark)/Lager", True),
 ]
 TAG = "VaelDiebesnest"

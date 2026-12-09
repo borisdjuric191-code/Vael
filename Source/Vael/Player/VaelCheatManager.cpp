@@ -2589,11 +2589,22 @@ void UVaelCheatManager::VaelWurzelpfad(const FString& Name, int32 Travel)
 		Quests->SetFlag(FName(*(TEXT("Wurzelpfad.") + Name)));
 	}
 	UVaelCaveTravel* CaveTravel = UVaelCaveTravel::Get(GetOuterAPlayerController());
-	if (Travel != 0 && CaveTravel != nullptr)
+	if (Travel == 0 || CaveTravel == nullptr)
 	{
-		CaveTravel->Travel(GetOuterAPlayerController(), FName(*(TEXT("L_") + Name)), FVector2D::ZeroVector,
-			FText::FromString(TEXT("Refugium ") + Name), true);
+		return;
 	}
+	// The refugia lie inside the open world L_Vael beside the land (since 2026-12-09): a hop to their arrival point
+	// (tag VaelAnkunft_<Name>, set by Scripts/vael_einbau.py), no level to open
+	const FName Arrival(*(TEXT("VaelAnkunft_") + Name));
+	for (TActorIterator<AActor> It(GetWorld()); It; ++It)
+	{
+		if (It->ActorHasTag(Arrival))
+		{
+			CaveTravel->Hop(GetOuterAPlayerController(), It->GetActorLocation(), FText::FromString(TEXT("Refugium ") + Name));
+			return;
+		}
+	}
+	UE_LOG(LogVael, Warning, TEXT("VaelWurzelpfad: no arrival tagged %s in this map"), *Arrival.ToString());
 }
 
 void UVaelCheatManager::VaelFeenGeste()
@@ -2674,7 +2685,7 @@ void UVaelCheatManager::VaelBeet(const FString& What)
 		const bool bTurned = Pourer->GetMaterialBag()->UseMaterial(Klartrunk);
 		int32 Light = 0;
 		int32 Shadow = 0;
-		UVaelGardenSubsystem::Get(Pourer)->CountSown(FName(TEXT("L_Glutkammer")), Light, Shadow);
+		UVaelBalanceSubsystem::Get(Pourer)->GetRefugiumDrift(&Light, &Shadow);
 		UE_LOG(LogVael, Log, TEXT("VaelBeet drehen: poured %s, beds now light %d shadow %d"), bTurned ? TEXT("yes") : TEXT("no"), Light, Shadow);
 		return;
 	}

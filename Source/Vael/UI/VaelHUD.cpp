@@ -3157,10 +3157,12 @@ const UVaelWorldMap* AVaelHUD::GetLevelMap()
 		LevelMap = WholeLevelMap;
 		MapPicture = WholeLevelPicture;
 	}
-	// Inside a bounded indoor place with a map of its own (the caves of the Eisenschlund inside L_Vael) that map is shown
+	// Inside a bounded indoor place with a map of its own (the caves of the Eisenschlund inside L_Vael) that map is shown; inside one
+	// without (the halls of the refugia, the Seherturm: beside the land since 2026-12-09) none, the world map would show the group off
+	// its edge
 	const APawn* Pawn = GetOwningPawn();
 	const AVaelIndoorLevel* Place = Pawn != nullptr ? AVaelIndoorLevel::FindAt(GetWorld(), Pawn->GetActorLocation()) : nullptr;
-	if (Place != nullptr && (Place->bWholeLevel || Place->PlaceMap.IsNull()))
+	if (Place != nullptr && Place->bWholeLevel)
 	{
 		Place = nullptr;
 	}
@@ -3168,8 +3170,8 @@ const UVaelWorldMap* AVaelHUD::GetLevelMap()
 	{
 		MapPlace = Place;
 		UVaelWorldMap* PlaceMap = Place != nullptr ? VaelAssets::LoadOptional(Place->PlaceMap) : nullptr;
-		LevelMap = PlaceMap != nullptr ? PlaceMap : WholeLevelMap.Get();
-		MapPicture = PlaceMap != nullptr ? VaelAssets::LoadOptional(PlaceMap->Picture) : WholeLevelPicture.Get();
+		LevelMap = Place != nullptr ? PlaceMap : WholeLevelMap.Get();
+		MapPicture = PlaceMap != nullptr ? VaelAssets::LoadOptional(PlaceMap->Picture) : (Place != nullptr ? nullptr : WholeLevelPicture.Get());
 	}
 
 	return MapPicture != nullptr ? LevelMap.Get() : nullptr;

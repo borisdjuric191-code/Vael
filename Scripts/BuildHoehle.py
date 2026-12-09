@@ -25,7 +25,8 @@ NAME = os.environ.get("VAEL_HOEHLE", "Gildenmine")
 DATA = os.path.join(unreal.Paths.convert_relative_path_to_full(unreal.Paths.project_dir()), "Scripts", "Data", "Hoehlen")
 SOURCE = "C:/Projekte/Vael_Quellen/Hoehlen/export"
 PARTS = "/Game/Vael/Maps/Hoehlen/Teile"
-LEVEL = "/Game/Vael/Maps/Hoehlen/L_" + NAME
+# nur ein Zwischenstand für PortHoehlenToWelt.py, das ihn nach L_Vael bringt und danach löscht (seit 09.12.2026: nur noch eine Karte)
+LEVEL = "/Game/Vael/Maps/_Bau/L_" + NAME
 WORLD = "/Game/Vael/Maps/L_Vael"
 KIT = "/Game/Vael/Refugium/Glutkammer/Probe"
 M = 100.0
@@ -1340,7 +1341,7 @@ def boden_ausbau(meshes):
 def build_cave(meshes, rock, floor_mat, ore_mat, water_mat=None, crystal_mat=None):
     if assets.does_asset_exist(LEVEL):
         assets.delete_asset(LEVEL)
-    assets.make_directory("/Game/Vael/Maps/Hoehlen")
+    assets.make_directory("/Game/Vael/Maps/_Bau")
     world = unreal.EditorLoadingAndSavingUtils.new_blank_map(False)
     beam = unreal.load_asset(KIT + "/SM_GK_Lichtstrahl")
     boulders = [unreal.load_asset("/Game/Vael/Maps/Eisenschlund/Fels/SM_ES_Brocken_" + k) for k in "ABC"]

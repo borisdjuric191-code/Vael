@@ -121,8 +121,8 @@ public:
 	void VaelFeenGeste();
 
 	/**
-	 *  Wakes Albruns Wurzelpfad to a refugium (story flag Wurzelpfad.<Name>) and, unless Travel is 0, takes the group there through
-	 *  the root tunnel. Example: VaelWurzelpfad Urbaum
+	 *  Wakes Albruns Wurzelpfad to a refugium (story flag Wurzelpfad.<Name>) and, unless Travel is 0, takes the group there: a hop to
+	 *  its arrival inside L_Vael (tag VaelAnkunft_<Name>). Examples: VaelWurzelpfad Urbaum, VaelWurzelpfad Glutkammer
 	 */
 	UFUNCTION(Exec)
 	void VaelWurzelpfad(const FString& Name = TEXT("Urbaum"), int32 Travel = 1);

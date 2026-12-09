@@ -17,7 +17,7 @@
 #      three seed beds, the brew station, the root board of Die Waage, a long table, shelves; off it the Schlafkammer (moss bed,
 #      rest), the Schrein der Hainältesten (thorn wall until stage 2) and the Feenkammer (sleeping bud until stage 3).
 # Style rules: Docs/Refugium_Urbaum_Stilregeln.md and the Pinterest board "Refugium Hain" (pins 1-5, 9-12, 16).
-# The old knot of Albruns Wurzelpfad on the ground (L_Urbaum) is removed in L_Vael and in L_Wurzelforst_Blockout.
+# The old knot of Albruns Wurzelpfad on the ground (to the old level L_Urbaum, gone since 2026-12-09) is removed in L_Vael.
 #
 # Run with the editor closed:
 #   UnrealEditor-Cmd.exe C:/Projekte/Vael/Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/BuildUrbaumRefugium.py" -unattended -nosplash
@@ -30,7 +30,6 @@ import random
 import unreal
 
 LEVEL_PATH = "/Game/Vael/Maps/L_Vael"
-BLOCKOUT = "/Game/Vael/Maps/L_Wurzelforst_Blockout"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LANTERN = "/Game/Vael/Requisiten/Wurzelforst/Lichterbluete/SM_Lichterbluete"
 LANTERN_MATERIAL = "/Game/Vael/Wurzelforst/Urbaum/M_WF_Lichterbluete"
@@ -1558,20 +1557,7 @@ def load_all():
     unreal.WorldPartitionBlueprintLibrary.load_actors([d.guid for d in descs])
 
 
-def remove_old_knot_in_blockout():
-    if not levels.load_level(BLOCKOUT):
-        notes.append("could not open " + BLOCKOUT)
-        return
-    gone = [a for a in actors.get_all_level_actors() if unreal.Name(OLD_KNOT_TAG) in a.tags]
-    for a in gone:
-        actors.destroy_actor(a)
-    if gone:
-        unreal.EditorLoadingAndSavingUtils.save_map(unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem).get_editor_world(), BLOCKOUT)
-    log("Blockout: {} Teile des alten Wurzelknotens entfernt".format(len(gone)))
-
-
 def main():
-    remove_old_knot_in_blockout()
     if not levels.load_level(LEVEL_PATH):
         unreal.log_error("[UrbaumRefugium] could not open " + LEVEL_PATH)
         return
@@ -1624,6 +1610,9 @@ def main():
             "Die Kronenpforte führt in den Urbaum", "Refugium am Urbaum", wakes=True)
     passage(exit_mouth, door_landing, "Kronenpforte (hinaus)", "Halle/Eingang", 110.0, "Hinaus in die Krone des Urbaums",
             "Ewiger Hain")
+    # where VaelWurzelpfad Urbaum takes the group (the cheat hops to the arrival of a refugium)
+    arrival = spawn(unreal.TargetPoint, hall_landing, "Ankunft Urbaum", "Halle/Eingang", tags=("VaelAnkunft_Urbaum",))
+    arrival.set_editor_property("is_spatially_loaded", False)
 
     unreal.EditorLoadingAndSavingUtils.save_map(WORLD[0], LEVEL_PATH)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)

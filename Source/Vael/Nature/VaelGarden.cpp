@@ -478,6 +478,19 @@ void UVaelGardenSubsystem::CountSown(FName Level, int32& OutLight, int32& OutSha
 	}
 }
 
+void UVaelGardenSubsystem::CountSownIn(FName Level, const FBox& Area, int32& OutLight, int32& OutShadow) const
+{
+	OutLight = 0;
+	OutShadow = 0;
+	for (const FVaelSavedPlant& Plant : Sown)
+	{
+		if (Plant.Level == Level && Area.IsInsideOrOn(Plant.Location))
+		{
+			(Plant.bShadow ? OutShadow : OutLight) += 1;
+		}
+	}
+}
+
 bool UVaelGardenSubsystem::HasPlantNear(const UWorld* World, const FVector& Location, float Radius) const
 {
 	const FName Level = GardenLevelName(World);

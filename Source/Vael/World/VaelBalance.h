@@ -93,8 +93,10 @@ public:
 	virtual TStatId GetStatId() const override { RETURN_QUICK_DECLARE_CYCLE_STAT(UVaelBalanceSubsystem, STATGROUP_Tickables); }
 	//~End FTickableGameObject
 
-	/** The refugium of the Aschenmark and the region its beds steer */
+	/** The refugium of the Aschenmark and the region its beds steer: the Glutkammer lies inside the open world L_Vael since
+	 *  2026-12-09 (beside the land, the place of that name), its beds are the plants sown inside that place */
 	static const TCHAR* RefugiumLevel;
+	static const TCHAR* RefugiumPlace;
 	static const TCHAR* RefugiumRegion;
 
 private:

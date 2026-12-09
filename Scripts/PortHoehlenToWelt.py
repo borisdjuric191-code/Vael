@@ -1,7 +1,9 @@
 # Brings the joined caves of the Eisenschlund (L_Eisenschlund) into the open world L_Vael, so the whole of Vael is one map
 # (Boris 2026-11-23: "Alle Teile sollen eins ergeben", the circle of the regions closed, later the Herz below).
 #
-# - L_Eisenschlund stays the workshop: BuildHoehle.py builds there, this script copies it in again (like PortWurzelforstToWelt.py).
+# - BuildHoehle.py (VAEL_HOEHLE=Eisenschlund) builds the caves into the interim map /Game/Vael/Maps/_Bau/L_Eisenschlund, this script
+#   copies them into L_Vael and deletes the interim map (since 2026-12-09: only one map; until then L_Eisenschlund stayed as a workshop).
+#   Careful: a new run replaces everything tagged VaelHoehlenVerbund in L_Vael, changes made there by hand go with it.
 # - The caves lie beside the land, south of it, at 100 m height, not under it: World Partition streams by X/Y only, so caves under
 #   the Eisenschlund would load all their 60 000 pieces while one walks the surface above them.
 # - The mouths in the world and the exits in the caves become ways inside the level (AVaelCaveEntrance::bInLevel): no loading.
@@ -18,7 +20,7 @@ import os
 
 import unreal
 
-OLD_LEVEL = "/Game/Vael/Maps/Hoehlen/L_Eisenschlund"
+OLD_LEVEL = "/Game/Vael/Maps/_Bau/L_Eisenschlund"
 NEW_LEVEL = "/Game/Vael/Maps/L_Vael"
 TAG = "VaelHoehlenVerbund"
 FOLDER = "Eisenschlund/Hoehlen (aus L_Eisenschlund)"
@@ -205,6 +207,9 @@ def main():
 
     unreal.EditorLoadingAndSavingUtils.save_map(world, NEW_LEVEL)
     unreal.EditorLoadingAndSavingUtils.save_dirty_packages(True, True)
+    # the interim map goes: only L_Vael stays
+    if assets.does_asset_exist(OLD_LEVEL):
+        assets.delete_asset(OLD_LEVEL)
     info = {"offset_cm": [offset.x, offset.y, offset.z], "groesse_cm": [size_x, size_y]}
     with open(os.path.join(os.path.dirname(DATA), "Eisenschlund_Welt.json"), "w", encoding="utf-8") as f:
         json.dump(info, f, indent=1)
