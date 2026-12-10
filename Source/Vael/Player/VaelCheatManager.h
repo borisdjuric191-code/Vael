@@ -411,9 +411,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelDistelPlatzen();
 
-	/** Makes the encounter director of the level send a pack ahead of the group right now */
+	/** Makes an encounter director send a pack ahead of the group right now: the first that has one fitting the place, or only
+	 *  those whose name contains Welche (VaelBegegnung Kueste) */
 	UFUNCTION(Exec)
-	void VaelBegegnung();
+	void VaelBegegnung(const FString& Welche = TEXT(""));
 
 	/**
 	 *  Lays a scroll in front of the player, 3 m unless a distance in cm is given, that teaches the formula of the elements, letters as in VaelCast.

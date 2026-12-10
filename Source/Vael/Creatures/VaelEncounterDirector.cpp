@@ -12,6 +12,7 @@
 #include "Vael.h"
 #include "World/VaelGround.h"
 #include "World/VaelSafeZone.h"
+#include "LandscapeHeightfieldCollisionComponent.h"
 #include "World/VaelTimeOfDay.h"
 
 namespace
@@ -41,6 +42,8 @@ AVaelEncounterDirector::AVaelEncounterDirector()
 	{
 		Icon->SetupAttachment(RootComponent);
 	}
+	// It follows the group across the whole world: it must not stream out with the cell it stands in
+	bIsSpatiallyLoaded = false;
 #endif
 }
 
@@ -88,13 +91,62 @@ bool AVaelEncounterDirector::GetGroup(FVector& OutCentre, int32& OutPlayers) con
 	return true;
 }
 
-const FVaelEncounterPack* AVaelEncounterDirector::PickPack(float GroundZ, float Night) const
+bool AVaelEncounterDirector::TraceLand(const FVector& Spot, float& OutZ) const
 {
+	// The landscape alone: the sea is one big plane that stops walkers at its surface, it hides the sea floor from TraceGround
+	FCollisionObjectQueryParams ObjectParams;
+	ObjectParams.AddObjectTypesToQuery(ECC_WorldStatic);
+	TArray<FHitResult> Hits;
+	GetWorld()->LineTraceMultiByObjectType(Hits, FVector(Spot.X, Spot.Y, Spot.Z + 5000.0f), FVector(Spot.X, Spot.Y, Spot.Z - 10000.0f), ObjectParams,
+	                                       FCollisionQueryParams(SCENE_QUERY_STAT(VaelTraceLand), false));
+	for (const FHitResult& Hit : Hits)
+	{
+		if (Cast<ULandscapeHeightfieldCollisionComponent>(Hit.GetComponent()) != nullptr)
+		{
+			OutZ = Hit.Location.Z;
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AVaelEncounterDirector::IsOnWater(const FVector& Ground) const
+{
+	// Ground well above the landscape where the landscape lies under the sea: a water surface (sea or lake), no place for a pack
+	float LandZ = 0.0f;
+	return TraceLand(Ground, LandZ) && LandZ < Table->SeaLevel && Ground.Z > LandZ + 20.0f;
+}
+
+bool AVaelEncounterDirector::IsNearSea(const FVector& Spot, float Distance) const
+{
+	// Rings of looks down around the spot; no ground at all (beyond the landscape) counts as sea too
+	const float Deep = Table->SeaLevel - Table->SeaDepth;
+	for (int32 Ring = 1; Ring <= 3; ++Ring)
+	{
+		const float Radius = Distance * Ring / 3.0f;
+		for (int32 Step = 0; Step < 12; ++Step)
+		{
+			const float Angle = UE_TWO_PI * (Step + 0.5f * (Ring % 2)) / 12.0f;
+			const FVector Look = Spot + FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * Radius;
+			float LandZ = 0.0f;
+			if (!TraceLand(Look, LandZ) || LandZ < Deep)
+			{
+				return true;
+			}
+		}
+	}
+	return false;
+}
+
+const FVaelEncounterPack* AVaelEncounterDirector::PickPack(const FVector& Spot, float Night) const
+{
+	const float GroundZ = Spot.Z;
 	float Total = 0.0f;
 	TArray<TPair<const FVaelEncounterPack*, float>, TInlineAllocator<8>> Fitting;
 	for (const FVaelEncounterPack& Pack : Table->Packs)
 	{
-		if (GroundZ < Pack.GroundHeight.X || GroundZ > Pack.GroundHeight.Y || (Pack.CreatureData == nullptr && Pack.CreatureKind == nullptr))
+		if (GroundZ < Pack.GroundHeight.X || GroundZ > Pack.GroundHeight.Y || (Pack.CreatureData == nullptr && Pack.CreatureKind == nullptr)
+			|| (Pack.MaxSeaDistance > 0.0f && !IsNearSea(Spot, Pack.MaxSeaDistance)))
 		{
 			continue;
 		}
@@ -214,16 +266,16 @@ int32 AVaelEncounterDirector::SpawnPackNow()
 		const FVector Spot = Centre + Direction * FMath::FRandRange(Table->SpawnDistance.X, Table->SpawnDistance.Y);
 		return VaelGround::TraceGround(GetWorld(), Spot + FVector(0.0f, 0.0f, 5000.0f), Spot - FVector(0.0f, 0.0f, 8000.0f), Hit)
 			&& Hit.Location.Z >= Table->MinGroundHeight && Hit.ImpactNormal.Z >= Table->MinGroundNormalZ
-			&& !AVaelSafeZone::IsSafe(GetWorld(), Hit.Location, SafeMargin);
+			&& !AVaelSafeZone::IsSafe(GetWorld(), Hit.Location, SafeMargin) && !IsOnWater(Hit.Location);
 	};
 	for (int32 Try = 0; Try < SpotTries; ++Try)
 	{
 		FHitResult Hit;
-		if (!TraceSpot(Table->SpawnCone, Hit))
+		// Ahead first; when ahead is only water (walking towards the sea), the later tries look more to the side
+		if (!TraceSpot(FMath::Min(Table->SpawnCone * (1.0f + 2.0f * Try / SpotTries), 150.0f), Hit))
 		{
-			continue;
 		}
-		const FVaelEncounterPack* Pack = PickPack(Hit.Location.Z, Night);
+		const FVaelEncounterPack* Pack = PickPack(Hit.Location, Night);
 		if (Pack == nullptr)
 		{
 			continue;
@@ -238,6 +290,11 @@ int32 AVaelEncounterDirector::SpawnPackNow()
 			continue;
 		}
 		const int32 Count = FMath::Min(FMath::RoundToInt(FMath::RandRange(Pack->Count.X, Pack->Count.Y) * GroupShare), Limit - Spawned.Num());
+		if (Count < Pack->Count.X)
+		{
+			// A pack comes whole or not at all: a swarm of Kettenkrabben needs its number to build its shapes
+			continue;
+		}
 
 		// Facing the group, so they look up when it comes
 		const float FacingYaw = (Centre - Hit.Location).GetSafeNormal2D().Rotation().Yaw;
@@ -247,7 +304,7 @@ int32 AVaelEncounterDirector::SpawnPackNow()
 			const float Angle = UE_TWO_PI * Member / FMath::Max(Count - 1, 1) + FMath::FRandRange(-0.4f, 0.4f);
 			const FVector Offset = Member == 0 ? FVector::ZeroVector : FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * Pack->Spread * FMath::FRandRange(0.7f, 1.2f);
 			FVector Ground;
-			if (!AVaelCreature::FindGround(GetWorld(), Hit.Location + Offset, Ground) || Ground.Z < Table->MinGroundHeight)
+			if (!AVaelCreature::FindGround(GetWorld(), Hit.Location + Offset, Ground) || Ground.Z < Table->MinGroundHeight || IsOnWater(Ground))
 			{
 				continue;
 			}

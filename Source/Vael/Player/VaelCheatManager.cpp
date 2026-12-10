@@ -541,15 +541,24 @@ void UVaelCheatManager::VaelDistelPlatzen()
 	UE_LOG(LogVael, Log, TEXT("VaelDistelPlatzen: %d Distelspinnen burst"), Count);
 }
 
-void UVaelCheatManager::VaelBegegnung()
+void UVaelCheatManager::VaelBegegnung(const FString& Welche)
 {
-	AVaelEncounterDirector* Director = AVaelEncounterDirector::Get(GetWorld());
-	if (Director == nullptr)
+	// Every director of the level in turn (inland packs, coast crabs) until one sends something that fits the place
+	int32 Directors = 0;
+	for (TActorIterator<AVaelEncounterDirector> It(GetWorld()); It; ++It)
 	{
-		UE_LOG(LogVael, Warning, TEXT("VaelBegegnung: this level has no encounter director"));
-		return;
+		if (!Welche.IsEmpty() && !It->GetActorNameOrLabel().Contains(Welche))
+		{
+			continue;
+		}
+		++Directors;
+		if (const int32 Sent = It->SpawnPackNow(); Sent > 0)
+		{
+			UE_LOG(LogVael, Log, TEXT("VaelBegegnung: %d creatures sent by %s"), Sent, *It->GetActorNameOrLabel());
+			return;
+		}
 	}
-	UE_LOG(LogVael, Log, TEXT("VaelBegegnung: %d creatures sent"), Director->SpawnPackNow());
+	UE_LOG(LogVael, Warning, TEXT("VaelBegegnung: %s"), Directors == 0 ? TEXT("this level has no encounter director") : TEXT("no pack fits here"));
 }
 
 void UVaelCheatManager::VaelKillAll()

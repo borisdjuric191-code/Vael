@@ -54,7 +54,16 @@ private:
 	bool GetGroup(FVector& OutCentre, int32& OutPlayers) const;
 
 	/** Picks a pack that fits the time of day and the ground at a spot; null if none fits */
-	const FVaelEncounterPack* PickPack(float GroundZ, float Night) const;
+	const FVaelEncounterPack* PickPack(const FVector& Spot, float Night) const;
+
+	/** Height of the landscape below a spot (through the sea surface), false if there is none */
+	bool TraceLand(const FVector& Spot, float& OutZ) const;
+
+	/** True if the ground found is a water surface above sunk landscape */
+	bool IsOnWater(const FVector& Ground) const;
+
+	/** True if deep sea lies within this distance of a spot */
+	bool IsNearSea(const FVector& Spot, float Distance) const;
 
 	/** Drops dead and far creatures from the list, despawning the far ones and those left behind; the others close in on the group */
 	void CleanUp(const FVector& Centre);

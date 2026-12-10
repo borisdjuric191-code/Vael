@@ -977,6 +977,11 @@ void AVaelChainCrab::TickBehavior(float DeltaSeconds)
 	AActor* Target = FindTarget(Data->AggroRange * GetTimeOfDayAwareness(), &Distance);
 	if (Target == nullptr)
 	{
+		// Nobody near: back to the nest, or after the group an encounter director sent it to (ProwlTowards sets the home)
+		if (FVector::Dist2D(HomeLocation, GetActorLocation()) > 450.0f + 6.0f * (GetUniqueID() % 50))
+		{
+			MoveTowards(HomeLocation, Data->MoveSpeed * 0.7f);
+		}
 		return;
 	}
 	const float Reach = GetCapsuleComponent()->GetScaledCapsuleRadius() + Data->PinchReach + 34.0f;

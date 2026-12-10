@@ -41,6 +41,11 @@ struct FVaelEncounterPack
 	/** Only on ground in this height range, in cm (moor creatures low, ridge creatures high) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Pack")
 	FVector2D GroundHeight = FVector2D(-1.0e6f, 1.0e6f);
+
+	/** Only this close to the sea, in cm (0: anywhere). The sea is ground deep under the sea level of the table, so shallow
+	 *  ponds and moor pools do not count (Kettenkrabben, Boris 2026-12-10) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Pack", meta = (ClampMin = 0))
+	float MaxSeaDistance = 0.0f;
 };
 
 /**
@@ -89,6 +94,14 @@ public:
 	/** Ground steeper than this is no place for a pack (cosine of the slope: 0.8 is about 37 degrees) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Placement", meta = (ClampMin = 0, ClampMax = 1))
 	float MinGroundNormalZ = 0.8f;
+
+	/** Height of the sea, in cm, and how far under it the ground must lie to count as sea (the sea falls to 12-18 m, but slowly near
+	 *  the beach; most ponds stay within one metre) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Placement")
+	float SeaLevel = 0.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Placement", meta = (ClampMin = 0))
+	float SeaDepth = 200.0f;
 
 	/** At most this many creatures of the director alive at once (one player) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Limits", meta = (ClampMin = 1))

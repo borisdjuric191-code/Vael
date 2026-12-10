@@ -1,0 +1,365 @@
+{
+ "info": "Nester der Kettenkrabben (Tools/Welt/krabben_nester.py), Weltmeter",
+ "nester": [
+  {
+   "x": 620.0,
+   "y": 192.0,
+   "z": 1.96,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 23,
+   "staerke": 1.38
+  },
+  {
+   "x": 55.0,
+   "y": 2235.0,
+   "z": 2.47,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 23,
+   "staerke": 1.59
+  },
+  {
+   "x": 243.0,
+   "y": 540.0,
+   "z": 1.87,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 23,
+   "staerke": 1.27
+  },
+  {
+   "x": 1268.0,
+   "y": 98.0,
+   "z": 1.82,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 22,
+   "staerke": 1.53
+  },
+  {
+   "x": 381.0,
+   "y": 1022.0,
+   "z": 1.57,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 25,
+   "staerke": 1.08
+  },
+  {
+   "x": 1737.0,
+   "y": 223.0,
+   "z": 1.56,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 24,
+   "staerke": 1.64
+  },
+  {
+   "x": 397.0,
+   "y": 2474.0,
+   "z": 1.54,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 26,
+   "staerke": 1.65
+  },
+  {
+   "x": 240.0,
+   "y": 1878.0,
+   "z": 1.2,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 26,
+   "staerke": 1.4
+  },
+  {
+   "x": 442.0,
+   "y": 1487.0,
+   "z": 1.04,
+   "region": "Aschenmark",
+   "kueste": "Aschenstrand",
+   "anzahl": 25,
+   "staerke": 1.21
+  },
+  {
+   "x": 3300.0,
+   "y": 11.0,
+   "z": 0.99,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 21,
+   "staerke": 2.2
+  },
+  {
+   "x": 3988.0,
+   "y": 781.0,
+   "z": 0.97,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 21,
+   "staerke": 2.2
+  },
+  {
+   "x": 3662.0,
+   "y": 2267.0,
+   "z": 1.02,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 20,
+   "staerke": 2.2
+  },
+  {
+   "x": 2978.0,
+   "y": 551.0,
+   "z": 1.21,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 26,
+   "staerke": 2.11
+  },
+  {
+   "x": 2754.0,
+   "y": 1693.0,
+   "z": 1.33,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 22,
+   "staerke": 2.03
+  },
+  {
+   "x": 3656.0,
+   "y": 517.0,
+   "z": 1.18,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 20,
+   "staerke": 2.2
+  },
+  {
+   "x": 2610.0,
+   "y": 249.0,
+   "z": 1.48,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 20,
+   "staerke": 1.99
+  },
+  {
+   "x": 2322.0,
+   "y": 805.0,
+   "z": 1.09,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 23,
+   "staerke": 1.8
+  },
+  {
+   "x": 2888.0,
+   "y": 3379.0,
+   "z": 0.98,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 23,
+   "staerke": 2.2
+  },
+  {
+   "x": 3424.0,
+   "y": 1721.0,
+   "z": 1.16,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 21,
+   "staerke": 2.2
+  },
+  {
+   "x": 4266.0,
+   "y": 1815.0,
+   "z": 1.05,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 26,
+   "staerke": 2.2
+  },
+  {
+   "x": 4162.0,
+   "y": 3063.0,
+   "z": 1.02,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 20,
+   "staerke": 2.2
+  },
+  {
+   "x": 2868.0,
+   "y": 2645.0,
+   "z": 0.96,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 22,
+   "staerke": 2.2
+  },
+  {
+   "x": 2780.0,
+   "y": -133.0,
+   "z": 1.51,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 26,
+   "staerke": 2.13
+  },
+  {
+   "x": 3250.0,
+   "y": 2227.0,
+   "z": 0.98,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 25,
+   "staerke": 2.2
+  },
+  {
+   "x": 3116.0,
+   "y": 1453.0,
+   "z": 1.35,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 20,
+   "staerke": 2.16
+  },
+  {
+   "x": 4186.0,
+   "y": 3631.0,
+   "z": 1.21,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 22,
+   "staerke": 2.2
+  },
+  {
+   "x": 4070.0,
+   "y": 1397.0,
+   "z": 1.04,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 23,
+   "staerke": 2.2
+  },
+  {
+   "x": 2444.0,
+   "y": 1409.0,
+   "z": 1.18,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 26,
+   "staerke": 1.86
+  },
+  {
+   "x": 4066.0,
+   "y": 2553.0,
+   "z": 1.12,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 22,
+   "staerke": 2.2
+  },
+  {
+   "x": 2060.0,
+   "y": 475.0,
+   "z": 1.03,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 21,
+   "staerke": 1.72
+  },
+  {
+   "x": 2310.0,
+   "y": 2611.0,
+   "z": 0.91,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 21,
+   "staerke": 2.06
+  },
+  {
+   "x": 2482.0,
+   "y": 1991.0,
+   "z": 0.92,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 20,
+   "staerke": 1.96
+  },
+  {
+   "x": 3392.0,
+   "y": 3363.0,
+   "z": 2.09,
+   "region": "Wurzelforst",
+   "kueste": "Geroell",
+   "anzahl": 25,
+   "staerke": 2.2
+  },
+  {
+   "x": 3504.0,
+   "y": 2891.0,
+   "z": 1.47,
+   "region": "Wurzelforst",
+   "kueste": "Geroell",
+   "anzahl": 25,
+   "staerke": 2.2
+  },
+  {
+   "x": 3768.0,
+   "y": 133.0,
+   "z": 0.78,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 23,
+   "staerke": 2.2
+  },
+  {
+   "x": 3054.0,
+   "y": 3011.0,
+   "z": 1.13,
+   "region": "Wurzelforst",
+   "kueste": "Geroell",
+   "anzahl": 21,
+   "staerke": 2.2
+  },
+  {
+   "x": 4116.0,
+   "y": -67.0,
+   "z": 0.69,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 24,
+   "staerke": 2.2
+  },
+  {
+   "x": 3022.0,
+   "y": 3757.0,
+   "z": 1.02,
+   "region": "Wurzelforst",
+   "kueste": "Watt",
+   "anzahl": 25,
+   "staerke": 2.2
+  },
+  {
+   "x": 5294.0,
+   "y": 5271.0,
+   "z": 1.85,
+   "region": "Sturmzinnen",
+   "kueste": "Bucht",
+   "anzahl": 26,
+   "staerke": 2.2
+  },
+  {
+   "x": 3102.0,
+   "y": 4717.0,
+   "z": 1.7,
+   "region": "Sturmzinnen",
+   "kueste": "Geroell",
+   "anzahl": 24,
+   "staerke": 2.2
+  }
+ ]
+}
