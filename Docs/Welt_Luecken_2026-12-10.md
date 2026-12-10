@@ -2,8 +2,7 @@
 
 Gemessen im Spiel: Landflächen, auf denen im Umkreis von 150 m nichts zu entdecken ist, also kein Ort, Lager, NPC, keine
 Truhe, keine Schriftrolle und kein Questpunkt. Gegnergruppen und Streu zählen nicht als Ort. Rasterweite 40 m, nur
-zusammenhängende Lücken ab ca. 0,02 km². Karte: `Docs/Karte/welt_luecken_2026-12-10.png`. Die Nummern stehen auf der
-Karte. Das Kartenbild ist die alte Übersichtskarte vom 13.11., die Küstenlinien sind seit dem Geländeumbau anders.
+zusammenhängende Lücken ab ca. 0,02 km². Karte: `Docs/Karte/welt_luecken_2026-12-10.png`, die Nummern auf der gemalten Weltkarte (über die Passpunkte aus Vael_Karte_Gemalt.json umgerechnet, auf etwa 50–100 m genau).
 
 | Nr | Region | Lage (m, X Nord / Y Ost) | Fläche | Höhe | Was dort ist | Vorschlag |
 |---|---|---|---|---|---|---|
