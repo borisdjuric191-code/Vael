@@ -114,19 +114,23 @@ public:
 	float JumpArc = 55.0f;
 
 	/** Tower: the actor of a crab stands this far (cm) above the middle of the sockets below plus its half height */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float StackLift = 3.0f;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower")
+	float StackLift = -0.2f;
 
 	/** Radius of the ball feet and how deep (cm) they sit in the turquoise sockets */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
 	float BallRadius = 1.6f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float SocketSink = 1.6f;
+	float SocketSink = 2.2f;
 
 	/** Legs the model has no ball foot on (the big claw sits where the second left leg would be); they take no socket */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower")
 	TArray<FName> LegsWithoutBall = { TEXT("leg_L2") };
+
+	/** Socket bones with no turquoise socket under them (socket_R4 only mirrors socket_L4); no ball goes there */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower")
+	TArray<FName> SocketsWithoutHole = { TEXT("socket_R4") };
 
 	/** Every crab of a tower sits turned half round on the one below: the back has four sockets on the left and three
 	 *  on the right, the legs three balls on the left and four on the right, so only turned does each ball find one */
@@ -458,6 +462,13 @@ private:
 	/** Socket on the crab below for each leg (NAME_None: none), picked by nearness once the turn is known */
 	mutable TArray<FName> SeatSockets;
 	mutable float SeatSocketsYaw = -1.0f;
+	FString WorstSeatLeg;
+	float SeatSag = 0.0f;
+	/** Corners of the model around each turquoise socket: the socket is where they are skinned now, not where its bone
+	 *  is (the shell around the sockets bends a little with the legs) */
+	mutable TMap<FName, TArray<int32>> SocketCorners;
+	mutable bool bSocketCornersBuilt = false;
+	mutable TArray<FMatrix44f> SocketRefToLocals;
 	float Bump = 0.0f;
 	float BumpVelocity = 0.0f;
 	float SocketGlow = 0.0f;

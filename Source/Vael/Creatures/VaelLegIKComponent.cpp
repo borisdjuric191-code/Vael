@@ -216,6 +216,17 @@ void UVaelLegIKComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		SolveLeg(Leg, Leg.Current);
 	}
 
+	// Held on fixed spots: how far the farthest end missed its spot (a leg too short for it stops short)
+	LockError = 0.0f;
+	if (LockAlpha >= 1.0f)
+	{
+		for (const FVaelLeg& Leg : Legs)
+		{
+			const FVector End = Mesh->GetBoneLocationByName(Leg.Tip.IsNone() ? Leg.Foot : Leg.Tip, EBoneSpaces::WorldSpace);
+			LockError = FMath::Max(LockError, static_cast<float>(FVector::Dist(End, Leg.Current)));
+		}
+	}
+
 	OnLegsPosed.Broadcast();
 }
 

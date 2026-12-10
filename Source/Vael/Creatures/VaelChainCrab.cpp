@@ -6,6 +6,7 @@
 #include "Components/PoseableMeshComponent.h"
 #include "Creatures/VaelLegIKComponent.h"
 #include "Engine/SkinnedAsset.h"
+#include "Rendering/SkeletalMeshRenderData.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -359,6 +360,7 @@ void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
 		Crab->ApproachClock = 0.0f;
 		Crab->JumpClock = 0.0f;
 		Crab->Bump = 0.0f;
+		Crab->SeatSag = 0.0f;
 		Crab->BumpVelocity = 0.0f;
 		Crab->bPrecisionLogged = false;
 		Crab->WorstSeat = 0.0f;
@@ -1006,6 +1008,69 @@ bool AVaelChainCrab::GetSocketSpot(FName Socket, FVector& OutSpot) const
 		return false;
 	}
 	OutSpot = FactoryPose->GetBoneLocationByName(Socket, EBoneSpaces::WorldSpace);
+
+	// The shell around a socket is skinned partly to the legs and moves a little with them, the bone does not: take
+	// the middle of the corners around it as they are skinned now (the balls then sit in the socket you see)
+	FSkeletalMeshRenderData* RenderData = FactoryPose->GetSkinnedAsset() != nullptr ? FactoryPose->GetSkinnedAsset()->GetResourceForRendering() : nullptr;
+	FSkinWeightVertexBuffer* Weights = FactoryPose->GetSkinWeightBuffer(0);
+	if (RenderData == nullptr || RenderData->LODRenderData.Num() == 0 || Weights == nullptr)
+	{
+		return true;
+	}
+	const FSkeletalMeshLODRenderData& Lod = RenderData->LODRenderData[0];
+	const FPositionVertexBuffer& Positions = Lod.StaticVertexBuffers.PositionVertexBuffer;
+	if (Positions.GetNumVertices() == 0 || Positions.GetVertexData() == nullptr)
+	{
+		return true;
+	}
+	if (!bSocketCornersBuilt)
+	{
+		bSocketCornersBuilt = true;
+		const FReferenceSkeleton& Skeleton = FactoryPose->GetSkinnedAsset()->GetRefSkeleton();
+		for (int32 Bone = 0; Bone < Skeleton.GetNum(); ++Bone)
+		{
+			if (!Skeleton.GetBoneName(Bone).ToString().StartsWith(TEXT("socket_")))
+			{
+				continue;
+			}
+			const FVector3f Rest = FVector3f(FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, Bone).GetLocation());
+			TArray<int32>& Corners = SocketCorners.Add(Skeleton.GetBoneName(Bone));
+			for (uint32 Vertex = 0; Vertex < Positions.GetNumVertices(); ++Vertex)
+			{
+				if (FVector3f::Dist(Positions.VertexPosition(Vertex), Rest) < 1.2f)
+				{
+					Corners.Add(Vertex);
+				}
+			}
+		}
+	}
+	const TArray<int32>* Corners = SocketCorners.Find(Socket);
+	if (Corners == nullptr || Corners->Num() == 0)
+	{
+		return true;
+	}
+	// From the pose as it is set right now (the component space of a poseable mesh is only refreshed later in the frame)
+	const TArray<FMatrix44f>& RefBasesInv = FactoryPose->GetSkinnedAsset()->GetRefBasesInvMatrix();
+	SocketRefToLocals.SetNum(RefBasesInv.Num());
+	const FReferenceSkeleton& PoseSkeleton = FactoryPose->GetSkinnedAsset()->GetRefSkeleton();
+	for (int32 Bone = 0; Bone < RefBasesInv.Num(); ++Bone)
+	{
+		const FTransform Now = FactoryPose->GetBoneTransformByName(PoseSkeleton.GetBoneName(Bone), EBoneSpaces::ComponentSpace);
+		SocketRefToLocals[Bone] = RefBasesInv[Bone] * FMatrix44f(Now.ToMatrixWithScale());
+	}
+	// The offset of the bone from the corners at rest stays (the bone marks the floor of the socket)
+	const FReferenceSkeleton& Skeleton = FactoryPose->GetSkinnedAsset()->GetRefSkeleton();
+	const FVector3f Rest = FVector3f(FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, Skeleton.FindBoneIndex(Socket)).GetLocation());
+	FVector3f RestMiddle = FVector3f::ZeroVector;
+	FVector3f Middle = FVector3f::ZeroVector;
+	for (const int32 Vertex : *Corners)
+	{
+		RestMiddle += Positions.VertexPosition(Vertex);
+		Middle += USkinnedMeshComponent::GetSkinnedVertexPosition(FactoryPose, Vertex, Lod, *Weights, SocketRefToLocals);
+	}
+	RestMiddle /= Corners->Num();
+	Middle /= Corners->Num();
+	OutSpot = FactoryPose->GetComponentTransform().TransformPosition(FVector(Middle + (Rest - RestMiddle)));
 	return true;
 }
 
@@ -1026,7 +1091,8 @@ bool AVaelChainCrab::GetSeatSocket(int32 Leg, FVector& OutSpot) const
 		SeatSockets.Init(NAME_None, Legs->GetNumLegs());
 		const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
 		const FReferenceSkeleton& Skeleton = FactoryPose->GetSkinnedAsset()->GetRefSkeleton();
-		const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(YawJitter));
+		// Turned half round or not; the little jitter on top does not change which ball goes where
+		const FQuat Turn(FVector::UpVector, FMath::Abs(FMath::FindDeltaAngleDegrees(0.0f, YawJitter)) > 90.0f ? UE_PI : 0.0f);
 		TArray<FName> Sockets;
 		TArray<FVector> SocketSpots;
 		for (int32 Bone = 0; Bone < Skeleton.GetNum(); ++Bone)
@@ -1037,30 +1103,62 @@ bool AVaelChainCrab::GetSeatSocket(int32 Leg, FVector& OutSpot) const
 				SocketSpots.Add(FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, Bone).GetLocation());
 			}
 		}
-		struct FPair { float Distance; int32 Leg; int32 Socket; };
-		TArray<FPair> Pairs;
+		// Each leg with a ball takes one socket so that all hips together stand closest above their sockets: a leg
+		// reaches about as far from its hip in every direction, and the front legs are the shortest
+		TArray<int32> Hips;
+		TArray<FVector> HipSpots;
 		for (int32 L = 0; L < Legs->GetNumLegs(); ++L)
 		{
-			if (Data != nullptr && Data->LegsWithoutBall.Contains(FName(*Legs->GetLegName(L))))
+			const FString LegName = Legs->GetLegName(L);
+			const int32 Coxa = Skeleton.FindBoneIndex(*(LegName + TEXT("_coxa")));
+			if (Coxa == INDEX_NONE || (Data != nullptr && Data->LegsWithoutBall.Contains(FName(*LegName))))
 			{
 				continue;
 			}
-			const FVector Foot = Turn.RotateVector(Legs->GetRestFoot(L));
-			for (int32 S = 0; S < Sockets.Num(); ++S)
+			Hips.Add(L);
+			HipSpots.Add(Turn.RotateVector(FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, Coxa).GetLocation()));
+		}
+		for (int32 S = Sockets.Num() - 1; S >= 0; --S)
+		{
+			if (Data != nullptr && Data->SocketsWithoutHole.Contains(Sockets[S]) && Sockets.Num() > Hips.Num())
 			{
-				Pairs.Add({ static_cast<float>(FVector::Dist2D(Foot, SocketSpots[S])), L, S });
+				Sockets.RemoveAt(S);
+				SocketSpots.RemoveAt(S);
 			}
 		}
-		Pairs.Sort([](const FPair& A, const FPair& B) { return A.Distance < B.Distance; });
+		// Few legs and sockets (seven): try every way
+		TArray<int32> Best, Current;
 		TArray<bool> Taken;
 		Taken.Init(false, Sockets.Num());
-		for (const FPair& Pair : Pairs)
+		float BestCost = TNumericLimits<float>::Max();
+		TFunction<void(int32, float)> Try = [&](int32 Index, float Cost)
 		{
-			if (SeatSockets[Pair.Leg].IsNone() && !Taken[Pair.Socket])
+			if (Cost >= BestCost)
 			{
-				SeatSockets[Pair.Leg] = Sockets[Pair.Socket];
-				Taken[Pair.Socket] = true;
+				return;
 			}
+			if (Index == Hips.Num())
+			{
+				BestCost = Cost;
+				Best = Current;
+				return;
+			}
+			for (int32 S = 0; S < Sockets.Num(); ++S)
+			{
+				if (!Taken[S])
+				{
+					Taken[S] = true;
+					Current.Add(S);
+					Try(Index + 1, Cost + static_cast<float>(FVector::DistSquared2D(HipSpots[Index], SocketSpots[S])));
+					Current.Pop();
+					Taken[S] = false;
+				}
+			}
+		};
+		Try(0, 0.0f);
+		for (int32 I = 0; I < Best.Num(); ++I)
+		{
+			SeatSockets[Hips[I]] = Sockets[Best[I]];
 		}
 	}
 	return SeatSockets.IsValidIndex(Leg) && Under->GetSocketSpot(SeatSockets[Leg], OutSpot);
@@ -1134,7 +1232,7 @@ bool AVaelChainCrab::ComputeSeat(FVector& OutLocation, FQuat& OutRotation) const
 	OutRotation = Under->GetActorQuat() * SwayQuat;
 	const FVector Up = Under->GetActorUpVector();
 	const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
-	OutLocation = Middle + Up * (Data->StackLift + HalfHeight - Bump);
+	OutLocation = Middle + Up * (Data->StackLift + HalfHeight - Bump - SeatSag);
 	return true;
 }
 
@@ -1155,7 +1253,10 @@ bool AVaelChainCrab::GetBelowTargets(TArray<FVector>& OutTargets) const
 		FVector Spot;
 		if (!GetSeatSocket(Leg, Spot))
 		{
-			Spot = Legs->GetFootLocation(Leg);
+			// A leg without a ball (no socket) stays as modelled, it must not wander off and pull the skin with it
+			const UPoseableMeshComponent* FactoryPose = GetFactoryMesh();
+			OutTargets[Leg] = FactoryPose != nullptr ? FactoryPose->GetComponentTransform().TransformPosition(Legs->GetRestFoot(Leg)) : Legs->GetFootLocation(Leg);
+			continue;
 		}
 		OutTargets[Leg] = Spot + Up * (Data->BallRadius - Data->SocketSink);
 	}
@@ -1175,6 +1276,8 @@ void AVaelChainCrab::LockFeetToBelow(float Alpha)
 			if (const AVaelChainCrab* Under = Below.Get(); Under != nullptr && Under->GetFactoryLegs() != nullptr)
 			{
 				Legs->AddTickPrerequisiteComponent(Under->GetFactoryLegs());
+				// The seat is taken from the posed crab below too, not from its pose of the frame before
+				AddTickPrerequisiteComponent(Under->GetFactoryLegs());
 			}
 		}
 		else
@@ -1555,6 +1658,15 @@ void AVaelChainCrab::UpdateSeat(float DeltaSeconds)
 		Bump += BumpVelocity * Step;
 	}
 
+	// A leg that does not reach its socket (the tower sways, turns or strikes) lets the crab sink deeper into its seat
+	// until it does; when all reach again it rises slowly back
+	if (const UVaelLegIKComponent* SeatLegs = GetFactoryLegs())
+	{
+		const float Miss = SeatLegs->GetLockError();
+		const float Want = Miss > 0.3f ? FMath::Min(SeatSag + Miss, 6.0f) : 0.0f;
+		SeatSag = FMath::FInterpTo(SeatSag, Want, DeltaSeconds, Want > SeatSag ? 10.0f : 0.6f);
+	}
+
 	FVector Seat;
 	FQuat SeatRotation;
 	if (ComputeSeat(Seat, SeatRotation))
@@ -1574,13 +1686,27 @@ void AVaelChainCrab::UpdateSeat(float DeltaSeconds)
 
 	// How exactly the balls sit on the sockets after posing, worst over a second, once for the log
 	JumpClock += DeltaSeconds;
-	if (const UVaelLegIKComponent* Legs = GetFactoryLegs(); Legs != nullptr && !bPrecisionLogged && JumpClock > 0.5f)
+	if (const UVaelLegIKComponent* Legs = GetFactoryLegs(); Legs != nullptr && !bPrecisionLogged && JumpClock > 2.5f)
 	{
-		WorstSeat = FMath::Max(WorstSeat, Legs->GetLockError());
-		if (JumpClock > 1.5f)
+		// Only the legs with a ball: the one without (leg_L2) has no socket and just follows its foot
+		for (int32 L = 0; L < Legs->GetNumLegs(); ++L)
+		{
+			FVector Sock;
+			if (GetSeatSocket(L, Sock))
+			{
+				const FVector Tip = GetFactoryMesh()->GetBoneLocationByName(*(Legs->GetLegName(L) + TEXT("_tip")), EBoneSpaces::WorldSpace);
+				const float Miss = static_cast<float>(FVector::Dist(Tip, Sock + Below->GetActorUpVector() * (Data->BallRadius - Data->SocketSink)));
+				if (Miss > WorstSeat)
+				{
+					WorstSeat = Miss;
+					WorstSeatLeg = Legs->GetLegName(L);
+				}
+			}
+		}
+		if (JumpClock > 3.5f)
 		{
 			bPrecisionLogged = true;
-			UE_LOG(LogVael, Log, TEXT("Kettenkrabben: Ebene %d, Kugeln höchstens %.2f cm neben den Mulden"), FormIndex, WorstSeat);
+			UE_LOG(LogVael, Log, TEXT("Kettenkrabben: Ebene %d, Kugeln höchstens %.2f cm neben den Mulden (%s, Hüfte %.0f°, Turm %s)"), FormIndex, WorstSeat, *WorstSeatLeg, GetActorUpVector().Rotation().Pitch, LeaderOfShape.IsValid() && LeaderOfShape->bFormUp ? TEXT("steht") : TEXT("baut"));
 		}
 	}
 	(void)Data;
