@@ -83,7 +83,24 @@ def lowest(x, y, radius):
     return min(zs)
 
 
-ROADS = [ORTE["main_road"]] + list(ORTE["side_roads"].values())
+def walked_roads():
+    """The roads as they are walked and drawn into the ground (AM_Pfade.json of Tools/Welt/aschenmark_pfade.py: rounded, a
+    few metres of meander), thinned to a point every ~20 m. The straight lines of AM_Orte.json lie up to 6 m beside the drawn
+    road: stone slabs laid along them ran next to the new Teichpfad (10.12.2026). Falls back to AM_Orte without the file."""
+    path = os.path.join(HERE, "Data", "Welt", "AM_Pfade.json")
+    if not os.path.exists(path):
+        return [ORTE["main_road"]] + list(ORTE["side_roads"].values())
+    lines = []
+    for way in json.load(open(path, encoding="utf-8"))["wege"]:
+        if way["kind"] not in ("haupt", "neben"):
+            continue
+        pts = way["points"]
+        thin = pts[::10] + ([pts[-1]] if (len(pts) - 1) % 10 else [])
+        lines.append([{"x": p[0], "y": p[1]} for p in thin])
+    return lines
+
+
+ROADS = walked_roads()
 SEGMENTS = [(a["x"], a["y"], b["x"], b["y"]) for line in ROADS for a, b in zip(line, line[1:])]
 
 
