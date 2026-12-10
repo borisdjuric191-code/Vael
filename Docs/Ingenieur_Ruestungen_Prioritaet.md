@@ -4,6 +4,36 @@ Boris 10.12.: „aus den ganzen neuen Wesen Rüstungen bauen, beziehungsweise au
 die Bauliste in `Docs/Ingenieur_Tripo_Bauliste.md`; dort bleibt der Stand jeder Rüstung. Diese Liste sagt nur, **in welcher
 Reihenfolge** gebaut wird. Tripo wie immer nur mit Boris' Go, je Modell höchstens 45 Credits.
 
+## Nachtrag 10.12. abends: MetaHuman fällt weg
+
+Boris hat entschieden: keine Gesichts-Nahaufnahmen, alle Figuren kommen von Tripo (Memory „story-ohne-gesichter“).
+Der Magier ist schon umgestellt (Tripo Smart Mesh mit Fingern, `vael_mensch_tripo_rig.py`). Der Ingenieur trägt noch
+`MH_Ingenieur`, weil das Rüstungssystem daran hängt. **Damit ändert sich Phase 0:**
+
+- Die Rüstungen selbst bleiben, wie sie sind: eigene Tripo-Teile (Kopf, Brust, Arme, Beine, UnterarmL) auf eigenem Skelett,
+  die dem Grundkörper über die Knochendrehungen folgen. Nur **was darunter sichtbar bleibt**, ist bisher der MetaHuman
+  (Gesicht, Haare, Hände, Hemd, Beine) und wird über `GetMetaHumanBody()` ausgeblendet.
+- Neu braucht der Ingenieur dafür einen **Tripo-Grundkörper mit Fingern**, wie der Magier: einfache Arbeitskleidung,
+  A-Haltung mit gespreizten Fingern, in Blender zerlegt in Kopf, Rumpf, Arme, Beine, Hände, geschnitten dort, wo Stoff
+  überlappt. Die Rüstung blendet dann diese Teile aus statt der MetaHuman-Bereiche.
+- Damit entfällt Boris' Schritt im MetaHuman Creator: **die Ingenieurin bekommt ihren Grundkörper ebenfalls von Tripo.**
+- Kosten je Grundkörper etwa 140 Credits (Bild 10, Smart Mesh 100, Textur 20, Rig 20), also über der 45er-Grenze: braucht
+  Boris' ausdrückliches Go.
+
+### Phase 0 neu
+
+| # | Schritt | Wer | Anmerkung |
+|---|---|---|---|
+| 0.1 | Referenzbild Ingenieur-Grundkörper (Mann), dann 3D | ich, nach Go | ≈140 Credits; Gesicht wie bisher beim Ingenieur |
+| 0.2 | Referenzbild Ingenieurin-Grundkörper, dann 3D | ich, nach Go | ≈140 Credits; ersetzt den MetaHuman-Creator-Schritt |
+| 0.3 | Code: Rüstung blendet Teile des Tripo-Grundkörpers aus; Quarz- und Spürbrille auf den Tripo-Kopf | ich | kostet nichts |
+| 0.4 | Vier fertige Sätze prüfen (Glutpanzer, Glutkrone, Aschenjäger I/II, Langfinger): sitzen Gesicht und Hände des neuen Körpers? | ich | kostet nichts |
+| 0.5 | Glutpanzer Frau als erstes Frauenstück | ich | Modell schon da (`Ruestung_Frau/03_teile`) |
+
+Dasselbe Teile-Prinzip gilt dann für die Roben des Magiers (Entscheidung von Boris und Partnerin steht aus, 11.12.).
+
+Die alte Phase 0 unten ist damit überholt; Phase 1 und 2 bleiben in ihrer Reihenfolge.
+
 ## Empfehlung: nicht erst alle Männer, dann alle Frauen
 
 Ab jetzt wird jede **neue** Rüstung gleich **als Paar** gebaut: aus derselben Zeichnung je eine Mehrfachansicht für den Mann
