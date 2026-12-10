@@ -1,7 +1,7 @@
 # Kettenkrabben in L_Vael (Boris 2026-12-10: "feste Nester, die größer sind, am Strand, und durch das Begegnungssystem noch
 # zusätzliche Möglichkeiten, ihnen zu begegnen"). Two parts, both idempotent (tag VaelKrabben):
-# - Nests: near-player spawners from Scripts/Data/Welt/Welt_Krabbennester.json (Tools/Welt/krabben_nester.py), 20-26 crabs
-#   each, one swarm per nest. They wake within 65 m, go away unseen beyond 130 m and come back 10 minutes after the defeat.
+# - Nests: near-player spawners from Scripts/Data/Welt/Welt_Krabbennester.json (Tools/Welt/krabben_nester.py), 24-32 crabs
+#   each (twice that in a fully corrupted region), one swarm per nest. They wake within 65 m, go away unseen beyond 130 m and come back 10 minutes after the defeat.
 # - Coast encounters: the data asset DA_Begegnungen_Kueste with one pack of 12-18 crabs that only comes near the deep sea
 #   (FVaelEncounterPack::MaxSeaDistance), and a second encounter director that uses it beside the one of the Wurzelforst.
 #
@@ -20,6 +20,7 @@ TABLE_FOLDER = "/Game/Vael/Kreaturen/Begegnungen"
 TABLE_NAME = "DA_Begegnungen_Kueste"
 NEST_SPREAD = 420.0      # cm: a nest stays within the swarm radius of the crabs (900 cm), so it is one swarm
 NEST_RESPAWN = 600.0     # s
+NEST_CORRUPTION = 1.0    # a fully corrupted region: twice as many crabs per nest (Boris 2026-12-10)
 
 
 def log(message):
@@ -39,10 +40,11 @@ def make_table():
     pack.set_editor_property("night_weight", 1.3)
     pack.set_editor_property("ground_height", unreal.Vector2D(20.0, 900.0))
     pack.set_editor_property("max_sea_distance", 6000.0)
+    pack.set_editor_property("corruption_count_bonus", 1.0)
     table.set_editor_property("packs", [pack])
     # rarer than the packs inland: the nests are there too; a swarm needs room in the limit
     table.set_editor_property("distance_per_pack", unreal.Vector2D(9000.0, 15000.0))
-    table.set_editor_property("max_alive", 36)
+    table.set_editor_property("max_alive", 60)
     table.set_editor_property("min_ground_height", 20.0)
     table.set_editor_property("sea_level", 0.0)
     table.set_editor_property("sea_depth", 200.0)
@@ -72,6 +74,7 @@ def main():
         spawner.set_editor_property("near_players_only", True)
         spawner.set_editor_property("respawn_seconds", NEST_RESPAWN)
         spawner.set_editor_property("strength", n["staerke"])
+        spawner.set_editor_property("corruption_count_bonus", NEST_CORRUPTION)
         spawner.set_folder_path("Gegner/Krabbennester/" + n["region"])
         spawner.set_actor_label("Krabbennest_" + n["kueste"])
         spawner.set_editor_property("tags", [unreal.Name(TAG)])

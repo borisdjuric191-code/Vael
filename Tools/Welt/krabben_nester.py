@@ -21,7 +21,7 @@ ROOM = 18.0              # m around a nest that must be beach (the shapes need r
 ROOM_SHARE = 0.55        # share of beach cells in that square
 KEEP = 70.0              # m from camps, places and protected things
 GAP = 400.0              # m between two nests (260 m filled whole coasts: 64 nests)
-COUNT = (20, 26)         # crabs per nest
+COUNT = (24, 32)         # crabs per nest, before corruption (up to twice as many when fully corrupted): two shapes at once
 
 
 def log(t):

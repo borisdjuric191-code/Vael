@@ -46,6 +46,10 @@ struct FVaelEncounterPack
 	 *  ponds and moor pools do not count (Kettenkrabben, Boris 2026-12-10) */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Pack", meta = (ClampMin = 0))
 	float MaxSeaDistance = 0.0f;
+
+	/** In a fully corrupted region the pack is this share bigger, in between in proportion (1 = twice as many) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Pack", meta = (ClampMin = 0))
+	float CorruptionCountBonus = 0.0f;
 };
 
 /**

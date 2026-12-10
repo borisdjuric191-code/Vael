@@ -12,6 +12,7 @@
 #include "Vael.h"
 #include "World/VaelGround.h"
 #include "World/VaelSafeZone.h"
+#include "World/VaelRegion.h"
 #include "LandscapeHeightfieldCollisionComponent.h"
 #include "World/VaelTimeOfDay.h"
 
@@ -289,7 +290,9 @@ int32 AVaelEncounterDirector::SpawnPackNow()
 		{
 			continue;
 		}
-		const int32 Count = FMath::Min(FMath::RoundToInt(FMath::RandRange(Pack->Count.X, Pack->Count.Y) * GroupShare), Limit - Spawned.Num());
+		const AVaelRegion* Region = Pack->CorruptionCountBonus > 0.0f ? AVaelRegion::GetRegionAt(GetWorld(), Hit.Location) : nullptr;
+		const float Corrupted = Region != nullptr ? 1.0f + Pack->CorruptionCountBonus * FMath::Clamp(Region->GetCorruption() / 100.0f, 0.0f, 1.0f) : 1.0f;
+		const int32 Count = FMath::Min(FMath::RoundToInt(FMath::RandRange(Pack->Count.X, Pack->Count.Y) * GroupShare * Corrupted), Limit - Spawned.Num());
 		if (Count < Pack->Count.X)
 		{
 			// A pack comes whole or not at all: a swarm of Kettenkrabben needs its number to build its shapes

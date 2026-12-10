@@ -46,6 +46,23 @@ enum class EVaelCrabForm : uint8
 	Cage
 };
 
+/** The shapes the swarms of one region build (Boris 2026-12-10: each region has its own, the shield wall comes everywhere) */
+USTRUCT(BlueprintType)
+struct FVaelCrabRegionForms
+{
+	GENERATED_BODY()
+
+	FVaelCrabRegionForms() {}
+	FVaelCrabRegionForms(const FString& InRegion, const TArray<EVaelCrabForm>& InForms) : Region(InRegion), Forms(InForms) {}
+
+	/** Name of the region as the players see it (AVaelRegion::RegionName), or a part of it */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Swarm")
+	FString Region;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Swarm")
+	TArray<EVaelCrabForm> Forms;
+};
+
 /** Values of the Kettenkrabbe and of its shapes */
 UCLASS(BlueprintType)
 class UVaelChainCrabData : public UVaelCreatureData
@@ -85,6 +102,29 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
 	int32 MaxCageCrabs = 16;
+
+	/** Shapes of each region (Docs/Welt_Luecken_2026-12-10.md: thorn whip in the Aschenmark, cage ring in the Wurzelforst, tower
+	 *  as a lightning rod in the Sturmzinnen; the wheel rolls on the wide ash beaches). A region not listed gets all shapes. */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm")
+	TArray<FVaelCrabRegionForms> RegionForms = {
+		FVaelCrabRegionForms(TEXT("Aschenmark"), { EVaelCrabForm::Whip, EVaelCrabForm::Roller }),
+		FVaelCrabRegionForms(TEXT("Wurzelforst"), { EVaelCrabForm::Cage }),
+		FVaelCrabRegionForms(TEXT("Sturmzinnen"), { EVaelCrabForm::Tower }) };
+
+	/** Shapes of every region besides its own: the shield wall, so each swarm can attack and cover */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm")
+	TArray<EVaelCrabForm> FormsEverywhere = { EVaelCrabForm::Wall };
+
+	/** A swarm builds one shape for this many of its crabs, up to MaxShapes at once (24 crabs: two) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
+	int32 CrabsPerShape = 12;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 1))
+	int32 MaxShapes = 3;
+
+	/** Seconds between two shapes of one swarm starting */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
+	float ShapeStagger = 2.5f;
 
 	/** Seconds after a shape fell apart before the swarm builds the next one, and the crabs lie dazed meanwhile */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
@@ -325,9 +365,21 @@ private:
 	// ---- swarm, run by its leader
 	AVaelChainCrab* GetLeader() const;
 	void GatherSwarm(TArray<AVaelChainCrab*>& OutMembers) const;
-	void UpdateLeader(float DeltaSeconds);
-	EVaelCrabForm ChooseForm(float Distance, int32 Free) const;
-	void StartForm(EVaelCrabForm InForm, const AActor* Target);
+	/** Swarm leader: starts new shapes while the swarm has free crabs and room for one more */
+	void UpdateSwarm(float DeltaSeconds);
+
+	/** Owner of a shape: holds it, moves it, breaks it */
+	void UpdateShape(float DeltaSeconds);
+
+	/** Picks the next shape: those of the region and the shield wall, fitting the distance; covering when the swarm is hurt or
+	 *  another shape already attacks, attacking when one already covers; never twice the same if it can help it */
+	EVaelCrabForm ChooseForm(float Distance, int32 Free, const TArray<EVaelCrabForm>& Standing, float Hurt) const;
+
+	/** Shapes this swarm may build in the region it stands in */
+	void GetRegionForms(TArray<EVaelCrabForm>& OutForms) const;
+
+	/** MaxCount above 0 keeps the shape smaller, so free crabs are left for another one */
+	void StartForm(EVaelCrabForm InForm, const AActor* Target, int32 MaxCount = 0);
 	void BreakForm();
 	AVaelChainCrab* GetMember(int32 Index) const;
 	bool IsMemberReady(int32 Index) const;
@@ -449,6 +501,9 @@ private:
 	// ---- own state
 	EVaelChainCrabState ChainState = EVaelChainCrabState::Loose;
 	uint32 SwarmId = 0;
+
+	/** Most crabs the swarm had while this one led it: lost crabs count as hurt */
+	int32 SwarmPeak = 0;
 	bool bSwarmScanned = false;
 	int32 FormIndex = -1;
 	TWeakObjectPtr<AVaelChainCrab> LeaderOfShape;

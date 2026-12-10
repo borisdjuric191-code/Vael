@@ -61,6 +61,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Spawner", meta = (ClampMin = 0, ClampMax = 1))
 	float EliteChance = 0.0f;
 
+	/** In a fully corrupted region the group is this share bigger, in between in proportion (1 = twice as many). The
+	 *  nests of the Kettenkrabben fill their beach (Boris 2026-12-10). */
+	UPROPERTY(EditAnywhere, Category="Spawner", meta = (ClampMin = 0))
+	float CorruptionCountBonus = 0.0f;
+
 public:
 
 	/** Constructor */
@@ -82,6 +87,9 @@ private:
 
 	/** Times the ground was looked for */
 	int32 GroundTries = 0;
+
+	/** Number and spread of the group now, grown with the corruption of the region */
+	int32 GetSpawnCount(float& OutSpread) const;
 
 	/** Spawns the group now with its strength and elite chance */
 	void SpawnGroup();

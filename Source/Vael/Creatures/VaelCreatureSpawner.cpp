@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Creatures/VaelCreatureSpawner.h"
+#include "World/VaelRegion.h"
 #include "Components/BillboardComponent.h"
 #include "Creatures/VaelCreature.h"
 #include "Creatures/VaelCreatureData.h"
@@ -133,6 +134,21 @@ void AVaelCreatureSpawner::Tick(float DeltaSeconds)
 	}
 }
 
+int32 AVaelCreatureSpawner::GetSpawnCount(float& OutSpread) const
+{
+	OutSpread = Spread;
+	if (CorruptionCountBonus <= 0.0f)
+	{
+		return Count;
+	}
+	const AVaelRegion* Region = AVaelRegion::GetRegionAt(GetWorld(), GetActorLocation());
+	const float Corruption = Region != nullptr ? Region->GetCorruption() / 100.0f : 0.0f;
+	const int32 Number = FMath::RoundToInt(Count * (1.0f + CorruptionCountBonus * FMath::Clamp(Corruption, 0.0f, 1.0f)));
+	// The same crowd on a bigger patch of ground
+	OutSpread = Spread * FMath::Sqrt(static_cast<float>(Number) / FMath::Max(Count, 1));
+	return Number;
+}
+
 void AVaelCreatureSpawner::SpawnGroup()
 {
 	UVaelCreatureData* Data = CreatureData != nullptr ? CreatureData.Get() : (CreatureKind != nullptr ? CreatureKind->GetDefaultObject<UVaelCreatureData>() : nullptr);
@@ -143,7 +159,10 @@ void AVaelCreatureSpawner::SpawnGroup()
 		return;
 	}
 	TArray<AVaelCreature*> Spawned;
-	GameMode->SpawnCreatureGroup(Data, GetActorLocation(), Count, Spread, true, GetWorld()->IsPartitionedWorld() ? GetLevel() : nullptr, &Spawned);
+	float GroupSpread = Spread;
+	const int32 Number = GetSpawnCount(GroupSpread);
+	GameMode->SpawnCreatureGroup(Data, GetActorLocation(), Number, GroupSpread, true, GetWorld()->IsPartitionedWorld() ? GetLevel() : nullptr, &Spawned);
+	UE_LOG(LogVael, Log, TEXT("Spawner %s wakes: %d of %d %s"), *GetActorNameOrLabel(), Spawned.Num(), Number, *GetNameSafe(Data));
 	for (int32 Index = 0; Index < Spawned.Num(); ++Index)
 	{
 		AVaelCreature* Creature = Spawned[Index];
@@ -182,7 +201,9 @@ void AVaelCreatureSpawner::SpawnWhenGroundIsThere()
 	if (GameMode != nullptr)
 	{
 		// In an open world they belong to the spawner's cell: they go when it unloads and come anew when it loads again
-		GameMode->SpawnCreatureGroup(Data, GetActorLocation(), Count, Spread, true, GetWorld()->IsPartitionedWorld() ? GetLevel() : nullptr);
+		float GroupSpread = Spread;
+		const int32 Number = GetSpawnCount(GroupSpread);
+		GameMode->SpawnCreatureGroup(Data, GetActorLocation(), Number, GroupSpread, true, GetWorld()->IsPartitionedWorld() ? GetLevel() : nullptr);
 	}
 }
 

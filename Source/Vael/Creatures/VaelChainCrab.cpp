@@ -14,6 +14,7 @@
 #include "Magic/VaelDebrisBurst.h"
 #include "Magic/VaelLightningBolt.h"
 #include "Player/VaelCharacter.h"
+#include "World/VaelRegion.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "Vael.h"
@@ -225,42 +226,111 @@ void AVaelChainCrab::ForceForm(EVaelCrabForm InForm)
 	{
 		return;
 	}
-	if (Leader->Form != EVaelCrabForm::None)
+	TArray<AVaelChainCrab*> Swarm;
+	GatherSwarm(Swarm);
+	for (AVaelChainCrab* Crab : Swarm)
 	{
-		Leader->BreakForm();
+		if (Crab->Form != EVaelCrabForm::None)
+		{
+			Crab->BreakForm();
+		}
 	}
-	Leader->GroupCooldown = 0.0f;
+	Leader->GroupCooldown = Leader->GetData<UVaelChainCrabData>()->ShapeStagger;
 	Leader->StartForm(InForm, Leader->FindTarget(5000.0f));
 }
 
-EVaelCrabForm AVaelChainCrab::ChooseForm(float Distance, int32 Free) const
+void AVaelChainCrab::GetRegionForms(TArray<EVaelCrabForm>& OutForms) const
 {
 	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
-	TArray<EVaelCrabForm> Options;
-	if (Distance < Data->CageRange && Free >= Data->MinFormCrabs)
+	OutForms.Reset();
+	const AVaelRegion* Region = AVaelRegion::GetRegionAt(GetWorld(), GetActorLocation());
+	const FString Name = Region != nullptr ? Region->GetRegionName().ToString() : FString();
+	for (const FVaelCrabRegionForms& Entry : Data->RegionForms)
 	{
-		Options.Add(EVaelCrabForm::Cage);
+		if (!Entry.Region.IsEmpty() && Name.Contains(Entry.Region))
+		{
+			OutForms = Entry.Forms;
+			break;
+		}
 	}
-	if (Distance < 700.0f)
+	if (OutForms.IsEmpty())
 	{
-		Options.Append({ EVaelCrabForm::Whip, EVaelCrabForm::Wall });
+		OutForms = { EVaelCrabForm::Tower, EVaelCrabForm::Whip, EVaelCrabForm::Roller, EVaelCrabForm::Cage };
 	}
-	else if (Distance < 1100.0f)
+	for (const EVaelCrabForm Extra : Data->FormsEverywhere)
 	{
-		Options.Append({ EVaelCrabForm::Roller, EVaelCrabForm::Wall, EVaelCrabForm::Tower });
+		OutForms.AddUnique(Extra);
 	}
-	else
-	{
-		Options.Append({ EVaelCrabForm::Tower, EVaelCrabForm::Roller });
-	}
-	if (Options.Num() > 1)
-	{
-		Options.Remove(LastForm);
-	}
-	return Options[FMath::RandRange(0, Options.Num() - 1)];
 }
 
-void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
+EVaelCrabForm AVaelChainCrab::ChooseForm(float Distance, int32 Free, const TArray<EVaelCrabForm>& Standing, float Hurt) const
+{
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
+	TArray<EVaelCrabForm> Pool;
+	GetRegionForms(Pool);
+	bool bAttackUp = false;
+	for (const EVaelCrabForm Up : Standing)
+	{
+		bAttackUp |= Up != EVaelCrabForm::Wall;
+	}
+	const bool bCoverUp = Standing.Contains(EVaelCrabForm::Wall);
+
+	TArray<TPair<EVaelCrabForm, float>, TInlineAllocator<6>> Options;
+	float Total = 0.0f;
+	for (const EVaelCrabForm Option : Pool)
+	{
+		// What the distance allows: the ring closes round a player right by it, the whip swings near, the wheel needs a run-up
+		bool bFits = true;
+		float Weight = 1.0f;
+		switch (Option)
+		{
+		case EVaelCrabForm::Cage: bFits = Distance < Data->CageRange * 2.0f && Free >= Data->MinFormCrabs; Weight = 1.6f; break;
+		case EVaelCrabForm::Whip: bFits = Distance < 900.0f; Weight = 1.4f; break;
+		case EVaelCrabForm::Roller: bFits = Distance > 450.0f; break;
+		case EVaelCrabForm::Tower: Weight = Distance > 900.0f ? 1.6f : 1.0f; break;   // its lightning reaches the far ones
+		default: break;
+		}
+		if (!bFits)
+		{
+			continue;
+		}
+		if (Option == EVaelCrabForm::Wall)
+		{
+			// Covering: when the swarm bleeds, and beside a shape that attacks
+			Weight *= 0.5f + 2.5f * Hurt + (bAttackUp ? 1.5f : 0.0f);
+		}
+		else if (bCoverUp)
+		{
+			Weight *= 2.0f;
+		}
+		if (Standing.Contains(Option))
+		{
+			Weight *= 0.15f;
+		}
+		if (Option == LastForm)
+		{
+			Weight *= 0.5f;
+		}
+		Options.Emplace(Option, Weight);
+		Total += Weight;
+	}
+	if (Options.IsEmpty())
+	{
+		return Pool.Contains(EVaelCrabForm::Wall) ? EVaelCrabForm::Wall : Pool[0];
+	}
+	float Roll = FMath::FRand() * Total;
+	for (const TPair<EVaelCrabForm, float>& Option : Options)
+	{
+		Roll -= Option.Value;
+		if (Roll <= 0.0f)
+		{
+			return Option.Key;
+		}
+	}
+	return Options.Last().Key;
+}
+
+void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target, int32 MaxCount)
 {
 	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
 	TArray<AVaelChainCrab*> Free;
@@ -295,7 +365,7 @@ void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
 		}
 	}
 
-	const int32 Count = FMath::Min(Free.Num(), GetFormSize(InForm));
+	const int32 Count = FMath::Min3(Free.Num(), GetFormSize(InForm), MaxCount > 0 ? FMath::Max(MaxCount, Data->MinFormCrabs) : MAX_int32);
 	Form = InForm;
 	FormTarget = const_cast<AActor*>(Target);
 	FormDirection = Toward;
@@ -409,35 +479,76 @@ void AVaelChainCrab::BreakForm()
 	ChainPoints.Reset();
 	ChainPrevious.Reset();
 	bFormUp = false;
-	GroupCooldown = GetData<UVaelChainCrabData>()->FormCooldown;
+	// The next new shape of the swarm waits while these lie dazed
+	if (AVaelChainCrab* Leader = GetLeader())
+	{
+		Leader->GroupCooldown = FMath::Max(Leader->GroupCooldown, GetData<UVaelChainCrabData>()->FormCooldown);
+		Leader->LastForm = LastForm;
+	}
 }
 
-void AVaelChainCrab::UpdateLeader(float DeltaSeconds)
+void AVaelChainCrab::UpdateSwarm(float DeltaSeconds)
 {
 	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
 	GroupCooldown -= DeltaSeconds;
-
-	if (Form == EVaelCrabForm::None)
+	if (GroupCooldown > 0.0f)
 	{
-		if (GroupCooldown > 0.0f)
-		{
-			return;
-		}
-		float Distance = 0.0f;
-		const AActor* Target = FindTarget(Data->FormRange * GetTimeOfDayAwareness(), &Distance);
-		if (Target == nullptr)
-		{
-			return;
-		}
-		TArray<AVaelChainCrab*> Free;
-		GatherSwarm(Free);
-		Free.RemoveAll([](const AVaelChainCrab* Crab) { return Crab->ChainState != EVaelChainCrabState::Loose || Crab->IsDead(); });
-		if (Free.Num() >= Data->MinFormCrabs)
-		{
-			StartForm(ChooseForm(Distance, Free.Num()), Target);
-		}
 		return;
 	}
+	float Distance = 0.0f;
+	const AActor* Target = FindTarget(Data->FormRange * GetTimeOfDayAwareness(), &Distance);
+	if (Target == nullptr)
+	{
+		return;
+	}
+
+	// More crabs, more shapes at once: one for every CrabsPerShape of the swarm
+	TArray<AVaelChainCrab*> Swarm;
+	GatherSwarm(Swarm);
+	SwarmPeak = FMath::Max(SwarmPeak, Swarm.Num());
+	TArray<EVaelCrabForm> Standing;
+	int32 Free = 0;
+	float Health = 0.0f;
+	float MaxHealth = 0.0f;
+	AVaelChainCrab* Builder = nullptr;
+	for (AVaelChainCrab* Crab : Swarm)
+	{
+		if (Crab->Form != EVaelCrabForm::None)
+		{
+			Standing.Add(Crab->Form);
+		}
+		Health += Crab->GetHealth();
+		MaxHealth += Crab->GetMaxHealth();
+		if (Crab->ChainState == EVaelChainCrabState::Loose)
+		{
+			++Free;
+			// The new shape belongs to a free crab that holds none yet, the nearest to the players
+			if (Crab->Form == EVaelCrabForm::None && (Builder == nullptr
+				|| FVector::DistSquared2D(Crab->GetActorLocation(), Target->GetActorLocation()) < FVector::DistSquared2D(Builder->GetActorLocation(), Target->GetActorLocation())))
+			{
+				Builder = Crab;
+			}
+		}
+	}
+	const int32 Allowed = FMath::Clamp(Swarm.Num() / FMath::Max(Data->CrabsPerShape, 2), 1, Data->MaxShapes);
+	if (Standing.Num() >= Allowed || Free < Data->MinFormCrabs || Builder == nullptr)
+	{
+		return;
+	}
+	// Hurt: lost crabs and wounds of the living ones
+	const float Average = Swarm.Num() > 0 ? MaxHealth / Swarm.Num() : 1.0f;
+	const float Hurt = FMath::Clamp(1.0f - Health / FMath::Max(SwarmPeak * Average, 1.0f), 0.0f, 1.0f);
+	const EVaelCrabForm Next = ChooseForm(Distance, Free, Standing, Hurt);
+	// Leaves enough free crabs for the shapes still to come
+	const int32 StillToCome = Allowed - Standing.Num() - 1;
+	Builder->StartForm(Next, Target, StillToCome > 0 ? Free - StillToCome * Data->MinFormCrabs : 0);
+	LastForm = Next;
+	GroupCooldown = Data->ShapeStagger;
+}
+
+void AVaelChainCrab::UpdateShape(float DeltaSeconds)
+{
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
 
 	// The shape holds while its crabs live; the whip needs its holder, the others at least two
 	int32 Alive = 0;
@@ -898,12 +1009,21 @@ void AVaelChainCrab::Tick(float DeltaSeconds)
 
 	if (IsDead())
 	{
+		// A shape whose owner died falls apart, else its crabs would hang in it for ever
+		if (Form != EVaelCrabForm::None)
+		{
+			BreakForm();
+		}
 		return;
 	}
 
 	if (GetLeader() == this)
 	{
-		UpdateLeader(DeltaSeconds);
+		UpdateSwarm(DeltaSeconds);
+	}
+	if (Form != EVaelCrabForm::None)
+	{
+		UpdateShape(DeltaSeconds);
 	}
 
 	// Places in a shape are kept even while stunned or frozen
