@@ -142,10 +142,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	TSoftClassPtr<UAnimInstance> MageAnimClass = TSoftClassPtr<UAnimInstance>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Mage/ABP_Mage.ABP_Mage_C")));
 
-	/** The assembled MetaHuman of the mage (vael_metahuman_build.py) */
-	UPROPERTY(EditAnywhere, Category="Appearance")
-	TSoftClassPtr<AActor> MetaHumanClass = TSoftClassPtr<AActor>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MH_Magier_Build/MH_Magier/BP_MH_Magier.BP_MH_Magier_C")));
-
 	/** The MetaHumans of the other classes (Boris 2026-11-08): the engineer, stocky, and the Floromantin, slender; used once
 	 *  built (Tools/Kreaturenfabrik/unreal/vael_metahuman_klassen.py), the base look until then */
 	UPROPERTY(EditAnywhere, Category="Appearance")
@@ -168,33 +164,22 @@ protected:
 	/** Shows the MetaHuman of the class by default (VaelGestalt switches by hand); off with -VaelNoMetaHuman */
 	bool bMetaHumanByDefault = true;
 
-	/** What the MetaHuman wears, on its skeleton: the starting robe (vael_kleidung_anpassen.py) and the boots (vael_stiefel_bauen.py) */
-	UPROPERTY(EditAnywhere, Category="Appearance")
-	TArray<TSoftObjectPtr<USkeletalMesh>> MetaHumanClothes = {
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MH_Kleidung/SK_MagierMann_Robe_MH.SK_MagierMann_Robe_MH"))),
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MH_Kleidung/SK_MagierMann_Stiefel_MH.SK_MagierMann_Stiefel_MH")))
-	};
-
-	/** The MetaHuman's body without what its clothes cover, so no skin pokes through (vael_koerper_verdecken.py) */
-	UPROPERTY(EditAnywhere, Category="Appearance")
-	TSoftObjectPtr<USkeletalMesh> MetaHumanBodyUnderRobe = TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MH_Kleidung/SK_MH_Magier_Koerper_Robe_Stiefel.SK_MH_Magier_Koerper_Robe_Stiefel")));
-
-	/** Body of the two base looks of the mage in the starting robe (creature factory, humans), male and female. Empty or missing: the template mannequin stays. */
+	/** Body of the two base looks of the mage in the starting robe (creature factory, humans), male and female. The man is the Tripo Smart Mesh with rigged fingers (vael_mensch_tripo_rig.py). Empty or missing: the template mannequin stays. */
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	TSoftObjectPtr<USkeletalMesh> BodyMeshes[2] = {
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierMann/SK_MagierMann_Koerper.SK_MagierMann_Koerper"))),
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierProbe/SK_MagierProbe_Koerper.SK_MagierProbe_Koerper"))),
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierFrau/SK_MagierFrau_Koerper.SK_MagierFrau_Koerper"))) };
 
 	/** Head of each base look: its own part on the same skeleton, so faces can be swapped later */
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	TSoftObjectPtr<USkeletalMesh> HeadMeshes[2] = {
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierMann/SK_MagierMann_Kopf.SK_MagierMann_Kopf"))),
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierProbe/SK_MagierProbe_Kopf.SK_MagierProbe_Kopf"))),
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierFrau/SK_MagierFrau_Kopf.SK_MagierFrau_Kopf"))) };
 
 	/** Hands of each base look, a part of its own; missing: the body keeps whatever hands it has */
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	TSoftObjectPtr<USkeletalMesh> HandMeshes[2] = {
-		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierMann/SK_MagierMann_Haende.SK_MagierMann_Haende"))),
+		TSoftObjectPtr<USkeletalMesh>(),   // the Tripo mage (10.12.2026) has his own fingers on the body
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierFrau/SK_MagierFrau_Haende.SK_MagierFrau_Haende"))) };
 
 	/** Seconds nothing can hurt the player after a hit */
@@ -456,9 +441,6 @@ protected:
 private:
 
 	int32 BaseLook = -1;
-
-	/** The base look is a trial body from the creature factory (-VaelLook): with the MetaHuman shown, only its face is worn on that body */
-	bool bTrialBody = false;
 
 	bool bTalking = false;
 	float TalkTime = 0.0f;

@@ -42,9 +42,8 @@ void FVaelPoseFollowerProxy::PreUpdate(UAnimInstance* InAnimInstance, float Delt
 		return;
 	}
 
-	if (MappedSource != SourceMesh || MappedTarget != TargetMesh || ShrunkNames != Instance->GetShrunkBones())
+	if (MappedSource != SourceMesh || MappedTarget != TargetMesh)
 	{
-		ShrunkNames = Instance->GetShrunkBones();
 		BuildBoneMap(SourceMesh, TargetMesh);
 	}
 
@@ -62,15 +61,6 @@ void FVaelPoseFollowerProxy::BuildBoneMap(const USkeletalMesh* SourceMesh, const
 	const TArray<FTransform> TargetPose = GetReferencePose(TargetMesh);
 
 	SourceBones.Init(INDEX_NONE, TargetPose.Num());
-	Shrunk.Init(false, TargetPose.Num());
-	for (const FName& Name : ShrunkNames)
-	{
-		const int32 Bone = TargetSkeleton.FindBoneIndex(Name);
-		if (Bone != INDEX_NONE)
-		{
-			Shrunk[Bone] = true;
-		}
-	}
 	RotationOffsets.Init(FQuat::Identity, TargetPose.Num());
 	PelvisBone = INDEX_NONE;
 
@@ -116,10 +106,6 @@ bool FVaelPoseFollowerProxy::Evaluate(FPoseContext& Output)
 		Bone = Pose[Index] * ParentSpace;
 
 		const int32 MeshBone = Bones.MakeMeshPoseIndex(Index).GetInt();
-		if (Shrunk.IsValidIndex(MeshBone) && Shrunk[MeshBone])
-		{
-			Pose[Index].SetScale3D(FVector(0.02f));
-		}
 		const int32 SourceBone = SourceBones.IsValidIndex(MeshBone) ? SourceBones[MeshBone] : INDEX_NONE;
 		if (!SourceTransforms.IsValidIndex(SourceBone))
 		{
@@ -133,10 +119,6 @@ bool FVaelPoseFollowerProxy::Evaluate(FPoseContext& Output)
 			Bone.SetTranslation(TargetPelvisRest + (Followed.GetTranslation() - SourcePelvisRest) * PelvisScale);
 		}
 		Pose[Index] = Bone.GetRelativeTransform(ParentSpace);
-		if (Shrunk.IsValidIndex(MeshBone) && Shrunk[MeshBone])
-		{
-			Pose[Index].SetScale3D(FVector(0.02f));
-		}
 	}
 
 	return true;

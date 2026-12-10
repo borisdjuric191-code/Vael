@@ -201,56 +201,19 @@ void AVaelCharacter::SetBaseLook(int32 LookIndex)
 
 void AVaelCharacter::FollowMesh(AActor* Human)
 {
-	USkeletalMeshComponent* Body = nullptr;
-	// The robe and the body under it are fitted to the mage; the other classes keep the clothes of their own assembly
-	// On a trial body only the face of the MetaHuman is worn, with the whole body under the robe: the face mesh has a small hole at the throat
-
-	const bool bMageClothes = HeroClass == EVaelHeroClass::Mage && !bTrialBody;
+	// The body of the MetaHuman follows the base look bone by bone; the face follows the body by itself.
+	// The mage has no MetaHuman any more (Boris 10.12.2026: all figures from Tripo); the engineer keeps his until rebuilt.
 	TInlineComponentArray<USkeletalMeshComponent*> Meshes(Human);
 	for (USkeletalMeshComponent* Part : Meshes)
 	{
-		// The face follows the body by itself; the plain clothes of the assembly make way for the robe
 		if (Part->GetFName() == TEXT("Body"))
 		{
-			Body = Part;
-			if (USkeletalMesh* BodyUnderRobe = bMageClothes ? VaelAssets::LoadOptional(MetaHumanBodyUnderRobe) : nullptr)
-			{
-				Part->SetSkeletalMesh(BodyUnderRobe);
-			}
 			Part->SetAnimInstanceClass(UVaelPoseFollowerAnimInstance::StaticClass());
 			Part->AddTickPrerequisiteComponent(GetMesh());
 			if (UVaelPoseFollowerAnimInstance* Follower = Cast<UVaelPoseFollowerAnimInstance>(Part->GetAnimInstance()))
 			{
 				Follower->SetSource(GetMesh());
 			}
-		}
-		else if (Part->GetFName() != TEXT("Face") && (bMageClothes || bTrialBody))
-		{
-			Part->SetVisibility(false);
-		}
-	}
-	if (bTrialBody && Body != nullptr)
-	{
-		// The face mesh reaches down to the shoulders; drawn in to the neck it stays under the collar of the trial body.
-		// Arms and legs of the body shrink as well: the hands of the trial body are the ones seen, its robe hides the rest
-		if (UVaelPoseFollowerAnimInstance* Follower = Cast<UVaelPoseFollowerAnimInstance>(Body->GetAnimInstance()))
-		{
-			Follower->SetShrunkBones({ TEXT("clavicle_l"), TEXT("clavicle_r"), TEXT("clavicle_pec_l"), TEXT("clavicle_pec_r"),
-				TEXT("spine_04_latissimus_l"), TEXT("spine_04_latissimus_r"), TEXT("thigh_l"), TEXT("thigh_r") });
-		}
-	}
-
-	for (const TSoftObjectPtr<USkeletalMesh>& Clothing : bMageClothes ? MetaHumanClothes : TArray<TSoftObjectPtr<USkeletalMesh>>())
-	{
-		USkeletalMesh* ClothingMesh = VaelAssets::LoadOptional(Clothing);
-		if (Body != nullptr && ClothingMesh != nullptr)
-		{
-			USkeletalMeshComponent* Worn = NewObject<USkeletalMeshComponent>(Human);
-			Worn->SetupAttachment(Body);
-			Worn->SetSkeletalMesh(ClothingMesh);
-			Worn->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Worn->RegisterComponent();
-			Worn->SetLeaderPoseComponent(Body);
 		}
 	}
 }
@@ -289,13 +252,13 @@ TSoftClassPtr<AActor> AVaelCharacter::GetClassMetaHuman() const
 	{
 	case EVaelHeroClass::Engineer: return EngineerMetaHumanClass;
 	case EVaelHeroClass::Floromant: return BaseLook == 1 ? FloromantMetaHumanClass : TSoftClassPtr<AActor>();
-	default: return BaseLook == 0 ? MetaHumanClass : TSoftClassPtr<AActor>();
+	default: return TSoftClassPtr<AActor>();   // the mage: his base look from Tripo (10.12.2026)
 	}
 }
 
 void AVaelCharacter::SpawnMetaHumanCopies(int32 Count)
 {
-	UClass* MetaHumanActorClass = VaelAssets::LoadOptionalClass(MetaHumanClass);
+	UClass* MetaHumanActorClass = VaelAssets::LoadOptionalClass(EngineerMetaHumanClass);
 	for (int32 Index = 0; MetaHumanActorClass != nullptr && Index < Count; ++Index)
 	{
 		FActorSpawnParameters SpawnParameters;
@@ -339,20 +302,13 @@ void AVaelCharacter::SetMetaHumanShown(bool bShown)
 		MetaHuman->SetActorEnableCollision(false);
 		MetaHuman->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
 		MetaHuman->SetActorScale3D(GetFigureScale());
-		if (bTrialBody)
-		{
-			// The MetaHuman keeps its own bone lengths; its head is lowered onto the shoulders of the trial body (cm, -VaelLookKopf=-4)
-			float HeadDrop = -4.0f;
-			FParse::Value(FCommandLine::Get(), TEXT("-VaelLookKopf="), HeadDrop);
-			MetaHuman->SetActorRelativeLocation(FVector(0.0f, 0.0f, HeadDrop));
-		}
 
 		FollowMesh(MetaHuman);
 	}
 
 	// Hidden, the base look must keep animating: the sockets and the MetaHuman hang on its bones
 	const bool bMetaHumanShown = MetaHuman != nullptr;
-	GetMesh()->SetVisibility(!bMetaHumanShown || bTrialBody, false);
+	GetMesh()->SetVisibility(!bMetaHumanShown, false);
 	HeadMesh->SetVisibility(!bMetaHumanShown, false);
 	HandMesh->SetVisibility(!bMetaHumanShown, false);
 	GetMesh()->VisibilityBasedAnimTickOption = bMetaHumanShown ? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones : GetClass()->GetDefaultObject<AVaelCharacter>()->GetMesh()->VisibilityBasedAnimTickOption;
@@ -408,7 +364,7 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	USkeletalMesh* Body = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->BodyMeshes[LookIndex] : BodyMeshes[LookIndex]);
 	USkeletalMesh* Head = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->HeadMeshes[LookIndex] : HeadMeshes[LookIndex]);
 	// -VaelLook=<Name>: a trial look from the creature factory (/Game/Vael/Characters/Menschen/<Name>/SK_<Name>_Koerper and _Kopf)
-	// replaces the base look; its hands are part of the body. Use with -VaelNoMetaHuman to see it.
+	// replaces the base look; its hands are part of the body.
 	FString TrialLook;
 	bool bTrialLook = false;
 	if (!bFloromant && FParse::Value(FCommandLine::Get(), TEXT("-VaelLook="), TrialLook) && !TrialLook.IsEmpty())
@@ -434,7 +390,6 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 		HandMesh->SetSkeletalMesh(Hands);
 		HandMesh->SetLeaderPoseComponent(Hands != nullptr ? GetMesh() : nullptr);
 		BaseLook = LookIndex;
-		bTrialBody = bTrialLook;
 
 		if (bHasPlayerColor)
 		{
