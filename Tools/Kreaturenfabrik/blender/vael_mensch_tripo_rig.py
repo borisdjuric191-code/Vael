@@ -18,7 +18,8 @@ Ablauf:
 Aufruf:
   blender -b -P vael_mensch_tripo_rig.py -- "C:\\Projekte\\Vael_Quellen\\MagierProbe"
 
-mensch.json wie bei vael_mensch_aufbereiten.py (name, optional hals_z_cm, kopf_farbtest).
+mensch.json wie bei vael_mensch_aufbereiten.py (name, optional hals_z_cm, kopf_farbtest), dazu optional
+hals_breite (z. B. 1.3: den Hals zwischen Kragen und Kinn waagrecht weiten) und hals_radius_cm (Standard 6).
 """
 import bpy, json, math, os, sys
 from mathutils import Vector, Matrix
@@ -155,6 +156,36 @@ def rock_von_armen_loesen(obj, gelenke):
     log(f"Rock von den Armen gelöst: {len(falsch)} Punkte")
 
 
+def hals_weiten(obj, arm, faktor, radius_cm=6.0):
+    """Tripo macht den Hals oft zu dünn, der Kopf wirkt dann wie zugeschnürt. Weitet alles, was nah an der Halsachse
+    liegt, waagrecht um `faktor`; nach außen (Kinn, Bart, Kragen) und nach oben/unten läuft es weich aus."""
+    if not faktor or abs(faktor - 1.0) < 1e-3:
+        return
+    unten = arm.matrix_world @ arm.data.bones["neck_01"].head_local
+    oben = arm.matrix_world @ arm.data.bones["neck_02"].head_local
+    z0, z1 = unten.z - 3.0 / 100 * CM, unten.z + 3.5 / 100 * CM   # vom Kragen bis unters Kinn
+    r0, band = radius_cm / 100 * CM, 3.0 / 100 * CM
+    inv = obj.matrix_world.inverted()
+    n = 0
+    for v in obj.data.vertices:
+        p = obj.matrix_world @ v.co
+        if not (z0 < p.z < z1):
+            continue
+        t = (p.z - z0) / (z1 - z0)
+        wz = math.sin(math.pi * t) ** 0.5            # Mitte des Halses voll, Enden weich
+        mitte = unten.lerp(oben, (p.z - unten.z) / (oben.z - unten.z))
+        d = Vector((p.x - mitte.x, p.y - mitte.y, 0.0))
+        r = d.length
+        if r >= r0 + band:
+            continue
+        wr = 1.0 if r <= r0 else 0.5 + 0.5 * math.cos(math.pi * (r - r0) / band)
+        p2 = p + d * (faktor - 1.0) * wz * wr
+        v.co = inv @ p2
+        n += 1
+    obj.data.update()
+    log(f"Hals geweitet: Faktor {faktor}, {n} Punkte")
+
+
 def in_tripo_pose(kopie, gelenke):
     """Bringt jeden Knochen der Kopie mit seinem Anfang auf das Tripo-Gelenk und dreht ihn in dessen Richtung."""
     va.aktiv(kopie)
@@ -241,6 +272,7 @@ def main(ordner):
         if slot.material:
             slot.material.name = f"M_{name}" if i == 0 else f"M_{name}_{i}"
 
+    hals_weiten(obj, arm, sb.get("hals_breite"), sb.get("hals_radius_cm", 6.0))
     hals = va.finde_hals(obj, arm, sb)
     koerper, kopf = va.teile(obj, hals, name, sb.get("kopf_farbtest", True))
 
