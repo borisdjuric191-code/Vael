@@ -302,6 +302,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelBuch(int32 Mode = 1);
 
+	/** Lets the player figure talk (1), hold the mouth wide open (2) or stop (0): jaw and lips of a head with speaking morph targets (vael_mensch_mund.py). Example: VaelSprechen 1 */
+	UFUNCTION(Exec)
+	void VaelSprechen(int32 bTalk = 1);
+
 	/** Moves the selection of the open inventory, for testing. Example: VaelInventarSchritt 1 0 */
 	UFUNCTION(Exec)
 	void VaelInventarSchritt(int32 Right, int32 Down);

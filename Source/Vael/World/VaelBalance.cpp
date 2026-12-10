@@ -302,7 +302,9 @@ void UVaelBalanceSubsystem::UpdateMarks()
 {
 	UWorld* World = GetGameInstance() != nullptr ? GetGameInstance()->GetWorld() : nullptr;
 	UMaterialInterface* MarkMaterial = World != nullptr ? LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Vael/Balance/M_Vael_Zeichnung.M_Vael_Zeichnung")) : nullptr;
-	if (MarkMaterial == nullptr)
+	// -VaelNoMark: pictures of a look without the mark over it (comparing models)
+	static const bool bNoMark = FParse::Param(FCommandLine::Get(), TEXT("VaelNoMark"));
+	if (MarkMaterial == nullptr || bNoMark)
 	{
 		return;
 	}

@@ -2173,6 +2173,14 @@ void UVaelCheatManager::VaelBuch(int32 Mode)
 	VaelCharacter->GetFloatingGrimoire()->SetForced(Mode != 0);
 }
 
+void UVaelCheatManager::VaelSprechen(int32 bTalk)
+{
+	if (AVaelCharacter* VaelCharacter = GetOuterAPlayerController() != nullptr ? GetOuterAPlayerController()->GetPawn<AVaelCharacter>() : nullptr)
+	{
+		VaelCharacter->SetTalking(bTalk != 0, bTalk == 2);
+	}
+}
+
 void UVaelCheatManager::VaelInventarSchritt(int32 Right, int32 Down)
 {
 	if (AVaelPlayerController* VaelController = Cast<AVaelPlayerController>(GetOuterAPlayerController()))

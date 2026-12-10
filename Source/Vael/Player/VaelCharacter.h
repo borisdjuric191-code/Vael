@@ -273,6 +273,10 @@ public:
 	/** Shows the MetaHuman body instead of the base look. The base look stays hidden underneath and keeps animating: the body follows it. */
 	void SetMetaHumanShown(bool bShown);
 
+	/** Lets the base look talk: its head moves jaw and lips (morph targets Kiefer, Mund_O, Mund_Breit) in a speaking rhythm until stopped. Heads without these morph targets stay still. */
+	void SetTalking(bool bTalk, bool bHoldOpen = false);
+	bool IsTalking() const { return bTalking; }
+
 	/** Whether the MetaHuman of the class is shown whenever class or body change (VaelGestalt turns it off and on) */
 	void SetMetaHumanByDefault(bool bOn) { bMetaHumanByDefault = bOn; }
 
@@ -452,6 +456,11 @@ protected:
 private:
 
 	int32 BaseLook = -1;
+
+	bool bTalking = false;
+	float TalkTime = 0.0f;
+	bool bTalkHoldOpen = false;
+	void UpdateTalking(float DeltaSeconds);
 
 	/** Lets the body of an assembled MetaHuman follow the mesh of this character */
 	void FollowMesh(AActor* Human);

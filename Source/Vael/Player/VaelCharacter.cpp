@@ -339,6 +339,46 @@ void AVaelCharacter::SetMetaHumanShown(bool bShown)
 	GetMesh()->VisibilityBasedAnimTickOption = bMetaHumanShown ? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones : GetClass()->GetDefaultObject<AVaelCharacter>()->GetMesh()->VisibilityBasedAnimTickOption;
 }
 
+void AVaelCharacter::SetTalking(bool bTalk, bool bHoldOpen)
+{
+	bTalking = bTalk;
+	bTalkHoldOpen = bHoldOpen;
+	TalkTime = 0.0f;
+	if (!bTalk)
+	{
+		for (const TCHAR* Shape : { TEXT("Kiefer"), TEXT("Mund_O"), TEXT("Mund_Breit") })
+		{
+			HeadMesh->SetMorphTarget(Shape, 0.0f);
+		}
+	}
+}
+
+void AVaelCharacter::UpdateTalking(float DeltaSeconds)
+{
+	if (!bTalking)
+	{
+		return;
+	}
+	TalkTime += DeltaSeconds;
+
+	// About five syllables a second of uneven length; now and then a short breath with the mouth almost shut.
+	// Each syllable opens the jaw and gives the lips a vowel: round (o, u), wide (e, i) or open (a).
+	const float Rate = 4.6f;
+	const float Phase = TalkTime * Rate + 0.35f * FMath::Sin(TalkTime * 1.7f);
+	const int32 Syllable = FMath::FloorToInt(Phase);
+	const float InSyllable = Phase - Syllable;
+	const uint32 Hash = FCrc::MemCrc32(&Syllable, sizeof(Syllable));
+	const bool bBreath = Hash % 9 == 0;
+	const float Open = bTalkHoldOpen ? 1.0f : bBreath ? 0.05f : FMath::Sin(InSyllable * PI) * (0.45f + 0.45f * ((Hash >> 4) % 100) / 100.0f);
+	const int32 Vowel = bTalkHoldOpen ? 2 : (Hash >> 12) % 3;
+	// On the head itself: it follows the pose of the body but keeps its own morph targets
+	HeadMesh->SetMorphTarget(TEXT("Kiefer"), Open);
+	HeadMesh->SetMorphTarget(TEXT("Mund_O"), Vowel == 0 ? Open * 1.2f : 0.0f);
+	HeadMesh->SetMorphTarget(TEXT("Mund_Breit"), Vowel == 1 ? Open * 1.3f : 0.0f);
+	UE_CLOG(Syllable % 20 == 0 && InSyllable < 0.1f, LogTemp, Log, TEXT("VaelSprechen: Kiefer %.2f, Kopf %s mit %d Formen"), Open,
+		*GetNameSafe(HeadMesh->GetSkeletalMeshAsset()), HeadMesh->GetSkeletalMeshAsset() != nullptr ? HeadMesh->GetSkeletalMeshAsset()->GetMorphTargets().Num() : -1);
+}
+
 void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 {
 	const int32 LookIndex = bFemale ? 1 : 0;
@@ -348,6 +388,22 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	// Body and head of the class; while they are missing the body stays as it is
 	USkeletalMesh* Body = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->BodyMeshes[LookIndex] : BodyMeshes[LookIndex]);
 	USkeletalMesh* Head = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->HeadMeshes[LookIndex] : HeadMeshes[LookIndex]);
+	// -VaelLook=<Name>: a trial look from the creature factory (/Game/Vael/Characters/Menschen/<Name>/SK_<Name>_Koerper and _Kopf)
+	// replaces the base look; its hands are part of the body. Use with -VaelNoMetaHuman to see it.
+	FString TrialLook;
+	bool bTrialLook = false;
+	if (!bFloromant && FParse::Value(FCommandLine::Get(), TEXT("-VaelLook="), TrialLook) && !TrialLook.IsEmpty())
+	{
+		const FString Folder = FString::Printf(TEXT("/Game/Vael/Characters/Menschen/%s/SK_%s_"), *TrialLook, *TrialLook);
+		USkeletalMesh* TrialBody = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Koerper")));
+		USkeletalMesh* TrialHead = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Kopf")));
+		if (TrialBody != nullptr && TrialHead != nullptr)
+		{
+			Body = TrialBody;
+			Head = TrialHead;
+			bTrialLook = true;
+		}
+	}
 	if (Body != nullptr && Head != nullptr)
 	{
 		GetMesh()->SetSkeletalMesh(Body);
@@ -355,7 +411,7 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 		HeadMesh->SetLeaderPoseComponent(GetMesh());
 
 		// The Floromant has no hand part yet: its hands are on the body
-		USkeletalMesh* Hands = bFloromant ? nullptr : VaelAssets::LoadOptional(HandMeshes[LookIndex]);
+		USkeletalMesh* Hands = bFloromant || bTrialLook ? nullptr : VaelAssets::LoadOptional(HandMeshes[LookIndex]);
 		HandMesh->SetSkeletalMesh(Hands);
 		HandMesh->SetLeaderPoseComponent(Hands != nullptr ? GetMesh() : nullptr);
 		BaseLook = LookIndex;
@@ -550,6 +606,7 @@ void AVaelCharacter::Tick(float DeltaSeconds)
 	FlickerHandLight();
 	UpdateHover(DeltaSeconds);
 	UpdatePalmCharge();
+	UpdateTalking(DeltaSeconds);
 
 #if ENABLE_DRAW_DEBUG
 	if (bShowStatusText)

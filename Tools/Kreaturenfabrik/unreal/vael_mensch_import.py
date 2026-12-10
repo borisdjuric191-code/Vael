@@ -49,7 +49,7 @@ def importiere(ordner):
         ui.set_editor_property("import_textures", True)
         ui.set_editor_property("import_animations", False)
         ui.set_editor_property("create_physics_asset", False)
-        ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", False)
+        ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", True)    # sprechende Köpfe (vael_mensch_mund.py)
 
         task = unreal.AssetImportTask()
         task.set_editor_property("filename", fbx)
@@ -78,6 +78,11 @@ def importiere(ordner):
             art = next((a for a in ("basecolor", "normal", "roughness", "metallic") if kurz.lower().endswith(a)), None)
             if art is not None and not eal.does_asset_exist(f"{ziel}/T_{name}_{art}"):
                 eal.rename_asset(p, f"{ziel}/T_{name}_{art}")
+    # Smart-Mesh-Modelle bringen nur eine Farbkarte mit, benannt nach Tripo (tripo_rgb_...): das ist die Grundfarbe
+    uebrig = [p for p in eal.list_assets(ziel, recursive=False)
+              if isinstance(eal.load_asset(p), unreal.Texture2D) and not p.split(".")[-1].startswith("T_")]
+    if len(uebrig) == 1 and not eal.does_asset_exist(f"{ziel}/T_{name}_basecolor"):
+        eal.rename_asset(uebrig[0], f"{ziel}/T_{name}_basecolor")
 
     # Eine Material-Instanz vom gemeinsamen Master für beide Teile
     if eal.does_asset_exist(MASTER_MATERIAL):
