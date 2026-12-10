@@ -125,6 +125,7 @@
 #include "Engineer/VaelEngineerStage2Actors.h"
 #include "Engineer/VaelThiefNest.h"
 #include "Creatures/VaelEmberCrawler.h"
+#include "Creatures/VaelChainCrab.h"
 #include "World/VaelNidVeins.h"
 
 namespace
@@ -418,6 +419,10 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 	{
 		Data = GetMutableDefault<UVaelSchleimgaengerData>();
 	}
+	else if (Name.StartsWith(TEXT("ketten")) || Name.StartsWith(TEXT("krabb")) || Name.StartsWith(TEXT("crab")))
+	{
+		Data = GetMutableDefault<UVaelChainCrabData>();
+	}
 	else if (Name.StartsWith(TEXT("schnapp")))
 	{
 		Data = GetMutableDefault<UVaelSchnappwurzData>();
@@ -425,7 +430,7 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 
 	if (Data == nullptr)
 	{
-		UE_LOG(LogVael, Warning, TEXT("VaelSpawn: unknown creature '%s'. Use Glutkriecher, Aschharpyie, Aelteste, Prediger, Markprediger, Koenigin, Waechter, Spannhornkaefer, Rankenluchs, Kelchreisser, Pfuhlnatter, Distelspinne, Distelsaemling, Aschenroller, Sichelpuppe, Schleieraffe, Moderglocke, Kahlschwinge, Peitschenunke or Schnappwurz."), *Kind);
+		UE_LOG(LogVael, Warning, TEXT("VaelSpawn: unknown creature '%s'. Use Glutkriecher, Aschharpyie, Aelteste, Prediger, Markprediger, Koenigin, Waechter, Spannhornkaefer, Rankenluchs, Kelchreisser, Pfuhlnatter, Distelspinne, Distelsaemling, Aschenroller, Sichelpuppe, Schleieraffe, Moderglocke, Kahlschwinge, Peitschenunke, Schnappwurz or Kettenkrabbe."), *Kind);
 		return;
 	}
 
@@ -1778,13 +1783,33 @@ void UVaelCheatManager::VaelGrafik(const FString& Stufe)
 	UE_LOG(LogVael, Display, TEXT("VaelGrafik: %s (render size %s %%, shadows/light/reflections %s)"), Step == 0 ? TEXT("hoch") : Step == 1 ? TEXT("mittel") : TEXT("niedrig"), Percent[Step], Quality[Step]);
 }
 
+void UVaelCheatManager::VaelKrabbenTurm()
+{
+	// The swarm of the nearest Kettenkrabbe builds its tower now
+	const APawn* PlayerPawn = GetOuterAPlayerController()->GetPawn();
+	AVaelChainCrab* Nearest = nullptr;
+	for (TActorIterator<AVaelChainCrab> It(GetWorld()); It; ++It)
+	{
+		if (!It->IsDead() && (Nearest == nullptr || PlayerPawn == nullptr || It->GetDistanceTo(PlayerPawn) < Nearest->GetDistanceTo(PlayerPawn)))
+		{
+			Nearest = *It;
+		}
+	}
+	if (Nearest == nullptr)
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelKrabbenTurm: no Kettenkrabbe, spawn some with VaelSpawn Kettenkrabbe 7"));
+		return;
+	}
+	Nearest->ForceTower();
+}
+
 void UVaelCheatManager::VaelTodAlle()
 {
 	static const TCHAR* Kinds[] = { TEXT("Glutkriecher"), TEXT("Aschharpyie"), TEXT("Aelteste"), TEXT("Prediger"), TEXT("Markprediger"),
 		TEXT("Koenigin"), TEXT("Waechter"), TEXT("Spannhornkaefer"), TEXT("Rankenluchs"), TEXT("Kelchreisser"), TEXT("Pfuhlnatter"),
 		TEXT("Distelspinne"), TEXT("Distelsaemling"), TEXT("Aschenroller"), TEXT("Sichelpuppe"), TEXT("Schleieraffe"), TEXT("Moderglocke"),
 		TEXT("Kahlschwinge"), TEXT("Peitschenunke"), TEXT("Schnappwurz"), TEXT("Blutfalter"), TEXT("Draculaupe"), TEXT("Taufalter"),
-		TEXT("Kobold"), TEXT("Ameise"), TEXT("Erztochter"), TEXT("Schleimgaenger") };
+		TEXT("Kobold"), TEXT("Ameise"), TEXT("Erztochter"), TEXT("Schleimgaenger"), TEXT("Kettenkrabbe") };
 	static const TCHAR* Ways[] = { TEXT("normal"), TEXT("feuer"), TEXT("eis"), TEXT("wucht"), TEXT("blitz"), TEXT("erde"), TEXT("nid") };
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Kinds); ++Index)
 	{

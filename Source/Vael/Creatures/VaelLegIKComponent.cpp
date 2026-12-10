@@ -128,6 +128,28 @@ FVector UVaelLegIKComponent::GetFootLocation(int32 LegIndex) const
 	return Legs.IsValidIndex(LegIndex) ? Legs[LegIndex].Current : FVector::ZeroVector;
 }
 
+void UVaelLegIKComponent::SetFootLocks(const TArray<FVector>& WorldSpots, float Alpha, float BodyLift)
+{
+	LockSpots = WorldSpots;
+	LockAlpha = FMath::Clamp(Alpha, 0.0f, 1.0f);
+	LockBodyLift = BodyLift;
+}
+
+void UVaelLegIKComponent::ClearFootLocks()
+{
+	if (LockAlpha > 0.0f)
+	{
+		LockAlpha = 0.0f;
+		LockSpots.Reset();
+		PlantAllFeet();
+	}
+}
+
+FString UVaelLegIKComponent::GetLegName(int32 LegIndex) const
+{
+	return Legs.IsValidIndex(LegIndex) ? Legs[LegIndex].Coxa.ToString().LeftChop(5) : FString();
+}
+
 FVector UVaelLegIKComponent::FindRestingSpot(const FVaelLeg& Leg, const FVector& Lead) const
 {
 	const FVector Spot = Mesh->GetComponentTransform().TransformPosition(Leg.RestFoot) + Lead;
@@ -158,7 +180,26 @@ void UVaelLegIKComponent::TickComponent(float DeltaTime, ELevelTick TickType, FA
 		return;
 	}
 
-	UpdateFeet(DeltaTime);
+	if (LockAlpha > 0.0f)
+	{
+		// Held on fixed spots: no steps, the feet move to their spots (all the way at 1)
+		for (int32 LegIndex = 0; LegIndex < Legs.Num(); ++LegIndex)
+		{
+			FVaelLeg& Leg = Legs[LegIndex];
+			if (LockSpots.IsValidIndex(LegIndex))
+			{
+				Leg.Current = FMath::Lerp(Leg.Current, LockSpots[LegIndex], LockAlpha);
+			}
+			Leg.Planted = Leg.Current;
+			Leg.StepTarget = Leg.Current;
+			Leg.StepAlpha = 1.0f;
+		}
+		LastActorLocation = GetOwner()->GetActorLocation();
+	}
+	else
+	{
+		UpdateFeet(DeltaTime);
+	}
 	PoseBody(DeltaTime);
 
 	for (const FVaelLeg& Leg : Legs)
@@ -305,7 +346,13 @@ void UVaelLegIKComponent::PoseBody(float DeltaTime)
 	const float Blend = 1.0f - FMath::Exp(-BodySmoothing * DeltaTime);
 	BodyTilt = FQuat::Slerp(BodyTilt, TargetTilt, Blend);
 
-	const float TargetHeight = static_cast<float>(PlaneHeight - SumRest / Num) * BodyHeightFollow - Curl * 25.0f;
+	float TargetHeight = static_cast<float>(PlaneHeight - SumRest / Num) * BodyHeightFollow - Curl * 25.0f;
+	if (LockAlpha > 0.0f)
+	{
+		// Standing on fixed spots (a crab on the crab below): the body stays where the actor puts it, the legs reach
+		TargetHeight = FMath::Lerp(TargetHeight, LockBodyLift, LockAlpha);
+		TargetTilt = FQuat::Slerp(TargetTilt, FQuat::Identity, LockAlpha);
+	}
 	BodyHeight = FMath::Lerp(BodyHeight, TargetHeight, Blend);
 	const float Bob = BodyBob * static_cast<float>(Lift / FMath::Max(Num * 0.5, 1.0));
 

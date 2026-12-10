@@ -92,6 +92,20 @@ public:
 	/** Extra tilt of the body, like rearing up to shoot: pitch and roll in degrees, kept until changed */
 	void SetExtraBodyTilt(const FRotator& InTilt) { ExtraTilt = InTilt; }
 
+	/** Locks the feet onto fixed spots in the world, by leg index (Kettenkrabbe: the ball feet into the sockets of the
+	 *  crab below). Alpha 0 walks as usual, 1 holds every foot on its spot; in between the feet move towards their spots.
+	 *  While locked the feet take no steps and the body keeps its height above the actor (plus BodyLift, in cm). */
+	void SetFootLocks(const TArray<FVector>& WorldSpots, float Alpha, float BodyLift = 0.0f);
+
+	/** Lets the feet walk again and plants them where they stand */
+	void ClearFootLocks();
+
+	/** True while SetFootLocks holds the feet */
+	bool HasFootLocks() const { return LockAlpha > 0.0f; }
+
+	/** Name of a leg without the bone part, like leg_L1 */
+	FString GetLegName(int32 LegIndex) const;
+
 	/** Number of legs found */
 	int32 GetNumLegs() const { return Legs.Num(); }
 
@@ -181,4 +195,9 @@ private:
 	float Curl = 0.0f;
 
 	int32 StepCount = 0;
+
+	/** Spots of SetFootLocks by leg, how firmly they hold and the height of the body above the actor meanwhile */
+	TArray<FVector> LockSpots;
+	float LockAlpha = 0.0f;
+	float LockBodyLift = 0.0f;
 };

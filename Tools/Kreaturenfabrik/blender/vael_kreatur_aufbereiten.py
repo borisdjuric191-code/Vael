@@ -246,6 +246,9 @@ def vorbereiten(ordner):
         log("Tripo-Rig wird behalten – Knochen bitte in Blender auf die Familiennamen prüfen.")
     else:
         familie = sb["familie"]
+        global BEINSEITE, FUSS_ABSTAND
+        BEINSEITE = sb.get("beine_seite", "+x")
+        FUSS_ABSTAND = sb.get("fuss_abstand", .15)
         if familie not in FAMILIEN_SKELETT:
             log(f"Für die Familie '{familie}' gibt es noch kein Vorlage-Skelett. Mesh ist trotzdem aufbereitet.")
         else:
@@ -325,6 +328,13 @@ def passe_vielbeiner_an(obj, tpl, hoerner=True):
     log("Skelett an das Mesh angepasst (Füße, Knie, Hörner, Kopf gefunden).")
     return t
 
+# Seite, deren Beine passe_spinne_an liest ("+x" oder "-x", Steckbrief "beine_seite"): bei der Kettenkrabbe steht auf
+# +X ein Bein in der Luft, auf -X stehen alle vier am Boden. Gelesen wird gespiegelt, das Skelett liegt wie immer auf +X.
+BEINSEITE = "+x"
+# So weit außen (Anteil der halben Breite) muss ein Fuß stehen (Steckbrief "fuss_abstand"): die große Schere der
+# Kettenkrabbe liegt mit der Spitze am Boden, nah an der Mitte, und darf nicht als Fuß gelten.
+FUSS_ABSTAND = .15
+
 def passe_spinne_an(obj, tpl):
     """Spinne: sucht die vier Füße einer Seite (+X) im Mesh, nach vorn bis hinten geordnet, und folgt jedem Bein von
     der Brust hinter dem Kopf bis zum Fuß: Hüfte, Knie (höchster Punkt) und Fußgelenk liegen auf seiner Mittellinie.
@@ -333,70 +343,96 @@ def passe_spinne_an(obj, tpl):
     lo, hi = bbox_welt(obj)
     hw, L, H = (hi.x - lo.x) / 2, hi.y - lo.y, hi.z - lo.z
     V = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    if BEINSEITE == "-x":
+        V = [Vector((-p.x, p.y, p.z)) for p in V]
     n = lambda p: ((p.x) / hw, (p.y - lo.y) / L, (p.z - lo.z) / H)
     t = copy.deepcopy(tpl)
 
-    # Füße: Punkte am Boden auf der +X-Seite, nach Abstand gruppiert
-    boden = [p for p in V if p.z < lo.z + .05 * H and p.x > .15 * hw]
-    gruppen = []
-    for q in boden:
-        for g in gruppen:
-            if (Vector((q.x, q.y)) - g["m"]).length < .1 * max(2 * hw, L):
-                g["n"] += 1; g["s"] += Vector((q.x, q.y)); g["m"] = g["s"] / g["n"]
-                break
-        else:
-            gruppen.append({"m": Vector((q.x, q.y)), "s": Vector((q.x, q.y)), "n": 1})
-    gruppen = sorted(gruppen, key=lambda g: g["n"], reverse=True)[:4]
-    gruppen.sort(key=lambda g: g["m"].y)
-    if len(gruppen) < 4:
-        log(f"WARNUNG: nur {len(gruppen)} Füße je Seite gefunden statt 4.")
+    def seite(V):
+        """Füße und Beinlinien der +X-Seite von V; gibt die Beine und die y ihrer Füße zurück."""
+        # Füße: Punkte am Boden auf der +X-Seite, nach Abstand gruppiert
+        boden = [p for p in V if p.z < lo.z + .05 * H and p.x > FUSS_ABSTAND * hw]
+        gruppen = []
+        for q in boden:
+            for g in gruppen:
+                if (Vector((q.x, q.y)) - g["m"]).length < .1 * max(2 * hw, L):
+                    g["n"] += 1; g["s"] += Vector((q.x, q.y)); g["m"] = g["s"] / g["n"]
+                    break
+            else:
+                gruppen.append({"m": Vector((q.x, q.y)), "s": Vector((q.x, q.y)), "n": 1})
+        gruppen = sorted(gruppen, key=lambda g: g["n"], reverse=True)[:4]
+        gruppen.sort(key=lambda g: g["m"].y)
+        if len(gruppen) < 4:
+            log(f"WARNUNG: nur {len(gruppen)} Füße je Seite gefunden statt 4.")
 
-    # Kopf vorn in der Mitte, die Brust ein Stück dahinter
-    vorn = [p for p in V if abs(p.x) < .15 * hw]
-    kp = min(vorn, key=lambda p: p.y)
-    brust = Vector((0, kp.y + .20 * L, lo.z + .30 * H))
-    t["head"] = [n(Vector((0, kp.y + .14 * L, kp.z))), n(kp)]
-    t["body"] = [n(Vector((0, brust.y, lo.z + .40 * H))), n(Vector((0, hi.y - .08 * L, lo.z + .55 * H)))]
+        # Kopf vorn in der Mitte, die Brust ein Stück dahinter
+        vorn = [p for p in V if abs(p.x) < .15 * hw]
+        kp = min(vorn, key=lambda p: p.y)
+        brust = Vector((0, kp.y + .20 * L, lo.z + .30 * H))
+        t["head"] = [n(Vector((0, kp.y + .14 * L, kp.z))), n(kp)]
+        t["body"] = [n(Vector((0, brust.y, lo.z + .40 * H))), n(Vector((0, hi.y - .08 * L, lo.z + .55 * H)))]
 
-    # Jedes Bein liegt in seinem eigenen Winkelbereich um die Brust. Darin wird seine Mittellinie Scheibe für Scheibe
-    # vom Fuß bis zum Körper gesucht (Median der Punkte, damit einzelne Dornen sie nicht verziehen); Knie = höchster
-    # Punkt der Linie, Hüfte = wo sie im Körper verschwindet. Vorher saßen Knie und Hüfte geschätzt, die Oberschenkel
-    # lagen neben ihren Knochen und verzerrten beim Laufen (Distelspinne, 28. Oktober 2026).
-    def median(werte):
-        werte = sorted(werte); return werte[len(werte) // 2]
+        # Jedes Bein liegt in seinem eigenen Winkelbereich um die Brust. Darin wird seine Mittellinie Scheibe für Scheibe
+        # vom Fuß bis zum Körper gesucht (Median der Punkte, damit einzelne Dornen sie nicht verziehen); Knie = höchster
+        # Punkt der Linie, Hüfte = wo sie im Körper verschwindet. Vorher saßen Knie und Hüfte geschätzt, die Oberschenkel
+        # lagen neben ihren Knochen und verzerrten beim Laufen (Distelspinne, 28. Oktober 2026).
+        def median(werte):
+            werte = sorted(werte); return werte[len(werte) // 2]
 
-    t["legs"] = {}
-    for i, g in enumerate(gruppen):
-        fuss = Vector((g["m"].x, g["m"].y, lo.z))
-        winkel = math.atan2(fuss.y - brust.y, fuss.x - brust.x)
-        r_fuss = math.hypot(fuss.x - brust.x, fuss.y - brust.y)
-        sektor = []
-        for q in V:
-            d = (math.atan2(q.y - brust.y, q.x - brust.x) - winkel + math.pi) % (2 * math.pi) - math.pi
-            if abs(d) < math.radians(9) and q.x > .1 * hw and q.z < lo.z + .7 * H:
-                sektor.append((math.hypot(q.x - brust.x, q.y - brust.y), q))
-        linie = []
-        scheiben = 14
-        for k in range(scheiben):
-            r0, r1 = r_fuss * k / scheiben, r_fuss * (k + 1) / scheiben
-            lage = [q for r, q in sektor if r0 <= r < r1]
-            if len(lage) >= 3:
-                # Die Unterkante der Scheibe: das Bein, nicht die Dornen und Schuppen darüber
-                tief = sorted(lage, key=lambda q: q.z)[:max(3, len(lage) // 3)]
-                linie.append(Vector((median([q.x for q in tief]), median([q.y for q in tief]), median([q.z for q in tief]))))
-        aussen = [p for p in linie if math.hypot(p.x - brust.x, p.y - brust.y) > .25 * r_fuss]
-        if len(aussen) < 4:
-            log(f"Bein {i + 1}: Mittellinie nicht gefunden – nehme die Schätzung.")
-            richtung = Vector((fuss.x, fuss.y - brust.y, 0)).normalized()
-            huefte = brust + richtung * (.22 * hw); huefte.z = lo.z + .30 * H
-            knie = huefte.lerp(fuss, .4) + Vector((0, 0, .3 * H))
-        else:
-            huefte = aussen[0]
-            knie = max(aussen, key=lambda p: p.z)
-        nach_knie = [p for p in aussen if math.hypot(p.x - brust.x, p.y - brust.y) > math.hypot(knie.x - brust.x, knie.y - brust.y)]
-        gelenk = nach_knie[len(nach_knie) // 2] if nach_knie else knie.lerp(fuss, .55)
-        t["legs"][str(i + 1)] = [n(huefte), n(knie), n(gelenk), n(fuss)]
-    log(f"Spinnen-Skelett angepasst: {len(t['legs'])} Beinpaare, Brust bei y {n(brust)[1]:.2f}.")
+        t["legs"] = {}
+        for i, g in enumerate(gruppen):
+            fuss = Vector((g["m"].x, g["m"].y, lo.z))
+            winkel = math.atan2(fuss.y - brust.y, fuss.x - brust.x)
+            r_fuss = math.hypot(fuss.x - brust.x, fuss.y - brust.y)
+            sektor = []
+            for q in V:
+                d = (math.atan2(q.y - brust.y, q.x - brust.x) - winkel + math.pi) % (2 * math.pi) - math.pi
+                if abs(d) < math.radians(9) and q.x > .1 * hw and q.z < lo.z + .7 * H:
+                    sektor.append((math.hypot(q.x - brust.x, q.y - brust.y), q))
+            linie = []
+            scheiben = 14
+            for k in range(scheiben):
+                r0, r1 = r_fuss * k / scheiben, r_fuss * (k + 1) / scheiben
+                lage = [q for r, q in sektor if r0 <= r < r1]
+                if len(lage) >= 3:
+                    # Die Unterkante der Scheibe: das Bein, nicht die Dornen und Schuppen darüber
+                    tief = sorted(lage, key=lambda q: q.z)[:max(3, len(lage) // 3)]
+                    linie.append(Vector((median([q.x for q in tief]), median([q.y for q in tief]), median([q.z for q in tief]))))
+            aussen = [p for p in linie if math.hypot(p.x - brust.x, p.y - brust.y) > .25 * r_fuss]
+            if len(aussen) < 4:
+                log(f"Bein {i + 1}: Mittellinie nicht gefunden – nehme die Schätzung.")
+                richtung = Vector((fuss.x, fuss.y - brust.y, 0)).normalized()
+                huefte = brust + richtung * (.22 * hw); huefte.z = lo.z + .30 * H
+                knie = huefte.lerp(fuss, .4) + Vector((0, 0, .3 * H))
+            else:
+                huefte = aussen[0]
+                knie = max(aussen, key=lambda p: p.z)
+            nach_knie = [p for p in aussen if math.hypot(p.x - brust.x, p.y - brust.y) > math.hypot(knie.x - brust.x, knie.y - brust.y)]
+            gelenk = nach_knie[len(nach_knie) // 2] if nach_knie else knie.lerp(fuss, .55)
+            t["legs"][str(i + 1)] = [n(huefte), n(knie), n(gelenk), n(fuss)]
+        return dict(t["legs"]), [g["m"].y for g in gruppen]
+
+    beine, fuss_y = seite(V)
+    if BEINSEITE == "beide":
+        # Unsymmetrische Kreatur (Kettenkrabbe): jede Seite für sich vermessen. Fehlt einer Seite ein Fuß am Boden
+        # (ein Bein in der Luft), nimmt sie dafür das gespiegelte Bein der anderen Seite mit dem nächsten Fuß.
+        kopf_rumpf = (t["head"], t["body"])
+        beine_r, fuss_y_r = seite([Vector((-p.x, p.y, p.z)) for p in V])
+        t["head"], t["body"] = kopf_rumpf
+        def auffuellen(kurz, ky, voll, vy):
+            if len(kurz) >= len(voll): return kurz
+            frei = list(range(len(ky))); neu = {}
+            for i, y in enumerate(vy):
+                j = min(frei, key=lambda j: abs(ky[j] - y), default=None)
+                if j is not None and abs(ky[j] - y) < .1 * L:
+                    neu[str(i + 1)] = kurz[str(j + 1)]; frei.remove(j)
+                else:
+                    neu[str(i + 1)] = voll[str(i + 1)]; log(f"Bein {i + 1}: auf dieser Seite kein Fuß am Boden – gespiegelt.")
+            return neu
+        beine, beine_r = auffuellen(beine, fuss_y, beine_r, fuss_y_r), auffuellen(beine_r, fuss_y_r, beine, fuss_y)
+        t["legs_R"] = beine_r
+    t["legs"] = beine
+    log(f"Spinnen-Skelett angepasst: {len(t['legs'])} Beinpaare{' (je Seite eigene)' if 'legs_R' in t else ''}.")
     return t
 
 def passe_puppe_an(obj, tpl):
@@ -604,9 +640,10 @@ def baue_vorlage_skelett(obj, name, tpl, hoerner=True):
     head = knochen("head", p(tpl["head"][0]), p(tpl["head"][1]), vor_kopf)
     for h in ("horn_M", "horn_L", "horn_R") if hoerner else ():
         knochen(h, p(tpl[h][0]), p(tpl[h][1]), head)
-    for nr, (huefte, knie, gelenk, spitze) in tpl.get("legs", {}).items():
-        # Blick nach -Y: links ist +X
+    for nr in tpl.get("legs", {}):
+        # Blick nach -Y: links ist +X. "legs_R" (Spinne, beine_seite "beide"): eigene Beine der rechten Seite, auf +X gespiegelt
         for seite, s in (("L", 1), ("R", -1)):
+            huefte, knie, gelenk, spitze = (tpl.get("legs_R") or tpl["legs"]).get(nr, tpl["legs"][nr]) if seite == "R" else tpl["legs"][nr]
             m = lambda v: (v[0] * s, v[1], v[2])
             ansatz = p((m(huefte)[0] * .55, huefte[1], huefte[2]))
             c = knochen(f"leg_{seite}{nr}_coxa", ansatz, p(m(huefte)), body)

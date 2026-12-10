@@ -179,6 +179,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelTodAlle();
 
+	/** The swarm of the nearest Kettenkrabbe builds its tower now */
+	UFUNCTION(Exec)
+	void VaelKrabbenTurm();
+
 	/** Picture against smoothness, for weaker graphics cards: hoch (as made, default), mittel (80 % render size, upscaled by TSR,
 	 *  shadows and global light one step down), niedrig (65 %, two steps down). Example: VaelGrafik mittel */
 	UFUNCTION(Exec)
