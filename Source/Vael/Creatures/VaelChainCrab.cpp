@@ -33,13 +33,17 @@ namespace
 	const FName CrabEyeL(TEXT("eye_L"));
 	const FName CrabEyeR(TEXT("eye_R"));
 
+	/** Arm bones (Tools/Kreaturenfabrik/blender/vael_scheren_knochen.py): hand turns about the shoulder, finger about its joint */
+	const FName CrabHead(TEXT("head"));
+	const FName CrabHand[2] = { FName(TEXT("hand_big")), FName(TEXT("hand_small")) };
+	const FName CrabFinger[2] = { FName(TEXT("finger_big")), FName(TEXT("finger_small")) };
+	const FName CrabClaw[2] = { FName(TEXT("claw_big")), FName(TEXT("claw_small")) };
+
 	/** Back of the shell above the middle of the actor (cm): the spiked back of a wheel rolls on it */
 	constexpr float CrabBackHeight = 12.0f;
 
 	/** Pulled in, the eye stalks keep this share of their size */
 	constexpr float CrabEyeIn = 0.2f;
-
-	/** Capsule radius while hooked into a ring around a player, so the player inside is not pushed */
 
 	/** The "Klack": a short, hard knock of stone on stone, made in code until the sound bible gets real recordings */
 	constexpr int32 CrabSampleRate = 22050;
@@ -232,7 +236,7 @@ EVaelCrabForm AVaelChainCrab::ChooseForm(float Distance, int32 Free) const
 {
 	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
 	TArray<EVaelCrabForm> Options;
-	if (Distance < Data->CageRange && Free >= 7)
+	if (Distance < Data->CageRange && Free >= Data->MinFormCrabs)
 	{
 		Options.Add(EVaelCrabForm::Cage);
 	}
@@ -290,7 +294,7 @@ void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
 		}
 	}
 
-	const int32 Count = FMath::Min(Free.Num(), Data->MaxFormCrabs);
+	const int32 Count = FMath::Min(Free.Num(), GetFormSize(InForm));
 	Form = InForm;
 	FormTarget = const_cast<AActor*>(Target);
 	FormDirection = Toward;
@@ -302,7 +306,8 @@ void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
 	bPulledKlack = false;
 	ChainPoints.Reset();
 	ChainPrevious.Reset();
-	ChainLink = FMath::Max(FVector::Dist(RestLocal(CrabClawBig), RestLocal(CrabClawSmall)), 4.0f);
+	// Whip: one link is a crab with both arms stretched out, from the small claw to the big one, plus the room where two claws cross
+	ChainLink = FMath::Max(FVector::Dist(GetGrip(true, 1.0f), GetGrip(false, 1.0f)) + Data->WhipGap, 4.0f);
 	SwingClock = -1.0f;
 	SwingCooldown = 0.6f;
 	RollAngle = 0.0f;
@@ -367,13 +372,16 @@ void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
 		}
 		if (Index == 0 && InForm == EVaelCrabForm::Whip)
 		{
+			// The holder stays on the ground and free, it only stretches out the big claw that holds the chain
 			Crab->ChainState = EVaelChainCrabState::Anchor;
+			Crab->ArmReachTarget = 1.0f;
+			Crab->SnapClaws(true, false);
 		}
 		Members.Add(Crab);
 	}
 
 	// Ring around a player: as wide as the crabs reach around, never so tight that it squeezes the player
-	FormRadius = InForm == EVaelCrabForm::Cage ? FMath::Max(Count * Data->HookSpacing / UE_TWO_PI, 54.0f) : Count * Data->HookSpacing / UE_TWO_PI;
+	FormRadius = FMath::Max(Count * (InForm == EVaelCrabForm::Cage ? Data->CageSpacing : Data->HookSpacing) / UE_TWO_PI, 54.0f);
 
 	static const TCHAR* Names[] = { TEXT("-"), TEXT("Turm"), TEXT("Peitsche"), TEXT("Schildwall"), TEXT("Rollring"), TEXT("Ring um den Spieler") };
 	UE_LOG(LogVael, Log, TEXT("Kettenkrabben: %s aus %d beginnt bei %s, Ziel %s bei %s"), Names[static_cast<int32>(InForm)], Count, *FormCenter.ToCompactString(), *GetNameSafe(Target), Target != nullptr ? *Target->GetActorLocation().ToCompactString() : TEXT("-"));
@@ -481,6 +489,27 @@ float AVaelChainCrab::GetHookSpacing() const
 	return Data->HookSpacing * FMath::Lerp(Data->LooseSpacingScale, 1.0f, FMath::InterpEaseInOut(0.0f, 1.0f, Pull, 2.0f));
 }
 
+float AVaelChainCrab::GetWheelRadius() const
+{
+	// Spacing of the crabs on the rim so that a full wheel has the set diameter over the backs
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
+	const float FullRadius = FMath::Max(Data->WheelDiameter * 0.5f - CrabBackHeight, 20.0f);
+	const float Spacing = UE_TWO_PI * FullRadius / FMath::Max(Data->MaxWheelCrabs, 2);
+	return Members.Num() * Spacing / UE_TWO_PI * GetHookSpacing() / FMath::Max(Data->HookSpacing, 1.0f);
+}
+
+int32 AVaelChainCrab::GetFormSize(EVaelCrabForm InForm) const
+{
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
+	switch (InForm)
+	{
+	case EVaelCrabForm::Wall: return Data->WallColumns * Data->WallRows;
+	case EVaelCrabForm::Roller: return Data->MaxWheelCrabs;
+	case EVaelCrabForm::Cage: return Data->MaxCageCrabs;
+	default: return Data->MaxFormCrabs;
+	}
+}
+
 void AVaelChainCrab::UpdatePull(float DeltaSeconds)
 {
 	if (!bFormUp)
@@ -516,6 +545,7 @@ bool AVaelChainCrab::GetSlot(int32 Index, FVector& OutLocation, FQuat& OutRotati
 	const FVector Up = FVector::UpVector;
 	const FVector ClawSmall = RestLocal(CrabClawSmall);
 	const FVector ClawBig = RestLocal(CrabClawBig);
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
 	// Standing on its claws: the claws reach this far below the middle of the actor
 	const float ClawDepth = FMath::Max(FMath::Max(ClawSmall.X, ClawBig.X), 10.0f) - 2.0f;
 
@@ -523,7 +553,8 @@ bool AVaelChainCrab::GetSlot(int32 Index, FVector& OutLocation, FQuat& OutRotati
 	{
 	case EVaelCrabForm::Whip:
 	{
-		// Crab k holds the point k-1 in its small claw and the point k in its big claw; the bodies turn a third round from link to link, like a twisted rope, so neighbours never knock together
+		// Crab k holds the point k-1 in its small claw and the point k in its big claw, arms stretched out to the sides like
+		// a chain of people holding hands; the big claw of one and the small claw of the next cross like two pairs of scissors
 		if (Index < 1 || !ChainPoints.IsValidIndex(Index))
 		{
 			return false;
@@ -540,19 +571,29 @@ bool AVaelChainCrab::GetSlot(int32 Index, FVector& OutLocation, FQuat& OutRotati
 		{
 			Side = Holder != nullptr ? Holder->GetActorRightVector() : FVector::RightVector;
 		}
-		Side = FQuat(Along, FMath::DegreesToRadians(120.0f * Index)).RotateVector(Side);
-		const FVector LocalAlong = (ClawBig - ClawSmall).GetSafeNormal();
-		const FVector LocalBody = -(ClawBig + ClawSmall) * 0.5f;
-		OutRotation = TurnAxes(LocalAlong, LocalBody, Along, Side);
-		OutLocation = From - OutRotation.RotateVector(ClawSmall);
+		// Every second crab hangs a little turned, so the chain doesn't look like a row of the same piece
+		Side = FQuat(Along, FMath::DegreesToRadians(Index % 2 == 0 ? 14.0f : -14.0f)).RotateVector(Side);
+		// Grips of that crab itself, as its legs hold its body right now
+		const AVaelChainCrab* Crab = GetMember(Index);
+		const FVector GripSmall = Crab != nullptr ? Crab->GetGrip(false, 1.0f) : GetGrip(false, 1.0f);
+		const FVector GripBig = Crab != nullptr ? Crab->GetGrip(true, 1.0f) : GetGrip(true, 1.0f);
+		const FVector LocalAlong = (GripBig - GripSmall).GetSafeNormal();
+		const FVector LocalUp = (FVector::UpVector - LocalAlong * LocalAlong.Z).GetSafeNormal();
+		OutRotation = TurnAxes(LocalAlong, LocalUp, Along, Side);
+		OutLocation = From + Along * Data->WhipGap - OutRotation.RotateVector(GripSmall);
 		return true;
 	}
 	case EVaelCrabForm::Wall:
 	{
-		// Side by side on their claws, backs to the players; the right side of each points to the next
+		// Rows side by side on their claws, backs to the players, stacked: each row stands on the one below; the right side
+		// of each points to the next in its row
+		const int32 Columns = FMath::Max(Data->WallColumns, 1);
+		const int32 Column = Index % Columns;
+		const int32 Row = Index / Columns;
+		const int32 InRow = FMath::Min(Count - Row * Columns, Columns);
 		const FVector Tangent = FVector::CrossProduct(Up, FormDirection).GetSafeNormal();
-		const FVector Spot = FormCenter + Tangent * ((Index - (Count - 1) * 0.5f) * GetHookSpacing());
-		OutLocation = GroundBelow(GetWorld(), Spot) + Up * ClawDepth;
+		const FVector Spot = FormCenter + Tangent * ((Column - (InRow - 1) * 0.5f) * GetHookSpacing());
+		OutLocation = GroundBelow(GetWorld(), Spot) + Up * (ClawDepth + Row * Data->WallRowSpacing * GetHookSpacing() / FMath::Max(Data->HookSpacing, 1.0f));
 		OutRotation = FRotationMatrix::MakeFromXZ(-Up, FormDirection).ToQuat();
 		return true;
 	}
@@ -561,7 +602,7 @@ bool AVaelChainCrab::GetSlot(int32 Index, FVector& OutLocation, FQuat& OutRotati
 		// Around the player, backs inward; the right side points to the one before
 		const float Angle = UE_TWO_PI * Index / Count;
 		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f);
-		const float Radius = FMath::Max(FormRadius * GetHookSpacing() / GetData<UVaelChainCrabData>()->HookSpacing, 54.0f);
+		const float Radius = FMath::Max(FormRadius * GetHookSpacing() / Data->HookSpacing, 54.0f);
 		OutLocation = GroundBelow(GetWorld(), FormCenter + Out * Radius) + Up * ClawDepth;
 		OutRotation = FRotationMatrix::MakeFromXZ(-Up, -Out).ToQuat();
 		return true;
@@ -569,7 +610,7 @@ bool AVaelChainCrab::GetSlot(int32 Index, FVector& OutLocation, FQuat& OutRotati
 	case EVaelCrabForm::Roller:
 	{
 		// Upright wheel, backs outward, claws along the axle; leans into its turns
-		const float Radius = Count * GetHookSpacing() / UE_TWO_PI;
+		const float Radius = GetWheelRadius();
 		const FVector Center = FormCenter + Up * (Radius + CrabBackHeight);
 		const FQuat Lean(FormDirection, FMath::DegreesToRadians(RollLean));
 		const FVector Axle = Lean.RotateVector(FVector::CrossProduct(Up, FormDirection).GetSafeNormal());
@@ -590,9 +631,13 @@ void AVaelChainCrab::GetNeighbours(int32 Index, const AVaelChainCrab*& OutRight,
 	switch (Form)
 	{
 	case EVaelCrabForm::Wall:
-		OutRight = GetMember(Index + 1);
-		OutLeft = GetMember(Index - 1);
+	{
+		// Hooked to the neighbours in its row
+		const int32 Columns = FMath::Max(GetData<UVaelChainCrabData>()->WallColumns, 1);
+		OutRight = (Index + 1) % Columns != 0 ? GetMember(Index + 1) : nullptr;
+		OutLeft = Index % Columns != 0 ? GetMember(Index - 1) : nullptr;
 		break;
+	}
 	case EVaelCrabForm::Cage:
 	case EVaelCrabForm::Roller:
 		OutRight = GetMember((Index + Count - 1) % Count);
@@ -617,7 +662,7 @@ void AVaelChainCrab::UpdateWhip(float DeltaSeconds)
 	}
 
 	// The chain hangs from the big claw of the holder
-	const FVector Hand = Holder->GetActorTransform().TransformPosition(Holder->RestLocal(CrabClawBig));
+	const FVector Hand = Holder->GetActorTransform().TransformPosition(Holder->GetGrip(true, 1.0f));
 	if (ChainPoints.IsEmpty())
 	{
 		ChainPoints.Add(Hand);
@@ -689,6 +734,12 @@ void AVaelChainCrab::UpdateWhip(float DeltaSeconds)
 			ChainPoints[Point].Z = FMath::Max(ChainPoints[Point].Z, Ground + 18.0f);
 		}
 	}
+	// The claws hold fast: every link ends up exactly its length from the one before, out from the holder
+	for (int32 Point = 1; Point <= Last; ++Point)
+	{
+		const FVector Span = ChainPoints[Point] - ChainPoints[Point - 1];
+		ChainPoints[Point] = ChainPoints[Point - 1] + (Span.IsNearlyZero() ? Aim : Span.GetSafeNormal()) * ChainLink;
+	}
 
 	if (SwingClock >= 0.0f)
 	{
@@ -730,7 +781,7 @@ void AVaelChainCrab::UpdateWall(float DeltaSeconds)
 		FormCenter += FormDirection * Data->WallSpeed * DeltaSeconds;
 	}
 	ThornClock -= DeltaSeconds;
-	if (Ahead > -30.0f && Ahead < 85.0f && Aside < Members.Num() * GetHookSpacing() * 0.5f + 30.0f && ThornClock <= 0.0f)
+	if (Ahead > -30.0f && Ahead < 85.0f && Aside < FMath::Min(Members.Num(), Data->WallColumns) * GetHookSpacing() * 0.5f + 30.0f && ThornClock <= 0.0f)
 	{
 		ThornClock = Data->ThornInterval;
 		HitPlayer(Target, Data->ThornDamage, EVaelElement::Earth);
@@ -771,7 +822,7 @@ void AVaelChainCrab::UpdateRoller(float DeltaSeconds)
 	{
 		return;
 	}
-	const float Radius = Members.Num() * GetHookSpacing() / UE_TWO_PI;
+	const float Radius = GetWheelRadius();
 
 	// Steers at the players: turns limited, leans into the turn
 	float YawRate = 0.0f;
@@ -871,6 +922,7 @@ void AVaelChainCrab::Tick(float DeltaSeconds)
 	}
 
 	UpdateEyes(DeltaSeconds);
+	UpdateArms(DeltaSeconds);
 	SocketGlow = FMath::Max(SocketGlow - DeltaSeconds * 3.0f, 0.0f);
 	SetFactoryGlow(SocketGlow * 0.6f);
 }
@@ -936,6 +988,7 @@ void AVaelChainCrab::TickBehavior(float DeltaSeconds)
 	{
 		PinchCooldown = Data->PinchInterval * FMath::FRandRange(0.85f, 1.15f);
 		HitPlayer(Target, Data->PinchDamage, EVaelElement::Earth);
+		SnapClaws(true, true);
 		if (UVaelLegIKComponent* Legs = GetFactoryLegs())
 		{
 			Legs->AddBodyJolt((Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D() * 6.0f);
@@ -1143,6 +1196,118 @@ void AVaelChainCrab::UpdateEyes(float DeltaSeconds)
 	FactoryPose->SetBoneScaleByName(CrabEyeR, Scale, EBoneSpaces::ComponentSpace);
 }
 
+FQuat AVaelChainCrab::GetArmTurn(bool bBig, float Reach, FVector& OutShift) const
+{
+	// Stretched: the arm swings about its shoulder until the claw points out to its side, a little forward, and gets
+	// a little longer. Folded (0): as modelled.
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
+	const int32 Side = bBig ? 0 : 1;
+	const FVector Shoulder = RestLocal(CrabHand[Side]);
+	const FVector Grip = RestLocal(CrabClaw[Side]);
+	const float Outward = FMath::Sign(RestLocal(CrabClaw[0]).Y - RestLocal(CrabClaw[1]).Y) * (bBig ? 1.0f : -1.0f);
+	const float Forward = FMath::DegreesToRadians(Data->ArmSpreadForward);
+	const FVector Want = FVector(FMath::Sin(Forward), Outward * FMath::Cos(Forward), 0.0f);
+	const FVector Now = FVector(Grip.X - Shoulder.X, Grip.Y - Shoulder.Y, 0.0f).GetSafeNormal();
+	const float Angle = FMath::Atan2(FVector::CrossProduct(Now, Want).Z, FVector::DotProduct(Now, Want));
+	const float Amount = FMath::Clamp(Reach, 0.0f, 1.0f);
+	OutShift = Want * Data->ArmStretch * Amount;
+	return FQuat(FVector::UpVector, Angle * Amount);
+}
+
+FVector AVaelChainCrab::GetGrip(bool bBig, float Reach) const
+{
+	const int32 Side = bBig ? 0 : 1;
+	const FVector Shoulder = RestLocal(CrabHand[Side]);
+	FVector Shift;
+	const FQuat Turn = GetArmTurn(bBig, Reach, Shift);
+	const FVector Grip = Shoulder + Turn.RotateVector(RestLocal(CrabClaw[Side]) - Shoulder) + Shift;
+
+	// The legs tilt and lift the body (and the head with the arms on it): carried over, so the claws meet where they are
+	UPoseableMeshComponent* FactoryPose = const_cast<UPoseableMeshComponent*>(GetFactoryMesh());
+	const USkinnedAsset* Asset = FactoryPose != nullptr ? FactoryPose->GetSkinnedAsset() : nullptr;
+	const int32 HeadIndex = Asset != nullptr ? Asset->GetRefSkeleton().FindBoneIndex(CrabHead) : INDEX_NONE;
+	if (HeadIndex == INDEX_NONE)
+	{
+		return Grip;
+	}
+	const FTransform HeadRest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Asset->GetRefSkeleton(), HeadIndex);
+	const FTransform HeadNow = FactoryPose->GetBoneTransformByName(CrabHead, EBoneSpaces::ComponentSpace);
+	const FTransform& Relative = FactoryPose->GetRelativeTransform();
+	const FTransform Moved = HeadRest.Inverse() * HeadNow;
+	return Relative.TransformPosition(Moved.TransformPosition(Relative.InverseTransformPosition(Grip)));
+}
+
+void AVaelChainCrab::SnapClaws(bool bBig, bool bSmall)
+{
+	// Wide open at once, then shut hard
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		if ((Side == 0 && bBig) || (Side == 1 && bSmall))
+		{
+			ClawOpen[Side] = 1.0f;
+			ClawOpenTarget[Side] = 0.0f;
+		}
+	}
+}
+
+void AVaelChainCrab::UpdateArms(float DeltaSeconds)
+{
+	UPoseableMeshComponent* FactoryPose = GetFactoryMesh();
+	const USkinnedAsset* Asset = FactoryPose != nullptr ? FactoryPose->GetSkinnedAsset() : nullptr;
+	if (Asset == nullptr || FactoryPose->GetBoneIndex(CrabHand[0]) == INDEX_NONE)
+	{
+		return;
+	}
+	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
+	ArmReach = FMath::FInterpTo(ArmReach, ArmReachTarget, DeltaSeconds, 9.0f);
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		// Shutting is fast, opening a little slower
+		const float Speed = ClawOpenTarget[Side] < ClawOpen[Side] ? 28.0f : 14.0f;
+		ClawOpen[Side] = FMath::FInterpTo(ClawOpen[Side], ClawOpenTarget[Side], DeltaSeconds, Speed);
+	}
+
+	// Turns in the frame of the actor are carried into the frame of the mesh (it is turned and scaled in the actor)
+	const FReferenceSkeleton& Skeleton = Asset->GetRefSkeleton();
+	const FTransform& Relative = FactoryPose->GetRelativeTransform();
+	const FQuat ToMesh = Relative.GetRotation().Inverse();
+	const int32 HeadIndex = Skeleton.FindBoneIndex(CrabHead);
+	if (HeadIndex == INDEX_NONE)
+	{
+		return;
+	}
+	const FTransform HeadRest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, HeadIndex);
+	const FTransform HeadNow = FactoryPose->GetBoneTransformByName(CrabHead, EBoneSpaces::ComponentSpace);
+	for (int32 Side = 0; Side < 2; ++Side)
+	{
+		const int32 HandIndex = Skeleton.FindBoneIndex(CrabHand[Side]);
+		const int32 FingerIndex = Skeleton.FindBoneIndex(CrabFinger[Side]);
+		if (HandIndex == INDEX_NONE || FingerIndex == INDEX_NONE)
+		{
+			continue;
+		}
+		FVector Shift;
+		const FQuat Turn = ToMesh * GetArmTurn(Side == 0, ArmReach, Shift) * Relative.GetRotation();
+		const FTransform HandRest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, HandIndex);
+		const FTransform HandPosed(Turn * HandRest.GetRotation(), HandRest.GetLocation() + Relative.InverseTransformVector(Shift), HandRest.GetScale3D());
+		const FTransform HandNow = HandPosed.GetRelativeTransform(HeadRest) * HeadNow;
+		FactoryPose->SetBoneTransformByName(CrabHand[Side], HandNow, EBoneSpaces::ComponentSpace);
+
+		// The finger opens about its joint, across the claw, so its tip rises away from the fixed finger
+		const FVector Joint = RestLocal(CrabFinger[Side]);
+		const FVector Along = (RestLocal(CrabClaw[Side]) - Joint).GetSafeNormal();
+		FVector Axis = FVector::CrossProduct(Along, FVector::UpVector).GetSafeNormal();
+		if (FQuat(Axis, 0.3f).RotateVector(Along).Z < Along.Z)
+		{
+			Axis = -Axis;
+		}
+		const FQuat Open = ToMesh * FQuat(Axis, FMath::DegreesToRadians(Data->ClawOpenAngle * ClawOpen[Side])) * Relative.GetRotation();
+		const FTransform FingerRest = FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, FingerIndex);
+		const FTransform FingerPosed(Open * FingerRest.GetRotation(), FingerRest.GetLocation(), FingerRest.GetScale3D());
+		FactoryPose->SetBoneTransformByName(CrabFinger[Side], FingerPosed.GetRelativeTransform(HandRest) * HandNow, EBoneSpaces::ComponentSpace);
+	}
+}
+
 void AVaelChainCrab::UpdateApproach(float DeltaSeconds)
 {
 	const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
@@ -1234,6 +1399,10 @@ void AVaelChainCrab::UpdateJump(float DeltaSeconds)
 		case EVaelCrabForm::Whip:
 			TuckLegs(0.8f + 0.2f * Alpha);
 			EyesTarget = 0.0f;
+			// Arms out and claws open in the jump, ready to catch the claw of the one before
+			ArmReachTarget = 1.0f;
+			ClawOpenTarget[0] = 1.0f;
+			ClawOpenTarget[1] = 1.0f;
 			break;
 		default:
 		{
@@ -1295,8 +1464,16 @@ void AVaelChainCrab::Land()
 	ChainState = EVaelChainCrabState::Linked;
 	if (Leader->Form == EVaelCrabForm::Whip)
 	{
-		// The big claw of the one before snaps shut on its small claw
-		Spots.Add(GetActorTransform().TransformPosition(RestLocal(CrabClawSmall)));
+		// The big claw of the one before snaps shut on its small claw, and its own small claw bites back
+		Spots.Add(GetActorTransform().TransformPosition(GetGrip(false, 1.0f)));
+		SnapClaws(false, false);
+		ClawOpen[1] = 1.0f;
+		ClawOpenTarget[1] = 0.12f;
+		if (AVaelChainCrab* Before = Leader->GetMember(FormIndex - 1))
+		{
+			Before->ClawOpen[0] = 1.0f;
+			Before->ClawOpenTarget[0] = 0.12f;
+		}
 		ClickIn(Spots, 0.9f + 0.03f * FormIndex);
 	}
 	else
@@ -1479,6 +1656,9 @@ void AVaelChainCrab::SetShapeMode(bool bInShape)
 		Capsule->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
 		Movement->SetMovementMode(MOVE_Falling);
 		EyesTarget = 1.0f;
+		ArmReachTarget = 0.0f;
+		ClawOpenTarget[0] = 0.0f;
+		ClawOpenTarget[1] = 0.0f;
 		if (UVaelLegIKComponent* Legs = GetFactoryLegs())
 		{
 			Legs->ClearFootLocks();

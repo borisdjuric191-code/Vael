@@ -64,12 +64,27 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
 	float FormRange = 1500.0f;
 
-	/** Fewest and most crabs in a shape */
+	/** Fewest crabs that hook into a shape (Boris 2026-12-10: ten, so the shapes are big and easy to read) */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
-	int32 MinFormCrabs = 4;
+	int32 MinFormCrabs = 10;
 
+	/** Most crabs in a tower and in a whip */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
 	int32 MaxFormCrabs = 10;
+
+	/** Shield wall: crabs side by side and stacked (4 x 4 = 16; 5 x 5 stays for the heart crab) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 1))
+	int32 WallColumns = 4;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 1))
+	int32 WallRows = 4;
+
+	/** Most crabs in a rolling wheel and in a ring around a player */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
+	int32 MaxWheelCrabs = 16;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
+	int32 MaxCageCrabs = 12;
 
 	/** Seconds after a shape fell apart before the swarm builds the next one, and the crabs lie dazed meanwhile */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
@@ -156,7 +171,19 @@ public:
 
 	/** Wall, wheel and ring: distance of hooked crabs (cm), and how much wider they land before they pull together */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 10))
-	float HookSpacing = 30.0f;
+	float HookSpacing = 48.0f;
+
+	/** Shield wall: height of one row of crabs standing on their claws (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 10))
+	float WallRowSpacing = 36.0f;
+
+	/** Rolling wheel with all crabs in: outer diameter over the spiked backs (cm); fewer crabs make it smaller */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 50))
+	float WheelDiameter = 280.0f;
+
+	/** Ring around a player: distance of the hooked crabs (cm), tighter than in the wall so the legs reach across */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 10))
+	float CageSpacing = 40.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 1))
 	float LooseSpacingScale = 1.5f;
@@ -211,6 +238,21 @@ public:
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Pinch", meta = (ClampMin = 0.1))
 	float PinchInterval = 1.2f;
+
+	/** Arms stretched out to the sides (whip): how far forward of straight sideways (degrees) and how much longer (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Claws", meta = (ClampMin = -60, ClampMax = 60))
+	float ArmSpreadForward = 12.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Claws", meta = (ClampMin = 0, ClampMax = 6))
+	float ArmStretch = 3.0f;
+
+	/** Opening of the movable finger of a claw (degrees) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Claws", meta = (ClampMin = 0, ClampMax = 60))
+	float ClawOpenAngle = 30.0f;
+
+	/** Whip: room between two hooked claws (cm), the claws cross each other there like two pairs of scissors */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Claws", meta = (ClampMin = 0))
+	float WhipGap = 2.0f;
 };
 
 /**
@@ -318,6 +360,24 @@ private:
 	/** Eyes out (1) or pulled in to the body (0), eased */
 	void UpdateEyes(float DeltaSeconds);
 
+	/** Arms: reach out to the sides (0 folded, 1 stretched) and claws open (1) or shut (0), eased, put on the bones */
+	void UpdateArms(float DeltaSeconds);
+
+	/** Grip spot between the fingers of the big or small claw in the frame of the actor, with the arms reaching that far */
+	FVector GetGrip(bool bBig, float Reach) const;
+
+	/** Turn of an arm about its shoulder (frame of the actor) and its stretch, for that reach */
+	FQuat GetArmTurn(bool bBig, float Reach, FVector& OutShift) const;
+
+	/** Claws snap: open at once, then shut hard */
+	void SnapClaws(bool bBig, bool bSmall);
+
+	/** Rim radius of the wheel (cm, to the middle of the crabs), widened while the crabs pull together */
+	float GetWheelRadius() const;
+
+	/** Number of crabs a shape takes */
+	int32 GetFormSize(EVaelCrabForm InForm) const;
+
 	/** Reference pose spot of a bone in the frame of the actor */
 	FVector RestLocal(FName Bone) const;
 
@@ -393,6 +453,10 @@ private:
 	FVector StrikeSpot = FVector::ZeroVector;
 	float SparkCountdown = 0.0f;
 	float PinchCooldown = 0.0f;
+	float ArmReach = 0.0f;
+	float ArmReachTarget = 0.0f;
+	float ClawOpen[2] = { 0.0f, 0.0f };
+	float ClawOpenTarget[2] = { 0.0f, 0.0f };
 
 	/** Actor it ticks after while in a shape */
 	TWeakObjectPtr<AActor> TickAfter;
