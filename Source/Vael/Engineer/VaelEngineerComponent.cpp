@@ -895,32 +895,29 @@ void UVaelEngineerComponent::UpdateBaseCovered()
 	const bool bOwnBody = Player->IsEngineer() && Player->GetMetaHumanBody() == nullptr;
 	const auto Covered = [this, bOwnBody](EVaelArmorPlace Place) { return bOwnBody && CoveredPlaces.Contains(Place); };
 	USkeletalMeshComponent* Base = Player->GetMesh();
-	const TPair<FName, bool> Bones[] =
+	// Boris 11.12.2026: a set is worn only whole and then replaces all of him; he shows only where it leaves something free (the
+	// face under the pushed-back Langfinger hood: that set has no Kopf piece). The body hides but keeps animating: the armour
+	// bodies, the head and everything he carries hang on its bones.
+	const bool bHideBody = Covered(EVaelArmorPlace::Chest) && Covered(EVaelArmorPlace::Arms) && Covered(EVaelArmorPlace::Legs);
+	if (bHideBody && Base->IsVisible())
 	{
-		// a bone hides with everything below it: the leg with the foot, the arm with the hand
-		{ TEXT("thigh_l"), Covered(EVaelArmorPlace::Legs) }, { TEXT("thigh_r"), Covered(EVaelArmorPlace::Legs) },
-		{ TEXT("upperarm_l"), Covered(EVaelArmorPlace::Arms) }, { TEXT("upperarm_r"), Covered(EVaelArmorPlace::Arms) },
-	};
-	for (const TPair<FName, bool>& Bone : Bones)
+		Base->SetVisibility(false, false);
+		Base->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+		bBaseHidden = true;
+	}
+	else if (!bHideBody && bBaseHidden)
 	{
-		if (Base->GetBoneIndex(Bone.Key) == INDEX_NONE)
+		bBaseHidden = false;
+		Base->VisibilityBasedAnimTickOption = Player->GetClass()->GetDefaultObject<AVaelCharacter>()->GetMesh()->VisibilityBasedAnimTickOption;
+		if (Player->GetMetaHumanBody() == nullptr)
 		{
-			continue;
-		}
-		const bool bHidden = Base->IsBoneHiddenByName(Bone.Key);
-		if (Bone.Value && !bHidden)
-		{
-			Base->HideBoneByName(Bone.Key, EPhysBodyOp::PBO_None);
-		}
-		else if (!Bone.Value && bHidden)
-		{
-			Base->UnHideBoneByName(Bone.Key);
+			Base->SetVisibility(true, false);
 		}
 	}
-	// face and hair under the helmet; the head shows with the body otherwise
+	// face and hair under the helmet; otherwise the head shows wherever no MetaHuman stands in for the body
 	if (USkeletalMeshComponent* Head = Player->GetHeadMesh())
 	{
-		const bool bShow = Base->IsVisible() && !Covered(EVaelArmorPlace::Head);
+		const bool bShow = Player->GetMetaHumanBody() == nullptr && !Covered(EVaelArmorPlace::Head);
 		if (Head->IsVisible() != bShow)
 		{
 			Head->SetVisibility(bShow, false);

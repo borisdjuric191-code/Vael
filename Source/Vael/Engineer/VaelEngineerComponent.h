@@ -598,9 +598,11 @@ private:
 
 	/** The places a Tripo armour body covers now; on his own Tripo body (no MetaHuman) these parts are hidden */
 	TSet<EVaelArmorPlace> CoveredPlaces;
-	/** Hides of his Tripo base body what the worn armour covers (legs, arms, the head under a helmet) and shows it again when
-	 *  taken off or when he is no engineer; checked every frame, cheap, since class or body changes reset the base */
+	/** A whole set worn hides his Tripo base body entirely (Boris 11.12.2026), the head only under a helmet; all comes back when
+	 *  taken off or when he is no engineer. Checked every frame, cheap, since class or body changes show the base again */
 	void UpdateBaseCovered();
+	/** Whether UpdateBaseCovered hid the base body (and changed how it animates while hidden) */
+	bool bBaseHidden = false;
 
 	/** The tower shield: a mount on the left forearm and the five rows of bands that slide out of each other */
 	UPROPERTY(Transient)

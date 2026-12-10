@@ -132,4 +132,5 @@ Reihenfolge nach dem Weg durch die Welt; zuerst, was Spieler früh tragen, und n
 - Fehler behoben: beim Körperwechsel blieben die eingefärbten Materialien des alten Körpers hängen (Magierrobe fleckig auf dem Ingenieur).
 - Cheat: `VaelIngenieur tragen <Satz>[2]`, z. B. `tragen Schwarzglut`, `tragen Aschenjaeger2`.
 - Im Spiel geprüft: Mann/Frau bloß, Glutpanzer, Glutkrone, Aschenjäger, Langfinger, Quarzbrille, Wechsel zurück zum Magier.
-- Offen: Bei Aschenjäger und Langfinger sieht man in der Brustöffnung das helle Leinenhemd (beim MetaHuman war dort Haut). Zopf der Ingenieurin bleibt weg (Boris 11.12.: so lassen). MetaHuman-Inhalte (`MH_*`) können jetzt gelöscht werden – nur nach Rückfrage.
+- Boris 11.12.: Sätze werden nur ganz angelegt und ersetzen dann den ganzen Grundkörper (er animiert unsichtbar weiter); sichtbar bleibt nur, was die Rüstung frei lässt (Langfinger: Gesicht, kein Kopfteil). Damit ist auch das Hemd in den Brustöffnungen weg.
+- Offen: Zopf der Ingenieurin bleibt weg (Boris 11.12.: so lassen). MetaHuman-Inhalte (`MH_*`) können jetzt gelöscht werden – nur nach Rückfrage.
