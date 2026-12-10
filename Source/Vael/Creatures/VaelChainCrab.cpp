@@ -362,7 +362,7 @@ void AVaelChainCrab::StartForm(EVaelCrabForm InForm, const AActor* Target)
 		Crab->BumpVelocity = 0.0f;
 		Crab->bPrecisionLogged = false;
 		Crab->WorstSeat = 0.0f;
-		Crab->YawJitter = InForm == EVaelCrabForm::Tower && Index > 0 ? FMath::FRandRange(-6.0f, 6.0f) : 0.0f;
+		Crab->YawJitter = InForm == EVaelCrabForm::Tower && Index > 0 ? FMath::FRandRange(-6.0f, 6.0f) + (Data->bTowerTurnsHalf ? 180.0f : 0.0f) : 0.0f;
 		Crab->ChainState = EVaelChainCrabState::Approach;
 		if (Index == 0 && InForm == EVaelCrabForm::Tower)
 		{
@@ -998,20 +998,72 @@ void AVaelChainCrab::TickBehavior(float DeltaSeconds)
 
 // ---------------------------------------------------------------- own place
 
-bool AVaelChainCrab::GetSocketFor(const FString& LegName, FVector& OutSpot) const
+bool AVaelChainCrab::GetSocketSpot(FName Socket, FVector& OutSpot) const
 {
 	UPoseableMeshComponent* FactoryPose = GetFactoryMesh();
-	if (FactoryPose == nullptr || !LegName.StartsWith(TEXT("leg_")))
-	{
-		return false;
-	}
-	const FName Socket(*(TEXT("socket_") + LegName.Mid(4)));
-	if (FactoryPose->GetBoneIndex(Socket) == INDEX_NONE)
+	if (FactoryPose == nullptr || Socket.IsNone() || FactoryPose->GetBoneIndex(Socket) == INDEX_NONE)
 	{
 		return false;
 	}
 	OutSpot = FactoryPose->GetBoneLocationByName(Socket, EBoneSpaces::WorldSpace);
 	return true;
+}
+
+bool AVaelChainCrab::GetSeatSocket(int32 Leg, FVector& OutSpot) const
+{
+	const AVaelChainCrab* Under = Below.Get();
+	const UVaelLegIKComponent* Legs = GetFactoryLegs();
+	const UPoseableMeshComponent* FactoryPose = GetFactoryMesh();
+	if (Under == nullptr || Legs == nullptr || FactoryPose == nullptr || FactoryPose->GetSkinnedAsset() == nullptr)
+	{
+		return false;
+	}
+	// Once per turn: each ball foot takes the nearest free socket of the crab below as it sits turned on it (both are
+	// the same model, so the sockets are read from its own skeleton). Nearest pairs first.
+	if (SeatSockets.Num() != Legs->GetNumLegs() || !FMath::IsNearlyEqual(SeatSocketsYaw, YawJitter))
+	{
+		SeatSocketsYaw = YawJitter;
+		SeatSockets.Init(NAME_None, Legs->GetNumLegs());
+		const UVaelChainCrabData* Data = GetData<UVaelChainCrabData>();
+		const FReferenceSkeleton& Skeleton = FactoryPose->GetSkinnedAsset()->GetRefSkeleton();
+		const FQuat Turn(FVector::UpVector, FMath::DegreesToRadians(YawJitter));
+		TArray<FName> Sockets;
+		TArray<FVector> SocketSpots;
+		for (int32 Bone = 0; Bone < Skeleton.GetNum(); ++Bone)
+		{
+			if (Skeleton.GetBoneName(Bone).ToString().StartsWith(TEXT("socket_")))
+			{
+				Sockets.Add(Skeleton.GetBoneName(Bone));
+				SocketSpots.Add(FAnimationRuntime::GetComponentSpaceTransformRefPose(Skeleton, Bone).GetLocation());
+			}
+		}
+		struct FPair { float Distance; int32 Leg; int32 Socket; };
+		TArray<FPair> Pairs;
+		for (int32 L = 0; L < Legs->GetNumLegs(); ++L)
+		{
+			if (Data != nullptr && Data->LegsWithoutBall.Contains(FName(*Legs->GetLegName(L))))
+			{
+				continue;
+			}
+			const FVector Foot = Turn.RotateVector(Legs->GetRestFoot(L));
+			for (int32 S = 0; S < Sockets.Num(); ++S)
+			{
+				Pairs.Add({ static_cast<float>(FVector::Dist2D(Foot, SocketSpots[S])), L, S });
+			}
+		}
+		Pairs.Sort([](const FPair& A, const FPair& B) { return A.Distance < B.Distance; });
+		TArray<bool> Taken;
+		Taken.Init(false, Sockets.Num());
+		for (const FPair& Pair : Pairs)
+		{
+			if (SeatSockets[Pair.Leg].IsNone() && !Taken[Pair.Socket])
+			{
+				SeatSockets[Pair.Leg] = Sockets[Pair.Socket];
+				Taken[Pair.Socket] = true;
+			}
+		}
+	}
+	return SeatSockets.IsValidIndex(Leg) && Under->GetSocketSpot(SeatSockets[Leg], OutSpot);
 }
 
 FVector AVaelChainCrab::GetHookSpot(const FString& LegName) const
@@ -1021,9 +1073,10 @@ FVector AVaelChainCrab::GetHookSpot(const FString& LegName) const
 	{
 		return GetActorLocation();
 	}
-	const FVector Tibia = FactoryPose->GetBoneLocationByName(*(LegName + TEXT("_tibia")), EBoneSpaces::WorldSpace);
-	const FVector Foot = FactoryPose->GetBoneLocationByName(*(LegName + TEXT("_foot")), EBoneSpaces::WorldSpace);
-	return (Tibia + Foot) * 0.5f;
+	// The ankle: the feet of two neighbours each reach over the ankle of the other, so the legs cross like fingers
+	// laced together; a little above it, so the foot hooks over the leg and not into it
+	const FVector Ankle = FactoryPose->GetBoneLocationByName(*(LegName + TEXT("_foot")), EBoneSpaces::WorldSpace);
+	return Ankle + GetActorUpVector() * 1.5f;
 }
 
 bool AVaelChainCrab::ComputeTarget(FVector& OutLocation, FQuat& OutRotation) const
@@ -1100,7 +1153,7 @@ bool AVaelChainCrab::GetBelowTargets(TArray<FVector>& OutTargets) const
 	for (int32 Leg = 0; Leg < Legs->GetNumLegs(); ++Leg)
 	{
 		FVector Spot;
-		if (!Under->GetSocketFor(Legs->GetLegName(Leg), Spot))
+		if (!GetSeatSocket(Leg, Spot))
 		{
 			Spot = Legs->GetFootLocation(Leg);
 		}
@@ -1452,7 +1505,7 @@ void AVaelChainCrab::Land()
 		for (int32 Leg = 0; Legs != nullptr && Under != nullptr && Leg < Legs->GetNumLegs(); ++Leg)
 		{
 			FVector Spot;
-			if (Under->GetSocketFor(Legs->GetLegName(Leg), Spot))
+			if (GetSeatSocket(Leg, Spot))
 			{
 				Spots.Add(Spot);
 			}

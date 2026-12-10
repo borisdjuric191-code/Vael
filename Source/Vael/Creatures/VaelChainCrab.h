@@ -84,7 +84,7 @@ public:
 	int32 MaxWheelCrabs = 16;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
-	int32 MaxCageCrabs = 12;
+	int32 MaxCageCrabs = 16;
 
 	/** Seconds after a shape fell apart before the swarm builds the next one, and the crabs lie dazed meanwhile */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
@@ -122,7 +122,16 @@ public:
 	float BallRadius = 1.6f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float SocketSink = 0.4f;
+	float SocketSink = 1.6f;
+
+	/** Legs the model has no ball foot on (the big claw sits where the second left leg would be); they take no socket */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower")
+	TArray<FName> LegsWithoutBall = { TEXT("leg_L2") };
+
+	/** Every crab of a tower sits turned half round on the one below: the back has four sockets on the left and three
+	 *  on the right, the legs three balls on the left and four on the right, so only turned does each ball find one */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower")
+	bool bTowerTurnsHalf = true;
 
 	/** Sway of a seated crab on its legs in degrees per level (most at level 6); the balls stay in the sockets */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
@@ -183,7 +192,7 @@ public:
 
 	/** Ring around a player: distance of the hooked crabs (cm), tighter than in the wall so the legs reach across */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 10))
-	float CageSpacing = 40.0f;
+	float CageSpacing = 42.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 1))
 	float LooseSpacingScale = 1.5f;
@@ -288,8 +297,11 @@ public:
 	/** Builds this shape with its swarm now, also without a player near (console VaelKrabbenForm) */
 	void ForceForm(EVaelCrabForm InForm);
 
-	/** World spot of a socket in its back for the leg of a crab above (like leg_L1), false if the mesh has none */
-	bool GetSocketFor(const FString& LegName, FVector& OutSpot) const;
+	/** World spot of the socket in its back named like socket_L1, false if the mesh has none */
+	bool GetSocketSpot(FName Socket, FVector& OutSpot) const;
+
+	/** World spot of the socket on the crab below that this leg of its own clicks into, false if it takes none */
+	bool GetSeatSocket(int32 Leg, FVector& OutSpot) const;
 
 	/** Shape by name for the console: Turm, Peitsche, Schild, Rad, Falle */
 	static EVaelCrabForm ParseForm(const FString& Name);
@@ -443,6 +455,9 @@ private:
 	FQuat JumpStartRotation = FQuat::Identity;
 	float SwayPhase = 0.0f;
 	float YawJitter = 0.0f;
+	/** Socket on the crab below for each leg (NAME_None: none), picked by nearness once the turn is known */
+	mutable TArray<FName> SeatSockets;
+	mutable float SeatSocketsYaw = -1.0f;
 	float Bump = 0.0f;
 	float BumpVelocity = 0.0f;
 	float SocketGlow = 0.0f;
