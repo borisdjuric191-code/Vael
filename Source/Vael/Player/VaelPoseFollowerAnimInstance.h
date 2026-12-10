@@ -39,6 +39,10 @@ private:
 	FVector TargetPelvisRest = FVector::ZeroVector;
 	float PelvisScale = 1.0f;
 
+	/** Bones of this mesh shrunk to a point with all they carry (UVaelPoseFollowerAnimInstance::SetShrunkBones) */
+	TArray<FName> ShrunkNames;
+	TArray<bool> Shrunk;
+
 	/** Component space pose of the source this frame */
 	TArray<FTransform> SourceTransforms;
 
@@ -63,6 +67,11 @@ public:
 
 	const USkeletalMeshComponent* GetSource() const { return Source.Get(); }
 
+	/** Shrinks these bones to a point with all hanging on them. For a hidden body whose face is worn on another body:
+	 *  the shoulders of the face mesh (its neck piece) then draw in under the clothes of the body worn. */
+	void SetShrunkBones(const TArray<FName>& Names) { ShrunkBones = Names; }
+	const TArray<FName>& GetShrunkBones() const { return ShrunkBones; }
+
 protected:
 
 	//~Begin UAnimInstance
@@ -74,4 +83,6 @@ private:
 
 	UPROPERTY(Transient)
 	TWeakObjectPtr<USkeletalMeshComponent> Source;
+
+	TArray<FName> ShrunkBones;
 };

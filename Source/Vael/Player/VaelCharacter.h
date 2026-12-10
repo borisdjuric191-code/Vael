@@ -457,6 +457,9 @@ private:
 
 	int32 BaseLook = -1;
 
+	/** The base look is a trial body from the creature factory (-VaelLook): with the MetaHuman shown, only its face is worn on that body */
+	bool bTrialBody = false;
+
 	bool bTalking = false;
 	float TalkTime = 0.0f;
 	bool bTalkHoldOpen = false;
