@@ -117,3 +117,11 @@ Reihenfolge nach dem Weg durch die Welt; zuerst, was Spieler früh tragen, und n
 4. Zerlegen in Kopf, Brust, Arme, Beine (und Schild), Rig-Profil Mann und Frau, Import.
 5. Im Spiel: Vorder- und Rückansicht, Bewegung, kein Rucksack (siehe Regel), Rezepte und Wirkung.
 6. Stand in `Docs/Ingenieur_Tripo_Bauliste.md` eintragen.
+
+## Nachtrag 11.12.: Grundkörper aus Tripo sind da
+
+- Ingenieur (kräftiger Handwerker, Anfang 40) und Ingenieurin (kräftige Handwerkerin, Anfang 30): Leinenhemd, Arbeitshose, Gürtel, Hosenträger, Stiefel.
+- Tripo: Bilder `d8aebbba` (Mann) und `b126aca2` (Frau); Smart Mesh P2.0 + Textur + Humanoid-Rig (Mixamo, 65 Knochen mit Fingern). Projekte `e307e3a4` (Mann) und `5c96833f` (Frau). Insgesamt 300 Credits (10645 → 10345).
+- Quellen: `C:\Projekte\Vael_Quellen\Ingenieur\Grundkoerper\{Mann,Frau}` (mensch.json, 02_tripo, 03_blender, 04_export, 05_pruefung, 06_spiel).
+- In Unreal: `/Game/Vael/Characters/Menschen/IngenieurMann` und `IngenieurFrau` (SK_*_Koerper / SK_*_Kopf auf SK_Mannequin). Finger beugen sich (Blender-Prüfung). Im Spiel mit `-VaelLook=IngenieurMann` bzw. `IngenieurFrau` sauber gesehen.
+- Noch offen aus Phase 0: im Code statt MetaHuman benutzen (Klasse Ingenieur), Rüstungsteile verdecken Teile des Tripo-Körpers, Brillen auf den Tripo-Kopf. Beide sind gleich groß skaliert (1,82 m, gleiches Skelett).
