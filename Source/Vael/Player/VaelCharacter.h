@@ -182,6 +182,18 @@ protected:
 		TSoftObjectPtr<USkeletalMesh>(),   // the Tripo mage (10.12.2026) has his own fingers on the body
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierFrau/SK_MagierFrau_Haende.SK_MagierFrau_Haende"))) };
 
+	/** Body and head of the engineer, man and woman (Boris 10.12.2026: Tripo craftsmen with rigged fingers, vael_mensch_tripo_rig.py),
+	 *  in place of his MetaHuman; the armour hides what it covers of them (UVaelEngineerComponent::UpdateBaseCovered) */
+	UPROPERTY(EditAnywhere, Category="Appearance")
+	TSoftObjectPtr<USkeletalMesh> EngineerBodyMeshes[2] = {
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurMann/SK_IngenieurMann_Koerper.SK_IngenieurMann_Koerper"))),
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurFrau/SK_IngenieurFrau_Koerper.SK_IngenieurFrau_Koerper"))) };
+
+	UPROPERTY(EditAnywhere, Category="Appearance")
+	TSoftObjectPtr<USkeletalMesh> EngineerHeadMeshes[2] = {
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurMann/SK_IngenieurMann_Kopf.SK_IngenieurMann_Kopf"))),
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurFrau/SK_IngenieurFrau_Kopf.SK_IngenieurFrau_Kopf"))) };
+
 	/** Seconds nothing can hurt the player after a hit */
 	UPROPERTY(EditAnywhere, Category="Combat", meta = (ClampMin = 0))
 	float HitInvulnerability = 0.35f;
@@ -215,6 +227,9 @@ public:
 	/** The body of the MetaHuman shown (its part "Body"), null while the base look is shown: armour that must sit on the visible
 	 *  body hangs on its bones (the Glutpanzer, goal 16.11.) */
 	USkeletalMeshComponent* GetMetaHumanBody() const;
+
+	/** The head of the base look, its own mesh on the bones of the body (a helmet hides it) */
+	USkeletalMeshComponent* GetHeadMesh() const { return HeadMesh; }
 
 	/** Constructor */
 	AVaelCharacter();

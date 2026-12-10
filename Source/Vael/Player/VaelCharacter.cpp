@@ -202,7 +202,8 @@ void AVaelCharacter::SetBaseLook(int32 LookIndex)
 void AVaelCharacter::FollowMesh(AActor* Human)
 {
 	// The body of the MetaHuman follows the base look bone by bone; the face follows the body by itself.
-	// The mage has no MetaHuman any more (Boris 10.12.2026: all figures from Tripo); the engineer keeps his until rebuilt.
+	// Mage and engineer have no MetaHuman any more (Boris 10.12.2026: all figures from Tripo); only the performance test
+	// (SpawnMetaHumanCopies) still stands the old engineer around the player.
 	TInlineComponentArray<USkeletalMeshComponent*> Meshes(Human);
 	for (USkeletalMeshComponent* Part : Meshes)
 	{
@@ -250,9 +251,8 @@ TSoftClassPtr<AActor> AVaelCharacter::GetClassMetaHuman() const
 {
 	switch (HeroClass)
 	{
-	case EVaelHeroClass::Engineer: return EngineerMetaHumanClass;
 	case EVaelHeroClass::Floromant: return BaseLook == 1 ? FloromantMetaHumanClass : TSoftClassPtr<AActor>();
-	default: return TSoftClassPtr<AActor>();   // the mage: his base look from Tripo (10.12.2026)
+	default: return TSoftClassPtr<AActor>();   // mage and engineer: their base looks from Tripo (10.12.2026)
 	}
 }
 
@@ -361,8 +361,9 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	const UVaelFloromantSettings* FloromantSettings = UVaelFloromantSettings::Get();
 
 	// Body and head of the class; while they are missing the body stays as it is
-	USkeletalMesh* Body = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->BodyMeshes[LookIndex] : BodyMeshes[LookIndex]);
-	USkeletalMesh* Head = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->HeadMeshes[LookIndex] : HeadMeshes[LookIndex]);
+	const bool bEngineer = InClass == EVaelHeroClass::Engineer;
+	USkeletalMesh* Body = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->BodyMeshes[LookIndex] : bEngineer ? EngineerBodyMeshes[LookIndex] : BodyMeshes[LookIndex]);
+	USkeletalMesh* Head = VaelAssets::LoadOptional(bFloromant ? FloromantSettings->HeadMeshes[LookIndex] : bEngineer ? EngineerHeadMeshes[LookIndex] : HeadMeshes[LookIndex]);
 	// -VaelLook=<Name>: a trial look from the creature factory (/Game/Vael/Characters/Menschen/<Name>/SK_<Name>_Koerper and _Kopf)
 	// replaces the base look; its hands are part of the body.
 	FString TrialLook;
@@ -381,12 +382,18 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	}
 	if (Body != nullptr && Head != nullptr)
 	{
+		// the tinted copies of the old body's materials (SetPlayerColor) would stay on the new one with its own UVs: the mage's
+		// robe showed in patches on the engineer (10.12.2026); they are made again below
+		if (GetMesh()->GetSkeletalMeshAsset() != Body)
+		{
+			GetMesh()->EmptyOverrideMaterials();
+		}
 		GetMesh()->SetSkeletalMesh(Body);
 		HeadMesh->SetSkeletalMesh(Head);
 		HeadMesh->SetLeaderPoseComponent(GetMesh());
 
 		// The Floromant has no hand part yet: its hands are on the body
-		USkeletalMesh* Hands = bFloromant || bTrialLook ? nullptr : VaelAssets::LoadOptional(HandMeshes[LookIndex]);
+		USkeletalMesh* Hands = bFloromant || bEngineer || bTrialLook ? nullptr : VaelAssets::LoadOptional(HandMeshes[LookIndex]);
 		HandMesh->SetSkeletalMesh(Hands);
 		HandMesh->SetLeaderPoseComponent(Hands != nullptr ? GetMesh() : nullptr);
 		BaseLook = LookIndex;

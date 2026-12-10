@@ -125,3 +125,11 @@ Reihenfolge nach dem Weg durch die Welt; zuerst, was Spieler früh tragen, und n
 - Quellen: `C:\Projekte\Vael_Quellen\Ingenieur\Grundkoerper\{Mann,Frau}` (mensch.json, 02_tripo, 03_blender, 04_export, 05_pruefung, 06_spiel).
 - In Unreal: `/Game/Vael/Characters/Menschen/IngenieurMann` und `IngenieurFrau` (SK_*_Koerper / SK_*_Kopf auf SK_Mannequin). Finger beugen sich (Blender-Prüfung). Im Spiel mit `-VaelLook=IngenieurMann` bzw. `IngenieurFrau` sauber gesehen.
 - Noch offen aus Phase 0: im Code statt MetaHuman benutzen (Klasse Ingenieur), Rüstungsteile verdecken Teile des Tripo-Körpers, Brillen auf den Tripo-Kopf. Beide sind gleich groß skaliert (1,82 m, gleiches Skelett).
+
+## Nachtrag 11.12.: Ingenieur spielt auf seinem Tripo-Körper
+
+- Code: Klasse Ingenieur nimmt `EngineerBodyMeshes/EngineerHeadMeshes` (IngenieurMann/-Frau) statt des MetaHumans. Rüstungskörper (Glutpanzer, Glutkrone, Aschenjäger I/II, Langfinger) folgen dem Grundkörper; `UVaelEngineerComponent::UpdateBaseCovered` versteckt darunter Beine/Arme (Knochen) und unter dem Helm den Kopf. Die Quarzbrille sitzt auf dem Tripo-Kopf (`TripoEyePoint`).
+- Fehler behoben: beim Körperwechsel blieben die eingefärbten Materialien des alten Körpers hängen (Magierrobe fleckig auf dem Ingenieur).
+- Cheat: `VaelIngenieur tragen <Satz>[2]`, z. B. `tragen Schwarzglut`, `tragen Aschenjaeger2`.
+- Im Spiel geprüft: Mann/Frau bloß, Glutpanzer, Glutkrone, Aschenjäger, Langfinger, Quarzbrille, Wechsel zurück zum Magier.
+- Offen: Bei Aschenjäger und Langfinger sieht man in der Brustöffnung das helle Leinenhemd (beim MetaHuman war dort Haut). Zopf der Ingenieurin bleibt weg (Boris 11.12.: so lassen). MetaHuman-Inhalte (`MH_*`) können jetzt gelöscht werden – nur nach Rückfrage.

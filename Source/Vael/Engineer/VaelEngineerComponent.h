@@ -596,6 +596,12 @@ private:
 	FString ShownArmor;
 	void UpdateArmorMeshes();
 
+	/** The places a Tripo armour body covers now; on his own Tripo body (no MetaHuman) these parts are hidden */
+	TSet<EVaelArmorPlace> CoveredPlaces;
+	/** Hides of his Tripo base body what the worn armour covers (legs, arms, the head under a helmet) and shows it again when
+	 *  taken off or when he is no engineer; checked every frame, cheap, since class or body changes reset the base */
+	void UpdateBaseCovered();
+
 	/** The tower shield: a mount on the left forearm and the five rows of bands that slide out of each other */
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> ShieldHub;

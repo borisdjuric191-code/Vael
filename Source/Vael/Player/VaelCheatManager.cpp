@@ -2964,7 +2964,7 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 	// "brille": builds the Zielhilfebrille (shown as the Quarzbrille on the face) and takes the helmet off, for pictures
 	if (What == TEXT("brille"))
 	{
-		Player->SetHero(EVaelHeroClass::Engineer, false);
+		Player->SetHero(EVaelHeroClass::Engineer, Player->GetBaseLook() == 1);
 		FillMaterials();
 		Engineer->LearnAllPlans();
 		Engineer->TakeOff(EVaelArmorPlace::Head);
@@ -3355,6 +3355,26 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 				bOk ? TEXT("PASS") : TEXT("FAIL"));
 		}
 		UE_LOG(LogVael, Display, TEXT("[Wechsel] pieces in the toolbox %d: %s"), AVaelPlayerController::GetToolboxList(Engineer).Num(), bAll ? TEXT("PASS") : TEXT("FAIL"));
+		return;
+	}
+	// "tragen <Set>[2]" (10.12.2026): builds and wears a whole set on the engineer as he is (man or woman), to see it on his
+	// Tripo body. Example: VaelIngenieur tragen Schwarzglut, VaelIngenieur tragen Aschenjaeger2
+	if (What == TEXT("tragen"))
+	{
+		Player->SetHero(EVaelHeroClass::Engineer, Player->GetBaseLook() == 1);
+		Engineer->LearnAllPlans();
+		const bool bStage2 = Id.EndsWith(TEXT("2"));
+		const FString Set = bStage2 ? Id.LeftChop(1) : Id;
+		for (int32 Stage = 1; Stage <= (bStage2 ? 2 : 1); ++Stage)
+		{
+			for (int32 Place = 0; Place < 4; ++Place)
+			{
+				FillMaterials();
+				Engineer->Build(FName(*FString::Printf(TEXT("%s%s_%d"), *Set, Stage == 1 ? TEXT("") : TEXT("2"), Place)), true);
+			}
+		}
+		Engineer->Wear(FName(*FString::Printf(TEXT("%s%s_1"), *Set, bStage2 ? TEXT("2") : TEXT(""))));
+		UE_LOG(LogVael, Display, TEXT("[Tragen] %s stage %d"), *Set, Engineer->GetSetStage(FName(*Set)));
 		return;
 	}
 	if (What == TEXT("glutkrone") || What == TEXT("drehtanz") || What == TEXT("pirouette"))
