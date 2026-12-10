@@ -17,15 +17,36 @@ enum class EVaelChainCrabState : uint8
 	Loose,
 	/** Bottom of a tower: holds still and carries the others */
 	Base,
-	/** Runs to the tower to climb it */
+	/** Runs to its place in a shape */
 	Approach,
-	/** In the air, on its way onto the crab below */
+	/** In the air, on its way to its place */
 	Jumping,
-	/** Clicked in: its ball feet sit in the sockets of the crab below */
-	Seated
+	/** Tower: clicked in, its ball feet sit on the sockets of the crab below */
+	Seated,
+	/** Whip, wall or ring: hooked to its neighbours */
+	Linked,
+	/** Whip: the crab on the ground that holds the chain in its big claw and walks freely */
+	Anchor
 };
 
-/** Values of the Kettenkrabbe and of its towers */
+/** Shapes a swarm builds */
+UENUM(BlueprintType)
+enum class EVaelCrabForm : uint8
+{
+	None,
+	/** Stacked on each other's back, the top one draws lightning */
+	Tower,
+	/** Hanging claw in claw from the big claw of a crab on the ground, swung at the players */
+	Whip,
+	/** Standing on their claws side by side, spiked backs to the players, legs hooked into each other */
+	Wall,
+	/** Legs hooked into a wheel, spiked backs outward, rolling at the players */
+	Roller,
+	/** Ring around a player, spiked backs inward, legs hooked */
+	Cage
+};
+
+/** Values of the Kettenkrabbe and of its shapes */
 UCLASS(BlueprintType)
 class UVaelChainCrabData : public UVaelCreatureData
 {
@@ -39,75 +60,147 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 100))
 	float SwarmRadius = 900.0f;
 
-	/** The swarm builds a tower once a player is this close (cm) and enough crabs are free */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float TowerRange = 1500.0f;
+	/** The swarm builds a shape once a player is this close (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
+	float FormRange = 1500.0f;
 
-	/** Fewest and most crabs in a tower */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 2))
-	int32 MinTowerCrabs = 4;
+	/** Fewest and most crabs in a shape */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
+	int32 MinFormCrabs = 4;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 2))
-	int32 MaxTowerCrabs = 10;
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 2))
+	int32 MaxFormCrabs = 10;
 
-	/** A climber jumps onto the tower from this far (cm) */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 50))
+	/** Seconds after a shape fell apart before the swarm builds the next one, and the crabs lie dazed meanwhile */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
+	float FormCooldown = 6.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
+	float FallDaze = 1.3f;
+
+	/** Damage to the crabs of a wall, wheel or ring (or to the bottom of a tower) that breaks it */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Swarm", meta = (ClampMin = 0))
+	float BreakDamage = 22.0f;
+
+	/** A crab jumps to its place from this far (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Joining", meta = (ClampMin = 50))
 	float JumpReach = 380.0f;
 
-	/** Seconds of one jump onto the crab below: short, so the tower snaps together */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0.1))
-	float JumpTime = 0.34f;
+	/** Seconds of one jump to a place: short, so the shapes snap together */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Joining", meta = (ClampMin = 0.1))
+	float JumpTime = 0.32f;
 
-	/** The next crab jumps when the one before it is this far through its jump (0..1), so they come one right after another */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0, ClampMax = 1))
+	/** The next crab jumps when the one before it is this far through its jump (0..1) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Joining", meta = (ClampMin = 0, ClampMax = 1))
 	float JumpOverlap = 0.6f;
 
 	/** Height of the arc of a jump above the higher of its two ends, in cm */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Joining", meta = (ClampMin = 0))
 	float JumpArc = 55.0f;
 
-	/** Feet of a seated crab stand this far (cm) above the sockets of the crab below, its legs reach down into them */
+	/** Tower: the actor of a crab stands this far (cm) above the middle of the sockets below plus its half height */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float StackLift = 6.0f;
+	float StackLift = 3.0f;
 
-	/** The balls sink this deep (cm) into the sockets */
+	/** Radius of the ball feet and how deep (cm) they sit in the turquoise sockets */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float SocketSink = 1.2f;
-
-	/** Sway of the tower in degrees per crab, and how hard a click jolts the crabs below (cm) */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float SwayPerLevel = 0.7f;
+	float BallRadius = 1.6f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float ClickJolt = 3.0f;
+	float SocketSink = 0.4f;
+
+	/** Sway of a seated crab on its legs in degrees per level (most at level 6); the balls stay in the sockets */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
+	float SwayPerLevel = 0.6f;
+
+	/** How hard a click jolts the crabs below (cm) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
+	float ClickJolt = 2.5f;
 
 	/** A full tower stands this long before it falls apart by itself, in seconds */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 1))
 	float TowerDuration = 14.0f;
 
-	/** Damage to the bottom crab that topples the tower */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float BaseBreakDamage = 18.0f;
-
-	/** Seconds the crabs lie dazed after the tower fell, and before the swarm builds the next one */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float FallDaze = 1.3f;
-
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
-	float TowerCooldown = 7.0f;
-
 	/** The top crab draws lightning down on the players: seconds between strikes, warning time, radius and damage */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Lightning", meta = (ClampMin = 0.3))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0.3))
 	float StrikeInterval = 2.4f;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Lightning", meta = (ClampMin = 0.1))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0.1))
 	float StrikeWarning = 0.8f;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Lightning", meta = (ClampMin = 10))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 10))
 	float StrikeRadius = 170.0f;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Lightning", meta = (ClampMin = 0))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Tower", meta = (ClampMin = 0))
 	float StrikeDamage = 14.0f;
+
+	/** Whip: damage per swing, seconds of a swing and between swings, sideways and upward pull on the end of the chain
+	 *  (cm/s²), how long the chain holds */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Whip", meta = (ClampMin = 0))
+	float WhipDamage = 9.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Whip", meta = (ClampMin = 0.1))
+	float SwingTime = 0.5f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Whip", meta = (ClampMin = 0.1))
+	float SwingInterval = 1.4f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Whip", meta = (ClampMin = 0))
+	float SwingPull = 9000.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Whip", meta = (ClampMin = 0))
+	float SwingLift = 2600.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Whip", meta = (ClampMin = 1))
+	float WhipDuration = 16.0f;
+
+	/** Wall, wheel and ring: distance of hooked crabs (cm), and how much wider they land before they pull together */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 10))
+	float HookSpacing = 30.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 1))
+	float LooseSpacingScale = 1.5f;
+
+	/** Seconds the hooked crabs take to pull together */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0.05))
+	float PullTime = 0.3f;
+
+	/** Thorns of the spiked backs: damage on touch and seconds between two */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float ThornDamage = 6.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0.1))
+	float ThornInterval = 0.8f;
+
+	/** Wall: speed it walks at the players (cm/s) and how long it stands */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float WallSpeed = 110.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 1))
+	float WallDuration = 11.0f;
+
+	/** Wheel: top speed (cm/s), its gain per second, turn rate in degrees per second, damage on a hit, how long it rolls */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float RollSpeed = 700.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float RollAcceleration = 900.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float RollTurnRate = 70.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float RollDamage = 12.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 1))
+	float RollDuration = 10.0f;
+
+	/** Ring around a player: it closes when a player is this close (cm) and holds this long */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 0))
+	float CageRange = 380.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Hooked", meta = (ClampMin = 1))
+	float CageDuration = 6.0f;
 
 	/** Pinch of a loose crab: reach beyond its body, damage and seconds between pinches */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Pinch", meta = (ClampMin = 0))
@@ -121,12 +214,18 @@ public:
 };
 
 /**
- *  Kettenkrabbe (coasts): a flat basalt crab with eight ball feet and eight glowing sockets in its back. Alone it is
- *  weak; a swarm of 5-10 builds itself into shapes. First shape, the tower: the crabs jump one right after another
- *  onto each other, each one's ball feet click into the sockets of the one below ("Klack": sound, spark, a jolt down
- *  the tower), until up to ten stand stacked like plates, swaying a little. The top crab rears up with its claws to
- *  the sky and draws lightning down on the players. Hitting the bottom crab hard enough topples the tower; the crabs
- *  tumble off dazed and build it again later. Boris 2026-12-10. Values in UVaelChainCrabData.
+ *  Kettenkrabbe (coasts): a flat basalt crab with eight ball feet, eight turquoise sockets in its back, a big claw (left)
+ *  and a small one (right), eyes on stalks. Alone it is weak; a swarm of 5-10 builds itself into shapes (Boris 2026-12-10):
+ *  - Tower: the crabs jump one right after another onto each other; the balls of the feet snap onto the turquoise sockets
+ *    of the one below ("Klack", sparks, a jolt down the tower). Seated, only the legs sway a little. The top one rears up
+ *    and draws lightning on the players.
+ *  - Whip: the big claw grips the small claw of the next crab, up to ten in a chain. The crab on the ground walks freely
+ *    and swings the chain; the crabs in the air make themselves small (legs and eyes pulled in).
+ *  - Wall: side by side on their claws, spiked backs to the players, legs hooked into the neighbours, pulled together into
+ *    a wall of thorns that walks at the players.
+ *  - Wheel: hooked like the wall into a ring standing upright, spiked backs out, rolling at the players.
+ *  - Cage: hooked into a ring around a player, spiked backs inward.
+ *  Values in UVaelChainCrabData.
  */
 UCLASS()
 class AVaelChainCrab : public AVaelCreature
@@ -144,17 +243,14 @@ public:
 	UFUNCTION(BlueprintPure, Category="Creature")
 	EVaelChainCrabState GetChainState() const { return ChainState; }
 
-	/** Its level in a tower: 0 at the bottom, -1 when not in one */
-	int32 GetTowerLevel() const { return TowerLevel; }
-
-	/** Builds a tower of its swarm now, also without a player near (console VaelKrabbenTurm) */
-	void ForceTower();
-
-	/** Clicks so far, for tests */
-	int32 GetClickCount() const { return ClickCount; }
+	/** Builds this shape with its swarm now, also without a player near (console VaelKrabbenForm) */
+	void ForceForm(EVaelCrabForm InForm);
 
 	/** World spot of a socket in its back for the leg of a crab above (like leg_L1), false if the mesh has none */
 	bool GetSocketFor(const FString& LegName, FVector& OutSpot) const;
+
+	/** Shape by name for the console: Turm, Peitsche, Schild, Rad, Falle */
+	static EVaelCrabForm ParseForm(const FString& Name);
 
 protected:
 
@@ -168,53 +264,118 @@ protected:
 
 private:
 
-	/** The swarm: the leader runs the tower, all crabs of a swarm share its id */
+	// ---- swarm, run by its leader
 	AVaelChainCrab* GetLeader() const;
 	void GatherSwarm(TArray<AVaelChainCrab*>& OutMembers) const;
 	void UpdateLeader(float DeltaSeconds);
-	void StartTower(const AActor* Target);
+	EVaelCrabForm ChooseForm(float Distance, int32 Free) const;
+	void StartForm(EVaelCrabForm InForm, const AActor* Target);
+	void BreakForm();
+	AVaelChainCrab* GetMember(int32 Index) const;
+	bool IsMemberReady(int32 Index) const;
 
-	/** Where it stands on the crab below: actor location and rotation */
+	void UpdateWhip(float DeltaSeconds);
+	void UpdateWall(float DeltaSeconds);
+	void UpdateRoller(float DeltaSeconds);
+	void UpdateCage(float DeltaSeconds);
+	void UpdatePull(float DeltaSeconds);
+
+	/** Place of a member of a whip, wall, wheel or ring, as the leader sees it now */
+	bool GetSlot(int32 Index, FVector& OutLocation, FQuat& OutRotation) const;
+
+	/** Neighbours of a member of a wall, wheel or ring on its right and left side */
+	void GetNeighbours(int32 Index, const AVaelChainCrab*& OutRight, const AVaelChainCrab*& OutLeft) const;
+
+	/** Distance of hooked crabs right now (wider while they still pull together) */
+	float GetHookSpacing() const;
+
+	// ---- its own place
+	/** Where it goes in its shape now */
+	bool ComputeTarget(FVector& OutLocation, FQuat& OutRotation) const;
 	bool ComputeSeat(FVector& OutLocation, FQuat& OutRotation) const;
-
-	/** Feet onto the sockets of the crab below, firmly at 1 */
-	void LockFeetToBelow(float Alpha);
 
 	void UpdateApproach(float DeltaSeconds);
 	void UpdateJump(float DeltaSeconds);
 	void UpdateSeat(float DeltaSeconds);
+	void UpdateLinked(float DeltaSeconds);
+	void Land();
 
-	/** Clicks in: sound, spark from the sockets, a jolt down the tower */
-	void ClickIn();
+	/** Targets of the ball feet on the sockets of the crab below, by leg */
+	bool GetBelowTargets(TArray<FVector>& OutTargets) const;
 
-	/** Lets it go of the tower: tumbles down outwards and lies dazed a moment */
+	/** Feet onto the sockets of the crab below, firmly at 1 */
+	void LockFeetToBelow(float Alpha);
+
+	/** Feet held where they rest on the body (and folded in by the curl), for crabs in the air */
+	void TuckLegs(float Curl);
+
+	/** Feet hooked into the legs of the neighbours to its right and left (nullptr: none on that side) */
+	void HookLegs(const AVaelChainCrab* RightNeighbour, const AVaelChainCrab* LeftNeighbour, float Alpha);
+
+	/** Middle of the lower leg of one of its legs in the world, for a neighbour to hook into */
+	FVector GetHookSpot(const FString& LegName) const;
+
+	/** Eyes out (1) or pulled in to the body (0), eased */
+	void UpdateEyes(float DeltaSeconds);
+
+	/** Reference pose spot of a bone in the frame of the actor */
+	FVector RestLocal(FName Bone) const;
+
+	/** Clicks in: sound, sparks at the given spots, a jolt down the tower */
+	void ClickIn(const TArray<FVector>& SparkSpots, float Pitch);
+
+	/** Lets it go of its shape: tumbles off outwards and lies dazed a moment */
 	void FallOff(const FVector& Away);
 
-	/** Takes it out of the tower and its crowd so it walks again */
-	void SetTowerMode(bool bInTower);
+	/** In a shape: moved by the shape, no walking; blocks players only if asked (the ring around a player) */
+	void SetShapeMode(bool bInShape);
 
-	/** The whole tower of this swarm falls from the given level up */
-	void ToppleFrom(int32 Level);
+	void ToppleTowerFrom(int32 Level);
 
-	/** Top crab of a standing tower: warns, then strikes */
 	void UpdateLightning(float DeltaSeconds);
 
-	void PlayKlack(float Pitch);
+	void PlayKlack(float Pitch, float Volume = 1.0f);
 
+	// ---- leader state
+	EVaelCrabForm Form = EVaelCrabForm::None;
+	EVaelCrabForm LastForm = EVaelCrabForm::None;
+	TArray<TWeakObjectPtr<AVaelChainCrab>> Members;
+	bool bFormUp = false;
+	float FormClock = 0.0f;
+	float FormDamage = 0.0f;
+	float GroupCooldown = 0.4f;
+	float ThornClock = 0.0f;
+	float Pull = 0.0f;
+	bool bPulledKlack = false;
+	FVector FormCenter = FVector::ZeroVector;
+	FVector FormDirection = FVector::ForwardVector;
+	float FormRadius = 0.0f;
+	TWeakObjectPtr<AActor> FormTarget;
+
+	// whip
+	TArray<FVector> ChainPoints;
+	TArray<FVector> ChainPrevious;
+	float ChainLink = 12.0f;
+	float SwingClock = -1.0f;
+	float SwingCooldown = 0.5f;
+	float SwingSign = 1.0f;
+	bool bSwingHit = false;
+
+	// wheel
+	float RollAngle = 0.0f;
+	float RollVelocity = 0.0f;
+	float RollLean = 0.0f;
+	float RollBlocked = 0.0f;
+	float RollHitCooldown = 0.0f;
+
+	bool bPrecisionLogged = false;
+
+	// ---- own state
 	EVaelChainCrabState ChainState = EVaelChainCrabState::Loose;
-
-	/** Id of its swarm (unique id of the crab it was formed around), 0 before it looked for one */
 	uint32 SwarmId = 0;
 	bool bSwarmScanned = false;
-
-	/** Tower state, kept by the leader */
-	bool bTowerUp = false;
-	float TowerClock = 0.0f;
-	float GroupCooldown = 0.4f;
-	TArray<TWeakObjectPtr<AVaelChainCrab>> Tower;
-
-	/** Its own place in a tower */
-	int32 TowerLevel = -1;
+	int32 FormIndex = -1;
+	TWeakObjectPtr<AVaelChainCrab> LeaderOfShape;
 	TWeakObjectPtr<AVaelChainCrab> Below;
 	float ApproachClock = 0.0f;
 	float JumpClock = 0.0f;
@@ -222,23 +383,24 @@ private:
 	FQuat JumpStartRotation = FQuat::Identity;
 	float SwayPhase = 0.0f;
 	float YawJitter = 0.0f;
-
-	/** Down and back of the seat after a click on or above it, in cm, and its speed */
 	float Bump = 0.0f;
 	float BumpVelocity = 0.0f;
-
-	/** Glow of the sockets after a click */
 	float SocketGlow = 0.0f;
-
-	/** Lightning of the top crab: seconds to the next strike, warning clock (negative when none) and the spot */
+	float EyesOut = 1.0f;
+	float EyesTarget = 1.0f;
 	float StrikeCountdown = 1.2f;
 	float WarningClock = -1.0f;
 	FVector StrikeSpot = FVector::ZeroVector;
 	float SparkCountdown = 0.0f;
-
 	float PinchCooldown = 0.0f;
-	float BaseDamage = 0.0f;
-	int32 ClickCount = 0;
+
+	/** Actor it ticks after while in a shape */
+	TWeakObjectPtr<AActor> TickAfter;
+
+	/** Precision log of the tower: targets and ball spots of the last frame, worst distance so far */
+	float WorstSeat = 0.0f;
+
+	mutable TMap<FName, FVector> RestCache;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USoundAttenuation> KlackAttenuation;

@@ -179,9 +179,9 @@ public:
 	UFUNCTION(Exec)
 	void VaelTodAlle();
 
-	/** The swarm of the nearest Kettenkrabbe builds its tower now */
+	/** The swarm of the nearest Kettenkrabbe builds this shape now: Turm, Peitsche, Schild, Rad or Falle (ring around the player) */
 	UFUNCTION(Exec)
-	void VaelKrabbenTurm();
+	void VaelKrabbenForm(const FString& Name = TEXT("Turm"));
 
 	/** Picture against smoothness, for weaker graphics cards: hoch (as made, default), mittel (80 % render size, upscaled by TSR,
 	 *  shadows and global light one step down), niedrig (65 %, two steps down). Example: VaelGrafik mittel */

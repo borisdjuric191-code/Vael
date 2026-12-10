@@ -97,11 +97,20 @@ public:
 	 *  While locked the feet take no steps and the body keeps its height above the actor (plus BodyLift, in cm). */
 	void SetFootLocks(const TArray<FVector>& WorldSpots, float Alpha, float BodyLift = 0.0f);
 
+	/** Asks for the lock spots again right before the legs are posed (for spots on something that moves this frame) */
+	void SetFootLockSource(TFunction<void(TArray<FVector>&)> InSource) { LockSource = MoveTemp(InSource); }
+
+	/** Largest distance of a held foot end from its spot after the last posing, in cm */
+	float GetLockError() const { return LockError; }
+
 	/** Lets the feet walk again and plants them where they stand */
 	void ClearFootLocks();
 
 	/** True while SetFootLocks holds the feet */
 	bool HasFootLocks() const { return LockAlpha > 0.0f; }
+
+	/** Where the end of a leg (its tip, else its foot) rests in the reference pose, in component space */
+	FVector GetRestFoot(int32 LegIndex) const { return Legs.IsValidIndex(LegIndex) ? Legs[LegIndex].RestFoot : FVector::ZeroVector; }
 
 	/** Name of a leg without the bone part, like leg_L1 */
 	FString GetLegName(int32 LegIndex) const;
@@ -134,7 +143,14 @@ private:
 		FName Tibia;
 		FName Foot;
 
-		/** Where the foot rests in the reference pose, in component space */
+		/** Optional end of the leg below the foot (leg_L1_tip, the middle of a ball foot); when there, it is the point that
+		 *  is placed instead of the foot bone. Rigid to the foot. */
+		FName Tip;
+
+		/** True if the femur has no length (the rig starts the knee at the hip): tibia and foot are the two bones then */
+		bool bShortFemur = false;
+
+		/** Where the foot (or its tip) rests in the reference pose, in component space */
 		FVector RestFoot = FVector::ZeroVector;
 
 		/** Group that steps together; the groups take turns */
@@ -200,4 +216,6 @@ private:
 	TArray<FVector> LockSpots;
 	float LockAlpha = 0.0f;
 	float LockBodyLift = 0.0f;
+	TFunction<void(TArray<FVector>&)> LockSource;
+	float LockError = 0.0f;
 };

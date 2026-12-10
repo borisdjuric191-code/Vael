@@ -1783,7 +1783,7 @@ void UVaelCheatManager::VaelGrafik(const FString& Stufe)
 	UE_LOG(LogVael, Display, TEXT("VaelGrafik: %s (render size %s %%, shadows/light/reflections %s)"), Step == 0 ? TEXT("hoch") : Step == 1 ? TEXT("mittel") : TEXT("niedrig"), Percent[Step], Quality[Step]);
 }
 
-void UVaelCheatManager::VaelKrabbenTurm()
+void UVaelCheatManager::VaelKrabbenForm(const FString& Name)
 {
 	// The swarm of the nearest Kettenkrabbe builds its tower now
 	const APawn* PlayerPawn = GetOuterAPlayerController()->GetPawn();
@@ -1797,10 +1797,16 @@ void UVaelCheatManager::VaelKrabbenTurm()
 	}
 	if (Nearest == nullptr)
 	{
-		UE_LOG(LogVael, Warning, TEXT("VaelKrabbenTurm: no Kettenkrabbe, spawn some with VaelSpawn Kettenkrabbe 7"));
+		UE_LOG(LogVael, Warning, TEXT("VaelKrabbenForm: no Kettenkrabbe, spawn some with VaelSpawn Kettenkrabbe 7"));
 		return;
 	}
-	Nearest->ForceTower();
+	const EVaelCrabForm Wanted = AVaelChainCrab::ParseForm(Name);
+	if (Wanted == EVaelCrabForm::None)
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelKrabbenForm: unknown shape %s. Use Turm, Peitsche, Schild, Rad or Falle."), *Name);
+		return;
+	}
+	Nearest->ForceForm(Wanted);
 }
 
 void UVaelCheatManager::VaelTodAlle()

@@ -73,6 +73,15 @@ void UVaelLegIKComponent::Setup(UPoseableMeshComponent* InMesh)
 		}
 
 		Leg.RestFoot = FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, FootIndex).GetLocation();
+		const int32 TipIndex = RefSkeleton.FindBoneIndex(*(Base + TEXT("_tip")));
+		if (TipIndex != INDEX_NONE)
+		{
+			Leg.Tip = *(Base + TEXT("_tip"));
+			Leg.RestFoot = FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, TipIndex).GetLocation();
+		}
+		const FVector RestFemur = FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, RefSkeleton.FindBoneIndex(Leg.Femur)).GetLocation();
+		const FVector RestTibia = FAnimationRuntime::GetComponentSpaceTransformRefPose(RefSkeleton, RefSkeleton.FindBoneIndex(Leg.Tibia)).GetLocation();
+		Leg.bShortFemur = FVector::Dist(RestFemur, RestTibia) < 0.3f;
 
 		// Tripod gait: L1, R2, L3 step together, then R1, L2, R3
 		const TCHAR Side = Base.Len() > 4 ? Base[4] : TEXT('L');
@@ -386,6 +395,7 @@ void UVaelLegIKComponent::SolveLeg(const FVaelLeg& Leg, const FVector& WorldTarg
 	const FTransform TibiaT = Mesh->GetBoneTransformByName(Leg.Tibia, EBoneSpaces::ComponentSpace);
 	const FTransform FootT = Mesh->GetBoneTransformByName(Leg.Foot, EBoneSpaces::ComponentSpace);
 	const FTransform BodyT = Mesh->GetBoneTransformByName(BodyBone, EBoneSpaces::ComponentSpace);
+	const FVector TipLocation = Leg.Tip.IsNone() ? FootT.GetLocation() : Mesh->GetBoneTransformByName(Leg.Tip, EBoneSpaces::ComponentSpace).GetLocation();
 
 	const FVector Up = (BodyT.GetRotation() * RestBody.GetRotation().Inverse()).RotateVector(FVector::UpVector);
 	const FVector Pc = CoxaT.GetLocation();
@@ -401,18 +411,21 @@ void UVaelLegIKComponent::SolveLeg(const FVaelLeg& Leg, const FVector& WorldTarg
 
 	// The hip turns the leg around the up axis of the body towards the target
 	FQuat Yaw = FQuat::Identity;
-	const FVector FromFoot = FVector::VectorPlaneProject(FootT.GetLocation() - Pc, Up);
+	const FVector FromFoot = FVector::VectorPlaneProject(TipLocation - Pc, Up);
 	const FVector ToTarget = FVector::VectorPlaneProject(Target - Pc, Up);
 	if (FromFoot.SizeSquared() > 1.0f && ToTarget.SizeSquared() > 1.0f)
 	{
 		Yaw = FQuat::FindBetweenNormals(FromFoot.GetSafeNormal(), ToTarget.GetSafeNormal());
 	}
 
-	const FVector Pf = Pc + Yaw.RotateVector(FemurT.GetLocation() - Pc);
-	const FVector Pk = Pc + Yaw.RotateVector(TibiaT.GetLocation() - Pc);
-	const FVector Pe = Pc + Yaw.RotateVector(FootT.GetLocation() - Pc);
+	// Two bones: femur and tibia, or tibia and foot where the femur has no length. The end (tip or foot) is rigid to the
+	// lower bone, everything below the lower bone turns with it.
+	const FVector Pf = Pc + Yaw.RotateVector((Leg.bShortFemur ? TibiaT : FemurT).GetLocation() - Pc);
+	const FVector Pk = Pc + Yaw.RotateVector((Leg.bShortFemur ? FootT : TibiaT).GetLocation() - Pc);
+	const FVector Pe = Pc + Yaw.RotateVector(TipLocation - Pc);
+	const FVector PFoot = Pc + Yaw.RotateVector(FootT.GetLocation() - Pc);
 
-	// Two bones from the femur: the knee keeps bending the way it does in the reference pose
+	// The knee keeps bending the way it does in the reference pose
 	const float Upper = FVector::Dist(Pf, Pk);
 	const float Lower = FVector::Dist(Pk, Pe);
 	const FVector Reach = Target - Pf;
@@ -435,12 +448,24 @@ void UVaelLegIKComponent::SolveLeg(const FVaelLeg& Leg, const FVector& WorldTarg
 	const FVector Knee = Pf + Direction * Along + Bend * Out;
 	const FVector End = Pf + Direction * Distance;
 
-	const FQuat FemurTurn = FQuat::FindBetweenNormals((Pk - Pf).GetSafeNormal(), (Knee - Pf).GetSafeNormal());
-	const FVector ShinBefore = FemurTurn.RotateVector(Pe - Pk).GetSafeNormal();
-	const FQuat TibiaTurn = FQuat::FindBetweenNormals(ShinBefore, (End - Knee).GetSafeNormal());
+	const FQuat UpperTurn = FQuat::FindBetweenNormals((Pk - Pf).GetSafeNormal(), (Knee - Pf).GetSafeNormal());
+	const FVector ShinBefore = UpperTurn.RotateVector(Pe - Pk).GetSafeNormal();
+	const FQuat LowerTurn = FQuat::FindBetweenNormals(ShinBefore, (End - Knee).GetSafeNormal());
+	const FQuat UpperQ = UpperTurn * Yaw;
+	const FQuat LowerQ = LowerTurn * UpperTurn * Yaw;
 
 	Mesh->SetBoneTransformByName(Leg.Coxa, FTransform(Yaw * CoxaT.GetRotation(), Pc, CoxaT.GetScale3D()), EBoneSpaces::ComponentSpace);
-	Mesh->SetBoneTransformByName(Leg.Femur, FTransform(FemurTurn * Yaw * FemurT.GetRotation(), Pf, FemurT.GetScale3D()), EBoneSpaces::ComponentSpace);
-	Mesh->SetBoneTransformByName(Leg.Tibia, FTransform(TibiaTurn * FemurTurn * Yaw * TibiaT.GetRotation(), Knee, TibiaT.GetScale3D()), EBoneSpaces::ComponentSpace);
-	Mesh->SetBoneTransformByName(Leg.Foot, FTransform(TibiaTurn * FemurTurn * Yaw * FootT.GetRotation(), End, FootT.GetScale3D()), EBoneSpaces::ComponentSpace);
+	if (Leg.bShortFemur)
+	{
+		// Femur sits on the hip end of the tibia; tibia is the upper bone, foot the lower
+		Mesh->SetBoneTransformByName(Leg.Femur, FTransform(UpperQ * FemurT.GetRotation(), Pf, FemurT.GetScale3D()), EBoneSpaces::ComponentSpace);
+		Mesh->SetBoneTransformByName(Leg.Tibia, FTransform(UpperQ * TibiaT.GetRotation(), Pf, TibiaT.GetScale3D()), EBoneSpaces::ComponentSpace);
+		Mesh->SetBoneTransformByName(Leg.Foot, FTransform(LowerQ * FootT.GetRotation(), Knee, FootT.GetScale3D()), EBoneSpaces::ComponentSpace);
+	}
+	else
+	{
+		Mesh->SetBoneTransformByName(Leg.Femur, FTransform(UpperQ * FemurT.GetRotation(), Pf, FemurT.GetScale3D()), EBoneSpaces::ComponentSpace);
+		Mesh->SetBoneTransformByName(Leg.Tibia, FTransform(LowerQ * TibiaT.GetRotation(), Knee, TibiaT.GetScale3D()), EBoneSpaces::ComponentSpace);
+		Mesh->SetBoneTransformByName(Leg.Foot, FTransform(LowerQ * FootT.GetRotation(), Knee + LowerTurn.RotateVector(UpperTurn.RotateVector(PFoot - Pk)), FootT.GetScale3D()), EBoneSpaces::ComponentSpace);
+	}
 }
