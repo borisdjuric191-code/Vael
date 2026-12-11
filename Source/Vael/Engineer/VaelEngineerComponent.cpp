@@ -297,6 +297,8 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		return;
 	}
 	FString Key = Player->IsEngineer() ? FString::JoinBy(Worn, TEXT(","), [](const FName& Id) { return Id.ToString(); }) : FString();
+	// man and woman wear different meshes of some sets (her Glutpanzer, 11.12.2026): a new look redraws them
+	Key += FString::Printf(TEXT("|%d"), Player->GetBaseLook());
 	if (Key == ShownArmor)
 	{
 		return;
@@ -355,8 +357,10 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		const bool bStage2 = Gear != nullptr && Gear->SetStage >= 2;
 		if (Gear != nullptr && Gear->Set == FName(TEXT("Schwarzglut")))
 		{
+			// the woman wears her own Glutpanzer (11.12.2026, RIG_PROFILE=GPF): no UnterarmL, her forearm plates lie in Arme
+			const TCHAR* Prefix = !bStage2 && Player->GetBaseLook() == 1 ? TEXT("GPF") : TEXT("GP");
 			Path = bStage2 ? FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Glutkrone/Koerper/SKM_Ing_GK_%s.SKM_Ing_GK_%s"), Each.Piece, Each.Piece)
-				: FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Glutpanzer/Koerper/SKM_Ing_GP_%s.SKM_Ing_GP_%s"), Each.Piece, Each.Piece);
+				: FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Glutpanzer/Koerper/SKM_Ing_%s_%s.SKM_Ing_%s_%s"), Prefix, Each.Piece, Prefix, Each.Piece);
 		}
 		else if (Gear != nullptr && Gear->Set == FName(TEXT("Aschenjaeger")))
 		{
@@ -600,8 +604,11 @@ void UVaelEngineerComponent::UpdateShellShield()
 	const FVaelGear* ChestGear = GetWorn(EVaelArmorPlace::Chest).IsNone() ? nullptr : VaelEngineerGear::Find(GetWorn(EVaelArmorPlace::Chest));
 	const bool bGlutpanzer = ChestGear != nullptr && ChestGear->Set == FName(TEXT("Schwarzglut")) && ChestGear->SetStage == 1;
 	USkeletalMesh* ChestMesh = bGlutpanzer && Chest != nullptr && Chest->IsVisible() ? Chest->GetSkeletalMeshAsset() : nullptr;
+	// hers (11.12.2026) is the shell of her own Glutpanzer
+	const bool bHers = Player != nullptr && Player->GetBaseLook() == 1;
 	USkeletalMesh* Mesh = ChestMesh != nullptr && Player != nullptr
-		? LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Glutpanzer/Koerper/SKM_Ing_GP_Schild.SKM_Ing_GP_Schild"), nullptr, LOAD_NoWarn | LOAD_Quiet)
+		? LoadObject<USkeletalMesh>(nullptr, bHers ? TEXT("/Game/Vael/Characters/Ingenieur/Glutpanzer/Koerper/SKM_Ing_GPF_Schild.SKM_Ing_GPF_Schild")
+			: TEXT("/Game/Vael/Characters/Ingenieur/Glutpanzer/Koerper/SKM_Ing_GP_Schild.SKM_Ing_GP_Schild"), nullptr, LOAD_NoWarn | LOAD_Quiet)
 		: nullptr;
 	const int32 SpineIndex = ChestMesh != nullptr ? ChestMesh->GetRefSkeleton().FindBoneIndex(Spine) : INDEX_NONE;
 	if (Mesh == nullptr || SpineIndex == INDEX_NONE)
@@ -628,9 +635,14 @@ void UVaelEngineerComponent::UpdateShellShield()
 		ShellShield->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		ShellShield->SetCastShadow(true);
 		ShellShield->ComponentTags.Add(TEXT("VaelKeinZeichen"));
-		ShellShield->SetSkinnedAssetAndUpdate(Mesh);
 		ShellShield->SetupAttachment(Chest, Spine);
 		ShellShield->RegisterComponent();
+		ShellShield->AddTickPrerequisiteComponent(Chest);
+	}
+	// his shell or hers (11.12.2026): the chain is read again when the mesh changes
+	if (ShellShield->GetSkinnedAsset() != Mesh || ShellBones.Num() != ShellBands)
+	{
+		ShellShield->SetSkinnedAssetAndUpdate(Mesh);
 		ShellShield->AddTickPrerequisiteComponent(Chest);
 		// its chain and the axes it curls by, from its rest pose: down along its bands, in toward the body
 		const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();
@@ -651,7 +663,6 @@ void UVaelEngineerComponent::UpdateShellShield()
 			*RestInMesh(ChestMesh->GetRefSkeleton(), SpineIndex).GetLocation().ToCompactString(), *ShellIn.ToCompactString(),
 			Inner != INDEX_NONE ? *(RestInMesh(Skeleton, Inner).GetLocation() - ShellBones[0].GetLocation()).ToCompactString() : TEXT("-"));
 	}
-	ShellShield->SetSkinnedAssetAndUpdate(Mesh);
 	// The shell keeps the coordinates of the chest: relative to the chest's spine_05 it sits where that bone's rest leaves it
 	ShellOnBack = RestInMesh(ChestMesh->GetRefSkeleton(), SpineIndex).Inverse();
 	if (ShellShield->GetAttachParent() != Chest || ShellShield->GetAttachSocketName() != Spine)

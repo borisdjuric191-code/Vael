@@ -115,6 +115,9 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
     skeleton = None
     # the Glutkrone's sting has a chain of its own (26.11.), with its own skeleton
     extra = ("Stachel",) if os.path.exists(os.path.join(rig, "SKM_Ing_{}_Stachel.fbx".format(prefix))) else ()
+    # her Glutpanzer (11.12.2026) brings its back shell, the shield, on a skeleton of its own like his
+    if os.path.exists(os.path.join(rig, "SKM_Ing_{}_Schild.fbx".format(prefix))):
+        extra += ("Schild",)
     for piece in ("Beine", "Brust", "Arme", "Kopf") + extra:
         name = "SKM_Ing_{}_{}".format(prefix, piece)
         # the Langfinger-Kluft (29.11.) has no Kopf: the face stays the MetaHuman's
@@ -129,7 +132,7 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
         ui.set_editor_property("import_textures", False)
         ui.set_editor_property("import_animations", False)
         ui.set_editor_property("create_physics_asset", False)
-        if skeleton is not None and piece != "Stachel":
+        if skeleton is not None and piece not in ("Stachel", "Schild"):
             ui.set_editor_property("skeleton", skeleton)
         ui.skeletal_mesh_import_data.set_editor_property("import_morph_targets", False)
         task = unreal.AssetImportTask()
@@ -148,7 +151,7 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
         build = unreal.SkeletalMeshEditorSubsystem.get_lod_build_settings(mesh, 0)
         build.set_editor_property("use_full_precision_u_vs", True)
         unreal.SkeletalMeshEditorSubsystem.set_lod_build_settings(mesh, 0, build)
-        if skeleton is None and piece != "Stachel":
+        if skeleton is None and piece not in ("Stachel", "Schild"):
             skeleton = mesh.get_editor_property("skeleton")
         set_materials(mesh, mi)
         assets.save_loaded_asset(mesh, False)
@@ -186,7 +189,17 @@ def import_prop(name, mi):
 parent = master()
 # 29.11.: VAEL_NUR_LANGFINGER=1 imports only the Langfinger-Kluft (the other sets are already in and stay untouched)
 LF_ONLY = bool(os.environ.get("VAEL_NUR_LANGFINGER"))
-if LF_ONLY:
+# 11.12.2026: VAEL_NUR_GLUTPANZER_FRAU=1 imports only her Glutpanzer (vael_aschenjaeger_rig.py RIG_PROFILE=GPF)
+GPF_ONLY = bool(os.environ.get("VAEL_NUR_GLUTPANZER_FRAU"))
+if GPF_ONLY:
+    GP = "/Game/Vael/Characters/Ingenieur/Glutpanzer"
+    GPF_RIG = "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung_Frau/05_rig"
+    # on his master M_Ing_Glutpanzer (Scripts/ImportGlutpanzer.py), so her seams glow like his: it takes the colour alone
+    import_rig(instance(unreal.load_asset(GP + "/M_Ing_Glutpanzer"), os.path.join(GPF_RIG, "Texturen"), "T_Ing_GPF", GP + "/Materialien",
+                        "MI_Ing_GlutpanzerFrau"), GPF_RIG, GP, "GPF")
+    log("Glutpanzer Frau fertig")
+    LF_ONLY = True
+elif LF_ONLY:
     LF = "/Game/Vael/Characters/Ingenieur/Langfinger"
     LF_RIG = "C:/Projekte/Vael_Quellen/Ingenieur/Langfinger/05_rig"
     import_rig(instance(parent, os.path.join(LF_RIG, "Texturen"), "T_Ing_LF", LF + "/Materialien", "MI_Ing_Langfinger"), LF_RIG, LF, "LF")

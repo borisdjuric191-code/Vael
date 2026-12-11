@@ -62,7 +62,7 @@ for s in ("l", "r"):
 
 
 # ---- profiles (26.11.): the same rig for the Aschenjaeger II (Harpyien-Aelteste) and the Glutkrone (Schwarzglut II, Glutkoenigin);
-# RIG_PROFILE=AJ1|AJ2|GK. Joints read from their 03_blender*/raster_*.png like the first.
+# RIG_PROFILE=AJ1|AJ2|GK|LF|GPF. Joints read from their 03_blender*/raster_*.png like the first.
 PROFILE = os.environ.get("RIG_PROFILE", "AJ1")
 PREFIX = "AJ"
 # classification: head above HEAD_Z within HEAD_X of the middle; arms below ARM_Z; legs below LEGS_Z; MANTLE: points beyond
@@ -131,6 +131,30 @@ elif PROFILE == "LF":
         TIPS["ball_" + s] = J(0.094 * sx, -0.12, 0.01)
     # below the chin all is armour; the arms hang from 0.715 down, the legs from the belt pouches at 0.48 down
     HEAD_Z, HEAD_X, ARM_Z, LEGS_Z = 0.845, 0.20, 0.715, 0.47
+elif PROFILE == "GPF":
+    # The Glutpanzer of the engineer woman (17.11., H3.0 from concept Frau B, 40 credits; rigged 11.12.2026 on Boris' "weiter
+    # mit den Rüstungen"). Tripo gave loose plates; vael_glutpanzer_frau_teile.py sorted them into Kopf, Brust, Arme, Beine and
+    # Schild (the back shell, her shield) in 03_teile/Glutpanzer_Frau_Teile.blend: every face goes to the piece nearest to it
+    # there. Joints from Ruestung_Frau/03_blender/raster_*.png (vael: 1545 px a metre); a little smaller than his (head 1.66 m).
+    SRC = "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung_Frau/02_tripo/Glutpanzer_Frau.glb"
+    OUT = "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung_Frau/05_rig"
+    SORTED = "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung_Frau/03_teile/Glutpanzer_Frau_Teile.blend"
+    PREFIX = "GPF"
+    SCALE = 1.95
+    JOINTS = {
+        "root": J(0, 0, 0.0), "pelvis": J(0, -0.02, 0.53), "spine_01": J(0, -0.02, 0.555), "spine_02": J(0, -0.022, 0.60),
+        "spine_03": J(0, -0.024, 0.645), "spine_04": J(0, -0.025, 0.69), "spine_05": J(0, -0.025, 0.74), "neck_01": J(0, -0.025, 0.79),
+        "neck_02": J(0, -0.022, 0.82), "head": J(0, -0.02, 0.85),
+    }
+    TIPS = {"head": J(0, -0.02, 0.97)}
+    for s, sx in (("l", 1.0), ("r", -1.0)):
+        JOINTS.update({
+            "clavicle_" + s: J(0.015 * sx, -0.015, 0.765), "upperarm_" + s: J(0.115 * sx, -0.008, 0.75), "lowerarm_" + s: J(0.162 * sx, -0.008, 0.603),
+            "hand_" + s: J(0.168 * sx, -0.018, 0.493), "thigh_" + s: J(0.07 * sx, -0.02, 0.53), "calf_" + s: J(0.06 * sx, -0.03, 0.305),
+            "foot_" + s: J(0.065 * sx, 0.005, 0.06), "ball_" + s: J(0.065 * sx, -0.07, 0.015),
+        })
+        TIPS["hand_" + s] = J(0.17 * sx, -0.02, 0.41)
+        TIPS["ball_" + s] = J(0.065 * sx, -0.12, 0.01)
 # LF: the Tripo man carries his neck ~8 cm further ahead than the MetaHuman; the face is the MetaHuman's, so the collar must lie
 # round ITS neck. After cutting, the upper body is straightened back by UPRIGHT (Tripo metres) from spine_03 to the neck, the arms
 # moved with their shoulders
@@ -152,6 +176,14 @@ WEIGHT_BONES = {
 }
 if PROFILE == "GK":
     WEIGHT_BONES["Stachel"] = []
+if PROFILE == "GPF":
+    # like his Glutpanzer (vael_glutpanzer_rig.py): the helmet on the head alone, the shell a shield of its own
+    WEIGHT_BONES["Kopf"] = ["head"]
+    WEIGHT_BONES["Brust"] = ["pelvis", "spine_01", "spine_02", "spine_03", "spine_04", "spine_05", "neck_01", "clavicle_l", "clavicle_r",
+                             "upperarm_l", "upperarm_r"]
+    WEIGHT_BONES["Beine"] = ["pelvis", "spine_01", "spine_02", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
+    WEIGHT_BONES["Schild"] = []
+SORTED_TREE = None
 if PROFILE == "LF":
     # no Kopf piece: what place_of calls Kopf is dropped (the Tripo face, hair and goggles); the hood goes with the chest
     del WEIGHT_BONES["Kopf"]
@@ -197,6 +229,8 @@ def place_of(p):
     """Which piece a point of the Tripo figure (unscaled) belongs to"""
     if is_tail(p):
         return "Stachel"
+    if SORTED_TREE is not None:
+        return SORTED_TREE.find(p)[1]
     if PROFILE == "LF":
         # the hood pushed back behind the neck stays (chest); the head itself is dropped
         if p.z > HEAD_Z and abs(p.x) < HEAD_X:
@@ -327,6 +361,97 @@ def export_sting(o):
     log("Stachel {} tris".format(sum(len(p.vertices) - 2 for p in o.data.polygons)))
 
 
+class _Sorted:
+    """The pieces of the sorted plates: which piece the nearest sorted vertex belongs to"""
+    def __init__(self, tree, names):
+        self.tree, self.names = tree, names
+
+    def find(self, p):
+        co, i, d = self.tree.find(p)
+        return co, self.names[i]
+
+
+def load_sorted():
+    global SORTED_TREE
+    from mathutils.kdtree import KDTree
+    with bpy.data.libraries.load(SORTED) as (src, dst):
+        dst.objects = [n for n in src.objects if n.startswith("GP_Frau_")]
+    pts, names = [], []
+    for o in dst.objects:
+        piece = o.name.split("GP_Frau_")[1].split(".")[0]
+        m = o.matrix_world
+        for k, v in enumerate(o.data.vertices):
+            if k % 3:
+                continue
+            pts.append(m @ v.co)
+            names.append(piece)
+    tree = KDTree(len(pts))
+    for i, p in enumerate(pts):
+        tree.insert(p, i)
+    tree.balance()
+    SORTED_TREE = _Sorted(tree, names)
+    for o in dst.objects:
+        bpy.data.objects.remove(o)
+    log("sorted pieces: {} points".format(len(pts)))
+
+
+SHELL_BANDS = 5
+
+
+def export_shell(o):
+    """Her back shell as SKM_Ing_GPF_Schild, like his (vael_glutpanzer_rig.py build_shell): in the coordinates of the armour, a
+    root at the origin, a chain Schild_0..4 down the middle of the shell along its bands (the game curls it into a ball by them)
+    and two unweighted helpers Schild_Seite and Schild_Innen from which the game reads the shell's axes"""
+    verts = [v.co.copy() for v in o.data.vertices]
+    top = max(v.z for v in verts)
+    bottom = min(v.z for v in verts)
+    joints = []
+    for i in range(SHELL_BANDS + 1):
+        z = top - (top - bottom) * i / SHELL_BANDS
+        near = [v for v in verts if abs(v.x) < 0.08 and abs(v.z - z) < 0.06] or [v for v in verts if abs(v.z - z) < 0.06]
+        y = (min(v.y for v in near) + max(v.y for v in near)) * 0.5
+        joints.append(Vector((0.0, y, z)))
+    log("Schild {:.3f}..{:.3f} m, joints {}".format(bottom, top, [[round(c, 3) for c in j] for j in joints]))
+    arm_data = bpy.data.armatures.new("GPF_Schild_Skelett")
+    rig = bpy.data.objects.new("GPF_Schild_Skelett", arm_data)
+    bpy.context.scene.collection.objects.link(rig)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    root = arm_data.edit_bones.new("schild_root")
+    root.head, root.tail = Vector((0, 0, 0)), Vector((0, 0, 0.1))
+    parent = root
+    for i in range(SHELL_BANDS):
+        eb = arm_data.edit_bones.new("Schild_{}".format(i))
+        eb.head, eb.tail = joints[i], joints[i + 1]
+        eb.parent = parent
+        parent = eb
+    for name, off in (("Schild_Seite", Vector((0.1, 0, 0))), ("Schild_Innen", Vector((0, -0.1, 0)))):
+        eb = arm_data.edit_bones.new(name)
+        eb.head, eb.tail = joints[0] + off, joints[0] + off + Vector((0, 0, -0.05))
+        eb.parent = arm_data.edit_bones["Schild_0"]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    groups = {i: o.vertex_groups.new(name="Schild_{}".format(i)) for i in range(SHELL_BANDS)}
+    for v in o.data.vertices:
+        ds = sorted((seg_dist(v.co, joints[i], joints[i + 1]), i) for i in range(SHELL_BANDS))[:2]
+        ws = [(1.0 / (d ** 4 + 1e-6), i) for d, i in ds]
+        total = sum(w for w, _ in ws)
+        for w, i in ws:
+            if w / total > 0.02:
+                groups[i].add([v.index], w / total, "REPLACE")
+    o.parent = rig
+    am = o.modifiers.new("Skelett", "ARMATURE")
+    am.object = rig
+    bpy.ops.object.select_all(action="DESELECT")
+    rig.select_set(True)
+    o.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.export_scene.fbx(filepath=os.path.join(OUT, o.name + ".fbx"), use_selection=True, object_types={"ARMATURE", "MESH"},
+                             apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL", add_leaf_bones=False, bake_anim=False,
+                             use_armature_deform_only=False, mesh_smooth_type="FACE", path_mode="STRIP", armature_nodetype="NULL")
+    log("Schild {} tris".format(sum(len(p.vertices) - 2 for p in o.data.polygons)))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     body = json.load(open(BONES))["bones"]
@@ -346,7 +471,9 @@ def main():
         CENTRE_X = 0.0
     mat = src.material_slots[0].material
     save_textures(mat)
-    mat.name = "MI_Ing_Langfinger" if PROFILE == "LF" else "MI_Ing_Aschenjaeger"
+    mat.name = "MI_Ing_Langfinger" if PROFILE == "LF" else "MI_Ing_GlutpanzerFrau" if PROFILE == "GPF" else "MI_Ing_Aschenjaeger"
+    if PROFILE == "GPF":
+        load_sorted()
     faces = len(src.data.polygons)
     mod = src.modifiers.new("Weniger", "DECIMATE")
     mod.ratio = min(1.0, TRIS / max(faces, 1))
@@ -384,6 +511,9 @@ def main():
         log("upright: neck +{:.3f}, arms +{:.3f}".format(upright(0.80), arm_shift))
 
     sting = pieces.pop("Stachel", None)
+    shell = pieces.pop("Schild", None)
+    if shell is not None:
+        shell.data.transform(Matrix.Scale(SCALE, 4))
     if sting is not None:
         sting.data.transform(Matrix.Scale(SCALE, 4))
     # the armature at the joints, then everything scaled to the engineer
@@ -413,6 +543,14 @@ def main():
             # LF: the pouches low on the chest piece hang from the spine, not from the swinging upper arms
             if PROFILE == "LF" and piece == "Brust" and v.co.z / SCALE < 0.68:
                 use = {b: segs[b] for b in segs if not b.startswith(("upperarm", "clavicle"))}
+            # GPF: the belt and the hip plates round it hang from the pelvis, else turning the thighs into the rest pose splays
+            # them out like a skirt
+            if PROFILE == "GPF" and piece == "Beine" and v.co.z / SCALE > 0.49:
+                use = {b: segs[b] for b in ("pelvis", "spine_01", "spine_02")}
+            # GPF: the hip plates the sorting gave the chest hang beside the hands; on the swinging upper arms they flared out
+            # and its lower rim meets the legs' belt at the back: there both hang from the same bones, else a seam opened
+            if PROFILE == "GPF" and piece == "Brust" and v.co.z / SCALE < 0.66:
+                use = {b: segs[b] for b in ("pelvis", "spine_01", "spine_02", "spine_03", "spine_04")}
             ds = sorted(((seg_dist(v.co, a, c), b) for b, (a, c) in use.items()))[:3]
             ws = [(1.0 / (d ** 4 + 1e-6), b) for d, b in ds]
             total = sum(w for w, _ in ws)
@@ -478,6 +616,8 @@ def main():
         bpy.ops.render.render(write_still=True)
     if sting is not None:
         export_sting(sting)
+    if shell is not None:
+        export_shell(shell)
     log("done")
 
 
