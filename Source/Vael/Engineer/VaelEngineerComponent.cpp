@@ -69,11 +69,14 @@ namespace
 	const FVector TripoEyePoint(0.0f, 9.8f, 168.6f);
 	/** How far the head rises out of the high fur collar of a set that leaves the face free (Langfinger), cm, man and woman:
 	 *  her chin sits lower and needs more (Boris 11.12.2026: "der sieht aus, als hätte er keinen Hals") */
-	constexpr float FreeHeadLift[2] = { 5.5f, 7.0f };
+	constexpr float FreeHeadLift[2] = { 8.0f, 9.5f };
 	/** The goggles pushed up on the brow of his Tripo heads (11.12.2026): from the point between the eyes, +Y ahead; tilted far
 	 *  back so the lenses lie on the forehead at the hairline and the band runs above the ears */
 	const FVector TripoBrowOffset(0.0f, -0.4f, 4.6f);
 	constexpr float TripoBrowPitch = 45.0f;
+	/** Across (cm, component X) for the fitted brow goggles of man and woman: hers sit 1.5 cm over in the game against Blender
+	 *  (seen in game 11.12.2026, Tools/Ingenieur/vael_quarzbrille_stirn.py) */
+	constexpr float TripoBrowShift[2] = { 0.0f, -1.5f };
 	/** The Doppelsichel of the Aschenjaeger (26.11.): damage per cut, the hold that makes the throw a curve round the aim point (s),
 	 *  how early before it arrives the button may go down to catch it (s), and how much faster and harder a caught throw is */
 	constexpr float SickleDamage = 16.0f;
@@ -773,9 +776,12 @@ void UVaelEngineerComponent::UpdateCarriedMeshes()
 	const bool bPack = bShow && !IsPanzer(EVaelArmorPlace::Chest);
 	// the ring of pouches is cut for the bare body and stood out of the Glutpanzer's thick belt: its legs wear their own belt
 	const bool bPouchBelt = bShow && !IsPanzer(EVaelArmorPlace::Legs);
-	if (bBrow != bShownGogglesOnBrow)
+	// the goggles are fitted to the head they sit on: a new look (man, woman) sets them anew
+	const int32 Look = GetPlayer() != nullptr ? GetPlayer()->GetBaseLook() : 0;
+	if (bBrow != bShownGogglesOnBrow || Look != ShownGogglesLook)
 	{
 		bShownGogglesOnBrow = bBrow;
+		ShownGogglesLook = Look;
 		bShownGoggles = !bGoggles;
 	}
 	if (Tier == ShownPouchTier && bGoggles == bShownGoggles && bShow == bShownPack && bPack == bShownBackpack && bPouchBelt == bShownPouchBelt && (!bGoggles || GetGlass() == ShownGlass))
@@ -868,7 +874,10 @@ void UVaelEngineerComponent::UpdateBaseCovered()
 		}
 		// a whole set that leaves the face free (Langfinger) has a high collar: the head rises out of it a little, else he
 		// looks as if he had no neck (Boris 11.12.2026); the seam at the neck stays under the collar
-		const FVector Lift(0.0f, 0.0f, bHideBody && bShow ? FreeHeadLift[Player->GetBaseLook() == 1 ? 1 : 0] : 0.0f);
+		const bool bFree = bHideBody && bShow;
+		// and without his shirt collar, which would stick out of the fur
+		Player->SetEngineerFreeHead(bFree);
+		const FVector Lift(0.0f, 0.0f, bFree ? FreeHeadLift[Player->GetBaseLook() == 1 ? 1 : 0] : 0.0f);
 		if (!Head->GetRelativeLocation().Equals(Lift, 0.01f))
 		{
 			Head->SetRelativeLocation(Lift);
@@ -918,8 +927,16 @@ bool UVaelEngineerComponent::AttachQuartzGoggles()
 	FTransform OnFace(FRotationMatrix::MakeFromXZ(FVector(0.0f, 1.0f, 0.0f), FVector::UpVector).ToQuat(), TripoEyePoint + QuartzGogglesOffset);
 	if (bShownGogglesOnBrow)
 	{
-		// pushed up on the brow (Langfinger-Kluft), the lenses tilted to the sky
-		OnFace.SetLocation(OnFace.GetLocation() + TripoBrowOffset);
+		// pushed up on the brow (Langfinger-Kluft), the lenses tilted to the sky: the goggles with the band laid round his head
+		// (11.12.2026, Tools/Ingenieur/vael_quarzbrille_stirn.py, made for this very place on his man's or her woman's head)
+		const TCHAR* Fitted = Player->GetBaseLook() == 1
+			? TEXT("/Game/Vael/Characters/Ingenieur/Werkstuecke/SM_Ing_Quarzbrille_Stirn_Frau.SM_Ing_Quarzbrille_Stirn_Frau")
+			: TEXT("/Game/Vael/Characters/Ingenieur/Werkstuecke/SM_Ing_Quarzbrille_Stirn_Mann.SM_Ing_Quarzbrille_Stirn_Mann");
+		if (UStaticMesh* OnBrow = LoadObject<UStaticMesh>(nullptr, Fitted, nullptr, LOAD_NoWarn | LOAD_Quiet))
+		{
+			Mesh = OnBrow;
+		}
+		OnFace.SetLocation(OnFace.GetLocation() + TripoBrowOffset + FVector(TripoBrowShift[Player->GetBaseLook() == 1 ? 1 : 0], 0.0f, 0.0f));
 		OnFace.SetRotation(OnFace.GetRotation() * FRotator(TripoBrowPitch, 0.0f, 0.0f).Quaternion());
 	}
 	if (GogglesMesh == nullptr)

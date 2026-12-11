@@ -222,6 +222,22 @@ void AVaelCharacter::ApplyFigure(float InHeight, float InBuild)
 	GetMesh()->SetRelativeScale3D(DefaultMeshScale);
 }
 
+void AVaelCharacter::SetEngineerFreeHead(bool bFree)
+{
+	if (!IsEngineer())
+	{
+		return;
+	}
+	const int32 Look = BaseLook == 1 ? 1 : 0;
+	USkeletalMesh* Wanted = bFree ? VaelAssets::LoadOptional(EngineerFreeHeadMeshes[Look]) : nullptr;
+	Wanted = Wanted != nullptr ? Wanted : VaelAssets::LoadOptional(EngineerHeadMeshes[Look]);
+	if (Wanted != nullptr && HeadMesh->GetSkeletalMeshAsset() != Wanted)
+	{
+		HeadMesh->SetSkeletalMesh(Wanted);
+		HeadMesh->SetLeaderPoseComponent(GetMesh());
+	}
+}
+
 void AVaelCharacter::ShowBaseLook()
 {
 	// All figures are his own Tripo meshes since 11.12.2026 (the MetaHumans are gone): the base look shows; what an armour

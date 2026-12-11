@@ -51,11 +51,11 @@
 		},
 		{
 			"Name": "Mutable",
-			"Enabled": true
+			"Enabled": false
 		},
 		{
 			"Name": "MetaHumanCharacter",
-			"Enabled": true
+			"Enabled": false
 		}
 	]
 }

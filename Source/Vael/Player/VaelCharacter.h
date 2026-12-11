@@ -178,6 +178,14 @@ protected:
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurMann/SK_IngenieurMann_Kopf.SK_IngenieurMann_Kopf"))),
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurFrau/SK_IngenieurFrau_Kopf.SK_IngenieurFrau_Kopf"))) };
 
+	/** His heads without the shirt collar (Boris 11.12.2026), shown out of the high collar of a whole set that leaves the face
+	 *  free (Langfinger): the wings of the collar cut off, what is left dark like a neckcloth
+	 *  (Tools/Kreaturenfabrik/blender/vael_mensch_kopf_frei.py) */
+	UPROPERTY(EditAnywhere, Category="Appearance")
+	TSoftObjectPtr<USkeletalMesh> EngineerFreeHeadMeshes[2] = {
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurMann/SK_IngenieurMann_KopfFrei.SK_IngenieurMann_KopfFrei"))),
+		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurFrau/SK_IngenieurFrau_KopfFrei.SK_IngenieurFrau_KopfFrei"))) };
+
 	/** Seconds nothing can hurt the player after a hit */
 	UPROPERTY(EditAnywhere, Category="Combat", meta = (ClampMin = 0))
 	float HitInvulnerability = 0.35f;
@@ -210,6 +218,9 @@ public:
 
 	/** The head of the base look, its own mesh on the bones of the body (a helmet hides it) */
 	USkeletalMeshComponent* GetHeadMesh() const { return HeadMesh; }
+
+	/** The engineer shows his head without the shirt collar (out of a set with a high collar) or his usual one */
+	void SetEngineerFreeHead(bool bFree);
 
 	/** Constructor */
 	AVaelCharacter();

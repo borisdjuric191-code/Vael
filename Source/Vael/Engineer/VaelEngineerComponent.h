@@ -583,6 +583,7 @@ private:
 	bool bShownPouchBelt = false;
 	/** The goggles sit on the brow (Langfinger-Kluft) */
 	bool bShownGogglesOnBrow = false;
+	int32 ShownGogglesLook = 0;
 	void UpdateCarriedMeshes();
 
 	/** The worn armour on the body: helmet, chest plate, two bracers, two greaves of the set of each piece */
