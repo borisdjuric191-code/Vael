@@ -8,8 +8,12 @@ from what the place is like:
     Aschenmark   fields (Ascheäcker), Glutfelder, Schlackenhänge, Kesselgrund, Aschenpass; Glutmotten only near fire
     Sturmzinnen  open sea (Gewitterquallen, sparse), coast (Brandungsrobben, from the shore line of SZ_Orte.json),
                  low, middle and high slopes (by height rank inside the region)
-Eisenschlund has no NPC animals yet and stays empty. The hand-placed groups of PlaceNpcTiere.py stay as they are.
+    Eisenschlund (11.12.2026) smelters and the slag river, the Grubenstadt and pithead, the galleries, the wallows and
+                 water, the giant ribs, high ground, else the slag heaps (places of ES_Orte.json); only on the
+                 Eisenschlund landscapes
+The hand-placed groups of PlaceNpcTiere.py stay as they are.
 Tag VaelNpcTiereFlaeche, folder <Region>/NPC-Tiere/Flaeche; a rerun replaces only these.
+VAEL_TIERE_REGIONEN=Eisenschlund (comma list) fills and replaces only those regions, the others stay untouched.
     UnrealEditor-Cmd.exe C:/Projekte/Vael/Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/FillNpcTiere.py" -unattended -nosplash
 """
 import json
@@ -58,6 +62,18 @@ ASCHENMARK = {
     "ruine": {"Kerzenschnecke": 3, "Strohmaus": 1, "Glockeneule_Flug": 1},
     "feuer": {"Glutmotte": 3, "Funkenfink_Flug": 1, "Kohlenechse": 1},
 }
+EISENSCHLUND = {
+    "huette": {"Schlackeneidechse": 3, "Funkenschmaetzer": 2, "Kernerzfalter": 1, "Schmelzhuhn": 1},
+    "grube": {"Schmelzhuhn": 3, "Schachtratte": 3, "Kanarienfink": 2},
+    "stollen": {"Stollenflatter": 3, "Kernerzfalter": 3, "Schachtratte": 2, "Glimmerspinne": 1},
+    "suhle": {"Rostkroete": 4, "Kanarienfink": 1, "Schlackeneidechse": 1},
+    "rippen": {"Glimmerspinne": 3, "Haldenschliefer": 2, "Stollenflatter": 1, "Erzbock": 1},
+    "hoch": {"Erzbock": 3, "Haldenschliefer": 2, "Stollenflatter": 1, "Funkenschmaetzer": 1},
+    "halde": {"Haldenschliefer": 3, "Erzbock": 2, "Schlackeneidechse": 2, "Schachtratte": 2, "Funkenschmaetzer": 1,
+              "Kanarienfink": 1, "Rostkroete": 1, "Glimmerspinne": 1, "Schmelzhuhn": 1},
+}
+ES = json.load(open(os.path.join(HERE, "Data", "Welt", "ES_Orte.json"), encoding="utf-8"))
+NUR = [r for r in os.environ.get("VAEL_TIERE_REGIONEN", "").split(",") if r]
 STURMZINNEN = {
     "meer": {"Gewitterqualle": 1},
     "kueste": {"Brandungsrobbe": 4, "Raureifhuhn": 1},
@@ -71,13 +87,18 @@ def log(text):
     unreal.log_warning("[TiereFlaeche] " + text)
 
 
-def ground(x, y):
-    """Landscape height at a place in cm, or None (only the landscape, never what stands on it)"""
+def ground(x, y, land=None):
+    """Landscape height at a place in cm, or None (only the landscape, never what stands on it; with land only a
+    landscape whose label contains it)"""
     hits = unreal.SystemLibrary.line_trace_multi(WORLD[0], unreal.Vector(x, y, 400000.0), unreal.Vector(x, y, -100000.0),
                                                  unreal.TraceTypeQuery.TRACE_TYPE_QUERY1, False, [], unreal.DrawDebugTrace.NONE, True)
     for hit in hits or []:
         t = hit.to_tuple()
         if t[9] is not None and isinstance(t[9], unreal.LandscapeProxy):
+            if land is not None:
+                owner = t[9].get_landscape_actor() if isinstance(t[9], unreal.LandscapeStreamingProxy) else t[9]
+                if owner is None or land not in owner.get_actor_label():
+                    return None
             return t[4].z
     return None
 
@@ -122,7 +143,7 @@ def main():
     descs = unreal.WorldPartitionBlueprintLibrary.get_actor_descs()
     unreal.WorldPartitionBlueprintLibrary.load_actors([d.guid for d in descs])
     every = editor.get_all_level_actors()
-    old = [a for a in every if unreal.Name(TAG) in a.tags]
+    old = [a for a in every if unreal.Name(TAG) in a.tags and (not NUR or str(a.get_folder_path()).split("/")[0] in NUR)]
     for a in old:
         editor.destroy_actor(a)
     every = [a for a in editor.get_all_level_actors()]
@@ -152,6 +173,12 @@ def main():
     for name in ("Wetterwarte", "Ordenswache", "Archiv im Fels", "Sturmglocken", "Das Auge", "Tränenkanal"):
         p = SZ["orte"][name]
         free.append((p["x"], p["y"], KEEP_OFF))
+    for p in list(ES["lager"].values()):
+        free.append((p["x"], p["y"], KEEP_OFF + 15.0))
+    for name in ("Schmelzhütten", "Förderturm", "Knochenhalle", "Wachturm der Gilde", "Tiefster Schacht"):
+        p = ES["orte"][name]
+        free.append((p["x"], p["y"], KEEP_OFF))
+    free.append((ES["stollen"]["eisenschlund"]["x"], ES["stollen"]["eisenschlund"]["y"], 30.0))
     hain = None
     for a in every:
         label = a.get_actor_label()
@@ -179,7 +206,7 @@ def main():
         if inside("Wurzelforst"):
             return "Wurzelforst"
         if inside("Eisenschlund"):
-            return None
+            return "Eisenschlund"
         if 0.0 <= x <= am_w and 0.0 <= y <= am_h:
             return "Aschenmark"
         return None
@@ -202,6 +229,22 @@ def main():
                 return ASCHENMARK["ruine"]
             zone = min(zones, key=lambda n: dist(x, y, zones[n]["x"], zones[n]["y"]))
             return ASCHENMARK.get(zone, ASCHENMARK["Kesselgrund"])
+        if region == "Eisenschlund":
+            o = ES["orte"]
+            near = lambda names, r: any(dist(x, y, o[n]["x"], o[n]["y"]) < r for n in names)
+            if near(("Schmelzhütten",), 170.0) or any(dist(x, y, f["x"], f["y"]) < 110.0 for f in ES["quellen"]["Feuer"] + ES["schlackenfluss"]):
+                return EISENSCHLUND["huette"]
+            if near(("Förderturm", "Grubenlaternen"), 180.0) or any(dist(x, y, p["x"], p["y"]) < 220.0 for p in (ES["lager"]["Grubenstadt der Gilde"], ES["lager"]["Schlackentor-Posten"])):
+                return EISENSCHLUND["grube"]
+            if near(("Geflutete Stollen", "Kernerz-Stollen", "Funkenerz-Adern", "Tiefster Schacht", "Rostschwamm-Höhle"), 170.0):
+                return EISENSCHLUND["stollen"]
+            if near(("Salvenschwein-Suhlen",), 170.0) or any(dist(x, y, w["x"], w["y"]) < 130.0 for w in ES["quellen"]["Wasser"]):
+                return EISENSCHLUND["suhle"]
+            if near(("Knochenhalle", "Windschlucht", "Rippenbrücke"), 200.0) or any(dist(x, y, p["x"], p["y"]) < 120.0 for rib in ES["rippen"] for p in rib):
+                return EISENSCHLUND["rippen"]
+            if rank > 0.75:
+                return EISENSCHLUND["hoch"]
+            return EISENSCHLUND["halde"]
         if zm < -2.0:
             return STURMZINNEN["meer"]
         if sea_near:
@@ -216,7 +259,10 @@ def main():
         "Aschenmark": (0.0, 0.0, am_w, am_h),
         "Wurzelforst": tuple(v / M for v in boxes["Wurzelforst"]),
         "Sturmzinnen": tuple(v / M for v in boxes["Sturmzinnen"]),
+        "Eisenschlund": tuple(v / M for v in boxes["Eisenschlund"]),
     }
+    if NUR:
+        spans = {k: v for k, v in spans.items() if k in NUR}
     # the Sturmzinnen coast falls as a cliff: take its known shore line (land side) instead of looking for water
     shore = [(p["x"], p["y"]) for ring in SZ["kueste"] for p in ring if p["z"] > 2.0]
     counts = {}
@@ -229,7 +275,8 @@ def main():
 
     for region, (x0, y0, x1, y1) in spans.items():
         points = []
-        step = SPACING * (0.75 if region == "Wurzelforst" else 1.0)
+        # the walkable Eisenschlund is only the narrow western strip (the broad east is the Rumpf, no terrain yet)
+        step = SPACING * (0.75 if region in ("Wurzelforst", "Eisenschlund") else 1.0)
         nx, ny = int((x1 - x0) / step), int((y1 - y0) / step)
         for i in range(nx + 1):
             for j in range(ny + 1):
@@ -241,7 +288,7 @@ def main():
                 if any(dist(x, y, fx, fy) < r for fx, fy, r in free):
                     skip(region, "frei halten")
                     continue
-                z = ground(x * M, y * M)
+                z = ground(x * M, y * M, "Eisenschlund" if region == "Eisenschlund" else None)
                 if z is None or (region != "Sturmzinnen" and z / M < 0.3):
                     skip(region, "kein Land")
                     continue

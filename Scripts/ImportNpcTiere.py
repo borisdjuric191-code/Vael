@@ -1,6 +1,8 @@
 """08.12.2026: imports the NPC animals of the regions (Vael_Quellen/<Region>_Tiere/<Name>/02_tripo/*.fbx, Tripo models of
 08.12.) as /Game/Vael/Tiere/<Region>/<Model>/SM_Tier_<Model> with their own textures and material, Nanite on, no collision.
 Writes the sizes to Scripts/Data/Tiere/tiere_masse.json (Scripts/PlaceNpcTiere.py reads them).
+11.12.2026: VAEL_TIERE_REGION=Eisenschlund imports only that region and keeps the other entries of tiere_masse.json.
+DREHEN turns a model whose Tripo pose stands wrong (the Kernerzfalter hangs like a pinned moth, wings upright).
     UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script=Scripts/ImportNpcTiere.py -unattended -nosplash
 """
 import glob
@@ -13,6 +15,10 @@ QUELLE = "C:/Projekte/Vael_Quellen"
 ZIEL = "/Game/Vael/Tiere"
 MASSE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Data", "Tiere", "tiere_masse.json")
 eal = unreal.EditorAssetLibrary
+NUR = os.environ.get("VAEL_TIERE_REGION", "")
+# model: rotation at import (roll -90 lays the upright moth flat, back up, head to +Y of Blender)
+MODELL = os.environ.get("VAEL_TIERE_MODELL", "")
+DREHEN = {"Kernerzfalter": unreal.Rotator(roll=-90.0, pitch=0.0, yaw=0.0)}
 
 
 def log(text):
@@ -20,7 +26,7 @@ def log(text):
 
 
 def quellen():
-    return sorted(glob.glob(QUELLE + "/*_Tiere/*/02_tripo/*.fbx"))
+    return sorted(glob.glob(QUELLE + "/" + (NUR or "*") + "_Tiere/" + (MODELL or "*") + "/02_tripo/*.fbx"))
 
 
 def import_one(fbx):
@@ -39,6 +45,8 @@ def import_one(fbx):
     sm.set_editor_property("combine_meshes", True)
     sm.set_editor_property("auto_generate_collision", False)
     sm.set_editor_property("generate_lightmap_u_vs", False)
+    if name in DREHEN:
+        sm.set_editor_property("import_rotation", DREHEN[name])
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", fbx)
     task.set_editor_property("destination_path", ordner)
@@ -68,7 +76,7 @@ def import_one(fbx):
 
 
 def main():
-    masse = {}
+    masse = json.load(open(MASSE, encoding="utf-8")) if NUR and os.path.exists(MASSE) else {}
     for fbx in quellen():
         name, data = import_one(fbx)
         if data:

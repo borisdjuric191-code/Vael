@@ -19,6 +19,8 @@
 #include "Player/VaelCharacter.h"
 #include "UnrealClient.h"
 #include "Vael.h"
+#include "World/VaelWildlife.h"
+#include "Components/StaticMeshComponent.h"
 
 namespace
 {
@@ -219,6 +221,52 @@ void AVaelShowcase::Tick(float DeltaSeconds)
 					WalkCheckTime = Age;
 					WalkCheckLocation = Here;
 				}
+			}
+		}
+	}
+
+	// -VaelShowcaseTier: close camera from the side on the NPC animal (AVaelWildlife) nearest the player, to check its look and
+	// which way it faces while it walks or flies
+	if (FParse::Param(FCommandLine::Get(), TEXT("VaelShowcaseTier")))
+	{
+		APlayerController* PlayerController = GetWorld()->GetFirstPlayerController();
+		const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+		const UStaticMeshComponent* Nearest = nullptr;
+		float Closest = UE_BIG_NUMBER;
+		for (TActorIterator<AVaelWildlife> It(GetWorld()); It && PlayerPawn != nullptr; ++It)
+		{
+			TArray<UStaticMeshComponent*> Bodies;
+			It->GetComponents<UStaticMeshComponent>(Bodies);
+			for (const UStaticMeshComponent* Body : Bodies)
+			{
+				const float Distance = FVector::Dist(Body->GetComponentLocation(), PlayerPawn->GetActorLocation());
+				if (Body->IsVisible() && Distance < Closest)
+				{
+					Nearest = Body;
+					Closest = Distance;
+				}
+			}
+		}
+		if (Nearest != nullptr)
+		{
+			if (Closeup == nullptr)
+			{
+				Closeup = GetWorld()->SpawnActor<ACameraActor>();
+				Closeup->GetCameraComponent()->SetFieldOfView(50.0f);
+				Closeup->GetCameraComponent()->bConstrainAspectRatio = false;
+				Closeup->GetCameraComponent()->PostProcessSettings.bOverride_MotionBlurAmount = true;
+				Closeup->GetCameraComponent()->PostProcessSettings.MotionBlurAmount = 0.0f;
+			}
+			const FVector Focus = Nearest->Bounds.Origin;
+			const float Reach = FMath::Max(Nearest->Bounds.SphereRadius, 15.0f) * 3.2f;
+			// from its right side and a little above and ahead, so the face shows
+			const FVector Ahead = Nearest->GetComponentRotation().Vector().GetSafeNormal2D();
+			const FVector Side = FVector::CrossProduct(FVector::UpVector, Ahead);
+			const FVector Eye = Focus + (Side * 0.85f + Ahead * 0.5f + FVector(0.0f, 0.0f, 0.45f)).GetSafeNormal() * Reach;
+			Closeup->SetActorLocationAndRotation(Eye, (Focus - Eye).Rotation());
+			if (PlayerController->GetViewTarget() != Closeup)
+			{
+				PlayerController->SetViewTarget(Closeup);
 			}
 		}
 	}

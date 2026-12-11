@@ -58,9 +58,94 @@ AVaelArcShot* AVaelArcShot::Lob(UWorld* World, const FVector& InStart, const FVe
 	return Shot;
 }
 
+AVaelArcShot* AVaelArcShot::LobMissile(UWorld* World, const FVector& InStart, const FVector& InEnd, float InFlightTime, float InApex, UStaticMesh* Mesh,
+	float InSpinTurns, UStaticMesh* InSplinterMesh, int32 InSplinterCount, float InScale)
+{
+	if (Mesh == nullptr)
+	{
+		return Lob(World, InStart, InEnd, InFlightTime, InApex, FLinearColor(0.36f, 0.42f, 0.2f));
+	}
+	AVaelArcShot* Shot = Lob(World, InStart, InEnd, InFlightTime, InApex, FLinearColor::White);
+	if (Shot == nullptr)
+	{
+		return nullptr;
+	}
+	Shot->Shell->SetStaticMesh(Mesh);
+	Shot->Shell->EmptyOverrideMaterials();
+	Shot->Shell->SetWorldScale3D(FVector(InScale));
+	Shot->SpinTurns = InSpinTurns;
+	Shot->Wobble = FMath::FRandRange(0.0f, UE_TWO_PI);
+	Shot->SplinterMesh = InSplinterMesh;
+	Shot->SplinterCount = InSplinterMesh != nullptr ? InSplinterCount : 0;
+	Shot->SplinterScale = InScale;
+	return Shot;
+}
+
+bool AVaelArcShot::Burst()
+{
+	if (SplinterCount <= 0 || SplinterMesh == nullptr || GetNetMode() == NM_DedicatedServer)
+	{
+		return false;
+	}
+	Shell->SetVisibility(false);
+	const FVector Ground = GetActorLocation();
+	for (int32 Index = 0; Index < SplinterCount; ++Index)
+	{
+		UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
+		Piece->SetStaticMesh(SplinterMesh);
+		Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Piece->SetCastShadow(false);
+		Piece->SetUsingAbsoluteLocation(true);
+		Piece->SetUsingAbsoluteRotation(true);
+		Piece->SetUsingAbsoluteScale(true);
+		Piece->SetupAttachment(Shell);
+		Piece->RegisterComponent();
+		Piece->SetVisibility(true, false);
+		FSplinter& Splinter = Splinters.AddDefaulted_GetRef();
+		Splinter.Mesh = Piece;
+		Splinter.Scale = SplinterScale * FMath::FRandRange(0.7f, 1.25f);
+		// Up and out in a ring, some flat along the ground, some high
+		const float Angle = UE_TWO_PI * Index / SplinterCount + FMath::FRandRange(-0.4f, 0.4f);
+		Splinter.Velocity = FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * FMath::FRandRange(180.0f, 420.0f) + FVector(0.0f, 0.0f, FMath::FRandRange(220.0f, 520.0f));
+		Splinter.Spin = FVector(FMath::FRandRange(-900.0f, 900.0f), FMath::FRandRange(-900.0f, 900.0f), FMath::FRandRange(-600.0f, 600.0f));
+		Piece->SetWorldLocationAndRotation(Ground + FVector(0.0f, 0.0f, 6.0f), FRotator(FMath::FRandRange(0.0f, 360.0f), FMath::FRandRange(0.0f, 360.0f), 0.0f));
+		Piece->SetWorldScale3D(FVector(Splinter.Scale));
+	}
+	BurstAge = 0.0f;
+	return true;
+}
+
 void AVaelArcShot::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
+
+	// After the burst only the splinters move: they fly, fall, and shrink away on the ground
+	if (BurstAge >= 0.0f)
+	{
+		BurstAge += DeltaSeconds;
+		constexpr float SplinterLife = 1.1f;
+		for (FSplinter& Splinter : Splinters)
+		{
+			Splinter.Velocity.Z -= 980.0f * DeltaSeconds;
+			FVector At = Splinter.Mesh->GetComponentLocation() + Splinter.Velocity * DeltaSeconds;
+			if (Splinter.Velocity.Z < 0.0f && At.Z < End.Z + 2.0f)
+			{
+				// Lands and skids a little
+				At.Z = End.Z + 2.0f;
+				Splinter.Velocity *= FVector(0.45f, 0.45f, -0.25f);
+				Splinter.Spin *= 0.4f;
+			}
+			Splinter.Mesh->SetWorldLocation(At);
+			Splinter.Mesh->AddWorldRotation(FRotator(Splinter.Spin.Y, Splinter.Spin.Z, Splinter.Spin.X) * DeltaSeconds);
+			const float Fade = FMath::Clamp((SplinterLife - BurstAge) / 0.35f, 0.0f, 1.0f);
+			Splinter.Mesh->SetWorldScale3D(FVector(Splinter.Scale * Fade));
+		}
+		if (BurstAge >= SplinterLife)
+		{
+			Destroy();
+		}
+		return;
+	}
 
 	Age += DeltaSeconds;
 	const float Alpha = FMath::Clamp(Age / FlightTime, 0.0f, 1.0f);
@@ -78,9 +163,17 @@ void AVaelArcShot::Tick(float DeltaSeconds)
 	Location.Z = Height;
 	// Points along its flight like a dart
 	const FVector Travel = Location - GetActorLocation();
-	SetActorLocationAndRotation(Location, Travel.IsNearlyZero() ? GetActorRotation() : Travel.Rotation());
+	FQuat Facing = Travel.IsNearlyZero() ? GetActorQuat() : Travel.Rotation().Quaternion();
+	if (SpinTurns != 0.0f)
+	{
+		// Turns round its flight line and wobbles a little, like a thrown nut
+		const float Roll = Age * SpinTurns * UE_TWO_PI;
+		const float Tumble = FMath::DegreesToRadians(14.0f) * FMath::Sin(Age * 9.0f + Wobble);
+		Facing = Facing * FQuat(FVector::ForwardVector, Roll) * FQuat(FVector::RightVector, Tumble);
+	}
+	SetActorLocationAndRotation(Location, Facing);
 
-	if (Alpha >= 1.0f)
+	if (Alpha >= 1.0f && !Burst())
 	{
 		Destroy();
 	}

@@ -83,6 +83,20 @@
    1.5888869029367925e-06
   ]
  },
+ "Erzbock": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Erzbock/M_Erzbock",
+  "max": [
+   25.805667877197266,
+   41.339115142822266,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Erzbock/SM_Tier_Erzbock",
+  "min": [
+   -25.805667877197266,
+   -41.33911895751953,
+   -1.2075059885319206e-06
+  ]
+ },
  "Farnhase": {
   "material": "/Game/Vael/Tiere/Wurzelforst/Farnhase/M_Farnhase",
   "max": [
@@ -195,6 +209,20 @@
    -2.8596730317076435e-08
   ]
  },
+ "Funkenschmaetzer": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Funkenschmaetzer/M_Funkenschmaetzer",
+  "max": [
+   50.00000762939453,
+   22.984315872192383,
+   45.843505859375
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Funkenschmaetzer/SM_Tier_Funkenschmaetzer",
+  "min": [
+   -50.00000762939453,
+   -22.984317779541016,
+   -9.501839599579398e-07
+  ]
+ },
  "Gewitterqualle": {
   "material": "/Game/Vael/Tiere/Sturmzinnen/Gewitterqualle/M_Gewitterqualle",
   "max": [
@@ -207,6 +235,20 @@
    -38.39112091064453,
    -37.18262481689453,
    4.921333243146364e-07
+  ]
+ },
+ "Glimmerspinne": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Glimmerspinne/M_Glimmerspinne",
+  "max": [
+   46.3440055847168,
+   50.0,
+   51.40380859375
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Glimmerspinne/SM_Tier_Glimmerspinne",
+  "min": [
+   -46.343994140625,
+   -50.0000114440918,
+   2.0895245143037755e-06
   ]
  },
  "Glockeneule_Flug": {
@@ -249,6 +291,48 @@
    -50.00000762939453,
    -24.374393463134766,
    1.0139476671611192e-06
+  ]
+ },
+ "Haldenschliefer": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Haldenschliefer/M_Haldenschliefer",
+  "max": [
+   28.897092819213867,
+   50.000003814697266,
+   72.13134765625
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Haldenschliefer/SM_Tier_Haldenschliefer",
+  "min": [
+   -28.897096633911133,
+   -50.00000762939453,
+   9.913367193803424e-07
+  ]
+ },
+ "Kanarienfink": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Kanarienfink/M_Kanarienfink",
+  "max": [
+   50.00000762939453,
+   23.826601028442383,
+   47.607421875
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Kanarienfink/SM_Tier_Kanarienfink",
+  "min": [
+   -50.00000762939453,
+   -23.826602935791016,
+   -9.960056104318937e-07
+  ]
+ },
+ "Kernerzfalter": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Kernerzfalter/M_Kernerzfalter",
+  "max": [
+   50.00000762939453,
+   1.5997585478544352e-07,
+   8.517455101013184
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Kernerzfalter/SM_Tier_Kernerzfalter",
+  "min": [
+   -50.00000762939453,
+   -49.6124267578125,
+   -8.517457962036133
   ]
  },
  "Kerzenschnecke": {
@@ -363,6 +447,20 @@
    -4.6271944142972643e-07
   ]
  },
+ "Rostkroete": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Rostkroete/M_Rostkroete",
+  "max": [
+   42.34619903564453,
+   50.000003814697266,
+   59.43603515625
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Rostkroete/SM_Tier_Rostkroete",
+  "min": [
+   -42.346195220947266,
+   -50.00000762939453,
+   -7.316803163348595e-08
+  ]
+ },
  "Russkraehe_Flug": {
   "material": "/Game/Vael/Tiere/Aschenmark/Russkraehe_Flug/M_Russkraehe_Flug",
   "max": [
@@ -375,6 +473,34 @@
    -50.00000762939453,
    -25.231937408447266,
    -1.2005681071514118e-07
+  ]
+ },
+ "Schachtratte": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Schachtratte/M_Schachtratte",
+  "max": [
+   33.465576171875,
+   50.000003814697266,
+   45.660400390625
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Schachtratte/SM_Tier_Schachtratte",
+  "min": [
+   -33.465576171875,
+   -50.00000762939453,
+   -3.883173746999091e-07
+  ]
+ },
+ "Schlackeneidechse": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Schlackeneidechse/M_Schlackeneidechse",
+  "max": [
+   22.862247467041016,
+   50.000003814697266,
+   40.594482421875
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Schlackeneidechse/SM_Tier_Schlackeneidechse",
+  "min": [
+   -22.862247467041016,
+   -50.00000762939453,
+   2.620574832690181e-07
   ]
  },
  "Schlackenkaefer": {
@@ -403,6 +529,20 @@
    -49.39881134033203,
    -50.00000762939453,
    1.9911546189632645e-08
+  ]
+ },
+ "Schmelzhuhn": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Schmelzhuhn/M_Schmelzhuhn",
+  "max": [
+   44.87915802001953,
+   18.850711822509766,
+   100.0
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Schmelzhuhn/SM_Tier_Schmelzhuhn",
+  "min": [
+   -44.87915802001953,
+   -18.850709915161133,
+   -2.567718127011176e-07
   ]
  },
  "Schneeglimmer": {
@@ -459,6 +599,20 @@
    -50.00000762939453,
    -24.526981353759766,
    -5.495938921740162e-07
+  ]
+ },
+ "Stollenflatter": {
+  "material": "/Game/Vael/Tiere/Eisenschlund/Stollenflatter/M_Stollenflatter",
+  "max": [
+   50.00000762939453,
+   18.145751953125,
+   44.5098876953125
+  ],
+  "mesh": "/Game/Vael/Tiere/Eisenschlund/Stollenflatter/SM_Tier_Stollenflatter",
+  "min": [
+   -50.00000762939453,
+   -18.145753860473633,
+   -7.540909336967161e-07
   ]
  },
  "Strohmaus": {

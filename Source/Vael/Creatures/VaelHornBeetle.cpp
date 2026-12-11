@@ -49,6 +49,11 @@ namespace
 	const FLinearColor BeetleBurnColor(4.0f, 1.2f, 0.2f);
 	const FLinearColor BeetleShotColor(0.36f, 0.42f, 0.2f);
 
+	/** The silk thread between the horns: pieces, thickness (cm) and how far it sags while the horns still spread */
+	constexpr int32 BeetleThreadPieces = 8;
+	constexpr float BeetleThreadThickness = 0.8f;
+	constexpr float BeetleThreadSag = 5.0f;
+
 	/** Sound of the ratchet and the "Klack", made in code until the sound bible gets real recordings */
 	constexpr int32 BeetleSampleRate = 22050;
 
@@ -102,8 +107,13 @@ AVaelHornBeetle::AVaelHornBeetle()
 	Thread->SetUsingAbsoluteRotation(true);
 	Thread->SetUsingAbsoluteScale(true);
 
-	static ConstructorHelpers::FObjectFinder<UStaticMesh> ThreadMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
-	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ThreadMaterialAsset(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
+	// A twisted silk thread of three fibres, as big as the engine cylinder (1 m), and its silk material ("Color", "Glow")
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> ThreadMesh(TEXT("/Game/Vael/Kreaturen/Wurzelforst/Spannhornkaefer/Geschoss/SM_Spannhorn_Faden.SM_Spannhorn_Faden"));
+	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ThreadMaterialAsset(TEXT("/Game/Vael/Kreaturen/Wurzelforst/Spannhornkaefer/Geschoss/M_Spannhorn_Faden.M_Spannhorn_Faden"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> NutMesh(TEXT("/Game/Vael/Kreaturen/Wurzelforst/Spannhornkaefer/Geschoss/SM_Spannhorn_Dornnuss.SM_Spannhorn_Dornnuss"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> SplinterAsset(TEXT("/Game/Vael/Kreaturen/Wurzelforst/Spannhornkaefer/Geschoss/SM_Spannhorn_Splitter.SM_Spannhorn_Splitter"));
+	ShotMesh = NutMesh.Succeeded() ? NutMesh.Object : nullptr;
+	SplinterMesh = SplinterAsset.Succeeded() ? SplinterAsset.Object : nullptr;
 	if (ThreadMesh.Succeeded())
 	{
 		Thread->SetStaticMesh(ThreadMesh.Object);
@@ -163,6 +173,22 @@ void AVaelHornBeetle::BeginPlay()
 	GetFactoryLegs()->OnLegsPosed.AddUObject(this, &AVaelHornBeetle::PoseHorns);
 
 	ThreadMaterial = Thread->CreateAndSetMaterialInstanceDynamic(0);
+	ThreadPieces = { Thread };
+	for (int32 Piece = 1; Piece < BeetleThreadPieces; ++Piece)
+	{
+		UStaticMeshComponent* More = NewObject<UStaticMeshComponent>(this);
+		More->SetStaticMesh(Thread->GetStaticMesh());
+		More->SetMaterial(0, ThreadMaterial);
+		More->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		More->SetCastShadow(false);
+		More->SetUsingAbsoluteLocation(true);
+		More->SetUsingAbsoluteRotation(true);
+		More->SetUsingAbsoluteScale(true);
+		More->SetupAttachment(RootComponent);
+		More->SetVisibility(false);
+		More->RegisterComponent();
+		ThreadPieces.Add(More);
+	}
 
 	ClickAttenuation = NewObject<USoundAttenuation>(this);
 	ClickAttenuation->Attenuation.bAttenuate = true;
@@ -338,11 +364,15 @@ void AVaelHornBeetle::Shoot()
 	Hit.Damage = Data->ShotDamage;
 	Hit.Element = EVaelElement::Earth;
 	Hit.Knockback = 250.0f;
-	AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->ShotRadius, Data->FlightTime, BeetleShotColor);
+	if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->ShotRadius, Data->FlightTime, BeetleShotColor))
+	{
+		Strike->SetLook(EVaelStrikeLook::Burst);
+	}
 
 	const FTransform Middle = GetFactoryMesh()->GetBoneTransformByName(BeetleHornMiddleBone, EBoneSpaces::ComponentSpace);
 	const FVector LocalTip = Middle.TransformPosition(RestHornMiddle.InverseTransformPosition(Data->MiddleHornTip));
-	AVaelArcShot::Lob(GetWorld(), GetFactoryMesh()->GetComponentTransform().TransformPosition(LocalTip), Ground, Data->FlightTime, Data->ShotApex, BeetleShotColor);
+	AVaelArcShot::LobMissile(GetWorld(), GetFactoryMesh()->GetComponentTransform().TransformPosition(LocalTip), Ground, Data->FlightTime, Data->ShotApex,
+		ShotMesh, 2.2f, SplinterMesh, 7);
 
 	// The horns snap back and the body recoils
 	SpreadShown = 1.15f;
@@ -376,7 +406,10 @@ void AVaelHornBeetle::Die()
 {
 	Super::Die();
 
-	Thread->SetVisibility(false);
+	for (UStaticMeshComponent* Piece : ThreadPieces)
+	{
+		Piece->SetVisibility(false);
+	}
 	SpreadTarget = 0.0f;
 	if (UVaelLegIKComponent* LegIK = GetFactoryLegs())
 	{
@@ -420,18 +453,54 @@ void AVaelHornBeetle::PoseHorns()
 	BurnGlow = FMath::Max(BurnGlow - DeltaSeconds, 0.0f);
 	const bool bTensed = !IsDead() && (State == EVaelBeetleState::Tension || State == EVaelBeetleState::Locked);
 	const bool bShowThread = bTensed || BurnGlow > 0.0f;
-	Thread->SetVisibility(bShowThread);
+	for (UStaticMeshComponent* Piece : ThreadPieces)
+	{
+		Piece->SetVisibility(bShowThread);
+	}
 
 	if (bShowThread)
 	{
-		const FVector Span = Tips[1] - Tips[0];
-		const float Length = Span.Size();
-		Thread->SetWorldLocationAndRotation((Tips[0] + Tips[1]) * 0.5f, FRotationMatrix::MakeFromZ(Span.GetSafeNormal()).Rotator());
-		Thread->SetWorldScale3D(FVector(BurnGlow > 0.0f ? 0.03f : 0.016f, BurnGlow > 0.0f ? 0.03f : 0.016f, Length / 100.0f * (BurnGlow > 0.0f ? BurnGlow / 0.35f : 1.0f)));
+		// While the horns spread the thread still sags and trembles; locked it is taut and still. Burning, it parts in
+		// the middle and both halves curl back to the horns
+		const bool bSpreading = State == EVaelBeetleState::Tension;
+		const float Time = GetWorld()->GetTimeSeconds();
+		const float Sag = BurnGlow > 0.0f ? 0.0f : bSpreading ? BeetleThreadSag : 0.4f;
+		const float Burnt = BurnGlow > 0.0f ? 1.0f - BurnGlow / 0.35f : 0.0f;
+		const float Thick = (BurnGlow > 0.0f ? 1.8f : 1.0f) * BeetleThreadThickness / 100.0f;
+		auto PointAt = [&](float T)
+		{
+			FVector Point = FMath::Lerp(Tips[0], Tips[1], T);
+			Point.Z -= Sag * 4.0f * T * (1.0f - T);
+			if (bSpreading)
+			{
+				Point.Z += 0.5f * FMath::Sin(Time * 55.0f + T * 3.0f) * FMath::Sin(T * PI);
+			}
+			return Point;
+		};
+		for (int32 Index = 0; Index < ThreadPieces.Num(); ++Index)
+		{
+			float From = float(Index) / ThreadPieces.Num();
+			float To = float(Index + 1) / ThreadPieces.Num();
+			// Burning: each half shrinks towards its horn
+			if (Burnt > 0.0f)
+			{
+				const float Keep = 0.5f * (1.0f - Burnt);
+				From = From < 0.5f ? FMath::Min(From, Keep) : FMath::Max(From, 1.0f - Keep);
+				To = To <= 0.5f ? FMath::Min(To, Keep) : FMath::Max(To, 1.0f - Keep);
+			}
+			const FVector A = PointAt(From);
+			const FVector B = PointAt(To);
+			const FVector Piece = B - A;
+			UStaticMeshComponent* PieceMesh = ThreadPieces[Index];
+			PieceMesh->SetVisibility(Piece.Size() > 0.2f);
+			PieceMesh->SetWorldLocationAndRotation((A + B) * 0.5f, FRotationMatrix::MakeFromZ(Piece.GetSafeNormal()).Rotator());
+			PieceMesh->SetWorldScale3D(FVector(Thick, Thick, Piece.Size() / 100.0f));
+		}
 
 		if (ThreadMaterial != nullptr)
 		{
 			ThreadMaterial->SetVectorParameterValue(TEXT("Color"), BurnGlow > 0.0f ? BeetleBurnColor : BeetleThreadColor);
+			ThreadMaterial->SetScalarParameterValue(TEXT("Glow"), BurnGlow > 0.0f ? 6.0f : 0.12f);
 		}
 	}
 }

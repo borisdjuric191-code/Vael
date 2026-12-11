@@ -204,6 +204,11 @@ void AVaelEncounterDirector::CleanUp(const FVector& Centre)
 	}
 }
 
+bool AVaelEncounterDirector::WorksAt(const FVector& Location) const
+{
+	return OnlyInLands.IsEmpty() || OnlyInLands.Contains(AVaelRegion::GetLandAt(GetWorld(), Location));
+}
+
 void AVaelEncounterDirector::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
@@ -233,6 +238,13 @@ void AVaelEncounterDirector::Tick(float DeltaSeconds)
 	}
 	LastCentre = Centre;
 	bHasLastCentre = true;
+
+	// Outside its lands the way does not count: crossing into the Wurzelforst starts from nought
+	if (!WorksAt(Centre))
+	{
+		Walked = 0.0f;
+		return;
+	}
 
 	if (bEnabled && Age >= Table->StartGrace && Walked >= NextPackAt)
 	{
@@ -267,7 +279,7 @@ int32 AVaelEncounterDirector::SpawnPackNow()
 		const FVector Spot = Centre + Direction * FMath::FRandRange(Table->SpawnDistance.X, Table->SpawnDistance.Y);
 		return VaelGround::TraceGround(GetWorld(), Spot + FVector(0.0f, 0.0f, 5000.0f), Spot - FVector(0.0f, 0.0f, 8000.0f), Hit)
 			&& Hit.Location.Z >= Table->MinGroundHeight && Hit.ImpactNormal.Z >= Table->MinGroundNormalZ
-			&& !AVaelSafeZone::IsSafe(GetWorld(), Hit.Location, SafeMargin) && !IsOnWater(Hit.Location);
+			&& !AVaelSafeZone::IsSafe(GetWorld(), Hit.Location, SafeMargin) && !IsOnWater(Hit.Location) && WorksAt(Hit.Location);
 	};
 	for (int32 Try = 0; Try < SpotTries; ++Try)
 	{
@@ -307,7 +319,7 @@ int32 AVaelEncounterDirector::SpawnPackNow()
 			const float Angle = UE_TWO_PI * Member / FMath::Max(Count - 1, 1) + FMath::FRandRange(-0.4f, 0.4f);
 			const FVector Offset = Member == 0 ? FVector::ZeroVector : FVector(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f) * Pack->Spread * FMath::FRandRange(0.7f, 1.2f);
 			FVector Ground;
-			if (!AVaelCreature::FindGround(GetWorld(), Hit.Location + Offset, Ground) || Ground.Z < Table->MinGroundHeight || IsOnWater(Ground))
+			if (!AVaelCreature::FindGround(GetWorld(), Hit.Location + Offset, Ground) || Ground.Z < Table->MinGroundHeight || IsOnWater(Ground) || !WorksAt(Ground))
 			{
 				continue;
 			}

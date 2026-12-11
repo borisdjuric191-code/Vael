@@ -550,6 +550,31 @@ void AVaelGroundStrike::Strike()
 		// and lies on as broken ice that fire can melt into water
 		AVaelIceShards::Spawn(GetWorld(), GetActorLocation(), Radius * 0.55f, GetInstigator());
 	}
+	else if (Look == EVaelStrikeLook::Burst)
+	{
+		// The thrown thing breaks on its own (AVaelArcShot splinters); the ground throws up clods and dust
+		FVaelDebris Clods;
+		Clods.Count = 12;
+		Clods.Spread = Radius * 0.35f;
+		Clods.Speed = 300.0f;
+		Clods.Lift = 380.0f;
+		Clods.Lifetime = 0.75f;
+		Clods.MinSize = 3.0f;
+		Clods.MaxSize = 9.0f;
+		Clods.Color = FLinearColor(0.11f, 0.085f, 0.05f);
+		Clods.RockShare = 0.6f;
+		AVaelDebrisBurst::Spawn(this, GetActorLocation() + FVector(0.0f, 0.0f, 6.0f), Clods);
+		FVaelDebris Dust;
+		Dust.Count = 10;
+		Dust.Spread = Radius * 0.5f;
+		Dust.Speed = 160.0f;
+		Dust.Lift = 120.0f;
+		Dust.Lifetime = 0.6f;
+		Dust.MinSize = 10.0f;
+		Dust.MaxSize = 22.0f;
+		Dust.Color = FLinearColor(0.32f, 0.27f, 0.18f);
+		AVaelDebrisBurst::Spawn(this, GetActorLocation() + FVector(0.0f, 0.0f, 4.0f), Dust);
+	}
 	else if (Look != EVaelStrikeLook::Spike)
 	{
 		BuildSpikeCluster();

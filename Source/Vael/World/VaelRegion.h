@@ -113,6 +113,10 @@ public:
 	 *  for every player every frame) */
 	static AVaelRegion* GetRegionOfPawn(UWorld* World, const APawn* Pawn);
 
+	/** The land a location belongs to: the name of the region there, or of the larger region a part belongs to (the
+	 *  Hörner are Sturmzinnen); "Aschenmark", "Wurzelforst", ... Empty without regions */
+	static FString GetLandAt(UWorld* World, const FVector& Location);
+
 	/** True if the location lies in the region's box (or anywhere, for one covering the whole level) */
 	bool Contains(const FVector& Location) const;
 

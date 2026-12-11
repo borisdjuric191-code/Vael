@@ -37,6 +37,10 @@ BLICK = {
     "Raureifhuhn": "+X", "Russkraehe_Flug": "+X", "Schlackenkaefer": "-Y", "Schneeglimmer": "+X", "Silberhoernchen": "-Y",
     "Speiertaube": "+X", "Spiralschnecke": "-Y", "Strohmaus": "+X", "Tauschnaepper_Flug": "+X", "Tauschnaepper": "+Y",
     "Zinnenflatter": "+X", "Zunderigel": "+Y",
+    # Eisenschlund (11.12.2026, read off Blender top and front views; the Kernerzfalter is laid flat at import)
+    "Erzbock": "-Y", "Schlackeneidechse": "-Y", "Rostkroete": "-Y", "Haldenschliefer": "-Y", "Schachtratte": "-Y",
+    "Glimmerspinne": "-Y", "Schmelzhuhn": "+X", "Funkenschmaetzer": "-Y", "Kanarienfink": "-Y", "Stollenflatter": "-Y",
+    "Kernerzfalter": "+Y",
 }
 
 # kind: move, size cm, count, radius cm, speed, flee distance, flee speed, bob cm, steps/s, heights cm (fliers), graze s
@@ -81,6 +85,18 @@ ART = {
     "Speiertaube": dict(move=F, size=60, count=6, radius=1200, speed=550, heights=(1500, 2500), bob=6, step=3),
     "Funkenmuecken": dict(move=H, size=12, count=12, radius=400, speed=120, heights=(100, 400), bob=8, step=2),
     "Schneeglimmer": dict(move=H, size=15, count=10, radius=500, speed=60, heights=(100, 400), bob=10, step=0.8),
+    # Eisenschlund (11.12.2026, Tripo models of 11.12., only spread by FillNpcTiere.py)
+    "Erzbock": dict(move=G, size=170, count=3, radius=2200, speed=90, flee=1200, flee_speed=650, bob=3, step=1.8, graze=(5, 15)),
+    "Schlackeneidechse": dict(move=G, size=75, count=2, radius=900, speed=160, flee=600, flee_speed=520, bob=0.5, step=5, graze=(3, 12)),
+    "Rostkroete": dict(move=G, size=32, count=2, radius=400, speed=60, flee=400, flee_speed=220, bob=12, step=1.5, graze=(6, 20)),
+    "Haldenschliefer": dict(move=G, size=55, count=4, radius=700, speed=80, flee=700, flee_speed=450, bob=3, step=4, graze=(4, 12)),
+    "Schachtratte": dict(move=G, size=32, count=3, radius=600, speed=150, flee=500, flee_speed=450, bob=2, step=6, graze=(2, 6)),
+    "Glimmerspinne": dict(move=G, size=28, count=2, radius=350, speed=70, flee=300, flee_speed=260, bob=0.3, step=8, graze=(3, 10)),
+    "Schmelzhuhn": dict(move=G, size=60, count=4, radius=700, speed=50, flee=500, flee_speed=300, bob=3, step=3, graze=(2, 8)),
+    "Funkenschmaetzer": dict(move=F, size=30, count=4, radius=900, speed=500, heights=(300, 900), bob=6, step=6),
+    "Kanarienfink": dict(move=F, size=22, count=5, radius=700, speed=450, heights=(200, 700), bob=6, step=7),
+    "Stollenflatter": dict(move=F, size=45, count=5, radius=900, speed=520, heights=(400, 1200), bob=10, step=6),
+    "Kernerzfalter": dict(move=F, size=20, count=5, radius=400, speed=200, heights=(100, 350), bob=8, step=5),
 }
 
 # Wurzelforst: kit world cm (creature spots of WF_Kreaturen.json, the ground of the blockout)

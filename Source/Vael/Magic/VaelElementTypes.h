@@ -175,7 +175,10 @@ enum class EVaelStrikeLook : uint8
 	/** No spike: a burning rock falls out of the sky along a slanted path while the warning fills, like the Meteor */
 	Meteor,
 	/** No spike: the ground tears open, every pulse throws black lightning out of the wound, like the Offene Wunde */
-	OpenWound
+	OpenWound,
+	/** No spike: something thrown bursts where it lands and throws up earth and dust, like the thorn nut of the
+	 *  Spannhornkaefer (Boris 2026-12-11: the rising cone "sieht aus wie ein Zylinder") */
+	Burst
 };
 
 /** Own look of a burst around the caster, shown together with its impact effect */

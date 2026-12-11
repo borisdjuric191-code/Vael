@@ -41,6 +41,14 @@ class AVaelHornBeetle : public AVaelCreature
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> Thread;
 
+	/** What it throws: a silk-wrapped thorn nut, and the shell splinters it bursts into
+	 *  (Tools/Kreaturenfabrik/blender/vael_spannhorn_geschoss.py) */
+	UPROPERTY(EditDefaultsOnly, Category="Beetle")
+	TObjectPtr<UStaticMesh> ShotMesh;
+
+	UPROPERTY(EditDefaultsOnly, Category="Beetle")
+	TObjectPtr<UStaticMesh> SplinterMesh;
+
 public:
 
 	/** Constructor */
@@ -133,6 +141,11 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> ThreadMaterial;
+
+	/** The thread in pieces (Thread is the first), so it sags in a curve while the horns spread and burns through in
+	 *  the middle */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> ThreadPieces;
 
 	UPROPERTY(Transient)
 	TObjectPtr<USoundAttenuation> ClickAttenuation;

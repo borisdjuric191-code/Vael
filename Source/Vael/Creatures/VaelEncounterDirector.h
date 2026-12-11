@@ -32,6 +32,15 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Encounters")
 	bool bEnabled = true;
 
+	/** Lands it works in (region names, parts count as their land: AVaelRegion::GetLandAt). Outside them it sends
+	 *  nothing and its packs never stand there; empty = everywhere (the coast crabs). Since all regions share L_Vael
+	 *  the Wurzelforst director sent Rankenluchse into the Aschenmark and the Sturmzinnen (Boris 2026-12-11) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Encounters")
+	TArray<FString> OnlyInLands;
+
+	/** True if packs of this director may stand at the location */
+	bool WorksAt(const FVector& Location) const;
+
 public:
 
 	AVaelEncounterDirector();

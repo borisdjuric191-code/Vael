@@ -401,6 +401,16 @@ AVaelRegion* AVaelRegion::GetRegionAt(UWorld* World, const FVector& Location)
 	return WholeLevel;
 }
 
+FString AVaelRegion::GetLandAt(UWorld* World, const FVector& Location)
+{
+	const AVaelRegion* Region = GetRegionAt(World, Location);
+	if (Region != nullptr && Region->CorruptionFrom != nullptr)
+	{
+		Region = Region->CorruptionFrom;
+	}
+	return Region != nullptr ? Region->RegionName.ToString() : FString();
+}
+
 bool AVaelRegion::Contains(const FVector& Location) const
 {
 	if (bCoversWholeLevel)
