@@ -1,0 +1,7343 @@
+[
+ {
+  "name": "Adernflechte",
+  "datei": "C:/Projekte/Vael_Quellen/Adernflechte/02_tripo/Adernflechte.glb",
+  "ordner": "Adernflechte",
+  "messung": {
+   "dreiecke": 98290,
+   "punkte": 68979,
+   "hoehe": 0.507,
+   "laenge": 1.0,
+   "breite": 0.91,
+   "inseln": 1553,
+   "groesste_insel_anteil": 0.006,
+   "fuesse": 1,
+   "fussflecken": [
+    1289
+   ],
+   "oben_anteil": 0.29,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Adernflechte",
+  "datei": "C:/Projekte/Vael_Quellen/Adernflechte/03_tripo/Adernflechte.glb",
+  "ordner": "Adernflechte",
+  "messung": {
+   "dreiecke": 98290,
+   "punkte": 68979,
+   "hoehe": 0.507,
+   "laenge": 1.0,
+   "breite": 0.91,
+   "inseln": 1553,
+   "groesste_insel_anteil": 0.006,
+   "fuesse": 1,
+   "fussflecken": [
+    1289
+   ],
+   "oben_anteil": 0.29,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Akademie_Drachenspeier",
+  "datei": "C:/Projekte/Vael_Quellen/Akademie/Drachenspeier/02_tripo/tripo_convert_a26c7e83-8a3f-4c85-ab2c-fb4ebab3ca73.fbx",
+  "ordner": "Akademie/Drachenspeier",
+  "messung": {
+   "dreiecke": 1962768,
+   "punkte": 981366,
+   "hoehe": 0.815,
+   "laenge": 1.0,
+   "breite": 0.604,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    524
+   ],
+   "oben_anteil": 0.499,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 4.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "AM_Brandeiche",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Kulisse/02_tripo/AM_Brandeiche.fbx",
+  "ordner": "Aschenmark_Kulisse",
+  "messung": {
+   "dreiecke": 97122,
+   "punkte": 48479,
+   "hoehe": 1.0,
+   "laenge": 0.834,
+   "breite": 0.771,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 1,
+   "fussflecken": [
+    1705
+   ],
+   "oben_anteil": 0.31,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "AM_Glutkrater",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Kulisse/02_tripo/AM_Glutkrater.fbx",
+  "ordner": "Aschenmark_Kulisse",
+  "messung": {
+   "dreiecke": 96476,
+   "punkte": 48232,
+   "hoehe": 0.324,
+   "laenge": 1.026,
+   "breite": 1.0,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    160,
+    25
+   ],
+   "oben_anteil": 0.108,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "AM_Mauerruine",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Kulisse/02_tripo/AM_Mauerruine.fbx",
+  "ordner": "Aschenmark_Kulisse",
+  "messung": {
+   "dreiecke": 99710,
+   "punkte": 49793,
+   "hoehe": 0.489,
+   "laenge": 1.0,
+   "breite": 0.744,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    720
+   ],
+   "oben_anteil": 0.369,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "AM_Riesengebeine",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Kulisse/02_tripo/AM_Riesengebeine.fbx",
+  "ordner": "Aschenmark_Kulisse",
+  "messung": {
+   "dreiecke": 99350,
+   "punkte": 49411,
+   "hoehe": 0.376,
+   "laenge": 1.0,
+   "breite": 0.999,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.993,
+   "fuesse": 4,
+   "fussflecken": [
+    90,
+    59,
+    28,
+    17
+   ],
+   "oben_anteil": 0.305,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "AM_Turmruine",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Kulisse/02_tripo/AM_Turmruine.fbx",
+  "ordner": "Aschenmark_Kulisse",
+  "messung": {
+   "dreiecke": 99648,
+   "punkte": 49784,
+   "hoehe": 1.0,
+   "laenge": 0.803,
+   "breite": 0.794,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1996
+   ],
+   "oben_anteil": 0.26,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "AM_Wegelaterne",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Kulisse/02_tripo/AM_Wegelaterne.fbx",
+  "ordner": "Aschenmark_Kulisse",
+  "messung": {
+   "dreiecke": 98996,
+   "punkte": 49412,
+   "hoehe": 1.0,
+   "laenge": 0.351,
+   "breite": 0.331,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1869
+   ],
+   "oben_anteil": 0.34,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Aschenmark_Tiere_Aschenbock",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Aschenbock/02_tripo/Aschenbock.fbx",
+  "ordner": "Aschenmark_Tiere/Aschenbock",
+  "messung": {
+   "dreiecke": 96776,
+   "punkte": 47498,
+   "hoehe": 0.908,
+   "laenge": 1.0,
+   "breite": 0.483,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.996,
+   "fuesse": 3,
+   "fussflecken": [
+    58,
+    28,
+    26
+   ],
+   "oben_anteil": 0.503,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Aschenhase",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Aschenhase/02_tripo/Aschenhase.fbx",
+  "ordner": "Aschenmark_Tiere/Aschenhase",
+  "messung": {
+   "dreiecke": 95190,
+   "punkte": 46941,
+   "hoehe": 0.984,
+   "laenge": 1.0,
+   "breite": 0.39,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    104,
+    80,
+    77
+   ],
+   "oben_anteil": 0.379,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Feldschaf",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Feldschaf/02_tripo/Feldschaf.fbx",
+  "ordner": "Aschenmark_Tiere/Feldschaf",
+  "messung": {
+   "dreiecke": 97804,
+   "punkte": 46798,
+   "hoehe": 0.812,
+   "laenge": 1.0,
+   "breite": 0.47,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    26,
+    25,
+    24,
+    24
+   ],
+   "oben_anteil": 0.615,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Funkenfink",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Funkenfink/02_tripo/Funkenfink_Flug.fbx",
+  "ordner": "Aschenmark_Tiere/Funkenfink",
+  "messung": {
+   "dreiecke": 99942,
+   "punkte": 49917,
+   "hoehe": 0.42,
+   "laenge": 1.0,
+   "breite": 0.519,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    34
+   ],
+   "oben_anteil": 0.692,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Glockeneule",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Glockeneule/02_tripo/Glockeneule_Flug.fbx",
+  "ordner": "Aschenmark_Tiere/Glockeneule",
+  "messung": {
+   "dreiecke": 98280,
+   "punkte": 49140,
+   "hoehe": 0.325,
+   "laenge": 1.0,
+   "breite": 0.423,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    18
+   ],
+   "oben_anteil": 0.545,
+   "rig_knochen": 0
+  },
+  "form": "Schlange/Raupe",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Glutmotte",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Glutmotte/02_tripo/Glutmotte.fbx",
+  "ordner": "Aschenmark_Tiere/Glutmotte",
+  "messung": {
+   "dreiecke": 98512,
+   "punkte": 49180,
+   "hoehe": 0.168,
+   "laenge": 1.0,
+   "breite": 0.535,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 6,
+   "fussflecken": [
+    27,
+    26,
+    14,
+    12,
+    8,
+    8
+   ],
+   "oben_anteil": 0.394,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Kerzenschnecke",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Kerzenschnecke/02_tripo/Kerzenschnecke.fbx",
+  "ordner": "Aschenmark_Tiere/Kerzenschnecke",
+  "messung": {
+   "dreiecke": 99968,
+   "punkte": 49968,
+   "hoehe": 0.621,
+   "laenge": 1.0,
+   "breite": 0.497,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    631
+   ],
+   "oben_anteil": 0.333,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Schlange/Raupe",
+  "art": "Kreatur",
+  "bau": "Schlange/Raupe",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Kohlenechse",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Kohlenechse/02_tripo/Kohlenechse.fbx",
+  "ordner": "Aschenmark_Tiere/Kohlenechse",
+  "messung": {
+   "dreiecke": 96590,
+   "punkte": 48295,
+   "hoehe": 0.341,
+   "laenge": 1.0,
+   "breite": 0.523,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 5,
+   "fussflecken": [
+    62,
+    61,
+    51,
+    49,
+    43
+   ],
+   "oben_anteil": 0.372,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenmark_Tiere_Russkraehe",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Russkraehe/02_tripo/Russkraehe_Flug.fbx",
+  "ordner": "Aschenmark_Tiere/Russkraehe",
+  "messung": {
+   "dreiecke": 99706,
+   "punkte": 49705,
+   "hoehe": 0.306,
+   "laenge": 1.0,
+   "breite": 0.505,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    19,
+    14
+   ],
+   "oben_anteil": 0.67,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Schlackenkaefer",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Schlackenkaefer/02_tripo/Schlackenkaefer.fbx",
+  "ordner": "Aschenmark_Tiere/Schlackenkaefer",
+  "messung": {
+   "dreiecke": 88830,
+   "punkte": 44331,
+   "hoehe": 0.516,
+   "laenge": 1.0,
+   "breite": 0.859,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 6,
+   "fussflecken": [
+    20,
+    19,
+    11,
+    10,
+    10,
+    8
+   ],
+   "oben_anteil": 0.372,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Schlackenkugel",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Schlackenkaefer/02_tripo/Schlackenkugel.fbx",
+  "ordner": "Aschenmark_Tiere/Schlackenkaefer",
+  "messung": {
+   "dreiecke": 99900,
+   "punkte": 49934,
+   "hoehe": 0.991,
+   "laenge": 1.0,
+   "breite": 0.988,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    341
+   ],
+   "oben_anteil": 0.528,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Aschenmark_Tiere_Strohmaus",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenmark_Tiere/Strohmaus/02_tripo/Strohmaus.fbx",
+  "ordner": "Aschenmark_Tiere/Strohmaus",
+  "messung": {
+   "dreiecke": 98268,
+   "punkte": 48590,
+   "hoehe": 0.542,
+   "laenge": 1.0,
+   "breite": 0.548,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    67,
+    61,
+    41,
+    38
+   ],
+   "oben_anteil": 0.48,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenroller",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenroller/02_tripo/tripo_convert_61b31c7b-eeba-41fb-b2e8-1ceb67f41c73.fbx",
+  "ordner": "Aschenroller",
+  "messung": {
+   "dreiecke": 11726,
+   "punkte": 5863,
+   "hoehe": 0.476,
+   "laenge": 0.979,
+   "breite": 0.327,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    39,
+    35,
+    26,
+    18
+   ],
+   "oben_anteil": 0.459,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "AschenrollerKugel",
+  "datei": "C:/Projekte/Vael_Quellen/AschenrollerKugel/02_tripo/tripo_convert_dd25ad55-0891-4c39-93d6-383d497c6310.fbx",
+  "ordner": "AschenrollerKugel",
+  "messung": {
+   "dreiecke": 11494,
+   "punkte": 5747,
+   "hoehe": 0.945,
+   "laenge": 0.98,
+   "breite": 0.764,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    234
+   ],
+   "oben_anteil": 0.593,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Aschenstaeubling",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenstaeubling/02_tripo/Aschenstaeubling.glb",
+  "ordner": "Aschenstaeubling",
+  "messung": {
+   "dreiecke": 98776,
+   "punkte": 54703,
+   "hoehe": 0.714,
+   "laenge": 1.0,
+   "breite": 0.745,
+   "inseln": 163,
+   "groesste_insel_anteil": 0.053,
+   "fuesse": 5,
+   "fussflecken": [
+    99,
+    65,
+    56,
+    51,
+    42
+   ],
+   "oben_anteil": 0.443,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Aschenstaeubling",
+  "datei": "C:/Projekte/Vael_Quellen/Aschenstaeubling/03_tripo/Aschenstaeubling.glb",
+  "ordner": "Aschenstaeubling",
+  "messung": {
+   "dreiecke": 98776,
+   "punkte": 54703,
+   "hoehe": 0.714,
+   "laenge": 1.0,
+   "breite": 0.745,
+   "inseln": 163,
+   "groesste_insel_anteil": 0.053,
+   "fuesse": 5,
+   "fussflecken": [
+    99,
+    65,
+    56,
+    51,
+    42
+   ],
+   "oben_anteil": 0.443,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Aschharpyie",
+  "datei": "C:/Projekte/Vael_Quellen/Aschharpyie/02_tripo/tripo_convert_cb22bb8f-4ccc-4729-9480-b90749602f36.fbx",
+  "ordner": "Aschharpyie",
+  "messung": {
+   "dreiecke": 11417,
+   "punkte": 5676,
+   "hoehe": 0.661,
+   "laenge": 0.982,
+   "breite": 0.427,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 1,
+   "fussflecken": [
+    10
+   ],
+   "oben_anteil": 0.856,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Bannkatze",
+  "datei": "C:/Projekte/Vael_Quellen/Bannkatze/02_tripo/tripo_convert_0e3060b3-a71b-4a8f-bbca-673834b21b3e.fbx",
+  "ordner": "Bannkatze",
+  "messung": {
+   "dreiecke": 1908042,
+   "punkte": 953763,
+   "hoehe": 0.693,
+   "laenge": 1.0,
+   "breite": 0.245,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 5,
+   "fussflecken": [
+    88,
+    44,
+    42,
+    37,
+    15
+   ],
+   "oben_anteil": 0.417,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 4.1,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Blitzbart",
+  "datei": "C:/Projekte/Vael_Quellen/Blitzbart/02_tripo/Blitzbart.glb",
+  "ordner": "Blitzbart",
+  "messung": {
+   "dreiecke": 89236,
+   "punkte": 75161,
+   "hoehe": 0.977,
+   "laenge": 1.0,
+   "breite": 0.931,
+   "inseln": 4177,
+   "groesste_insel_anteil": 0.011,
+   "fuesse": 1,
+   "fussflecken": [
+    642
+   ],
+   "oben_anteil": 0.437,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Blutzinnober",
+  "datei": "C:/Projekte/Vael_Quellen/Blutzinnober/02_tripo/tripo_convert_210c4693-2682-48f9-92e2-652423d85d0d.fbx",
+  "ordner": "Blutzinnober",
+  "messung": {
+   "dreiecke": 95148,
+   "punkte": 47504,
+   "hoehe": 1.0,
+   "laenge": 0.761,
+   "breite": 0.683,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    515
+   ],
+   "oben_anteil": 0.457,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Buecherschwamm",
+  "datei": "C:/Projekte/Vael_Quellen/Buecherschwamm/02_tripo/Buecherschwamm.glb",
+  "ordner": "Buecherschwamm",
+  "messung": {
+   "dreiecke": 95386,
+   "punkte": 54364,
+   "hoehe": 1.0,
+   "laenge": 0.749,
+   "breite": 0.655,
+   "inseln": 252,
+   "groesste_insel_anteil": 0.032,
+   "fuesse": 1,
+   "fussflecken": [
+    146
+   ],
+   "oben_anteil": 0.542,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Distelspinne_tripo",
+  "datei": "C:/Projekte/Vael_Quellen/Distelspinne/02_tripo/Distelspinne_tripo.glb",
+  "ordner": "Distelspinne",
+  "messung": {
+   "dreiecke": 290406,
+   "punkte": 169549,
+   "hoehe": 0.748,
+   "laenge": 0.981,
+   "breite": 0.856,
+   "inseln": 1006,
+   "groesste_insel_anteil": 0.01,
+   "fuesse": 7,
+   "fussflecken": [
+    14,
+    14,
+    12,
+    12,
+    12,
+    12,
+    11
+   ],
+   "oben_anteil": 0.523,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.6,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Distelspinne_tripo_beine_gespiegelt",
+  "datei": "C:/Projekte/Vael_Quellen/Distelspinne/02_tripo/Distelspinne_tripo_beine_gespiegelt.glb",
+  "ordner": "Distelspinne",
+  "messung": {
+   "dreiecke": 294355,
+   "punkte": 172054,
+   "hoehe": 0.748,
+   "laenge": 0.981,
+   "breite": 0.856,
+   "inseln": 1043,
+   "groesste_insel_anteil": 0.01,
+   "fuesse": 8,
+   "fussflecken": [
+    14,
+    14,
+    14,
+    14,
+    12,
+    12,
+    11,
+    8
+   ],
+   "oben_anteil": 0.52,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.6,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Donnerbock",
+  "datei": "C:/Projekte/Vael_Quellen/Donnerbock/02_tripo/tripo_convert_16e00dcc-aa48-4bc7-afe6-a12e627cc3db.fbx",
+  "ordner": "Donnerbock",
+  "messung": {
+   "dreiecke": 96838,
+   "punkte": 48309,
+   "hoehe": 0.828,
+   "laenge": 1.0,
+   "breite": 0.466,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    48,
+    48,
+    47
+   ],
+   "oben_anteil": 0.46,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Donnerwiesel",
+  "datei": "C:/Projekte/Vael_Quellen/Donnerwiesel/02_tripo/tripo_convert_04aafff5-98e5-444e-9583-a0c899bda1e2.fbx",
+  "ordner": "Donnerwiesel",
+  "messung": {
+   "dreiecke": 98366,
+   "punkte": 49081,
+   "hoehe": 0.698,
+   "laenge": 1.0,
+   "breite": 0.403,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    38,
+    37,
+    33,
+    30
+   ],
+   "oben_anteil": 0.175,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Dornkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Dornkelch/02_tripo/tripo_convert_abeec2e5-7d26-407b-8df6-98a4b6a215dc.fbx",
+  "ordner": "Dornkelch",
+  "messung": {
+   "dreiecke": 11797,
+   "punkte": 5892,
+   "hoehe": 0.982,
+   "laenge": 0.759,
+   "breite": 0.487,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 1,
+   "fussflecken": [
+    931
+   ],
+   "oben_anteil": 0.266,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Dornmoloch",
+  "datei": "C:/Projekte/Vael_Quellen/Dornmoloch/02_tripo/Dornmoloch.glb",
+  "ordner": "Dornmoloch",
+  "messung": {
+   "dreiecke": 1989762,
+   "punkte": 1048424,
+   "hoehe": 0.621,
+   "laenge": 1.0,
+   "breite": 0.768,
+   "inseln": 832,
+   "groesste_insel_anteil": 0.02,
+   "fuesse": 7,
+   "fussflecken": [
+    80,
+    75,
+    64,
+    60,
+    39,
+    11,
+    10
+   ],
+   "oben_anteil": 0.394,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 3.8,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Draculaupe",
+  "datei": "C:/Projekte/Vael_Quellen/Draculaupe/02_tripo/tripo_convert_c2125fe7-dec3-47a9-b6b3-851ff78a9933.fbx",
+  "ordner": "Draculaupe",
+  "messung": {
+   "dreiecke": 11551,
+   "punkte": 5779,
+   "hoehe": 0.61,
+   "laenge": 0.98,
+   "breite": 0.401,
+   "inseln": 4,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 1,
+   "fussflecken": [
+    151
+   ],
+   "oben_anteil": 0.452,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Schlange/Raupe",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "DraculaupeKokon",
+  "datei": "C:/Projekte/Vael_Quellen/DraculaupeKokon/02_tripo/tripo_convert_6fc4e022-b26f-4c02-9fdc-9894236e2475.fbx",
+  "ordner": "DraculaupeKokon",
+  "messung": {
+   "dreiecke": 11546,
+   "punkte": 5747,
+   "hoehe": 0.971,
+   "laenge": 0.952,
+   "breite": 0.797,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    25
+   ],
+   "oben_anteil": 0.524,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Drahtsilber",
+  "datei": "C:/Projekte/Vael_Quellen/Drahtsilber/02_tripo/tripo_convert_588552ee-55f7-4d5f-a22d-5c6a6ff9f459.fbx",
+  "ordner": "Drahtsilber",
+  "messung": {
+   "dreiecke": 94454,
+   "punkte": 47229,
+   "hoehe": 1.0,
+   "laenge": 0.905,
+   "breite": 0.84,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    355
+   ],
+   "oben_anteil": 0.44,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Eiterperle",
+  "datei": "C:/Projekte/Vael_Quellen/Eiterperle/02_tripo/tripo_convert_22ea6c42-3f77-4223-94c5-cfe930d2d97f.fbx",
+  "ordner": "Eiterperle",
+  "messung": {
+   "dreiecke": 1662528,
+   "punkte": 831227,
+   "hoehe": 0.994,
+   "laenge": 0.703,
+   "breite": 0.6,
+   "inseln": 11,
+   "groesste_insel_anteil": 0.857,
+   "fuesse": 1,
+   "fussflecken": [
+    1492
+   ],
+   "oben_anteil": 0.433,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 3.9,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Erntekelch",
+  "datei": "C:/Projekte/Vael_Quellen/Erntekelch/02_tripo/tripo_convert_763dce5d-1cb2-4593-8203-6ab935008c53.fbx",
+  "ordner": "Erntekelch",
+  "messung": {
+   "dreiecke": 11688,
+   "punkte": 5821,
+   "hoehe": 0.979,
+   "laenge": 0.685,
+   "breite": 0.563,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 1,
+   "fussflecken": [
+    1404
+   ],
+   "oben_anteil": 0.354,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Erzmutter",
+  "datei": "C:/Projekte/Vael_Quellen/Erzmutter/02_tripo/tripo_convert_b2f3eca1-eebc-41f8-90ea-5dbf3b11f5f3.fbx",
+  "ordner": "Erzmutter",
+  "messung": {
+   "dreiecke": 99292,
+   "punkte": 49574,
+   "hoehe": 0.758,
+   "laenge": 1.0,
+   "breite": 0.676,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 6,
+   "fussflecken": [
+    160,
+    54,
+    51,
+    51,
+    24,
+    22
+   ],
+   "oben_anteil": 0.366,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Erztochter",
+  "datei": "C:/Projekte/Vael_Quellen/Erztochter/02_tripo/tripo_convert_a7f21c14-d48f-47c6-b6d7-7597fe9ee0fe.fbx",
+  "ordner": "Erztochter",
+  "messung": {
+   "dreiecke": 98530,
+   "punkte": 49261,
+   "hoehe": 0.711,
+   "laenge": 1.0,
+   "breite": 0.471,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 7,
+   "fussflecken": [
+    25,
+    24,
+    23,
+    22,
+    21,
+    20,
+    8
+   ],
+   "oben_anteil": 0.353,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Feen_Fuehlermotte",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Fuehlermotte/03_tripo/tripo_convert_6e71f0df-7ec6-4518-98aa-82d3b77db599.fbx",
+  "ordner": "Feen/Fuehlermotte",
+  "messung": {
+   "dreiecke": 99490,
+   "punkte": 49733,
+   "hoehe": 1.0,
+   "laenge": 0.825,
+   "breite": 0.335,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    62,
+    56
+   ],
+   "oben_anteil": 0.74,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Fuehlermotte",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Fuehlermotte/03_tripo_variante/tripo_convert_66996cd6-7f1f-4178-99cf-c67195e38051.fbx",
+  "ordner": "Feen/Fuehlermotte",
+  "messung": {
+   "dreiecke": 97750,
+   "punkte": 48847,
+   "hoehe": 1.0,
+   "laenge": 0.779,
+   "breite": 0.215,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    68,
+    67
+   ],
+   "oben_anteil": 0.667,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Hainaelteste",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Hainaelteste/03_tripo/tripo_convert_8fd54cec-6339-44bf-9c15-1acd27c8930e.fbx",
+  "ordner": "Feen/Hainaelteste",
+  "messung": {
+   "dreiecke": 96606,
+   "punkte": 48105,
+   "hoehe": 1.0,
+   "laenge": 0.747,
+   "breite": 0.216,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    73,
+    71
+   ],
+   "oben_anteil": 0.674,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Kleeling",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Kleeling/03_tripo/tripo_convert_c392082b-5c8c-4578-8ec1-6fe5627c010f.fbx",
+  "ordner": "Feen/Kleeling",
+  "messung": {
+   "dreiecke": 99074,
+   "punkte": 49343,
+   "hoehe": 1.0,
+   "laenge": 0.729,
+   "breite": 0.23,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    138,
+    100
+   ],
+   "oben_anteil": 0.753,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Laternenfee",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Laternenfee/03_tripo/tripo_convert_edde712a-13c7-42dc-9d04-8c7dbdb759e1.fbx",
+  "ordner": "Feen/Laternenfee",
+  "messung": {
+   "dreiecke": 99610,
+   "punkte": 49747,
+   "hoehe": 1.0,
+   "laenge": 0.743,
+   "breite": 0.238,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    35,
+    30
+   ],
+   "oben_anteil": 0.813,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Pfauenauge",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Pfauenauge/03_tripo/tripo_convert_8d5b0f72-83e1-47d0-8e1f-27c2f94a538b.fbx",
+  "ordner": "Feen/Pfauenauge",
+  "messung": {
+   "dreiecke": 99078,
+   "punkte": 49497,
+   "hoehe": 1.0,
+   "laenge": 0.802,
+   "breite": 0.359,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    99
+   ],
+   "oben_anteil": 0.681,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Rosenmantis",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Rosenmantis/03_tripo/tripo_convert_e601f756-3810-488a-8280-01af244c4c5a.fbx",
+  "ordner": "Feen/Rosenmantis",
+  "messung": {
+   "dreiecke": 97666,
+   "punkte": 48811,
+   "hoehe": 1.0,
+   "laenge": 0.7,
+   "breite": 0.294,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    101
+   ],
+   "oben_anteil": 0.773,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Schleierfee",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Schleierfee/03_tripo/tripo_convert_a36b177d-5d6f-4731-b223-1c35191dd617.fbx",
+  "ordner": "Feen/Schleierfee",
+  "messung": {
+   "dreiecke": 99790,
+   "punkte": 49871,
+   "hoehe": 1.0,
+   "laenge": 0.578,
+   "breite": 0.304,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    114,
+    54,
+    50
+   ],
+   "oben_anteil": 0.447,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Feen_Welkblatt",
+  "datei": "C:/Projekte/Vael_Quellen/Feen/Welkblatt/03_tripo/tripo_convert_826b4d97-fe77-4dda-8c29-3d4fdd8c4884.fbx",
+  "ordner": "Feen/Welkblatt",
+  "messung": {
+   "dreiecke": 99396,
+   "punkte": 49528,
+   "hoehe": 1.0,
+   "laenge": 0.691,
+   "breite": 0.233,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.87,
+   "fuesse": 1,
+   "fussflecken": [
+    134
+   ],
+   "oben_anteil": 0.691,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Feenragwurz",
+  "datei": "C:/Projekte/Vael_Quellen/Feenragwurz/02_tripo/Feenragwurz_Orchidee.glb",
+  "ordner": "Feenragwurz",
+  "messung": {
+   "dreiecke": 284572,
+   "punkte": 160640,
+   "hoehe": 0.981,
+   "laenge": 0.675,
+   "breite": 0.509,
+   "inseln": 586,
+   "groesste_insel_anteil": 0.018,
+   "fuesse": 1,
+   "fussflecken": [
+    861
+   ],
+   "oben_anteil": 0.417,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.6,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Firnglut",
+  "datei": "C:/Projekte/Vael_Quellen/Firnglut/02_tripo/Firnglut.glb",
+  "ordner": "Firnglut",
+  "messung": {
+   "dreiecke": 95026,
+   "punkte": 68040,
+   "hoehe": 0.687,
+   "laenge": 1.0,
+   "breite": 0.907,
+   "inseln": 1705,
+   "groesste_insel_anteil": 0.004,
+   "fuesse": 1,
+   "fussflecken": [
+    1818
+   ],
+   "oben_anteil": 0.099,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Firnlilie",
+  "datei": "C:/Projekte/Vael_Quellen/Firnlilie/02_tripo/Firnlilie.glb",
+  "ordner": "Firnlilie",
+  "messung": {
+   "dreiecke": 97092,
+   "punkte": 58846,
+   "hoehe": 0.885,
+   "laenge": 1.0,
+   "breite": 0.957,
+   "inseln": 516,
+   "groesste_insel_anteil": 0.01,
+   "fuesse": 2,
+   "fussflecken": [
+    27,
+    8
+   ],
+   "oben_anteil": 0.145,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Fleischkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Fleischkelch/02_tripo/Fleischkelch.glb",
+  "ordner": "Fleischkelch",
+  "messung": {
+   "dreiecke": 96752,
+   "punkte": 54306,
+   "hoehe": 1.0,
+   "laenge": 0.839,
+   "breite": 0.799,
+   "inseln": 169,
+   "groesste_insel_anteil": 0.037,
+   "fuesse": 10,
+   "fussflecken": [
+    170,
+    130,
+    118,
+    65,
+    57,
+    56,
+    54,
+    54,
+    44,
+    16
+   ],
+   "oben_anteil": 0.357,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Fleischkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Fleischkelch/03_tripo/Fleischkelch.glb",
+  "ordner": "Fleischkelch",
+  "messung": {
+   "dreiecke": 96752,
+   "punkte": 54306,
+   "hoehe": 1.0,
+   "laenge": 0.839,
+   "breite": 0.799,
+   "inseln": 169,
+   "groesste_insel_anteil": 0.037,
+   "fuesse": 10,
+   "fussflecken": [
+    170,
+    130,
+    118,
+    65,
+    57,
+    56,
+    54,
+    54,
+    44,
+    16
+   ],
+   "oben_anteil": 0.357,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "FloromantinFrau",
+  "datei": "C:/Projekte/Vael_Quellen/FloromantinFrau/02_tripo/tripo_convert_a0fae52d-9972-42a5-97cb-dbdb60194062.fbx",
+  "ordner": "FloromantinFrau",
+  "messung": {
+   "dreiecke": 11839,
+   "punkte": 5839,
+   "hoehe": 0.979,
+   "laenge": 0.903,
+   "breite": 0.205,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 1,
+   "fussflecken": [
+    96
+   ],
+   "oben_anteil": 0.714,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "FloromantMann",
+  "datei": "C:/Projekte/Vael_Quellen/FloromantMann/02_tripo/tripo_convert_e1fdebf4-fa7e-42b4-a5ae-42e296abffe7.fbx",
+  "ordner": "FloromantMann",
+  "messung": {
+   "dreiecke": 11425,
+   "punkte": 5696,
+   "hoehe": 0.981,
+   "laenge": 0.972,
+   "breite": 0.182,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 2,
+   "fussflecken": [
+    52,
+    51
+   ],
+   "oben_anteil": 0.613,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Fluesterkappe",
+  "datei": "C:/Projekte/Vael_Quellen/Fluesterkappe/02_tripo/tripo_convert_b6897aff-96b4-4b01-ba5f-3dcd4da3379e.fbx",
+  "ordner": "Fluesterkappe",
+  "messung": {
+   "dreiecke": 282366,
+   "punkte": 141185,
+   "hoehe": 0.979,
+   "laenge": 0.426,
+   "breite": 0.423,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1213
+   ],
+   "oben_anteil": 0.647,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.7,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Fuehlermotte",
+  "datei": "C:/Projekte/Vael_Quellen/Fuehlermotte/02_tripo/Fuehlermotte.fbx",
+  "ordner": "Fuehlermotte",
+  "messung": {
+   "dreiecke": 99490,
+   "punkte": 49733,
+   "hoehe": 1.0,
+   "laenge": 0.825,
+   "breite": 0.335,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    62,
+    56
+   ],
+   "oben_anteil": 0.74,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Funkenerz",
+  "datei": "C:/Projekte/Vael_Quellen/Funkenerz/02_tripo/tripo_convert_d980722a-59e4-4a5d-98f3-2277be8a26ba.fbx",
+  "ordner": "Funkenerz",
+  "messung": {
+   "dreiecke": 96998,
+   "punkte": 48501,
+   "hoehe": 1.0,
+   "laenge": 0.883,
+   "breite": 0.671,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    661
+   ],
+   "oben_anteil": 0.192,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Funkenmohn",
+  "datei": "C:/Projekte/Vael_Quellen/Funkenmohn/02_tripo/tripo_convert_efc53493-b7c3-4527-9930-296756791c3d.fbx",
+  "ordner": "Funkenmohn",
+  "messung": {
+   "dreiecke": 11326,
+   "punkte": 5647,
+   "hoehe": 0.973,
+   "laenge": 0.668,
+   "breite": 0.539,
+   "inseln": 4,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 1,
+   "fussflecken": [
+    1052
+   ],
+   "oben_anteil": 0.351,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": "Vierbeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Glasurbluete",
+  "datei": "C:/Projekte/Vael_Quellen/Glasurbluete/02_tripo/Glasurbluete.glb",
+  "ordner": "Glasurbluete",
+  "messung": {
+   "dreiecke": 98498,
+   "punkte": 56730,
+   "hoehe": 1.0,
+   "laenge": 0.674,
+   "breite": 0.499,
+   "inseln": 316,
+   "groesste_insel_anteil": 0.042,
+   "fuesse": 1,
+   "fussflecken": [
+    108
+   ],
+   "oben_anteil": 0.494,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Glimmklee",
+  "datei": "C:/Projekte/Vael_Quellen/Glimmklee/02_tripo/tripo_convert_083cdd2f-fc53-4718-a7e1-2a04b6c326b5.fbx",
+  "ordner": "Glimmklee",
+  "messung": {
+   "dreiecke": 11655,
+   "punkte": 5808,
+   "hoehe": 0.732,
+   "laenge": 0.979,
+   "breite": 0.775,
+   "inseln": 6,
+   "groesste_insel_anteil": 0.984,
+   "fuesse": 1,
+   "fussflecken": [
+    1212
+   ],
+   "oben_anteil": 0.085,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Glutdistel",
+  "datei": "C:/Projekte/Vael_Quellen/Glutdistel/02_tripo/tripo_convert_7f2f9f2e-9b69-4c90-9f8b-a03e2a6054fc.fbx",
+  "ordner": "Glutdistel",
+  "messung": {
+   "dreiecke": 11127,
+   "punkte": 5596,
+   "hoehe": 0.917,
+   "laenge": 0.896,
+   "breite": 0.726,
+   "inseln": 14,
+   "groesste_insel_anteil": 0.993,
+   "fuesse": 1,
+   "fussflecken": [
+    1535
+   ],
+   "oben_anteil": 0.271,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Glutkoenigin",
+  "datei": "C:/Projekte/Vael_Quellen/Glutkoenigin/02_tripo/tripo_convert_0cce4764-2d57-4e9a-9ecf-dbbafd60bf7a.fbx",
+  "ordner": "Glutkoenigin",
+  "messung": {
+   "dreiecke": 11330,
+   "punkte": 5659,
+   "hoehe": 0.886,
+   "laenge": 0.981,
+   "breite": 0.872,
+   "inseln": 11,
+   "groesste_insel_anteil": 0.99,
+   "fuesse": 5,
+   "fussflecken": [
+    10,
+    8,
+    8,
+    8,
+    5
+   ],
+   "oben_anteil": 0.674,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Glutkriecher",
+  "datei": "C:/Projekte/Vael_Quellen/Glutkriecher/02_tripo/tripo_convert_9f718b1b-0e36-4c88-a892-e55245e62481.fbx",
+  "ordner": "Glutkriecher",
+  "messung": {
+   "dreiecke": 14640,
+   "punkte": 7322,
+   "hoehe": 0.539,
+   "laenge": 0.981,
+   "breite": 0.735,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 6,
+   "fussflecken": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    5
+   ],
+   "oben_anteil": 0.496,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.1,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Glutstein",
+  "datei": "C:/Projekte/Vael_Quellen/Glutstein/02_tripo/tripo_convert_8205ccb1-0362-41dc-8a1a-34c38a245992.fbx",
+  "ordner": "Glutstein",
+  "messung": {
+   "dreiecke": 7762,
+   "punkte": 3883,
+   "hoehe": 0.622,
+   "laenge": 0.98,
+   "breite": 0.91,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 1,
+   "fussflecken": [
+    883
+   ],
+   "oben_anteil": 0.188,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Grabhirsch",
+  "datei": "C:/Projekte/Vael_Quellen/Grabhirsch/02_tripo/tripo_convert_8cec1125-1f50-43d0-ba8c-a8f93ae6ddc8.fbx",
+  "ordner": "Grabhirsch",
+  "messung": {
+   "dreiecke": 94274,
+   "punkte": 46855,
+   "hoehe": 1.0,
+   "laenge": 0.736,
+   "breite": 0.369,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    42,
+    40,
+    40,
+    38
+   ],
+   "oben_anteil": 0.463,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Grollhetzer",
+  "datei": "C:/Projekte/Vael_Quellen/Grollhetzer/02_tripo/tripo_convert_83231b55-8aa7-4fa9-9c2c-cc9a1a27d3c3.fbx",
+  "ordner": "Grollhetzer",
+  "messung": {
+   "dreiecke": 96208,
+   "punkte": 47992,
+   "hoehe": 0.886,
+   "laenge": 1.0,
+   "breite": 0.391,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.991,
+   "fuesse": 2,
+   "fussflecken": [
+    49,
+    41
+   ],
+   "oben_anteil": 0.513,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Gruenspan",
+  "datei": "C:/Projekte/Vael_Quellen/Gruenspan/02_tripo/tripo_convert_2b6f12f4-28a0-4c27-8d6a-5b3909f78042.fbx",
+  "ordner": "Gruenspan",
+  "messung": {
+   "dreiecke": 97014,
+   "punkte": 48509,
+   "hoehe": 1.0,
+   "laenge": 0.782,
+   "breite": 0.712,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    233
+   ],
+   "oben_anteil": 0.5,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Hainaelteste",
+  "datei": "C:/Projekte/Vael_Quellen/Hainaelteste/02_tripo/Hainaelteste.fbx",
+  "ordner": "Hainaelteste",
+  "messung": {
+   "dreiecke": 96606,
+   "punkte": 48105,
+   "hoehe": 1.0,
+   "laenge": 0.747,
+   "breite": 0.216,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    73,
+    71
+   ],
+   "oben_anteil": 0.674,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Hainschoessling",
+  "datei": "C:/Projekte/Vael_Quellen/Hainschoessling/02_tripo/tripo_convert_503dbb04-5b5b-45fe-b827-dade5e75ac87.fbx",
+  "ordner": "Hainschoessling",
+  "messung": {
+   "dreiecke": 11518,
+   "punkte": 5721,
+   "hoehe": 0.975,
+   "laenge": 0.749,
+   "breite": 0.686,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1617
+   ],
+   "oben_anteil": 0.126,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Hainwaechter_Borkenahn",
+  "datei": "C:/Projekte/Vael_Quellen/Hainwaechter/Borkenahn/02_tripo/Borkenahn.fbx",
+  "ordner": "Hainwaechter/Borkenahn",
+  "messung": {
+   "dreiecke": 97112,
+   "punkte": 47326,
+   "hoehe": 1.0,
+   "laenge": 0.719,
+   "breite": 0.429,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.974,
+   "fuesse": 2,
+   "fussflecken": [
+    252,
+    224
+   ],
+   "oben_anteil": 0.688,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Hainwaechter_Moosfels",
+  "datei": "C:/Projekte/Vael_Quellen/Hainwaechter/Moosfels/02_tripo/Moosfels.fbx",
+  "ordner": "Hainwaechter/Moosfels",
+  "messung": {
+   "dreiecke": 91218,
+   "punkte": 45299,
+   "hoehe": 0.95,
+   "laenge": 1.0,
+   "breite": 0.562,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 2,
+   "fussflecken": [
+    156,
+    156
+   ],
+   "oben_anteil": 0.498,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Hainwaechter_Schleierweide",
+  "datei": "C:/Projekte/Vael_Quellen/Hainwaechter/Schleierweide/02_tripo/Schleierweide.fbx",
+  "ordner": "Hainwaechter/Schleierweide",
+  "messung": {
+   "dreiecke": 98222,
+   "punkte": 48307,
+   "hoehe": 1.0,
+   "laenge": 0.679,
+   "breite": 0.397,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 2,
+   "fussflecken": [
+    260,
+    257
+   ],
+   "oben_anteil": 0.757,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Hainwaechter_Silberlaeufer",
+  "datei": "C:/Projekte/Vael_Quellen/Hainwaechter/Silberlaeufer/02_tripo/Silberlaeufer.fbx",
+  "ordner": "Hainwaechter/Silberlaeufer",
+  "messung": {
+   "dreiecke": 97746,
+   "punkte": 48827,
+   "hoehe": 1.0,
+   "laenge": 0.45,
+   "breite": 0.2,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    96,
+    94,
+    19,
+    17
+   ],
+   "oben_anteil": 0.624,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Hainwaechter_Zunderhuene",
+  "datei": "C:/Projekte/Vael_Quellen/Hainwaechter/Zunderhuene/02_tripo/Zunderhuene.fbx",
+  "ordner": "Hainwaechter/Zunderhuene",
+  "messung": {
+   "dreiecke": 98786,
+   "punkte": 49199,
+   "hoehe": 0.958,
+   "laenge": 1.0,
+   "breite": 0.892,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    173,
+    167,
+    74,
+    70
+   ],
+   "oben_anteil": 0.496,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "HarpyienAelteste",
+  "datei": "C:/Projekte/Vael_Quellen/HarpyienAelteste/02_tripo/tripo_convert_f8a84eb5-e63e-432f-a0ec-134e2347f4f7.fbx",
+  "ordner": "HarpyienAelteste",
+  "messung": {
+   "dreiecke": 11453,
+   "punkte": 5694,
+   "hoehe": 0.909,
+   "laenge": 0.984,
+   "breite": 0.331,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 1,
+   "fussflecken": [
+    5
+   ],
+   "oben_anteil": 0.736,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Harzkolben",
+  "datei": "C:/Projekte/Vael_Quellen/Harzkolben/02_tripo/Harzkolben.glb",
+  "ordner": "Harzkolben",
+  "messung": {
+   "dreiecke": 274632,
+   "punkte": 152653,
+   "hoehe": 0.979,
+   "laenge": 0.741,
+   "breite": 0.484,
+   "inseln": 447,
+   "groesste_insel_anteil": 0.032,
+   "fuesse": 1,
+   "fussflecken": [
+    878
+   ],
+   "oben_anteil": 0.409,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.5,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Heilkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Heilkelch/02_tripo/tripo_convert_df53fce2-0c1d-4f8b-8733-d78c4e970861.fbx",
+  "ordner": "Heilkelch",
+  "messung": {
+   "dreiecke": 11764,
+   "punkte": 5878,
+   "hoehe": 0.983,
+   "laenge": 0.573,
+   "breite": 0.48,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1437
+   ],
+   "oben_anteil": 0.472,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Hortwaechter",
+  "datei": "C:/Projekte/Vael_Quellen/Hortwaechter/02_tripo/tripo_convert_ec9e9c03-0fc4-4779-91d0-f4d079534b6b.fbx",
+  "ordner": "Hortwaechter",
+  "messung": {
+   "dreiecke": 97178,
+   "punkte": 48529,
+   "hoehe": 1.0,
+   "laenge": 0.752,
+   "breite": 0.43,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    200,
+    198
+   ],
+   "oben_anteil": 0.473,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Aschenjaeger",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Aschenjaeger/02_tripo/Aschenjaeger.glb",
+  "ordner": "Ingenieur/Aschenjaeger",
+  "messung": {
+   "dreiecke": 4864698,
+   "punkte": 2571858,
+   "hoehe": 1.0,
+   "laenge": 0.451,
+   "breite": 0.216,
+   "inseln": 2161,
+   "groesste_insel_anteil": 0.025,
+   "fuesse": 2,
+   "fussflecken": [
+    206,
+    199
+   ],
+   "oben_anteil": 0.668,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 9.6,
+  "namenswort": null,
+  "art": "Ruestung",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Aschenjaeger_Stufe2",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Aschenjaeger/02_tripo/Aschenjaeger_Stufe2.glb",
+  "ordner": "Ingenieur/Aschenjaeger",
+  "messung": {
+   "dreiecke": 978352,
+   "punkte": 536980,
+   "hoehe": 1.0,
+   "laenge": 0.738,
+   "breite": 0.308,
+   "inseln": 1232,
+   "groesste_insel_anteil": 0.012,
+   "fuesse": 3,
+   "fussflecken": [
+    88,
+    84,
+    8
+   ],
+   "oben_anteil": 0.472,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 2.0,
+  "namenswort": null,
+  "art": "Ruestung",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Ingenieur_Glutkrone",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/02_tripo/Glutkrone.glb",
+  "ordner": "Ingenieur/Glutkrone",
+  "messung": {
+   "dreiecke": 989616,
+   "punkte": 515567,
+   "hoehe": 1.0,
+   "laenge": 0.783,
+   "breite": 0.387,
+   "inseln": 225,
+   "groesste_insel_anteil": 0.035,
+   "fuesse": 2,
+   "fussflecken": [
+    110,
+    109
+   ],
+   "oben_anteil": 0.579,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 1.8,
+  "namenswort": null,
+  "art": "Ruestung",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Ingenieur_Grundkoerper_Frau",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Grundkoerper/Frau/02_tripo/IngFrau_rig.fbx",
+  "ordner": "Ingenieur/Grundkoerper/Frau",
+  "messung": {
+   "dreiecke": 10978,
+   "punkte": 5506,
+   "hoehe": 1.0,
+   "laenge": 0.556,
+   "breite": 0.196,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.988,
+   "fuesse": 2,
+   "fussflecken": [
+    110,
+    107
+   ],
+   "oben_anteil": 0.606,
+   "rig_knochen": 65
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Ingenieur_Grundkoerper_Mann",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Grundkoerper/Mann/02_tripo/IngMann_rig.fbx",
+  "ordner": "Ingenieur/Grundkoerper/Mann",
+  "messung": {
+   "dreiecke": 10541,
+   "punkte": 5402,
+   "hoehe": 1.0,
+   "laenge": 0.563,
+   "breite": 0.219,
+   "inseln": 17,
+   "groesste_insel_anteil": 0.907,
+   "fuesse": 2,
+   "fussflecken": [
+    124,
+    122
+   ],
+   "oben_anteil": 0.612,
+   "rig_knochen": 65
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Ingenieur_Langfinger",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Langfinger/02_tripo/Langfinger.glb",
+  "ordner": "Ingenieur/Langfinger",
+  "messung": {
+   "dreiecke": 96774,
+   "punkte": 60114,
+   "hoehe": 1.0,
+   "laenge": 0.438,
+   "breite": 0.253,
+   "inseln": 723,
+   "groesste_insel_anteil": 0.014,
+   "fuesse": 2,
+   "fussflecken": [
+    196,
+    193
+   ],
+   "oben_anteil": 0.644,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Ruestung",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Ingenieur_Quarzbrille",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Quarzbrille/02_tripo/Quarzbrille.glb",
+  "ordner": "Ingenieur/Quarzbrille",
+  "messung": {
+   "dreiecke": 4948062,
+   "punkte": 2533889,
+   "hoehe": 0.532,
+   "laenge": 1.0,
+   "breite": 0.961,
+   "inseln": 515,
+   "groesste_insel_anteil": 0.038,
+   "fuesse": 2,
+   "fussflecken": [
+    95,
+    93
+   ],
+   "oben_anteil": 0.192,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 9.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Ingenieur_Ruestung",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung/02_tripo/Glutpanzer.fbx",
+  "ordner": "Ingenieur/Ruestung",
+  "messung": {
+   "dreiecke": 1449377,
+   "punkte": 737426,
+   "hoehe": 0.998,
+   "laenge": 0.563,
+   "breite": 0.379,
+   "inseln": 59,
+   "groesste_insel_anteil": 0.121,
+   "fuesse": 2,
+   "fussflecken": [
+    173,
+    169
+   ],
+   "oben_anteil": 0.608,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 2.3,
+  "namenswort": null,
+  "art": "Ruestung",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Armschleuder",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung/06_waffen/02_tripo/Armschleuder.glb",
+  "ordner": "Ingenieur/Ruestung/06_waffen",
+  "messung": {
+   "dreiecke": 569759,
+   "punkte": 296947,
+   "hoehe": 0.198,
+   "laenge": 0.999,
+   "breite": 0.373,
+   "inseln": 138,
+   "groesste_insel_anteil": 0.04,
+   "fuesse": 2,
+   "fussflecken": [
+    74,
+    8
+   ],
+   "oben_anteil": 0.481,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 1.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Doppelsichel",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung/06_waffen/02_tripo/Doppelsichel.glb",
+  "ordner": "Ingenieur/Ruestung/06_waffen",
+  "messung": {
+   "dreiecke": 4908118,
+   "punkte": 2524908,
+   "hoehe": 1.0,
+   "laenge": 0.819,
+   "breite": 0.079,
+   "inseln": 798,
+   "groesste_insel_anteil": 0.068,
+   "fuesse": 1,
+   "fussflecken": [
+    92
+   ],
+   "oben_anteil": 0.524,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 9.5,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Ingenieur_Ruestung_Frau",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Ruestung_Frau/02_tripo/Glutpanzer_Frau.glb",
+  "ordner": "Ingenieur/Ruestung_Frau",
+  "messung": {
+   "dreiecke": 790871,
+   "punkte": 410937,
+   "hoehe": 0.998,
+   "laenge": 0.4,
+   "breite": 0.243,
+   "inseln": 153,
+   "groesste_insel_anteil": 0.056,
+   "fuesse": 2,
+   "fussflecken": [
+    225,
+    224
+   ],
+   "oben_anteil": 0.62,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 1.5,
+  "namenswort": null,
+  "art": "Ruestung",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "SM_Ing_Doppelsichel",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Tripo_Werkstuecke/SM_Ing_Doppelsichel.fbx",
+  "ordner": "Ingenieur",
+  "messung": {
+   "dreiecke": 9000,
+   "punkte": 9702,
+   "hoehe": 0.043,
+   "laenge": 0.549,
+   "breite": 0.449,
+   "inseln": 1754,
+   "groesste_insel_anteil": 0.025,
+   "fuesse": 3,
+   "fussflecken": [
+    5,
+    5,
+    5
+   ],
+   "oben_anteil": 0.579,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "SM_Ing_Quarzbrille",
+  "datei": "C:/Projekte/Vael_Quellen/Ingenieur/Tripo_Werkstuecke/SM_Ing_Quarzbrille.fbx",
+  "ordner": "Ingenieur",
+  "messung": {
+   "dreiecke": 12000,
+   "punkte": 11629,
+   "hoehe": 0.071,
+   "laenge": 0.236,
+   "breite": 0.165,
+   "inseln": 1242,
+   "groesste_insel_anteil": 0.02,
+   "fuesse": 2,
+   "fussflecken": [
+    33,
+    32
+   ],
+   "oben_anteil": 0.167,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Kahlschwinge",
+  "datei": "C:/Projekte/Vael_Quellen/Kahlschwinge/02_tripo/tripo_convert_5bec8e32-5011-4516-8959-bfd551d35e85.fbx",
+  "ordner": "Kahlschwinge",
+  "messung": {
+   "dreiecke": 580219,
+   "punkte": 290102,
+   "hoehe": 0.779,
+   "laenge": 1.0,
+   "breite": 0.34,
+   "inseln": 3,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    70
+   ],
+   "oben_anteil": 0.752,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 1.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Keimpelz",
+  "datei": "C:/Projekte/Vael_Quellen/Keimpelz/02_tripo/tripo_convert_98bcc88f-7561-4eca-b256-6ba7a3524ea1.fbx",
+  "ordner": "Keimpelz",
+  "messung": {
+   "dreiecke": 11788,
+   "punkte": 5890,
+   "hoehe": 0.355,
+   "laenge": 0.983,
+   "breite": 0.91,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    87,
+    86
+   ],
+   "oben_anteil": 0.525,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "KeimpelzSamen",
+  "datei": "C:/Projekte/Vael_Quellen/KeimpelzSamen/02_tripo/tripo_convert_13f0f7ad-6695-4b47-85c2-0d0bf0f48ce8.fbx",
+  "ordner": "KeimpelzSamen",
+  "messung": {
+   "dreiecke": 11858,
+   "punkte": 5927,
+   "hoehe": 0.68,
+   "laenge": 0.979,
+   "breite": 0.82,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 4,
+   "fussflecken": [
+    342,
+    316,
+    195,
+    180
+   ],
+   "oben_anteil": 0.095,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Kelchreisser",
+  "datei": "C:/Projekte/Vael_Quellen/Kelchreisser/02_tripo/tripo_convert_54e9a68a-de65-4515-8da2-468d33125d2b.fbx",
+  "ordner": "Kelchreisser",
+  "messung": {
+   "dreiecke": 295060,
+   "punkte": 147428,
+   "hoehe": 0.974,
+   "laenge": 0.981,
+   "breite": 0.811,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    66,
+    61
+   ],
+   "oben_anteil": 0.481,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.7,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Kernerz",
+  "datei": "C:/Projekte/Vael_Quellen/Kernerz/02_tripo/tripo_convert_bb5ff8a3-b41f-4670-9a61-4033ec5de3b1.fbx",
+  "ordner": "Kernerz",
+  "messung": {
+   "dreiecke": 95802,
+   "punkte": 47901,
+   "hoehe": 1.0,
+   "laenge": 0.747,
+   "breite": 0.668,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    685
+   ],
+   "oben_anteil": 0.333,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Kettenkrabbe",
+  "datei": "C:/Projekte/Vael_Quellen/Kettenkrabbe/02_tripo/tripo_convert_10adc908-4417-4238-9a79-8073406a92eb.fbx",
+  "ordner": "Kettenkrabbe",
+  "messung": {
+   "dreiecke": 99350,
+   "punkte": 49671,
+   "hoehe": 0.544,
+   "laenge": 1.0,
+   "breite": 0.809,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 7,
+   "fussflecken": [
+    24,
+    24,
+    22,
+    22,
+    22,
+    22,
+    22
+   ],
+   "oben_anteil": 0.466,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Kleeling",
+  "datei": "C:/Projekte/Vael_Quellen/Kleeling/02_tripo/Kleeling.fbx",
+  "ordner": "Kleeling",
+  "messung": {
+   "dreiecke": 99074,
+   "punkte": 49343,
+   "hoehe": 1.0,
+   "laenge": 0.729,
+   "breite": 0.23,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    138,
+    100
+   ],
+   "oben_anteil": 0.753,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Kliffsegel",
+  "datei": "C:/Projekte/Vael_Quellen/Kliffsegel/02_tripo/Kliffsegel.glb",
+  "ordner": "Kliffsegel",
+  "messung": {
+   "dreiecke": 99630,
+   "punkte": 59837,
+   "hoehe": 1.0,
+   "laenge": 0.662,
+   "breite": 0.461,
+   "inseln": 462,
+   "groesste_insel_anteil": 0.023,
+   "fuesse": 1,
+   "fussflecken": [
+    377
+   ],
+   "oben_anteil": 0.587,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Kobaltbluete",
+  "datei": "C:/Projekte/Vael_Quellen/Kobaltbluete/02_tripo/tripo_convert_089c5f6b-2c82-40e0-8c3c-a687a9d934d5.fbx",
+  "ordner": "Kobaltbluete",
+  "messung": {
+   "dreiecke": 98692,
+   "punkte": 49346,
+   "hoehe": 1.0,
+   "laenge": 0.803,
+   "breite": 0.752,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    630
+   ],
+   "oben_anteil": 0.398,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Kontoraeltester",
+  "datei": "C:/Projekte/Vael_Quellen/Kontoraeltester/02_tripo/tripo_convert_840f131c-0ab1-4d0f-bb53-52f93295b635.fbx",
+  "ordner": "Kontoraeltester",
+  "messung": {
+   "dreiecke": 97880,
+   "punkte": 48918,
+   "hoehe": 0.997,
+   "laenge": 0.679,
+   "breite": 0.433,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    953
+   ],
+   "oben_anteil": 0.341,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Laternenfee",
+  "datei": "C:/Projekte/Vael_Quellen/Laternenfee/02_tripo/Laternenfee.fbx",
+  "ordner": "Laternenfee",
+  "messung": {
+   "dreiecke": 99610,
+   "punkte": 49747,
+   "hoehe": 1.0,
+   "laenge": 0.743,
+   "breite": 0.238,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    35,
+    30
+   ],
+   "oben_anteil": 0.813,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Laternenglocke",
+  "datei": "C:/Projekte/Vael_Quellen/Laternenglocke/02_tripo/Laternenglocke.glb",
+  "ordner": "Laternenglocke",
+  "messung": {
+   "dreiecke": 94376,
+   "punkte": 58673,
+   "hoehe": 0.896,
+   "laenge": 1.0,
+   "breite": 0.882,
+   "inseln": 643,
+   "groesste_insel_anteil": 0.012,
+   "fuesse": 1,
+   "fussflecken": [
+    1352
+   ],
+   "oben_anteil": 0.282,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Laternenglocke",
+  "datei": "C:/Projekte/Vael_Quellen/Laternenglocke/03_tripo/Laternenglocke.glb",
+  "ordner": "Laternenglocke",
+  "messung": {
+   "dreiecke": 94376,
+   "punkte": 58673,
+   "hoehe": 0.896,
+   "laenge": 1.0,
+   "breite": 0.882,
+   "inseln": 643,
+   "groesste_insel_anteil": 0.012,
+   "fuesse": 1,
+   "fussflecken": [
+    1352
+   ],
+   "oben_anteil": 0.282,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Laternentraeger",
+  "datei": "C:/Projekte/Vael_Quellen/Laternentraeger/02_tripo/tripo_convert_56ebf4d4-bb63-426c-9544-c5e2ff609e86.fbx",
+  "ordner": "Laternentraeger",
+  "messung": {
+   "dreiecke": 99810,
+   "punkte": 49885,
+   "hoehe": 0.998,
+   "laenge": 0.508,
+   "breite": 0.489,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    148,
+    145
+   ],
+   "oben_anteil": 0.469,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Lawinenschrat",
+  "datei": "C:/Projekte/Vael_Quellen/Lawinenschrat/02_tripo/tripo_convert_08ed0dd4-fae9-4ccb-8881-74d51e917a44.fbx",
+  "ordner": "Lawinenschrat",
+  "messung": {
+   "dreiecke": 1901602,
+   "punkte": 950347,
+   "hoehe": 0.844,
+   "laenge": 1.0,
+   "breite": 0.827,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    82,
+    78,
+    63,
+    56
+   ],
+   "oben_anteil": 0.44,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 3.9,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Lichterbluete",
+  "datei": "C:/Projekte/Vael_Quellen/Lichterbluete/02_tripo/tripo_convert_77d100ba-bd00-4ea5-9a79-ff6faa76fea3.fbx",
+  "ordner": "Lichterbluete",
+  "messung": {
+   "dreiecke": 11482,
+   "punkte": 5729,
+   "hoehe": 0.98,
+   "laenge": 0.404,
+   "breite": 0.388,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    65,
+    52,
+    32
+   ],
+   "oben_anteil": 0.066,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "MagierFrau",
+  "datei": "C:/Projekte/Vael_Quellen/MagierFrau/02_tripo/tripo_convert_e3b0e400-1f92-4418-9b98-92af03ac6371.fbx",
+  "ordner": "MagierFrau",
+  "messung": {
+   "dreiecke": 11756,
+   "punkte": 5894,
+   "hoehe": 0.979,
+   "laenge": 0.891,
+   "breite": 0.274,
+   "inseln": 4,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 2,
+   "fussflecken": [
+    67,
+    63
+   ],
+   "oben_anteil": 0.499,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "MagierMann",
+  "datei": "C:/Projekte/Vael_Quellen/MagierMann/02_tripo/tripo_convert_9e2980f0-b9e4-4303-9dcc-8d17b9dd590d.fbx",
+  "ordner": "MagierMann",
+  "messung": {
+   "dreiecke": 11366,
+   "punkte": 5675,
+   "hoehe": 0.98,
+   "laenge": 0.948,
+   "breite": 0.242,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    66,
+    65
+   ],
+   "oben_anteil": 0.449,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "MagierProbe",
+  "datei": "C:/Projekte/Vael_Quellen/MagierProbe/02_tripo/Magier_rig.fbx",
+  "ordner": "MagierProbe",
+  "messung": {
+   "dreiecke": 10772,
+   "punkte": 5494,
+   "hoehe": 1.0,
+   "laenge": 0.563,
+   "breite": 0.266,
+   "inseln": 17,
+   "groesste_insel_anteil": 0.463,
+   "fuesse": 2,
+   "fussflecken": [
+    138,
+    136
+   ],
+   "oben_anteil": 0.609,
+   "rig_knochen": 65
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Mangrove",
+  "datei": "C:/Projekte/Vael_Quellen/Mangrove/02_tripo/tripo_convert_efe79a11-d001-45df-9667-89f6e6a1a583.fbx",
+  "ordner": "Mangrove",
+  "messung": {
+   "dreiecke": 77352,
+   "punkte": 38679,
+   "hoehe": 0.985,
+   "laenge": 0.884,
+   "breite": 0.791,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 23,
+   "fussflecken": [
+    34,
+    33,
+    30,
+    24,
+    20,
+    20,
+    14,
+    13,
+    13,
+    13
+   ],
+   "oben_anteil": 0.28,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Milchstern",
+  "datei": "C:/Projekte/Vael_Quellen/Milchstern/02_tripo/tripo_convert_41a98907-ce9a-4922-8669-a69769e25289.fbx",
+  "ordner": "Milchstern",
+  "messung": {
+   "dreiecke": 11810,
+   "punkte": 5901,
+   "hoehe": 0.98,
+   "laenge": 0.632,
+   "breite": 0.513,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1457
+   ],
+   "oben_anteil": 0.248,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Mnemoth",
+  "datei": "C:/Projekte/Vael_Quellen/Mnemoth/02_tripo/tripo_convert_78d0609d-859b-49a1-aa67-7f99addb47fe.fbx",
+  "ordner": "Mnemoth",
+  "messung": {
+   "dreiecke": 98508,
+   "punkte": 48752,
+   "hoehe": 0.704,
+   "laenge": 1.0,
+   "breite": 0.392,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    61,
+    55,
+    53,
+    13
+   ],
+   "oben_anteil": 0.409,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Moderglocke",
+  "datei": "C:/Projekte/Vael_Quellen/Moderglocke/02_tripo/tripo_convert_52bc5832-cf9d-4009-8dbf-e9d921224183.fbx",
+  "ordner": "Moderglocke",
+  "messung": {
+   "dreiecke": 664803,
+   "punkte": 332404,
+   "hoehe": 0.999,
+   "laenge": 0.515,
+   "breite": 0.479,
+   "inseln": 2,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    143,
+    142
+   ],
+   "oben_anteil": 0.778,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 1.5,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Mondtraufe",
+  "datei": "C:/Projekte/Vael_Quellen/Mondtraufe/02_tripo/Mondtraufe.glb",
+  "ordner": "Mondtraufe",
+  "messung": {
+   "dreiecke": 295414,
+   "punkte": 159521,
+   "hoehe": 0.982,
+   "laenge": 0.645,
+   "breite": 0.541,
+   "inseln": 233,
+   "groesste_insel_anteil": 0.021,
+   "fuesse": 1,
+   "fussflecken": [
+    85
+   ],
+   "oben_anteil": 0.508,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.6,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Niddruse",
+  "datei": "C:/Projekte/Vael_Quellen/Niddruse/02_tripo/tripo_convert_95b67ab3-2921-4566-9516-1e331623faa5.fbx",
+  "ordner": "Niddruse",
+  "messung": {
+   "dreiecke": 1957847,
+   "punkte": 978926,
+   "hoehe": 1.0,
+   "laenge": 0.88,
+   "breite": 0.851,
+   "inseln": 2,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    2014
+   ],
+   "oben_anteil": 0.282,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 4.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Nosferalter",
+  "datei": "C:/Projekte/Vael_Quellen/Nosferalter/02_tripo/tripo_convert_e2536929-3b83-4952-97eb-bc211bd882fc.fbx",
+  "ordner": "Nosferalter",
+  "messung": {
+   "dreiecke": 11520,
+   "punkte": 5647,
+   "hoehe": 0.743,
+   "laenge": 0.979,
+   "breite": 0.446,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    8,
+    5
+   ],
+   "oben_anteil": 0.513,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Orden_Beichtvater",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Beichtvater/02_tripo/Beichtvater.glb",
+  "ordner": "Orden/Beichtvater",
+  "messung": {
+   "dreiecke": 98908,
+   "punkte": 55915,
+   "hoehe": 1.0,
+   "laenge": 0.499,
+   "breite": 0.489,
+   "inseln": 231,
+   "groesste_insel_anteil": 0.059,
+   "fuesse": 1,
+   "fussflecken": [
+    1606
+   ],
+   "oben_anteil": 0.451,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Narbenschwester",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Narbenschwester/02_tripo/Narbenschwester.glb",
+  "ordner": "Orden/Narbenschwester",
+  "messung": {
+   "dreiecke": 96876,
+   "punkte": 55760,
+   "hoehe": 1.0,
+   "laenge": 0.543,
+   "breite": 0.3,
+   "inseln": 314,
+   "groesste_insel_anteil": 0.062,
+   "fuesse": 1,
+   "fussflecken": [
+    914
+   ],
+   "oben_anteil": 0.515,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Pilger",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Pilger/02_tripo/Pilger.glb",
+  "ordner": "Orden/Pilger",
+  "messung": {
+   "dreiecke": 95038,
+   "punkte": 55836,
+   "hoehe": 1.0,
+   "laenge": 0.46,
+   "breite": 0.211,
+   "inseln": 338,
+   "groesste_insel_anteil": 0.027,
+   "fuesse": 1,
+   "fussflecken": [
+    510
+   ],
+   "oben_anteil": 0.421,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Prediger",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Prediger/02_tripo/Prediger.glb",
+  "ordner": "Orden/Prediger",
+  "messung": {
+   "dreiecke": 94010,
+   "punkte": 52375,
+   "hoehe": 1.0,
+   "laenge": 0.449,
+   "breite": 0.3,
+   "inseln": 142,
+   "groesste_insel_anteil": 0.062,
+   "fuesse": 1,
+   "fussflecken": [
+    1121
+   ],
+   "oben_anteil": 0.473,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Rauchtraeger",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Rauchtraeger/02_tripo/Rauchtraeger.glb",
+  "ordner": "Orden/Rauchtraeger",
+  "messung": {
+   "dreiecke": 94902,
+   "punkte": 53018,
+   "hoehe": 1.0,
+   "laenge": 0.432,
+   "breite": 0.363,
+   "inseln": 152,
+   "groesste_insel_anteil": 0.063,
+   "fuesse": 1,
+   "fussflecken": [
+    1393
+   ],
+   "oben_anteil": 0.482,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Siegelwaechter",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Siegelwaechter/02_tripo/Siegelwaechter.glb",
+  "ordner": "Orden/Siegelwaechter",
+  "messung": {
+   "dreiecke": 96532,
+   "punkte": 57508,
+   "hoehe": 1.0,
+   "laenge": 0.468,
+   "breite": 0.371,
+   "inseln": 452,
+   "groesste_insel_anteil": 0.049,
+   "fuesse": 1,
+   "fussflecken": [
+    759
+   ],
+   "oben_anteil": 0.501,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Wachsmund",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Wachsmund/02_tripo/Wachsmund.glb",
+  "ordner": "Orden/Wachsmund",
+  "messung": {
+   "dreiecke": 94562,
+   "punkte": 53520,
+   "hoehe": 1.0,
+   "laenge": 0.521,
+   "breite": 0.26,
+   "inseln": 188,
+   "groesste_insel_anteil": 0.033,
+   "fuesse": 2,
+   "fussflecken": [
+    175,
+    170
+   ],
+   "oben_anteil": 0.406,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Brandeisen",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Brandeisen/02_tripo/Brandeisen.glb",
+  "ordner": "Orden/Waffen/Brandeisen",
+  "messung": {
+   "dreiecke": 97130,
+   "punkte": 52573,
+   "hoehe": 1.0,
+   "laenge": 0.731,
+   "breite": 0.152,
+   "inseln": 79,
+   "groesste_insel_anteil": 0.064,
+   "fuesse": 1,
+   "fussflecken": [
+    67
+   ],
+   "oben_anteil": 0.529,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Predigtbuch",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Predigtbuch/02_tripo/Predigtbuch.glb",
+  "ordner": "Orden/Waffen/Predigtbuch",
+  "messung": {
+   "dreiecke": 97792,
+   "punkte": 53079,
+   "hoehe": 1.0,
+   "laenge": 0.847,
+   "breite": 0.778,
+   "inseln": 86,
+   "groesste_insel_anteil": 0.062,
+   "fuesse": 1,
+   "fussflecken": [
+    232
+   ],
+   "oben_anteil": 0.486,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Ritualsichel",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Ritualsichel/02_tripo/Ritualsichel.glb",
+  "ordner": "Orden/Waffen/Ritualsichel",
+  "messung": {
+   "dreiecke": 96834,
+   "punkte": 53070,
+   "hoehe": 1.0,
+   "laenge": 0.616,
+   "breite": 0.133,
+   "inseln": 86,
+   "groesste_insel_anteil": 0.046,
+   "fuesse": 1,
+   "fussflecken": [
+    107
+   ],
+   "oben_anteil": 0.625,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Siegelkreisstab",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Siegelkreisstab/02_tripo/Siegelkreisstab.glb",
+  "ordner": "Orden/Waffen/Siegelkreisstab",
+  "messung": {
+   "dreiecke": 97720,
+   "punkte": 56199,
+   "hoehe": 1.0,
+   "laenge": 0.323,
+   "breite": 0.082,
+   "inseln": 224,
+   "groesste_insel_anteil": 0.031,
+   "fuesse": 1,
+   "fussflecken": [
+    21
+   ],
+   "oben_anteil": 0.744,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Siegelstab",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Siegelstab/02_tripo/Siegelstab.glb",
+  "ordner": "Orden/Waffen/Siegelstab",
+  "messung": {
+   "dreiecke": 93954,
+   "punkte": 53911,
+   "hoehe": 1.0,
+   "laenge": 0.713,
+   "breite": 0.301,
+   "inseln": 256,
+   "groesste_insel_anteil": 0.045,
+   "fuesse": 1,
+   "fussflecken": [
+    54
+   ],
+   "oben_anteil": 0.832,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Turmschild",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Turmschild/02_tripo/Turmschild.glb",
+  "ordner": "Orden/Waffen/Turmschild",
+  "messung": {
+   "dreiecke": 95430,
+   "punkte": 54035,
+   "hoehe": 1.0,
+   "laenge": 0.59,
+   "breite": 0.185,
+   "inseln": 187,
+   "groesste_insel_anteil": 0.032,
+   "fuesse": 1,
+   "fussflecken": [
+    66
+   ],
+   "oben_anteil": 0.524,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orden_Waffen_Weihrauchfass",
+  "datei": "C:/Projekte/Vael_Quellen/Orden/Waffen/Weihrauchfass/02_tripo/Weihrauchfass.glb",
+  "ordner": "Orden/Waffen/Weihrauchfass",
+  "messung": {
+   "dreiecke": 98458,
+   "punkte": 65037,
+   "hoehe": 1.0,
+   "laenge": 0.636,
+   "breite": 0.635,
+   "inseln": 957,
+   "groesste_insel_anteil": 0.009,
+   "fuesse": 1,
+   "fussflecken": [
+    617
+   ],
+   "oben_anteil": 0.188,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Orgelrohr",
+  "datei": "C:/Projekte/Vael_Quellen/Orgelrohr/02_tripo/Orgelrohr.glb",
+  "ordner": "Orgelrohr",
+  "messung": {
+   "dreiecke": 98426,
+   "punkte": 60477,
+   "hoehe": 1.0,
+   "laenge": 0.734,
+   "breite": 0.558,
+   "inseln": 676,
+   "groesste_insel_anteil": 0.017,
+   "fuesse": 1,
+   "fussflecken": [
+    810
+   ],
+   "oben_anteil": 0.261,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Peitschenunke",
+  "datei": "C:/Projekte/Vael_Quellen/Peitschenunke/02_tripo/tripo_convert_b41745cc-101b-4ca2-94b6-f8af1c2f4515.fbx",
+  "ordner": "Peitschenunke",
+  "messung": {
+   "dreiecke": 1226772,
+   "punkte": 613388,
+   "hoehe": 0.621,
+   "laenge": 0.996,
+   "breite": 0.992,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 11,
+   "fussflecken": [
+    34,
+    24,
+    20,
+    20,
+    19,
+    19,
+    16,
+    16,
+    12,
+    10
+   ],
+   "oben_anteil": 0.519,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 2.6,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Pfauenauge",
+  "datei": "C:/Projekte/Vael_Quellen/Pfauenauge/02_tripo/Pfauenauge.fbx",
+  "ordner": "Pfauenauge",
+  "messung": {
+   "dreiecke": 99078,
+   "punkte": 49497,
+   "hoehe": 1.0,
+   "laenge": 0.802,
+   "breite": 0.359,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    99
+   ],
+   "oben_anteil": 0.681,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Pfeifenmorchel",
+  "datei": "C:/Projekte/Vael_Quellen/Pfeifenmorchel/02_tripo/Pfeifenmorchel.glb",
+  "ordner": "Pfeifenmorchel",
+  "messung": {
+   "dreiecke": 97940,
+   "punkte": 64145,
+   "hoehe": 1.0,
+   "laenge": 0.989,
+   "breite": 0.973,
+   "inseln": 1160,
+   "groesste_insel_anteil": 0.016,
+   "fuesse": 1,
+   "fussflecken": [
+    1968
+   ],
+   "oben_anteil": 0.435,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Pfuhlnatter",
+  "datei": "C:/Projekte/Vael_Quellen/Pfuhlnatter/02_tripo/tripo_convert_3fd41b1a-00da-4d00-846d-21c025cc631f.fbx",
+  "ordner": "Pfuhlnatter",
+  "messung": {
+   "dreiecke": 296827,
+   "punkte": 148402,
+   "hoehe": 0.544,
+   "laenge": 0.98,
+   "breite": 0.395,
+   "inseln": 4,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    120,
+    86
+   ],
+   "oben_anteil": 0.308,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.7,
+  "namenswort": "Schlange/Raupe",
+  "art": "Kreatur",
+  "bau": "Schlange/Raupe",
+  "grund": "Name"
+ },
+ {
+  "name": "Ragwurzfee",
+  "datei": "C:/Projekte/Vael_Quellen/Ragwurzfee/02_tripo/Ragwurzfee.glb",
+  "ordner": "Ragwurzfee",
+  "messung": {
+   "dreiecke": 291754,
+   "punkte": 159411,
+   "hoehe": 0.982,
+   "laenge": 0.715,
+   "breite": 0.266,
+   "inseln": 368,
+   "groesste_insel_anteil": 0.036,
+   "fuesse": 1,
+   "fussflecken": [
+    20
+   ],
+   "oben_anteil": 0.847,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.6,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Rankenluchs_Gross",
+  "datei": "C:/Projekte/Vael_Quellen/Rankenluchs_Gross/02_tripo/Rankenluchs_Gross.glb",
+  "ordner": "Rankenluchs_Gross",
+  "messung": {
+   "dreiecke": 98626,
+   "punkte": 70766,
+   "hoehe": 0.611,
+   "laenge": 1.0,
+   "breite": 0.345,
+   "inseln": 1966,
+   "groesste_insel_anteil": 0.013,
+   "fuesse": 3,
+   "fussflecken": [
+    99,
+    44,
+    44
+   ],
+   "oben_anteil": 0.651,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Raureifdorn",
+  "datei": "C:/Projekte/Vael_Quellen/Raureifdorn/02_tripo/Raureifdorn.glb",
+  "ordner": "Raureifdorn",
+  "messung": {
+   "dreiecke": 95546,
+   "punkte": 59415,
+   "hoehe": 0.874,
+   "laenge": 1.0,
+   "breite": 0.93,
+   "inseln": 616,
+   "groesste_insel_anteil": 0.016,
+   "fuesse": 3,
+   "fussflecken": [
+    73,
+    39,
+    31
+   ],
+   "oben_anteil": 0.265,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Dach_Lebendholz",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Daecher/02_tripo/Dach_Lebendholz.fbx",
+  "ordner": "Refugium_Daecher",
+  "messung": {
+   "dreiecke": 94176,
+   "punkte": 45886,
+   "hoehe": 0.883,
+   "laenge": 1.0,
+   "breite": 0.979,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 3,
+   "fussflecken": [
+    8,
+    8,
+    8
+   ],
+   "oben_anteil": 0.258,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Dach_Pilzhut",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Daecher/02_tripo/Dach_Pilzhut.fbx",
+  "ordner": "Refugium_Daecher",
+  "messung": {
+   "dreiecke": 98270,
+   "punkte": 48651,
+   "hoehe": 0.482,
+   "laenge": 1.0,
+   "breite": 0.998,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    185
+   ],
+   "oben_anteil": 0.254,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Dach_Rindenschindel",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Daecher/02_tripo/Dach_Rindenschindel.fbx",
+  "ordner": "Refugium_Daecher",
+  "messung": {
+   "dreiecke": 99216,
+   "punkte": 49514,
+   "hoehe": 0.783,
+   "laenge": 1.0,
+   "breite": 0.995,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 13,
+   "fussflecken": [
+    19,
+    19,
+    18,
+    17,
+    17,
+    17,
+    17,
+    17,
+    17,
+    16
+   ],
+   "oben_anteil": 0.21,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Deko_Haengebruecke",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Deko/02_tripo/Deko_Haengebruecke.fbx",
+  "ordner": "Refugium_Deko",
+  "messung": {
+   "dreiecke": 95052,
+   "punkte": 47294,
+   "hoehe": 0.415,
+   "laenge": 1.0,
+   "breite": 0.362,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 2,
+   "fussflecken": [
+    8,
+    8
+   ],
+   "oben_anteil": 0.385,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Deko_Kraeuterbuendel",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Deko/02_tripo/Deko_Kraeuterbuendel.fbx",
+  "ordner": "Refugium_Deko",
+  "messung": {
+   "dreiecke": 97460,
+   "punkte": 47742,
+   "hoehe": 1.0,
+   "laenge": 0.769,
+   "breite": 0.21,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.996,
+   "fuesse": 1,
+   "fussflecken": [
+    65
+   ],
+   "oben_anteil": 0.157,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Deko_Seilknoten",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Deko/02_tripo/Deko_Seilknoten.fbx",
+  "ordner": "Refugium_Deko",
+  "messung": {
+   "dreiecke": 96118,
+   "punkte": 47855,
+   "hoehe": 0.661,
+   "laenge": 1.0,
+   "breite": 0.383,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 1,
+   "fussflecken": [
+    41
+   ],
+   "oben_anteil": 0.615,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Deko_Tontoepfe",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Deko/02_tripo/Deko_Tontoepfe.fbx",
+  "ordner": "Refugium_Deko",
+  "messung": {
+   "dreiecke": 97078,
+   "punkte": 47247,
+   "hoehe": 0.65,
+   "laenge": 1.0,
+   "breite": 0.561,
+   "inseln": 7,
+   "groesste_insel_anteil": 0.984,
+   "fuesse": 1,
+   "fussflecken": [
+    1023
+   ],
+   "oben_anteil": 0.363,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Deko_Waescheleine",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Deko/02_tripo/Deko_Waescheleine.fbx",
+  "ordner": "Refugium_Deko",
+  "messung": {
+   "dreiecke": 94146,
+   "punkte": 46903,
+   "hoehe": 0.534,
+   "laenge": 1.0,
+   "breite": 0.207,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.977,
+   "fuesse": 7,
+   "fussflecken": [
+    40,
+    37,
+    31,
+    18,
+    12,
+    10,
+    8
+   ],
+   "oben_anteil": 0.401,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Deko_Weidenkorb",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Deko/02_tripo/Deko_Weidenkorb.fbx",
+  "ordner": "Refugium_Deko",
+  "messung": {
+   "dreiecke": 97484,
+   "punkte": 47338,
+   "hoehe": 1.0,
+   "laenge": 0.996,
+   "breite": 0.835,
+   "inseln": 14,
+   "groesste_insel_anteil": 0.972,
+   "fuesse": 1,
+   "fussflecken": [
+    1023
+   ],
+   "oben_anteil": 0.174,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Gelaender_Silberast",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Gelaender/02_tripo/Gelaender_Silberast.fbx",
+  "ordner": "Refugium_Gelaender",
+  "messung": {
+   "dreiecke": 97382,
+   "punkte": 48581,
+   "hoehe": 0.579,
+   "laenge": 1.0,
+   "breite": 0.113,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.989,
+   "fuesse": 2,
+   "fussflecken": [
+    53,
+    50
+   ],
+   "oben_anteil": 0.502,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Gelaender_Wurzelgeflecht",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Gelaender/02_tripo/Gelaender_Wurzelgeflecht.fbx",
+  "ordner": "Refugium_Gelaender",
+  "messung": {
+   "dreiecke": 98708,
+   "punkte": 49214,
+   "hoehe": 0.513,
+   "laenge": 1.0,
+   "breite": 0.237,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    145,
+    123
+   ],
+   "oben_anteil": 0.298,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Boden_Farnstein",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Boden_Farnstein.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 93284,
+   "punkte": 45716,
+   "hoehe": 0.74,
+   "laenge": 1.0,
+   "breite": 0.723,
+   "inseln": 18,
+   "groesste_insel_anteil": 0.934,
+   "fuesse": 2,
+   "fussflecken": [
+    8,
+    5
+   ],
+   "oben_anteil": 0.4,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Boden_Pilzgruppe",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Boden_Pilzgruppe.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 92658,
+   "punkte": 45917,
+   "hoehe": 0.613,
+   "laenge": 1.0,
+   "breite": 0.9,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.99,
+   "fuesse": 4,
+   "fussflecken": [
+    23,
+    12,
+    8,
+    5
+   ],
+   "oben_anteil": 0.311,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Boden_Steinkreis",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Boden_Steinkreis.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 93658,
+   "punkte": 46579,
+   "hoehe": 0.448,
+   "laenge": 1.0,
+   "breite": 0.976,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    274
+   ],
+   "oben_anteil": 0.146,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Feennest_Astloch",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Feennest_Astloch.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 96960,
+   "punkte": 47948,
+   "hoehe": 1.0,
+   "laenge": 0.623,
+   "breite": 0.592,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1377
+   ],
+   "oben_anteil": 0.365,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Feennest_Kokon",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Feennest_Kokon.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 95568,
+   "punkte": 47006,
+   "hoehe": 1.0,
+   "laenge": 0.832,
+   "breite": 0.333,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 1,
+   "fussflecken": [
+    17
+   ],
+   "oben_anteil": 0.549,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Hain_Eingangsbogen",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Hain_Eingangsbogen.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 93824,
+   "punkte": 46588,
+   "hoehe": 1.0,
+   "laenge": 0.811,
+   "breite": 0.482,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1227
+   ],
+   "oben_anteil": 0.435,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Sperre_Dornenwall",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Sperre_Dornenwall.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 97566,
+   "punkte": 47217,
+   "hoehe": 0.593,
+   "laenge": 1.0,
+   "breite": 0.329,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    632
+   ],
+   "oben_anteil": 0.426,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Sperre_Schlafknospe",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Hain/02_tripo/Sperre_Schlafknospe.fbx",
+  "ordner": "Refugium_Hain",
+  "messung": {
+   "dreiecke": 93906,
+   "punkte": 46631,
+   "hoehe": 1.0,
+   "laenge": 0.83,
+   "breite": 0.759,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1256
+   ],
+   "oben_anteil": 0.273,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Buecherstapel",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Buecherstapel.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 97740,
+   "punkte": 48818,
+   "hoehe": 0.725,
+   "laenge": 1.0,
+   "breite": 0.708,
+   "inseln": 4,
+   "groesste_insel_anteil": 0.684,
+   "fuesse": 1,
+   "fussflecken": [
+    956
+   ],
+   "oben_anteil": 0.428,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Buecherwand",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Buecherwand.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 95432,
+   "punkte": 47496,
+   "hoehe": 1.0,
+   "laenge": 0.701,
+   "breite": 0.311,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 6,
+   "fussflecken": [
+    228,
+    142,
+    51,
+    47,
+    40,
+    34
+   ],
+   "oben_anteil": 0.473,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Efeuvorhang",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Efeuvorhang.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 94304,
+   "punkte": 46540,
+   "hoehe": 1.0,
+   "laenge": 0.567,
+   "breite": 0.206,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.988,
+   "fuesse": 1,
+   "fussflecken": [
+    8
+   ],
+   "oben_anteil": 0.707,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Kronleuchter",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Kronleuchter.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 96174,
+   "punkte": 47873,
+   "hoehe": 1.0,
+   "laenge": 0.874,
+   "breite": 0.73,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.991,
+   "fuesse": 4,
+   "fussflecken": [
+    8,
+    8,
+    8,
+    5
+   ],
+   "oben_anteil": 0.16,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Saeulenstamm",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Saeulenstamm.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 95292,
+   "punkte": 47560,
+   "hoehe": 1.0,
+   "laenge": 0.593,
+   "breite": 0.554,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.984,
+   "fuesse": 1,
+   "fussflecken": [
+    1457
+   ],
+   "oben_anteil": 0.371,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Stammstuetze",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Stammstuetze.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 96276,
+   "punkte": 48106,
+   "hoehe": 1.0,
+   "laenge": 0.331,
+   "breite": 0.324,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1248
+   ],
+   "oben_anteil": 0.386,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Teppich",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Halle/02_tripo/Teppich.fbx",
+  "ordner": "Refugium_Halle",
+  "messung": {
+   "dreiecke": 96320,
+   "punkte": 47992,
+   "hoehe": 0.99,
+   "laenge": 1.0,
+   "breite": 0.201,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 3,
+   "fussflecken": [
+    57,
+    5,
+    5
+   ],
+   "oben_anteil": 0.5,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Huette_Lehmfachwerk",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Huette_Lehmfachwerk.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 93746,
+   "punkte": 46823,
+   "hoehe": 0.581,
+   "laenge": 1.0,
+   "breite": 0.97,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    820
+   ],
+   "oben_anteil": 0.422,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Huette_Silberflechtwerk",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Huette_Silberflechtwerk.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 96476,
+   "punkte": 43218,
+   "hoehe": 0.595,
+   "laenge": 1.0,
+   "breite": 0.977,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    520
+   ],
+   "oben_anteil": 0.428,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Huette_Wurzelgeflecht",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Huette_Wurzelgeflecht.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 89792,
+   "punkte": 44766,
+   "hoehe": 0.557,
+   "laenge": 1.0,
+   "breite": 0.952,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 1,
+   "fussflecken": [
+    870
+   ],
+   "oben_anteil": 0.488,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Plattform_Baumpilz",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Plattform_Baumpilz.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 85038,
+   "punkte": 42269,
+   "hoehe": 0.824,
+   "laenge": 1.0,
+   "breite": 0.892,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    129
+   ],
+   "oben_anteil": 0.295,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Plattform_Baumscheibe",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Plattform_Baumscheibe.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 95034,
+   "punkte": 47295,
+   "hoehe": 0.525,
+   "laenge": 1.0,
+   "breite": 0.858,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.993,
+   "fuesse": 1,
+   "fussflecken": [
+    40
+   ],
+   "oben_anteil": 0.549,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Steg_Brueckentor",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Steg_Brueckentor.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 91638,
+   "punkte": 45667,
+   "hoehe": 1.0,
+   "laenge": 0.808,
+   "breite": 0.591,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 15,
+   "fussflecken": [
+    78,
+    51,
+    48,
+    46,
+    43,
+    37,
+    33,
+    32,
+    31,
+    31
+   ],
+   "oben_anteil": 0.354,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Steg_Plankensteg",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Huetten/02_tripo/Steg_Plankensteg.fbx",
+  "ordner": "Refugium_Huetten",
+  "messung": {
+   "dreiecke": 96046,
+   "punkte": 47883,
+   "hoehe": 0.35,
+   "laenge": 1.0,
+   "breite": 0.332,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    8
+   ],
+   "oben_anteil": 0.303,
+   "rig_knochen": 0
+  },
+  "form": "Schlange/Raupe",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Konsole_Astfaecher",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Konsolen/02_tripo/Konsole_Astfaecher.fbx",
+  "ordner": "Refugium_Konsolen",
+  "messung": {
+   "dreiecke": 97280,
+   "punkte": 48542,
+   "hoehe": 0.837,
+   "laenge": 1.0,
+   "breite": 0.324,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.992,
+   "fuesse": 1,
+   "fussflecken": [
+    176
+   ],
+   "oben_anteil": 0.658,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Konsole_Wurzelbogen",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Konsolen/02_tripo/Konsole_Wurzelbogen.fbx",
+  "ordner": "Refugium_Konsolen",
+  "messung": {
+   "dreiecke": 93442,
+   "punkte": 46473,
+   "hoehe": 0.947,
+   "laenge": 1.0,
+   "breite": 0.625,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    24
+   ],
+   "oben_anteil": 0.73,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Licht_Fackelpfosten",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Licht/02_tripo/Licht_Fackelpfosten.fbx",
+  "ordner": "Refugium_Licht",
+  "messung": {
+   "dreiecke": 96902,
+   "punkte": 48179,
+   "hoehe": 1.0,
+   "laenge": 0.48,
+   "breite": 0.407,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    833
+   ],
+   "oben_anteil": 0.645,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Licht_Gluehpilzlaterne",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Licht/02_tripo/Licht_Gluehpilzlaterne.fbx",
+  "ordner": "Refugium_Licht",
+  "messung": {
+   "dreiecke": 96326,
+   "punkte": 47927,
+   "hoehe": 1.0,
+   "laenge": 0.439,
+   "breite": 0.362,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    12,
+    8
+   ],
+   "oben_anteil": 0.285,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Licht_Mondgluehbluete",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Licht/02_tripo/Licht_Mondgluehbluete.fbx",
+  "ordner": "Refugium_Licht",
+  "messung": {
+   "dreiecke": 97744,
+   "punkte": 48636,
+   "hoehe": 1.0,
+   "laenge": 0.583,
+   "breite": 0.456,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    906
+   ],
+   "oben_anteil": 0.389,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Moebel_Baumscheibentisch",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Moebel/02_tripo/Moebel_Baumscheibentisch.fbx",
+  "ordner": "Refugium_Moebel",
+  "messung": {
+   "dreiecke": 94160,
+   "punkte": 47002,
+   "hoehe": 0.634,
+   "laenge": 1.0,
+   "breite": 0.979,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    209,
+    138,
+    118
+   ],
+   "oben_anteil": 0.561,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Moebel_Hohlstammregal",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Moebel/02_tripo/Moebel_Hohlstammregal.fbx",
+  "ordner": "Refugium_Moebel",
+  "messung": {
+   "dreiecke": 97250,
+   "punkte": 48459,
+   "hoehe": 1.0,
+   "laenge": 0.69,
+   "breite": 0.562,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1470
+   ],
+   "oben_anteil": 0.408,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Moebel_Kraeuterbank",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Moebel/02_tripo/Moebel_Kraeuterbank.fbx",
+  "ordner": "Refugium_Moebel",
+  "messung": {
+   "dreiecke": 95118,
+   "punkte": 47357,
+   "hoehe": 0.815,
+   "laenge": 1.0,
+   "breite": 0.473,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    96,
+    93,
+    91,
+    85
+   ],
+   "oben_anteil": 0.534,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Moebel_Moosbett",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Moebel/02_tripo/Moebel_Moosbett.fbx",
+  "ordner": "Refugium_Moebel",
+  "messung": {
+   "dreiecke": 96930,
+   "punkte": 48233,
+   "hoehe": 0.721,
+   "laenge": 1.0,
+   "breite": 0.878,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 4,
+   "fussflecken": [
+    56,
+    55,
+    49,
+    45
+   ],
+   "oben_anteil": 0.214,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Moebel_Wandregal",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Moebel/02_tripo/Moebel_Wandregal.fbx",
+  "ordner": "Refugium_Moebel",
+  "messung": {
+   "dreiecke": 95830,
+   "punkte": 47773,
+   "hoehe": 1.0,
+   "laenge": 0.759,
+   "breite": 0.381,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    254
+   ],
+   "oben_anteil": 0.444,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Pilzstufe_Perlmuttporling",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Pilzstufen/02_tripo/Pilzstufe_Perlmuttporling.fbx",
+  "ordner": "Refugium_Pilzstufen",
+  "messung": {
+   "dreiecke": 94522,
+   "punkte": 46629,
+   "hoehe": 0.504,
+   "laenge": 1.0,
+   "breite": 0.858,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.997,
+   "fuesse": 2,
+   "fussflecken": [
+    67,
+    8
+   ],
+   "oben_anteil": 0.503,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Pilzstufe_Zunderschwamm",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Pilzstufen/02_tripo/Pilzstufe_Zunderschwamm.fbx",
+  "ordner": "Refugium_Pilzstufen",
+  "messung": {
+   "dreiecke": 96996,
+   "punkte": 48400,
+   "hoehe": 0.512,
+   "laenge": 1.0,
+   "breite": 0.949,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.99,
+   "fuesse": 2,
+   "fussflecken": [
+    33,
+    5
+   ],
+   "oben_anteil": 0.628,
+   "rig_knochen": 0
+  },
+  "form": "Fluegler",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Fenster_Silberspitzoval",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Rahmen/02_tripo/Fenster_Silberspitzoval.fbx",
+  "ordner": "Refugium_Rahmen",
+  "messung": {
+   "dreiecke": 97778,
+   "punkte": 48739,
+   "hoehe": 1.0,
+   "laenge": 0.715,
+   "breite": 0.205,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.993,
+   "fuesse": 2,
+   "fussflecken": [
+    14,
+    12
+   ],
+   "oben_anteil": 0.367,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Fenster_Wurzelrund",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Rahmen/02_tripo/Fenster_Wurzelrund.fbx",
+  "ordner": "Refugium_Rahmen",
+  "messung": {
+   "dreiecke": 97852,
+   "punkte": 48574,
+   "hoehe": 1.0,
+   "laenge": 0.835,
+   "breite": 0.369,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    12
+   ],
+   "oben_anteil": 0.447,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Tuer_Silberast",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Rahmen/02_tripo/Tuer_Silberast.fbx",
+  "ordner": "Refugium_Rahmen",
+  "messung": {
+   "dreiecke": 96424,
+   "punkte": 48016,
+   "hoehe": 1.0,
+   "laenge": 0.786,
+   "breite": 0.164,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    301
+   ],
+   "oben_anteil": 0.55,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Tuer_Wurzelbogen",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Rahmen/02_tripo/Tuer_Wurzelbogen.fbx",
+  "ordner": "Refugium_Rahmen",
+  "messung": {
+   "dreiecke": 94392,
+   "punkte": 46804,
+   "hoehe": 1.0,
+   "laenge": 0.815,
+   "breite": 0.289,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.996,
+   "fuesse": 1,
+   "fussflecken": [
+    634
+   ],
+   "oben_anteil": 0.52,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Station_Braustation",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Stationen/02_tripo/Station_Braustation.fbx",
+  "ordner": "Refugium_Stationen",
+  "messung": {
+   "dreiecke": 94432,
+   "punkte": 46990,
+   "hoehe": 0.887,
+   "laenge": 1.0,
+   "breite": 0.693,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1108
+   ],
+   "oben_anteil": 0.209,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Station_Saatbeet",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Stationen/02_tripo/Station_Saatbeet.fbx",
+  "ordner": "Refugium_Stationen",
+  "messung": {
+   "dreiecke": 97672,
+   "punkte": 48648,
+   "hoehe": 0.428,
+   "laenge": 1.0,
+   "breite": 0.638,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    85,
+    8
+   ],
+   "oben_anteil": 0.281,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Station_Waagetafel",
+  "datei": "C:/Projekte/Vael_Quellen/Refugium_Stationen/02_tripo/Station_Waagetafel.fbx",
+  "ordner": "Refugium_Stationen",
+  "messung": {
+   "dreiecke": 98336,
+   "punkte": 49014,
+   "hoehe": 1.0,
+   "laenge": 0.626,
+   "breite": 0.33,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    402,
+    372
+   ],
+   "oben_anteil": 0.347,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Riesenpilz",
+  "datei": "C:/Projekte/Vael_Quellen/Riesenpilz/02_tripo/tripo_convert_6739053d-76d1-42b8-a715-86437ef950e8.fbx",
+  "ordner": "Riesenpilz",
+  "messung": {
+   "dreiecke": 47522,
+   "punkte": 23766,
+   "hoehe": 1.0,
+   "laenge": 0.711,
+   "breite": 0.708,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    650
+   ],
+   "oben_anteil": 0.677,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Rippenspat",
+  "datei": "C:/Projekte/Vael_Quellen/Rippenspat/02_tripo/tripo_convert_e0e166f0-6243-46a3-9da4-88b0acc66be7.fbx",
+  "ordner": "Rippenspat",
+  "messung": {
+   "dreiecke": 95346,
+   "punkte": 47675,
+   "hoehe": 1.0,
+   "laenge": 0.793,
+   "breite": 0.774,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    735
+   ],
+   "oben_anteil": 0.306,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Rosenmantis",
+  "datei": "C:/Projekte/Vael_Quellen/Rosenmantis/02_tripo/Rosenmantis.fbx",
+  "ordner": "Rosenmantis",
+  "messung": {
+   "dreiecke": 97666,
+   "punkte": 48811,
+   "hoehe": 1.0,
+   "laenge": 0.7,
+   "breite": 0.294,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    101
+   ],
+   "oben_anteil": 0.773,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Vielbeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Rosteisen",
+  "datei": "C:/Projekte/Vael_Quellen/Rosteisen/02_tripo/tripo_convert_62e1f6a8-1e49-4eb0-b7f7-f8c61cc9b479.fbx",
+  "ordner": "Rosteisen",
+  "messung": {
+   "dreiecke": 97792,
+   "punkte": 48898,
+   "hoehe": 1.0,
+   "laenge": 0.77,
+   "breite": 0.7,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    572
+   ],
+   "oben_anteil": 0.48,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Rudelfuehrer",
+  "datei": "C:/Projekte/Vael_Quellen/Rudelfuehrer/02_tripo/rudelfuehrer_v7.glb",
+  "ordner": "Rudelfuehrer",
+  "messung": {
+   "dreiecke": 98228,
+   "punkte": 65268,
+   "hoehe": 0.717,
+   "laenge": 1.0,
+   "breite": 0.365,
+   "inseln": 1193,
+   "groesste_insel_anteil": 0.013,
+   "fuesse": 3,
+   "fussflecken": [
+    107,
+    48,
+    47
+   ],
+   "oben_anteil": 0.612,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Rudelfuehrer",
+  "datei": "C:/Projekte/Vael_Quellen/Rudelfuehrer/03_tripo/rudelfuehrer_tripo.glb",
+  "ordner": "Rudelfuehrer",
+  "messung": {
+   "dreiecke": 98626,
+   "punkte": 70766,
+   "hoehe": 0.611,
+   "laenge": 1.0,
+   "breite": 0.345,
+   "inseln": 1966,
+   "groesste_insel_anteil": 0.013,
+   "fuesse": 3,
+   "fussflecken": [
+    99,
+    44,
+    44
+   ],
+   "oben_anteil": 0.651,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Rudelfuehrer",
+  "datei": "C:/Projekte/Vael_Quellen/Rudelfuehrer/03_tripo_v7/rudelfuehrer_v7.glb",
+  "ordner": "Rudelfuehrer",
+  "messung": {
+   "dreiecke": 98228,
+   "punkte": 65268,
+   "hoehe": 0.717,
+   "laenge": 1.0,
+   "breite": 0.365,
+   "inseln": 1193,
+   "groesste_insel_anteil": 0.013,
+   "fuesse": 3,
+   "fussflecken": [
+    107,
+    48,
+    47
+   ],
+   "oben_anteil": 0.612,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Russquarz",
+  "datei": "C:/Projekte/Vael_Quellen/Russquarz/02_tripo/tripo_convert_6d90a648-ac06-492f-8db9-1614d6b17686.fbx",
+  "ordner": "Russquarz",
+  "messung": {
+   "dreiecke": 1980814,
+   "punkte": 990409,
+   "hoehe": 0.998,
+   "laenge": 0.921,
+   "breite": 0.861,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1474
+   ],
+   "oben_anteil": 0.318,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 4.9,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Russrose",
+  "datei": "C:/Projekte/Vael_Quellen/Russrose/02_tripo/tripo_convert_4914ce47-ca0e-4799-afb6-b8d5557f2b5d.fbx",
+  "ordner": "Russrose",
+  "messung": {
+   "dreiecke": 11371,
+   "punkte": 5653,
+   "hoehe": 0.978,
+   "laenge": 0.65,
+   "breite": 0.492,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 1,
+   "fussflecken": [
+    1181
+   ],
+   "oben_anteil": 0.37,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Saftperle",
+  "datei": "C:/Projekte/Vael_Quellen/Saftperle/02_tripo/tripo_convert_1279f997-1490-4ed5-af0a-833b6cec7e9b.fbx",
+  "ordner": "Saftperle",
+  "messung": {
+   "dreiecke": 1558778,
+   "punkte": 779197,
+   "hoehe": 0.997,
+   "laenge": 0.693,
+   "breite": 0.602,
+   "inseln": 32,
+   "groesste_insel_anteil": 0.721,
+   "fuesse": 1,
+   "fussflecken": [
+    966
+   ],
+   "oben_anteil": 0.482,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 3.5,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Salzspat",
+  "datei": "C:/Projekte/Vael_Quellen/Salzspat/02_tripo/tripo_convert_5e4daf93-435d-4d4e-b370-22e194a9e9f1.fbx",
+  "ordner": "Salzspat",
+  "messung": {
+   "dreiecke": 98294,
+   "punkte": 49149,
+   "hoehe": 0.999,
+   "laenge": 0.799,
+   "breite": 0.735,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    445
+   ],
+   "oben_anteil": 0.28,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Scherbenuhu",
+  "datei": "C:/Projekte/Vael_Quellen/Scherbenuhu/02_tripo/tripo_convert_d8ac80c7-5e30-46f9-a8e7-845bf5a64993.fbx",
+  "ordner": "Scherbenuhu",
+  "messung": {
+   "dreiecke": 97054,
+   "punkte": 48483,
+   "hoehe": 0.712,
+   "laenge": 1.0,
+   "breite": 0.436,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    104,
+    81
+   ],
+   "oben_anteil": 0.442,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "SchlackeErz",
+  "datei": "C:/Projekte/Vael_Quellen/SchlackeErz/02_tripo/tripo_convert_e4309537-a304-451b-b665-3d4e24009393.fbx",
+  "ordner": "SchlackeErz",
+  "messung": {
+   "dreiecke": 1970494,
+   "punkte": 985239,
+   "hoehe": 0.909,
+   "laenge": 1.0,
+   "breite": 0.951,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    2035
+   ],
+   "oben_anteil": 0.346,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 4.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schleieraffe",
+  "datei": "C:/Projekte/Vael_Quellen/Schleieraffe/02_tripo/tripo_convert_f37b896e-0e69-432a-8b47-816ca521ad70.fbx",
+  "ordner": "Schleieraffe",
+  "messung": {
+   "dreiecke": 11351,
+   "punkte": 5641,
+   "hoehe": 0.962,
+   "laenge": 0.978,
+   "breite": 0.447,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 3,
+   "fussflecken": [
+    70,
+    70,
+    52
+   ],
+   "oben_anteil": 0.64,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schleierfee",
+  "datei": "C:/Projekte/Vael_Quellen/Schleierfee/02_tripo/Schleierfee.fbx",
+  "ordner": "Schleierfee",
+  "messung": {
+   "dreiecke": 99790,
+   "punkte": 49871,
+   "hoehe": 1.0,
+   "laenge": 0.578,
+   "breite": 0.304,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    114,
+    54,
+    50
+   ],
+   "oben_anteil": 0.447,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Zweibeiner",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schleiermahr",
+  "datei": "C:/Projekte/Vael_Quellen/Schleiermahr/02_tripo/tripo_convert_4099a1ff-0cb7-4736-a11c-30b59ea4105a.fbx",
+  "ordner": "Schleiermahr",
+  "messung": {
+   "dreiecke": 95686,
+   "punkte": 47561,
+   "hoehe": 0.787,
+   "laenge": 1.0,
+   "breite": 0.815,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    47,
+    22,
+    21
+   ],
+   "oben_anteil": 0.76,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schleimkratzer",
+  "datei": "C:/Projekte/Vael_Quellen/Schleimkratzer/02_tripo/tripo_convert_9c0fe7aa-9c70-4ffb-b76f-07e94dc025ed.fbx",
+  "ordner": "Schleimkratzer",
+  "messung": {
+   "dreiecke": 99130,
+   "punkte": 49567,
+   "hoehe": 1.0,
+   "laenge": 0.591,
+   "breite": 0.413,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    153,
+    150
+   ],
+   "oben_anteil": 0.505,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Zweibeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Schlotwinde",
+  "datei": "C:/Projekte/Vael_Quellen/Schlotwinde/02_tripo/tripo_convert_d06c8349-f13a-4100-a870-511a61bb5f9c.fbx",
+  "ordner": "Schlotwinde",
+  "messung": {
+   "dreiecke": 11465,
+   "punkte": 5418,
+   "hoehe": 0.883,
+   "laenge": 0.988,
+   "breite": 0.892,
+   "inseln": 11,
+   "groesste_insel_anteil": 0.983,
+   "fuesse": 1,
+   "fussflecken": [
+    706
+   ],
+   "oben_anteil": 0.25,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schlummerkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Schlummerkelch/02_tripo/tripo_convert_cf27cc67-7b2c-4cf4-9795-27f05fa2c385.fbx",
+  "ordner": "Schlummerkelch",
+  "messung": {
+   "dreiecke": 11878,
+   "punkte": 5915,
+   "hoehe": 0.984,
+   "laenge": 0.963,
+   "breite": 0.679,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    971
+   ],
+   "oben_anteil": 0.254,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schnappwurz",
+  "datei": "C:/Projekte/Vael_Quellen/Schnappwurz/02_tripo/tripo_convert_d9a5fb38-a149-44df-9ce0-734323847fa8.fbx",
+  "ordner": "Schnappwurz",
+  "messung": {
+   "dreiecke": 1113586,
+   "punkte": 556786,
+   "hoehe": 0.992,
+   "laenge": 0.651,
+   "breite": 0.584,
+   "inseln": 3,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1753
+   ],
+   "oben_anteil": 0.198,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 2.5,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Starr",
+  "grund": "Form"
+ },
+ {
+  "name": "Schuerfameise",
+  "datei": "C:/Projekte/Vael_Quellen/Schuerfameise/02_tripo/tripo_convert_88f9df26-fae8-4ab7-9549-b5fca7586f0b.fbx",
+  "ordner": "Schuerfameise",
+  "messung": {
+   "dreiecke": 95604,
+   "punkte": 47782,
+   "hoehe": 0.679,
+   "laenge": 1.0,
+   "breite": 0.795,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 6,
+   "fussflecken": [
+    32,
+    30,
+    27,
+    27,
+    27,
+    26
+   ],
+   "oben_anteil": 0.639,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schwefelkies",
+  "datei": "C:/Projekte/Vael_Quellen/Schwefelkies/02_tripo/tripo_convert_fbc874fc-ae72-4326-918c-7412be1dc5c1.fbx",
+  "ordner": "Schwefelkies",
+  "messung": {
+   "dreiecke": 96422,
+   "punkte": 48211,
+   "hoehe": 0.997,
+   "laenge": 0.886,
+   "breite": 0.774,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    296
+   ],
+   "oben_anteil": 0.528,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Schweigedorn",
+  "datei": "C:/Projekte/Vael_Quellen/Schweigedorn/02_tripo/Schweigedorn.glb",
+  "ordner": "Schweigedorn",
+  "messung": {
+   "dreiecke": 96964,
+   "punkte": 57370,
+   "hoehe": 1.0,
+   "laenge": 0.88,
+   "breite": 0.821,
+   "inseln": 432,
+   "groesste_insel_anteil": 0.023,
+   "fuesse": 2,
+   "fussflecken": [
+    167,
+    14
+   ],
+   "oben_anteil": 0.259,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Sichelpuppe",
+  "datei": "C:/Projekte/Vael_Quellen/Sichelpuppe/02_tripo/tripo_convert_5d01ef88-24ba-426f-bcea-3b79372828e2.fbx",
+  "ordner": "Sichelpuppe",
+  "messung": {
+   "dreiecke": 11869,
+   "punkte": 5863,
+   "hoehe": 0.867,
+   "laenge": 0.98,
+   "breite": 0.511,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 2,
+   "fussflecken": [
+    94,
+    86
+   ],
+   "oben_anteil": 0.291,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.1,
+  "namenswort": "Zweibeiner",
+  "art": "Kreatur",
+  "bau": "Starr",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Siechglas",
+  "datei": "C:/Projekte/Vael_Quellen/Siechglas/02_tripo/tripo_convert_42e05e8a-9e49-4c93-81f9-d10388cf8721.fbx",
+  "ordner": "Siechglas",
+  "messung": {
+   "dreiecke": 98046,
+   "punkte": 49007,
+   "hoehe": 0.998,
+   "laenge": 0.835,
+   "breite": 0.8,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    402
+   ],
+   "oben_anteil": 0.496,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Sklaventreiber",
+  "datei": "C:/Projekte/Vael_Quellen/Sklaventreiber/02_tripo/tripo_convert_ec7ea8c5-e483-47b2-a9bc-b800164fe0a8.fbx",
+  "ordner": "Sklaventreiber",
+  "messung": {
+   "dreiecke": 96926,
+   "punkte": 48433,
+   "hoehe": 0.999,
+   "laenge": 0.498,
+   "breite": 0.259,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    189,
+    187
+   ],
+   "oben_anteil": 0.439,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Spannhornkaefer",
+  "datei": "C:/Projekte/Vael_Quellen/Spannhornkaefer/02_tripo/tripo_convert_bc89c1de-0a77-4c2e-b6bf-aa694ba3ac99.fbx",
+  "ordner": "Spannhornkaefer",
+  "messung": {
+   "dreiecke": 14740,
+   "punkte": 7366,
+   "hoehe": 0.627,
+   "laenge": 0.98,
+   "breite": 0.962,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 6,
+   "fussflecken": [
+    17,
+    16,
+    13,
+    13,
+    12,
+    10
+   ],
+   "oben_anteil": 0.325,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.1,
+  "namenswort": "Vielbeiner",
+  "art": "Kreatur",
+  "bau": "Vielbeiner",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Sprengmeister",
+  "datei": "C:/Projekte/Vael_Quellen/Sprengmeister/02_tripo/tripo_convert_af1f74ca-5ff7-47f8-8cba-52653c6bb004.fbx",
+  "ordner": "Sprengmeister",
+  "messung": {
+   "dreiecke": 94290,
+   "punkte": 47114,
+   "hoehe": 0.991,
+   "laenge": 0.715,
+   "breite": 0.372,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 2,
+   "fussflecken": [
+    171,
+    170
+   ],
+   "oben_anteil": 0.38,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Mensch",
+  "bau": "Zweibeiner",
+  "grund": "Ordner"
+ },
+ {
+  "name": "Sturmauge",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmauge/02_tripo/Sturmauge.glb",
+  "ordner": "Sturmauge",
+  "messung": {
+   "dreiecke": 95726,
+   "punkte": 55570,
+   "hoehe": 1.0,
+   "laenge": 0.663,
+   "breite": 0.654,
+   "inseln": 348,
+   "groesste_insel_anteil": 0.044,
+   "fuesse": 6,
+   "fussflecken": [
+    361,
+    172,
+    138,
+    41,
+    32,
+    30
+   ],
+   "oben_anteil": 0.396,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Sturmhulda",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmhulda/02_tripo/tripo_convert_ec90c1f1-aafa-44d7-b1eb-b57d0389e9bd.fbx",
+  "ordner": "Sturmhulda",
+  "messung": {
+   "dreiecke": 1793516,
+   "punkte": 896494,
+   "hoehe": 0.643,
+   "laenge": 1.0,
+   "breite": 0.278,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    33,
+    29,
+    27,
+    26
+   ],
+   "oben_anteil": 0.556,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 3.8,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Blitzschwalbe",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Blitzschwalbe/02_tripo/Blitzschwalbe.fbx",
+  "ordner": "Sturmzinnen_Tiere/Blitzschwalbe",
+  "messung": {
+   "dreiecke": 96928,
+   "punkte": 48314,
+   "hoehe": 0.498,
+   "laenge": 1.0,
+   "breite": 0.751,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    28,
+    8
+   ],
+   "oben_anteil": 0.538,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Brandungsrobbe",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Brandungsrobbe/02_tripo/Brandungsrobbe.fbx",
+  "ordner": "Sturmzinnen_Tiere/Brandungsrobbe",
+  "messung": {
+   "dreiecke": 97486,
+   "punkte": 48713,
+   "hoehe": 0.408,
+   "laenge": 1.0,
+   "breite": 0.852,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    265,
+    85,
+    77
+   ],
+   "oben_anteil": 0.474,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Firnochse",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Firnochse/02_tripo/Firnochse.fbx",
+  "ordner": "Sturmzinnen_Tiere/Firnochse",
+  "messung": {
+   "dreiecke": 98168,
+   "punkte": 48420,
+   "hoehe": 0.756,
+   "laenge": 1.0,
+   "breite": 0.435,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    47,
+    45,
+    43,
+    42
+   ],
+   "oben_anteil": 0.314,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Foliantenratte",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Foliantenratte/02_tripo/Foliantenratte.fbx",
+  "ordner": "Sturmzinnen_Tiere/Foliantenratte",
+  "messung": {
+   "dreiecke": 98466,
+   "punkte": 49043,
+   "hoehe": 0.465,
+   "laenge": 1.0,
+   "breite": 0.615,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 6,
+   "fussflecken": [
+    71,
+    69,
+    43,
+    41,
+    37,
+    31
+   ],
+   "oben_anteil": 0.497,
+   "rig_knochen": 0
+  },
+  "form": "Vielbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Funkenmuecken",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Funkenmuecken/02_tripo/Funkenmuecken.fbx",
+  "ordner": "Sturmzinnen_Tiere/Funkenmuecken",
+  "messung": {
+   "dreiecke": 99252,
+   "punkte": 49614,
+   "hoehe": 0.627,
+   "laenge": 1.0,
+   "breite": 0.48,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    5
+   ],
+   "oben_anteil": 0.662,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Gewitterqualle",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Gewitterqualle/02_tripo/Gewitterqualle.fbx",
+  "ordner": "Sturmzinnen_Tiere/Gewitterqualle",
+  "messung": {
+   "dreiecke": 99416,
+   "punkte": 49712,
+   "hoehe": 1.0,
+   "laenge": 0.768,
+   "breite": 0.744,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.96,
+   "fuesse": 13,
+   "fussflecken": [
+    36,
+    23,
+    21,
+    12,
+    12,
+    12,
+    10,
+    10,
+    10,
+    10
+   ],
+   "oben_anteil": 0.49,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.3,
+  "namenswort": "Schlange/Raupe",
+  "art": "Kreatur",
+  "bau": "Schlange/Raupe",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Gratsegler",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Gratsegler/02_tripo/Gratsegler.fbx",
+  "ordner": "Sturmzinnen_Tiere/Gratsegler",
+  "messung": {
+   "dreiecke": 98150,
+   "punkte": 48987,
+   "hoehe": 0.448,
+   "laenge": 1.0,
+   "breite": 0.487,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    21
+   ],
+   "oben_anteil": 0.516,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Kiefernhaeher",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Kiefernhaeher/02_tripo/Kiefernhaeher.fbx",
+  "ordner": "Sturmzinnen_Tiere/Kiefernhaeher",
+  "messung": {
+   "dreiecke": 97694,
+   "punkte": 48703,
+   "hoehe": 0.387,
+   "laenge": 1.0,
+   "breite": 0.412,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.968,
+   "fuesse": 1,
+   "fussflecken": [
+    32
+   ],
+   "oben_anteil": 0.664,
+   "rig_knochen": 0
+  },
+  "form": "Schlange/Raupe",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Pfeifmurmel",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Pfeifmurmel/02_tripo/Pfeifmurmel.fbx",
+  "ordner": "Sturmzinnen_Tiere/Pfeifmurmel",
+  "messung": {
+   "dreiecke": 94578,
+   "punkte": 46690,
+   "hoehe": 0.55,
+   "laenge": 1.0,
+   "breite": 0.396,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    65,
+    63,
+    62,
+    58
+   ],
+   "oben_anteil": 0.504,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Raureifhuhn",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Raureifhuhn/02_tripo/Raureifhuhn.fbx",
+  "ordner": "Sturmzinnen_Tiere/Raureifhuhn",
+  "messung": {
+   "dreiecke": 97144,
+   "punkte": 48436,
+   "hoehe": 0.371,
+   "laenge": 1.0,
+   "breite": 0.487,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    14
+   ],
+   "oben_anteil": 0.722,
+   "rig_knochen": 0
+  },
+  "form": "Schlange/Raupe",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Schneeglimmer",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Schneeglimmer/02_tripo/Schneeglimmer.fbx",
+  "ordner": "Sturmzinnen_Tiere/Schneeglimmer",
+  "messung": {
+   "dreiecke": 97092,
+   "punkte": 48396,
+   "hoehe": 0.51,
+   "laenge": 1.0,
+   "breite": 0.215,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 3,
+   "fussflecken": [
+    26,
+    23,
+    22
+   ],
+   "oben_anteil": 0.511,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Speiertaube",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Speiertaube/02_tripo/Speiertaube.fbx",
+  "ordner": "Sturmzinnen_Tiere/Speiertaube",
+  "messung": {
+   "dreiecke": 98852,
+   "punkte": 49338,
+   "hoehe": 0.496,
+   "laenge": 1.0,
+   "breite": 0.519,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    31
+   ],
+   "oben_anteil": 0.612,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Sturmzinnen_Tiere_Zinnenflatter",
+  "datei": "C:/Projekte/Vael_Quellen/Sturmzinnen_Tiere/Zinnenflatter/02_tripo/Zinnenflatter.fbx",
+  "ordner": "Sturmzinnen_Tiere/Zinnenflatter",
+  "messung": {
+   "dreiecke": 98954,
+   "punkte": 49403,
+   "hoehe": 0.465,
+   "laenge": 1.0,
+   "breite": 0.36,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    5
+   ],
+   "oben_anteil": 0.632,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Name"
+ },
+ {
+  "name": "Taublatt",
+  "datei": "C:/Projekte/Vael_Quellen/Taublatt/02_tripo/tripo_convert_88b81751-2ff5-4885-8948-37214cdf4704.fbx",
+  "ordner": "Taublatt",
+  "messung": {
+   "dreiecke": 11350,
+   "punkte": 5633,
+   "hoehe": 0.803,
+   "laenge": 0.967,
+   "breite": 0.78,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    793
+   ],
+   "oben_anteil": 0.351,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Taufalter",
+  "datei": "C:/Projekte/Vael_Quellen/Taufalter/02_tripo/tripo_convert_c00ecb34-8eac-4199-bcdc-f45502a665cf.fbx",
+  "ordner": "Taufalter",
+  "messung": {
+   "dreiecke": 11772,
+   "punkte": 5888,
+   "hoehe": 0.818,
+   "laenge": 0.98,
+   "breite": 0.392,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    12
+   ],
+   "oben_anteil": 0.695,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": "Falter",
+  "art": "Kreatur",
+  "bau": "Falter",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Tauraupe",
+  "datei": "C:/Projekte/Vael_Quellen/Tauraupe/02_tripo/tripo_convert_dc7a7ebe-0f81-486f-b669-ed0468095458.fbx",
+  "ordner": "Tauraupe",
+  "messung": {
+   "dreiecke": 11285,
+   "punkte": 5661,
+   "hoehe": 0.747,
+   "laenge": 0.966,
+   "breite": 0.68,
+   "inseln": 9,
+   "groesste_insel_anteil": 0.99,
+   "fuesse": 5,
+   "fussflecken": [
+    189,
+    27,
+    21,
+    21,
+    16
+   ],
+   "oben_anteil": 0.285,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": "Schlange/Raupe",
+  "art": "Kreatur",
+  "bau": "Starr",
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "TauraupeKokon",
+  "datei": "C:/Projekte/Vael_Quellen/TauraupeKokon/02_tripo/tripo_convert_144a9576-2e01-4c12-a21c-33c17374e8e4.fbx",
+  "ordner": "TauraupeKokon",
+  "messung": {
+   "dreiecke": 11521,
+   "punkte": 5735,
+   "hoehe": 0.977,
+   "laenge": 0.981,
+   "breite": 0.667,
+   "inseln": 7,
+   "groesste_insel_anteil": 0.993,
+   "fuesse": 5,
+   "fussflecken": [
+    22,
+    20,
+    11,
+    10,
+    5
+   ],
+   "oben_anteil": 0.446,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": "Schlange/Raupe",
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Testtier",
+  "datei": "C:/Projekte/Vael_Quellen/Testtier/02_tripo/Testtier.fbx",
+  "ordner": "Testtier",
+  "messung": {
+   "dreiecke": 117075,
+   "punkte": 96046,
+   "hoehe": 1.0,
+   "laenge": 1.455,
+   "breite": 0.515,
+   "inseln": 6024,
+   "groesste_insel_anteil": 0.04,
+   "fuesse": 3,
+   "fussflecken": [
+    95,
+    38,
+    35
+   ],
+   "oben_anteil": 0.647,
+   "rig_knochen": 47
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Traenenkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Traenenkelch/02_tripo/Traenenkelch.glb",
+  "ordner": "Traenenkelch",
+  "messung": {
+   "dreiecke": 98742,
+   "punkte": 58594,
+   "hoehe": 1.0,
+   "laenge": 0.662,
+   "breite": 0.353,
+   "inseln": 438,
+   "groesste_insel_anteil": 0.015,
+   "fuesse": 12,
+   "fussflecken": [
+    120,
+    31,
+    26,
+    20,
+    17,
+    17,
+    17,
+    17,
+    16,
+    16
+   ],
+   "oben_anteil": 0.519,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Traenenkelch",
+  "datei": "C:/Projekte/Vael_Quellen/Traenenkelch/03_tripo/Traenenkelch.glb",
+  "ordner": "Traenenkelch",
+  "messung": {
+   "dreiecke": 98742,
+   "punkte": 58594,
+   "hoehe": 1.0,
+   "laenge": 0.662,
+   "breite": 0.353,
+   "inseln": 438,
+   "groesste_insel_anteil": 0.015,
+   "fuesse": 12,
+   "fussflecken": [
+    120,
+    31,
+    26,
+    20,
+    17,
+    17,
+    17,
+    17,
+    16,
+    16
+   ],
+   "oben_anteil": 0.519,
+   "rig_knochen": 0
+  },
+  "form": "Spinne",
+  "sekunden": 0.2,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Traufbaum",
+  "datei": "C:/Projekte/Vael_Quellen/Traufbaum/02_tripo/Traufbaum.glb",
+  "ordner": "Traufbaum",
+  "messung": {
+   "dreiecke": 282620,
+   "punkte": 157479,
+   "hoehe": 0.905,
+   "laenge": 0.979,
+   "breite": 0.782,
+   "inseln": 499,
+   "groesste_insel_anteil": 0.021,
+   "fuesse": 1,
+   "fussflecken": [
+    527
+   ],
+   "oben_anteil": 0.458,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.6,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Urbaum",
+  "datei": "C:/Projekte/Vael_Quellen/Urbaum/02_tripo/tripo_convert_f49b2ef5-2574-40d4-8d7b-388bbac2fdf9.fbx",
+  "ordner": "Urbaum",
+  "messung": {
+   "dreiecke": 11471,
+   "punkte": 5630,
+   "hoehe": 0.982,
+   "laenge": 0.905,
+   "breite": 0.887,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.999,
+   "fuesse": 1,
+   "fussflecken": [
+    858
+   ],
+   "oben_anteil": 0.176,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Wachbeere",
+  "datei": "C:/Projekte/Vael_Quellen/Wachbeere/02_tripo/tripo_convert_7d79af24-2e36-4aa9-9442-6b2f3fc9ac6d.fbx",
+  "ordner": "Wachbeere",
+  "messung": {
+   "dreiecke": 266092,
+   "punkte": 133006,
+   "hoehe": 0.979,
+   "laenge": 0.61,
+   "breite": 0.462,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    454,
+    318
+   ],
+   "oben_anteil": 0.439,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.7,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Welkblatt",
+  "datei": "C:/Projekte/Vael_Quellen/Welkblatt/02_tripo/Welkblatt.fbx",
+  "ordner": "Welkblatt",
+  "messung": {
+   "dreiecke": 99396,
+   "punkte": 49528,
+   "hoehe": 1.0,
+   "laenge": 0.691,
+   "breite": 0.233,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.87,
+   "fuesse": 1,
+   "fussflecken": [
+    134
+   ],
+   "oben_anteil": 0.691,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Windhalm",
+  "datei": "C:/Projekte/Vael_Quellen/Windhalm/02_tripo/tripo_convert_eb997814-8c0c-4ce9-95d4-9d2f2c77cfdd.fbx",
+  "ordner": "Windhalm",
+  "messung": {
+   "dreiecke": 11366,
+   "punkte": 5669,
+   "hoehe": 0.979,
+   "laenge": 0.711,
+   "breite": 0.555,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    1278
+   ],
+   "oben_anteil": 0.158,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Wolkenschlund",
+  "datei": "C:/Projekte/Vael_Quellen/Wolkenschlund/02_tripo/tripo_convert_c5813636-9442-4f0c-9926-bdb7a61da35f.fbx",
+  "ordner": "Wolkenschlund",
+  "messung": {
+   "dreiecke": 1730178,
+   "punkte": 864959,
+   "hoehe": 0.573,
+   "laenge": 1.0,
+   "breite": 0.464,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    14,
+    10
+   ],
+   "oben_anteil": 0.465,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 3.6,
+  "namenswort": null,
+  "art": "Kreatur",
+  "bau": "Vogel/Zweibeiner",
+  "grund": "Form"
+ },
+ {
+  "name": "Wurzelbogen",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelbogen/02_tripo/tripo_convert_b6a016fd-ccbd-4a40-9a75-f38339783aaf.fbx",
+  "ordner": "Wurzelbogen",
+  "messung": {
+   "dreiecke": 11463,
+   "punkte": 5540,
+   "hoehe": 0.461,
+   "laenge": 0.98,
+   "breite": 0.437,
+   "inseln": 5,
+   "groesste_insel_anteil": 0.998,
+   "fuesse": 3,
+   "fussflecken": [
+    259,
+    110,
+    55
+   ],
+   "oben_anteil": 0.271,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.1,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Steckbrief"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Bluetenkitz",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Bluetenkitz/02_tripo/Bluetenkitz.fbx",
+  "ordner": "Wurzelforst_Tiere/Bluetenkitz",
+  "messung": {
+   "dreiecke": 98620,
+   "punkte": 49308,
+   "hoehe": 1.0,
+   "laenge": 0.993,
+   "breite": 0.324,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    29,
+    28,
+    26,
+    26
+   ],
+   "oben_anteil": 0.706,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Bluetenreh",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Bluetenreh/02_tripo/Bluetenreh.fbx",
+  "ordner": "Wurzelforst_Tiere/Bluetenreh",
+  "messung": {
+   "dreiecke": 97074,
+   "punkte": 48151,
+   "hoehe": 1.0,
+   "laenge": 0.915,
+   "breite": 0.402,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    27,
+    25,
+    24,
+    24
+   ],
+   "oben_anteil": 0.728,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Farnhase",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Farnhase/02_tripo/Farnhase.fbx",
+  "ordner": "Wurzelforst_Tiere/Farnhase",
+  "messung": {
+   "dreiecke": 95502,
+   "punkte": 47317,
+   "hoehe": 1.0,
+   "laenge": 0.896,
+   "breite": 0.435,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    77,
+    75,
+    55,
+    53
+   ],
+   "oben_anteil": 0.276,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Flechtenkauz",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Flechtenkauz/02_tripo/Flechtenkauz.fbx",
+  "ordner": "Wurzelforst_Tiere/Flechtenkauz",
+  "messung": {
+   "dreiecke": 97528,
+   "punkte": 47922,
+   "hoehe": 1.0,
+   "laenge": 0.758,
+   "breite": 0.702,
+   "inseln": 3,
+   "groesste_insel_anteil": 0.988,
+   "fuesse": 3,
+   "fussflecken": [
+    154,
+    152,
+    67
+   ],
+   "oben_anteil": 0.337,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Flechtenkauz_Flug",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Flechtenkauz/02_tripo/Flechtenkauz_Flug.fbx",
+  "ordner": "Wurzelforst_Tiere/Flechtenkauz",
+  "messung": {
+   "dreiecke": 98078,
+   "punkte": 48541,
+   "hoehe": 0.47,
+   "laenge": 1.0,
+   "breite": 0.432,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    31,
+    10
+   ],
+   "oben_anteil": 0.513,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Moosgeweihhirsch",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Moosgeweihhirsch/02_tripo/Moosgeweihhirsch.fbx",
+  "ordner": "Wurzelforst_Tiere/Moosgeweihhirsch",
+  "messung": {
+   "dreiecke": 93786,
+   "punkte": 46725,
+   "hoehe": 1.0,
+   "laenge": 0.828,
+   "breite": 0.417,
+   "inseln": 2,
+   "groesste_insel_anteil": 0.994,
+   "fuesse": 4,
+   "fussflecken": [
+    35,
+    34,
+    32,
+    31
+   ],
+   "oben_anteil": 0.542,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Nebelreiher",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Nebelreiher/02_tripo/Nebelreiher.fbx",
+  "ordner": "Wurzelforst_Tiere/Nebelreiher",
+  "messung": {
+   "dreiecke": 99624,
+   "punkte": 49728,
+   "hoehe": 1.0,
+   "laenge": 0.627,
+   "breite": 0.324,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    265
+   ],
+   "oben_anteil": 0.574,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Nebelreiher_Flug",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Nebelreiher/02_tripo/Nebelreiher_Flug.fbx",
+  "ordner": "Wurzelforst_Tiere/Nebelreiher",
+  "messung": {
+   "dreiecke": 97198,
+   "punkte": 48565,
+   "hoehe": 0.401,
+   "laenge": 1.0,
+   "breite": 0.597,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 1,
+   "fussflecken": [
+    12
+   ],
+   "oben_anteil": 0.658,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Silberhoernchen",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Silberhoernchen/02_tripo/Silberhoernchen.fbx",
+  "ordner": "Wurzelforst_Tiere/Silberhoernchen",
+  "messung": {
+   "dreiecke": 91448,
+   "punkte": 44586,
+   "hoehe": 0.81,
+   "laenge": 1.0,
+   "breite": 0.42,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    55,
+    54,
+    48,
+    41
+   ],
+   "oben_anteil": 0.494,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.3,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Spiralschnecke",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Spiralschnecke/02_tripo/Spiralschnecke.fbx",
+  "ordner": "Wurzelforst_Tiere/Spiralschnecke",
+  "messung": {
+   "dreiecke": 93898,
+   "punkte": 46603,
+   "hoehe": 0.704,
+   "laenge": 1.0,
+   "breite": 0.491,
+   "inseln": 7,
+   "groesste_insel_anteil": 0.975,
+   "fuesse": 1,
+   "fussflecken": [
+    646
+   ],
+   "oben_anteil": 0.748,
+   "rig_knochen": 0
+  },
+  "form": "Starr",
+  "sekunden": 0.4,
+  "namenswort": "Schlange/Raupe",
+  "art": "Kreatur",
+  "bau": "Schlange/Raupe",
+  "grund": "Name"
+ },
+ {
+  "name": "Tauschnaepper",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Tauschnaepper/02_tripo/Tauschnaepper.fbx",
+  "ordner": "Wurzelforst_Tiere/Tauschnaepper",
+  "messung": {
+   "dreiecke": 94178,
+   "punkte": 46549,
+   "hoehe": 0.825,
+   "laenge": 1.0,
+   "breite": 0.463,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    77,
+    70
+   ],
+   "oben_anteil": 0.33,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Tauschnaepper_Flug",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Tauschnaepper/02_tripo/Tauschnaepper_Flug.fbx",
+  "ordner": "Wurzelforst_Tiere/Tauschnaepper",
+  "messung": {
+   "dreiecke": 99010,
+   "punkte": 49225,
+   "hoehe": 0.635,
+   "laenge": 1.0,
+   "breite": 0.746,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    18,
+    8
+   ],
+   "oben_anteil": 0.701,
+   "rig_knochen": 0
+  },
+  "form": "Vogel/Zweibeiner",
+  "sekunden": 0.3,
+  "namenswort": "Fluegler",
+  "art": "Kreatur",
+  "bau": "Fluegler",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelforst_Tiere_Zunderigel",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelforst_Tiere/Zunderigel/02_tripo/Zunderigel.fbx",
+  "ordner": "Wurzelforst_Tiere/Zunderigel",
+  "messung": {
+   "dreiecke": 96772,
+   "punkte": 47410,
+   "hoehe": 0.747,
+   "laenge": 1.0,
+   "breite": 0.739,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 4,
+   "fussflecken": [
+    54,
+    52,
+    49,
+    45
+   ],
+   "oben_anteil": 0.542,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 0.4,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ },
+ {
+  "name": "Wurzelpfad",
+  "datei": "C:/Projekte/Vael_Quellen/Wurzelpfad/02_tripo/Wurzelpfad_Torbogen.fbx",
+  "ordner": "Wurzelpfad",
+  "messung": {
+   "dreiecke": 97362,
+   "punkte": 48217,
+   "hoehe": 1.0,
+   "laenge": 0.79,
+   "breite": 0.381,
+   "inseln": 1,
+   "groesste_insel_anteil": 1.0,
+   "fuesse": 2,
+   "fussflecken": [
+    473,
+    467
+   ],
+   "oben_anteil": 0.419,
+   "rig_knochen": 0
+  },
+  "form": "Zweibeiner",
+  "sekunden": 0.4,
+  "namenswort": null,
+  "art": "Requisite",
+  "bau": null,
+  "grund": "Ordner"
+ },
+ {
+  "name": "Zunderfuchs",
+  "datei": "C:/Projekte/Vael_Quellen/Zunderfuchs/02_tripo/Zunderfuchs.glb",
+  "ordner": "Zunderfuchs",
+  "messung": {
+   "dreiecke": 1968222,
+   "punkte": 1032683,
+   "hoehe": 0.722,
+   "laenge": 1.0,
+   "breite": 0.513,
+   "inseln": 749,
+   "groesste_insel_anteil": 0.025,
+   "fuesse": 4,
+   "fussflecken": [
+    46,
+    46,
+    35,
+    32
+   ],
+   "oben_anteil": 0.393,
+   "rig_knochen": 0
+  },
+  "form": "Vierbeiner",
+  "sekunden": 3.8,
+  "namenswort": "Vierbeiner",
+  "art": "Kreatur",
+  "bau": "Vierbeiner",
+  "grund": "Name"
+ }
+]

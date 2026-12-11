@@ -1,0 +1,297 @@
+# Bestand der Kreaturenfabrik
+
+Automatisch erstellt von `Tools/Kreaturenfabrik/vael_fabrik_bestand.py` aus allen Tripo-Dateien in Vael_Quellen.
+
+Die Art kommt aus dem Steckbrief (kreatur.json, mensch.json, requisite.json), sonst aus dem Ordner, sonst aus der Form.
+Die Form zählt die Bodenkontakte (Füße) und vergleicht Höhe, Länge und Spannweite.
+
+Probe an den 25 Kreaturen mit Steckbrief: die Form allein traf 12, das Namenswort 15 von 17, Namenswort vor Form zusammen 19 von 25.
+Wo nichts sicher ist, steht der Körperbau mit „Form“ in der Spalte Woher: bitte ansehen.
+
+## Kreatur (95)
+
+| Name | Körperbau | Woher | Füße | Höhe × Länge m | Dreiecke | Lose Teile |
+| --- | --- | --- | --- | --- | --- | --- |
+| Aschenmark_Tiere_Glutmotte | Falter | Name | 6 | 0.17 × 1.00 | 98.512 | 1 |
+| Feen_Fuehlermotte | Falter | Name | 2 | 1.00 × 0.82 | 99.490 | 1 |
+| Feen_Fuehlermotte | Falter | Name | 2 | 1.00 × 0.78 | 97.750 | 1 |
+| Feen_Pfauenauge | Falter | Name | 1 | 1.00 × 0.80 | 99.078 | 1 |
+| Nosferalter | Falter | Steckbrief | 2 | 0.74 × 0.98 | 11.520 | 1 |
+| Sturmzinnen_Tiere_Funkenmuecken | Falter | Name | 1 | 0.63 × 1.00 | 99.252 | 1 |
+| Sturmzinnen_Tiere_Zinnenflatter | Falter | Name | 1 | 0.47 × 1.00 | 98.954 | 1 |
+| Taufalter | Falter | Steckbrief | 1 | 0.82 × 0.98 | 11.772 | 1 |
+| Aschenmark_Tiere_Funkenfink | Fluegler | Name | 1 | 0.42 × 1.00 | 99.942 | 1 |
+| Aschenmark_Tiere_Glockeneule | Fluegler | Name | 1 | 0.33 × 1.00 | 98.280 | 1 |
+| Aschenmark_Tiere_Russkraehe | Fluegler | Name | 2 | 0.31 × 1.00 | 99.706 | 1 |
+| Aschharpyie | Fluegler | Steckbrief | 1 | 0.66 × 0.98 | 11.417 | 2 |
+| Flechtenkauz | Fluegler | Name | 3 | 1.00 × 0.76 | 97.528 | 3 |
+| Flechtenkauz_Flug | Fluegler | Name | 2 | 0.47 × 1.00 | 98.078 | 1 |
+| Hainwaechter_Borkenahn | Fluegler | Name | 2 | 1.00 × 0.72 | 97.112 | 5 |
+| HarpyienAelteste | Fluegler | Steckbrief | 1 | 0.91 × 0.98 | 11.453 | 2 |
+| Kahlschwinge | Fluegler | Name | 1 | 0.78 × 1.00 | 580.219 | 3 |
+| Nebelreiher | Fluegler | Name | 1 | 1.00 × 0.63 | 99.624 | 1 |
+| Nebelreiher_Flug | Fluegler | Name | 1 | 0.40 × 1.00 | 97.198 | 1 |
+| Scherbenuhu | Fluegler | Steckbrief | 2 | 0.71 × 1.00 | 97.054 | 1 |
+| Sturmzinnen_Tiere_Blitzschwalbe | Fluegler | Name | 2 | 0.50 × 1.00 | 96.928 | 1 |
+| Sturmzinnen_Tiere_Gratsegler | Fluegler | Name | 1 | 0.45 × 1.00 | 98.150 | 1 |
+| Sturmzinnen_Tiere_Kiefernhaeher | Fluegler | Name | 1 | 0.39 × 1.00 | 97.694 | 2 |
+| Sturmzinnen_Tiere_Raureifhuhn | Fluegler | Name | 1 | 0.37 × 1.00 | 97.144 | 1 |
+| Sturmzinnen_Tiere_Speiertaube | Fluegler | Name | 1 | 0.50 × 1.00 | 98.852 | 1 |
+| Tauschnaepper | Fluegler | Name | 2 | 0.82 × 1.00 | 94.178 | 1 |
+| Tauschnaepper_Flug | Fluegler | Name | 2 | 0.64 × 1.00 | 99.010 | 1 |
+| Aschenmark_Tiere_Kerzenschnecke | Schlange/Raupe | Name | 1 | 0.62 × 1.00 | 99.968 | 1 |
+| Draculaupe | Schlange/Raupe | Steckbrief | 1 | 0.61 × 0.98 | 11.551 | 4 |
+| Pfuhlnatter | Schlange/Raupe | Name | 2 | 0.54 × 0.98 | 296.827 | 4 |
+| Sturmzinnen_Tiere_Gewitterqualle | Schlange/Raupe | Name | 13 | 1.00 × 0.77 | 99.416 | 5 |
+| Wurzelforst_Tiere_Spiralschnecke | Schlange/Raupe | Name | 1 | 0.70 × 1.00 | 93.898 | 7 |
+| Schnappwurz | Starr | Form | 1 | 0.99 × 0.65 | 1.113.586 | 3 |
+| Sichelpuppe | Starr | Steckbrief | 2 | 0.87 × 0.98 | 11.869 | 5 |
+| Tauraupe | Starr | Steckbrief | 5 | 0.75 × 0.97 | 11.285 | 9 |
+| Aschenroller | Vielbeiner | Steckbrief | 4 | 0.48 × 0.98 | 11.726 | 1 |
+| Distelspinne_tripo | Vielbeiner | Steckbrief | 7 | 0.75 × 0.98 | 290.406 | 1006 |
+| Distelspinne_tripo_beine_gespiegelt | Vielbeiner | Steckbrief | 8 | 0.75 × 0.98 | 294.355 | 1043 |
+| Erzmutter | Vielbeiner | Steckbrief | 6 | 0.76 × 1.00 | 99.292 | 1 |
+| Erztochter | Vielbeiner | Steckbrief | 7 | 0.71 × 1.00 | 98.530 | 1 |
+| Feen_Rosenmantis | Vielbeiner | Name | 1 | 1.00 × 0.70 | 97.666 | 1 |
+| Glutkoenigin | Vielbeiner | Steckbrief | 5 | 0.89 × 0.98 | 11.330 | 11 |
+| Glutkriecher | Vielbeiner | Steckbrief | 6 | 0.54 × 0.98 | 14.640 | 1 |
+| Kettenkrabbe | Vielbeiner | Steckbrief | 7 | 0.54 × 1.00 | 99.350 | 1 |
+| Schlackenkaefer | Vielbeiner | Name | 6 | 0.52 × 1.00 | 88.830 | 1 |
+| Schuerfameise | Vielbeiner | Steckbrief | 6 | 0.68 × 1.00 | 95.604 | 1 |
+| Spannhornkaefer | Vielbeiner | Steckbrief | 6 | 0.63 × 0.98 | 14.740 | 1 |
+| Aschenmark_Tiere_Aschenbock | Vierbeiner | Name | 3 | 0.91 × 1.00 | 96.776 | 2 |
+| Aschenmark_Tiere_Aschenhase | Vierbeiner | Name | 3 | 0.98 × 1.00 | 95.190 | 1 |
+| Aschenmark_Tiere_Feldschaf | Vierbeiner | Name | 4 | 0.81 × 1.00 | 97.804 | 1 |
+| Aschenmark_Tiere_Kohlenechse | Vierbeiner | Name | 5 | 0.34 × 1.00 | 96.590 | 1 |
+| Aschenmark_Tiere_Strohmaus | Vierbeiner | Name | 4 | 0.54 × 1.00 | 98.268 | 1 |
+| Bannkatze | Vierbeiner | Name | 5 | 0.69 × 1.00 | 1.908.042 | 1 |
+| Donnerbock | Vierbeiner | Steckbrief | 3 | 0.83 × 1.00 | 96.838 | 1 |
+| Donnerwiesel | Vierbeiner | Steckbrief | 4 | 0.70 × 1.00 | 98.366 | 1 |
+| Dornmoloch | Vierbeiner | Name | 7 | 0.62 × 1.00 | 1.989.762 | 832 |
+| Grabhirsch | Vierbeiner | Steckbrief | 4 | 1.00 × 0.74 | 94.274 | 1 |
+| Grollhetzer | Vierbeiner | Steckbrief | 2 | 0.89 × 1.00 | 96.208 | 2 |
+| Mnemoth | Vierbeiner | Steckbrief | 4 | 0.70 × 1.00 | 98.508 | 1 |
+| Peitschenunke | Vierbeiner | Name | 11 | 0.62 × 1.00 | 1.226.772 | 1 |
+| Rankenluchs_Gross | Vierbeiner | Name | 3 | 0.61 × 1.00 | 98.626 | 1966 |
+| Rudelfuehrer | Vierbeiner | Name | 3 | 0.72 × 1.00 | 98.228 | 1193 |
+| Rudelfuehrer | Vierbeiner | Name | 3 | 0.61 × 1.00 | 98.626 | 1966 |
+| Rudelfuehrer | Vierbeiner | Name | 3 | 0.72 × 1.00 | 98.228 | 1193 |
+| Schleiermahr | Vierbeiner | Steckbrief | 3 | 0.79 × 1.00 | 95.686 | 1 |
+| Sturmhulda | Vierbeiner | Form | 4 | 0.64 × 1.00 | 1.793.516 | 1 |
+| Sturmzinnen_Tiere_Brandungsrobbe | Vierbeiner | Name | 3 | 0.41 × 1.00 | 97.486 | 1 |
+| Sturmzinnen_Tiere_Firnochse | Vierbeiner | Name | 4 | 0.76 × 1.00 | 98.168 | 1 |
+| Sturmzinnen_Tiere_Foliantenratte | Vierbeiner | Name | 6 | 0.47 × 1.00 | 98.466 | 2 |
+| Sturmzinnen_Tiere_Pfeifmurmel | Vierbeiner | Name | 4 | 0.55 × 1.00 | 94.578 | 1 |
+| Sturmzinnen_Tiere_Schneeglimmer | Vierbeiner | Form | 3 | 0.51 × 1.00 | 97.092 | 1 |
+| Testtier | Vierbeiner | Form | 3 | 1.00 × 1.46 | 117.075 | 6024 |
+| Wurzelforst_Tiere_Bluetenkitz | Vierbeiner | Name | 4 | 1.00 × 0.99 | 98.620 | 1 |
+| Wurzelforst_Tiere_Bluetenreh | Vierbeiner | Name | 4 | 1.00 × 0.92 | 97.074 | 1 |
+| Wurzelforst_Tiere_Farnhase | Vierbeiner | Name | 4 | 1.00 × 0.90 | 95.502 | 1 |
+| Wurzelforst_Tiere_Moosgeweihhirsch | Vierbeiner | Name | 4 | 1.00 × 0.83 | 93.786 | 2 |
+| Wurzelforst_Tiere_Silberhoernchen | Vierbeiner | Name | 4 | 0.81 × 1.00 | 91.448 | 1 |
+| Wurzelforst_Tiere_Zunderigel | Vierbeiner | Name | 4 | 0.75 × 1.00 | 96.772 | 1 |
+| Zunderfuchs | Vierbeiner | Name | 4 | 0.72 × 1.00 | 1.968.222 | 749 |
+| Wolkenschlund | Vogel/Zweibeiner | Form | 2 | 0.57 × 1.00 | 1.730.178 | 1 |
+| Feen_Hainaelteste | Zweibeiner | Name | 2 | 1.00 × 0.75 | 96.606 | 1 |
+| Feen_Kleeling | Zweibeiner | Name | 2 | 1.00 × 0.73 | 99.074 | 1 |
+| Feen_Laternenfee | Zweibeiner | Name | 2 | 1.00 × 0.74 | 99.610 | 1 |
+| Feen_Schleierfee | Zweibeiner | Name | 3 | 1.00 × 0.58 | 99.790 | 1 |
+| Feen_Welkblatt | Zweibeiner | Name | 1 | 1.00 × 0.69 | 99.396 | 2 |
+| Hainwaechter_Moosfels | Zweibeiner | Name | 2 | 0.95 × 1.00 | 91.218 | 3 |
+| Hainwaechter_Schleierweide | Zweibeiner | Name | 2 | 1.00 × 0.68 | 98.222 | 3 |
+| Hainwaechter_Silberlaeufer | Zweibeiner | Name | 4 | 1.00 × 0.45 | 97.746 | 1 |
+| Hainwaechter_Zunderhuene | Zweibeiner | Name | 4 | 0.96 × 1.00 | 98.786 | 1 |
+| Hortwaechter | Zweibeiner | Name | 2 | 1.00 × 0.75 | 97.178 | 1 |
+| Kelchreisser | Zweibeiner | Form | 2 | 0.97 × 0.98 | 295.060 | 1 |
+| Lawinenschrat | Zweibeiner | Name | 4 | 0.84 × 1.00 | 1.901.602 | 1 |
+| Moderglocke | Zweibeiner | Form | 2 | 1.00 × 0.52 | 664.803 | 2 |
+| Schleieraffe | Zweibeiner | Steckbrief | 3 | 0.96 × 0.98 | 11.351 | 2 |
+| Schleimkratzer | Zweibeiner | Form | 2 | 1.00 × 0.59 | 99.130 | 1 |
+
+## Mensch (18)
+
+| Name | Körperbau | Woher | Füße | Höhe × Länge m | Dreiecke | Lose Teile |
+| --- | --- | --- | --- | --- | --- | --- |
+| FloromantMann | Zweibeiner | Steckbrief | 2 | 0.98 × 0.97 | 11.425 | 2 |
+| FloromantinFrau | Zweibeiner | Steckbrief | 1 | 0.98 × 0.90 | 11.839 | 2 |
+| Ingenieur_Grundkoerper_Frau | Zweibeiner | Steckbrief | 2 | 1.00 × 0.56 | 10.978 | 3 |
+| Ingenieur_Grundkoerper_Mann | Zweibeiner | Steckbrief | 2 | 1.00 × 0.56 | 10.541 | 17 |
+| Kontoraeltester | Zweibeiner | Ordner | 1 | 1.00 × 0.68 | 97.880 | 1 |
+| Laternentraeger | Zweibeiner | Ordner | 2 | 1.00 × 0.51 | 99.810 | 1 |
+| MagierFrau | Zweibeiner | Steckbrief | 2 | 0.98 × 0.89 | 11.756 | 4 |
+| MagierMann | Zweibeiner | Steckbrief | 2 | 0.98 × 0.95 | 11.366 | 1 |
+| MagierProbe | Zweibeiner | Steckbrief | 2 | 1.00 × 0.56 | 10.772 | 17 |
+| Orden_Beichtvater | Zweibeiner | Ordner | 1 | 1.00 × 0.50 | 98.908 | 231 |
+| Orden_Narbenschwester | Zweibeiner | Ordner | 1 | 1.00 × 0.54 | 96.876 | 314 |
+| Orden_Pilger | Zweibeiner | Ordner | 1 | 1.00 × 0.46 | 95.038 | 338 |
+| Orden_Prediger | Zweibeiner | Ordner | 1 | 1.00 × 0.45 | 94.010 | 142 |
+| Orden_Rauchtraeger | Zweibeiner | Ordner | 1 | 1.00 × 0.43 | 94.902 | 152 |
+| Orden_Siegelwaechter | Zweibeiner | Ordner | 1 | 1.00 × 0.47 | 96.532 | 452 |
+| Orden_Wachsmund | Zweibeiner | Ordner | 2 | 1.00 × 0.52 | 94.562 | 188 |
+| Sklaventreiber | Zweibeiner | Ordner | 2 | 1.00 × 0.50 | 96.926 | 1 |
+| Sprengmeister | Zweibeiner | Ordner | 2 | 0.99 × 0.71 | 94.290 | 5 |
+
+## Rüstung (6)
+
+| Name | Körperbau | Woher | Füße | Höhe × Länge m | Dreiecke | Lose Teile |
+| --- | --- | --- | --- | --- | --- | --- |
+| Aschenjaeger | – | Ordner | 2 | 1.00 × 0.45 | 4.864.698 | 2161 |
+| Aschenjaeger_Stufe2 | – | Ordner | 3 | 1.00 × 0.74 | 978.352 | 1232 |
+| Ingenieur_Glutkrone | – | Ordner | 2 | 1.00 × 0.78 | 989.616 | 225 |
+| Ingenieur_Langfinger | – | Ordner | 2 | 1.00 × 0.44 | 96.774 | 723 |
+| Ingenieur_Ruestung | – | Ordner | 2 | 1.00 × 0.56 | 1.449.377 | 59 |
+| Ingenieur_Ruestung_Frau | – | Ordner | 2 | 1.00 × 0.40 | 790.871 | 153 |
+
+## Requisite (149)
+
+| Name | Körperbau | Woher | Füße | Höhe × Länge m | Dreiecke | Lose Teile |
+| --- | --- | --- | --- | --- | --- | --- |
+| AM_Brandeiche | – | Ordner | 1 | 1.00 × 0.83 | 97.122 | 2 |
+| AM_Glutkrater | – | Ordner | 2 | 0.32 × 1.03 | 96.476 | 1 |
+| AM_Mauerruine | – | Ordner | 1 | 0.49 × 1.00 | 99.710 | 1 |
+| AM_Riesengebeine | – | Ordner | 4 | 0.38 × 1.00 | 99.350 | 3 |
+| AM_Turmruine | – | Ordner | 1 | 1.00 × 0.80 | 99.648 | 1 |
+| AM_Wegelaterne | – | Ordner | 1 | 1.00 × 0.35 | 98.996 | 1 |
+| Adernflechte | – | Steckbrief | 1 | 0.51 × 1.00 | 98.290 | 1553 |
+| Adernflechte | – | Steckbrief | 1 | 0.51 × 1.00 | 98.290 | 1553 |
+| Akademie_Drachenspeier | – | Ordner | 1 | 0.81 × 1.00 | 1.962.768 | 1 |
+| Armschleuder | – | Ordner | 2 | 0.20 × 1.00 | 569.759 | 138 |
+| AschenrollerKugel | – | Steckbrief | 1 | 0.94 × 0.98 | 11.494 | 1 |
+| Aschenstaeubling | – | Steckbrief | 5 | 0.71 × 1.00 | 98.776 | 163 |
+| Aschenstaeubling | – | Steckbrief | 5 | 0.71 × 1.00 | 98.776 | 163 |
+| Blitzbart | – | Steckbrief | 1 | 0.98 × 1.00 | 89.236 | 4177 |
+| Blutzinnober | – | Steckbrief | 1 | 1.00 × 0.76 | 95.148 | 1 |
+| Boden_Farnstein | – | Ordner | 2 | 0.74 × 1.00 | 93.284 | 18 |
+| Boden_Pilzgruppe | – | Ordner | 4 | 0.61 × 1.00 | 92.658 | 5 |
+| Boden_Steinkreis | – | Ordner | 1 | 0.45 × 1.00 | 93.658 | 1 |
+| Buecherschwamm | – | Steckbrief | 1 | 1.00 × 0.75 | 95.386 | 252 |
+| Buecherstapel | – | Ordner | 1 | 0.72 × 1.00 | 97.740 | 4 |
+| Buecherwand | – | Ordner | 6 | 1.00 × 0.70 | 95.432 | 2 |
+| Dach_Lebendholz | – | Ordner | 3 | 0.88 × 1.00 | 94.176 | 2 |
+| Dach_Pilzhut | – | Ordner | 1 | 0.48 × 1.00 | 98.270 | 1 |
+| Dach_Rindenschindel | – | Ordner | 13 | 0.78 × 1.00 | 99.216 | 1 |
+| Deko_Haengebruecke | – | Ordner | 2 | 0.41 × 1.00 | 95.052 | 2 |
+| Deko_Kraeuterbuendel | – | Ordner | 1 | 1.00 × 0.77 | 97.460 | 2 |
+| Deko_Seilknoten | – | Ordner | 1 | 0.66 × 1.00 | 96.118 | 2 |
+| Deko_Tontoepfe | – | Ordner | 1 | 0.65 × 1.00 | 97.078 | 7 |
+| Deko_Waescheleine | – | Ordner | 7 | 0.53 × 1.00 | 94.146 | 5 |
+| Deko_Weidenkorb | – | Ordner | 1 | 1.00 × 1.00 | 97.484 | 14 |
+| Doppelsichel | – | Ordner | 1 | 1.00 × 0.82 | 4.908.118 | 798 |
+| Dornkelch | – | Steckbrief | 1 | 0.98 × 0.76 | 11.797 | 5 |
+| DraculaupeKokon | – | Steckbrief | 1 | 0.97 × 0.95 | 11.546 | 1 |
+| Drahtsilber | – | Steckbrief | 1 | 1.00 × 0.91 | 94.454 | 1 |
+| Efeuvorhang | – | Ordner | 1 | 1.00 × 0.57 | 94.304 | 5 |
+| Eiterperle | – | Steckbrief | 1 | 0.99 × 0.70 | 1.662.528 | 11 |
+| Erntekelch | – | Steckbrief | 1 | 0.98 × 0.69 | 11.688 | 3 |
+| Feennest_Astloch | – | Ordner | 1 | 1.00 × 0.62 | 96.960 | 1 |
+| Feennest_Kokon | – | Ordner | 1 | 1.00 × 0.83 | 95.568 | 2 |
+| Feenragwurz | – | Steckbrief | 1 | 0.98 × 0.68 | 284.572 | 586 |
+| Fenster_Silberspitzoval | – | Ordner | 2 | 1.00 × 0.71 | 97.778 | 2 |
+| Fenster_Wurzelrund | – | Ordner | 1 | 1.00 × 0.83 | 97.852 | 1 |
+| Firnglut | – | Steckbrief | 1 | 0.69 × 1.00 | 95.026 | 1705 |
+| Firnlilie | – | Steckbrief | 2 | 0.89 × 1.00 | 97.092 | 516 |
+| Fleischkelch | – | Steckbrief | 10 | 1.00 × 0.84 | 96.752 | 169 |
+| Fleischkelch | – | Steckbrief | 10 | 1.00 × 0.84 | 96.752 | 169 |
+| Fluesterkappe | – | Steckbrief | 1 | 0.98 × 0.43 | 282.366 | 1 |
+| Fuehlermotte | – | Steckbrief | 2 | 1.00 × 0.82 | 99.490 | 1 |
+| Funkenerz | – | Steckbrief | 1 | 1.00 × 0.88 | 96.998 | 1 |
+| Funkenmohn | – | Steckbrief | 1 | 0.97 × 0.67 | 11.326 | 4 |
+| Gelaender_Silberast | – | Ordner | 2 | 0.58 × 1.00 | 97.382 | 2 |
+| Gelaender_Wurzelgeflecht | – | Ordner | 2 | 0.51 × 1.00 | 98.708 | 1 |
+| Glasurbluete | – | Steckbrief | 1 | 1.00 × 0.67 | 98.498 | 316 |
+| Glimmklee | – | Steckbrief | 1 | 0.73 × 0.98 | 11.655 | 6 |
+| Glutdistel | – | Steckbrief | 1 | 0.92 × 0.90 | 11.127 | 14 |
+| Glutstein | – | Steckbrief | 1 | 0.62 × 0.98 | 7.762 | 3 |
+| Gruenspan | – | Steckbrief | 1 | 1.00 × 0.78 | 97.014 | 1 |
+| Hain_Eingangsbogen | – | Ordner | 1 | 1.00 × 0.81 | 93.824 | 1 |
+| Hainaelteste | – | Steckbrief | 2 | 1.00 × 0.75 | 96.606 | 1 |
+| Hainschoessling | – | Steckbrief | 1 | 0.97 × 0.75 | 11.518 | 1 |
+| Harzkolben | – | Steckbrief | 1 | 0.98 × 0.74 | 274.632 | 447 |
+| Heilkelch | – | Steckbrief | 1 | 0.98 × 0.57 | 11.764 | 1 |
+| Huette_Lehmfachwerk | – | Ordner | 1 | 0.58 × 1.00 | 93.746 | 1 |
+| Huette_Silberflechtwerk | – | Ordner | 1 | 0.59 × 1.00 | 96.476 | 1 |
+| Huette_Wurzelgeflecht | – | Ordner | 1 | 0.56 × 1.00 | 89.792 | 2 |
+| Ingenieur_Quarzbrille | – | Ordner | 2 | 0.53 × 1.00 | 4.948.062 | 515 |
+| Keimpelz | – | Steckbrief | 2 | 0.35 × 0.98 | 11.788 | 1 |
+| KeimpelzSamen | – | Steckbrief | 4 | 0.68 × 0.98 | 11.858 | 3 |
+| Kernerz | – | Steckbrief | 1 | 1.00 × 0.75 | 95.802 | 1 |
+| Kleeling | – | Steckbrief | 2 | 1.00 × 0.73 | 99.074 | 1 |
+| Kliffsegel | – | Steckbrief | 1 | 1.00 × 0.66 | 99.630 | 462 |
+| Kobaltbluete | – | Steckbrief | 1 | 1.00 × 0.80 | 98.692 | 1 |
+| Konsole_Astfaecher | – | Ordner | 1 | 0.84 × 1.00 | 97.280 | 2 |
+| Konsole_Wurzelbogen | – | Ordner | 1 | 0.95 × 1.00 | 93.442 | 1 |
+| Kronleuchter | – | Ordner | 4 | 1.00 × 0.87 | 96.174 | 3 |
+| Laternenfee | – | Steckbrief | 2 | 1.00 × 0.74 | 99.610 | 1 |
+| Laternenglocke | – | Steckbrief | 1 | 0.90 × 1.00 | 94.376 | 643 |
+| Laternenglocke | – | Steckbrief | 1 | 0.90 × 1.00 | 94.376 | 643 |
+| Licht_Fackelpfosten | – | Ordner | 1 | 1.00 × 0.48 | 96.902 | 1 |
+| Licht_Gluehpilzlaterne | – | Ordner | 2 | 1.00 × 0.44 | 96.326 | 1 |
+| Licht_Mondgluehbluete | – | Ordner | 1 | 1.00 × 0.58 | 97.744 | 1 |
+| Lichterbluete | – | Steckbrief | 3 | 0.98 × 0.40 | 11.482 | 1 |
+| Mangrove | – | Steckbrief | 23 | 0.98 × 0.88 | 77.352 | 1 |
+| Milchstern | – | Steckbrief | 1 | 0.98 × 0.63 | 11.810 | 1 |
+| Moebel_Baumscheibentisch | – | Ordner | 3 | 0.63 × 1.00 | 94.160 | 1 |
+| Moebel_Hohlstammregal | – | Ordner | 1 | 1.00 × 0.69 | 97.250 | 1 |
+| Moebel_Kraeuterbank | – | Ordner | 4 | 0.81 × 1.00 | 95.118 | 1 |
+| Moebel_Moosbett | – | Ordner | 4 | 0.72 × 1.00 | 96.930 | 2 |
+| Moebel_Wandregal | – | Ordner | 1 | 1.00 × 0.76 | 95.830 | 1 |
+| Mondtraufe | – | Steckbrief | 1 | 0.98 × 0.65 | 295.414 | 233 |
+| Niddruse | – | Steckbrief | 1 | 1.00 × 0.88 | 1.957.847 | 2 |
+| Orden_Waffen_Brandeisen | – | Ordner | 1 | 1.00 × 0.73 | 97.130 | 79 |
+| Orden_Waffen_Predigtbuch | – | Ordner | 1 | 1.00 × 0.85 | 97.792 | 86 |
+| Orden_Waffen_Ritualsichel | – | Ordner | 1 | 1.00 × 0.62 | 96.834 | 86 |
+| Orden_Waffen_Siegelkreisstab | – | Ordner | 1 | 1.00 × 0.32 | 97.720 | 224 |
+| Orden_Waffen_Siegelstab | – | Ordner | 1 | 1.00 × 0.71 | 93.954 | 256 |
+| Orden_Waffen_Turmschild | – | Ordner | 1 | 1.00 × 0.59 | 95.430 | 187 |
+| Orden_Waffen_Weihrauchfass | – | Ordner | 1 | 1.00 × 0.64 | 98.458 | 957 |
+| Orgelrohr | – | Steckbrief | 1 | 1.00 × 0.73 | 98.426 | 676 |
+| Pfauenauge | – | Steckbrief | 1 | 1.00 × 0.80 | 99.078 | 1 |
+| Pfeifenmorchel | – | Steckbrief | 1 | 1.00 × 0.99 | 97.940 | 1160 |
+| Pilzstufe_Perlmuttporling | – | Ordner | 2 | 0.50 × 1.00 | 94.522 | 2 |
+| Pilzstufe_Zunderschwamm | – | Ordner | 2 | 0.51 × 1.00 | 96.996 | 2 |
+| Plattform_Baumpilz | – | Ordner | 1 | 0.82 × 1.00 | 85.038 | 1 |
+| Plattform_Baumscheibe | – | Ordner | 1 | 0.53 × 1.00 | 95.034 | 3 |
+| Ragwurzfee | – | Steckbrief | 1 | 0.98 × 0.71 | 291.754 | 368 |
+| Raureifdorn | – | Steckbrief | 3 | 0.87 × 1.00 | 95.546 | 616 |
+| Riesenpilz | – | Steckbrief | 1 | 1.00 × 0.71 | 47.522 | 1 |
+| Rippenspat | – | Steckbrief | 1 | 1.00 × 0.79 | 95.346 | 1 |
+| Rosenmantis | – | Steckbrief | 1 | 1.00 × 0.70 | 97.666 | 1 |
+| Rosteisen | – | Steckbrief | 1 | 1.00 × 0.77 | 97.792 | 1 |
+| Russquarz | – | Steckbrief | 1 | 1.00 × 0.92 | 1.980.814 | 1 |
+| Russrose | – | Steckbrief | 1 | 0.98 × 0.65 | 11.371 | 2 |
+| SM_Ing_Doppelsichel | – | Ordner | 3 | 0.04 × 0.55 | 9.000 | 1754 |
+| SM_Ing_Quarzbrille | – | Ordner | 2 | 0.07 × 0.24 | 12.000 | 1242 |
+| Saeulenstamm | – | Ordner | 1 | 1.00 × 0.59 | 95.292 | 3 |
+| Saftperle | – | Steckbrief | 1 | 1.00 × 0.69 | 1.558.778 | 32 |
+| Salzspat | – | Steckbrief | 1 | 1.00 × 0.80 | 98.294 | 1 |
+| SchlackeErz | – | Steckbrief | 1 | 0.91 × 1.00 | 1.970.494 | 1 |
+| Schlackenkugel | – | Ordner | 1 | 0.99 × 1.00 | 99.900 | 1 |
+| Schleierfee | – | Steckbrief | 3 | 1.00 × 0.58 | 99.790 | 1 |
+| Schlotwinde | – | Steckbrief | 1 | 0.88 × 0.99 | 11.465 | 11 |
+| Schlummerkelch | – | Steckbrief | 1 | 0.98 × 0.96 | 11.878 | 1 |
+| Schwefelkies | – | Steckbrief | 1 | 1.00 × 0.89 | 96.422 | 1 |
+| Schweigedorn | – | Steckbrief | 2 | 1.00 × 0.88 | 96.964 | 432 |
+| Siechglas | – | Steckbrief | 1 | 1.00 × 0.83 | 98.046 | 1 |
+| Sperre_Dornenwall | – | Ordner | 1 | 0.59 × 1.00 | 97.566 | 1 |
+| Sperre_Schlafknospe | – | Ordner | 1 | 1.00 × 0.83 | 93.906 | 1 |
+| Stammstuetze | – | Ordner | 1 | 1.00 × 0.33 | 96.276 | 1 |
+| Station_Braustation | – | Ordner | 1 | 0.89 × 1.00 | 94.432 | 1 |
+| Station_Saatbeet | – | Ordner | 2 | 0.43 × 1.00 | 97.672 | 1 |
+| Station_Waagetafel | – | Ordner | 2 | 1.00 × 0.63 | 98.336 | 1 |
+| Steg_Brueckentor | – | Ordner | 15 | 1.00 × 0.81 | 91.638 | 2 |
+| Steg_Plankensteg | – | Ordner | 1 | 0.35 × 1.00 | 96.046 | 1 |
+| Sturmauge | – | Steckbrief | 6 | 1.00 × 0.66 | 95.726 | 348 |
+| Taublatt | – | Steckbrief | 1 | 0.80 × 0.97 | 11.350 | 1 |
+| TauraupeKokon | – | Steckbrief | 5 | 0.98 × 0.98 | 11.521 | 7 |
+| Teppich | – | Ordner | 3 | 0.99 × 1.00 | 96.320 | 3 |
+| Traenenkelch | – | Steckbrief | 12 | 1.00 × 0.66 | 98.742 | 438 |
+| Traenenkelch | – | Steckbrief | 12 | 1.00 × 0.66 | 98.742 | 438 |
+| Traufbaum | – | Steckbrief | 1 | 0.91 × 0.98 | 282.620 | 499 |
+| Tuer_Silberast | – | Ordner | 1 | 1.00 × 0.79 | 96.424 | 1 |
+| Tuer_Wurzelbogen | – | Ordner | 1 | 1.00 × 0.81 | 94.392 | 2 |
+| Urbaum | – | Steckbrief | 1 | 0.98 × 0.91 | 11.471 | 2 |
+| Wachbeere | – | Steckbrief | 2 | 0.98 × 0.61 | 266.092 | 1 |
+| Welkblatt | – | Steckbrief | 1 | 1.00 × 0.69 | 99.396 | 2 |
+| Windhalm | – | Steckbrief | 1 | 0.98 × 0.71 | 11.366 | 1 |
+| Wurzelbogen | – | Steckbrief | 3 | 0.46 × 0.98 | 11.463 | 5 |
+| Wurzelpfad | – | Ordner | 2 | 1.00 × 0.79 | 97.362 | 1 |
