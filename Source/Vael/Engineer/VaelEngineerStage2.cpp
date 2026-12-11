@@ -570,6 +570,9 @@ namespace
 	constexpr float StingSway = 3.0f;
 	constexpr float StingSideSway = 4.0f;
 	constexpr float StingFlapOpen = 42.0f;
+	/** How far round it watches an enemy (degrees either side of straight back) and from how far (cm) */
+	constexpr float StingWatchYaw = 75.0f;
+	constexpr float StingWatchRange = 1600.0f;
 	/** How much thicker the tail swells where the egg passes, and how wide the swelling is (fraction of the length) */
 	constexpr float StingBulge = 0.4f;
 	constexpr float StingBulgeWidth = 0.09f;
@@ -762,16 +765,65 @@ void UVaelEngineerComponent::TickSting(float DeltaTime)
 		}
 	}
 	const float Calm = 1.0f - FMath::Max(Rear, Slam);
+	// its own life (11.12., Boris: "wie der Schlangendrachenturm ... links und rechts schaut"): idle it roams from side to side,
+	// now and then lifts its tip like a head to look about or lowers it to sniff the ground; an enemy near him it watches,
+	// tip turned towards it, raised and curled like a scorpion's
+	StingRoam += DeltaTime;
+	const float R = StingRoam;
+	const FTransform& Frame = StingMesh->GetComponentTransform();
+	if (Now() >= NextStingWatch)
+	{
+		NextStingWatch = Now() + 0.4f;
+		StingWatch.Reset();
+		float Best = StingWatchRange;
+		const AActor* Owner = GetOwner();
+		for (TActorIterator<AVaelCharacterBase> It(GetWorld()); It && Owner != nullptr; ++It)
+		{
+			if (It->IsA<AVaelCharacter>() || It->GetHealth() <= 0.0f || !UVaelCombatStatics::CanDamage(Owner, *It))
+			{
+				continue;
+			}
+			const float Distance = FVector::Dist2D(It->GetActorLocation(), Owner->GetActorLocation());
+			if (Distance < Best)
+			{
+				Best = Distance;
+				StingWatch = *It;
+			}
+		}
+	}
+	float YawGoal = 42.0f * FMath::Sin(R * 0.31f) + 16.0f * FMath::Sin(R * 0.77f + 1.3f);
+	const float Look = FMath::SmoothStep(0.55f, 0.9f, FMath::Sin(R * 0.13f + 4.0f));
+	const float Sniff = FMath::SmoothStep(0.6f, 0.95f, FMath::Sin(R * 0.17f + 2.0f));
+	float RiseGoal = 8.0f * FMath::Sin(R * 0.23f + 0.5f) + 4.0f * FMath::Sin(R * 0.61f) + 16.0f * Look - 10.0f * Sniff;
+	float CurlGoal = 18.0f * Look - 8.0f * Sniff;
+	if (const AActor* Watched = StingWatch.Get())
+	{
+		const FVector Way = Frame.InverseTransformVectorNoScale(Watched->GetActorLocation() - Frame.GetLocation()).GetSafeNormal2D();
+		// +Y of the tail's frame is straight back from him; it turns as far round as it can reach
+		const float Toward = FMath::RadiansToDegrees(FMath::Atan2(-Way.X, Way.Y));
+		YawGoal = FMath::Clamp(Toward, -StingWatchYaw, StingWatchYaw) + 5.0f * FMath::Sin(R * 0.9f);
+		// an enemy in front of him: it rears over his shoulder, the tip curled forward like a scorpion's
+		const float Front = FMath::Clamp((FMath::Abs(Toward) - 60.0f) / 60.0f, 0.0f, 1.0f);
+		RiseGoal = 16.0f + 22.0f * Front + 3.0f * FMath::Sin(R * 1.1f);
+		CurlGoal = 12.0f + 30.0f * Front;
+	}
+	StingYaw = FMath::FInterpTo(StingYaw, YawGoal, DeltaTime, StingWatch.IsValid() ? 3.0f : 1.2f);
+	StingRise = FMath::FInterpTo(StingRise, RiseGoal, DeltaTime, 2.0f);
+	StingCurl = FMath::FInterpTo(StingCurl, CurlGoal, DeltaTime, 2.0f);
+	StingLinkYaw.SetNum(StingBones);
 	TArray<float> Degrees;
 	TArray<float> Side;
 	Degrees.Init(0.0f, StingBones);
 	Side.Init(0.0f, StingBones);
 	for (int32 Bone = 0; Bone < StingBones; ++Bone)
 	{
-		// at rest held a little off the ground, a slow wave runs down it up and down and from side to side
+		// each link turns its share of the whole, the ones further out a little later: the turn runs down the tail like a wave
+		StingLinkYaw[Bone] = FMath::FInterpTo(StingLinkYaw[Bone], StingYaw * 1.3f / StingBones, DeltaTime, 7.0f - 0.45f * Bone);
+		Side[Bone] = StingLinkYaw[Bone] + StingSideSway * FMath::Sin(StingClock * 0.9f - Bone * 0.5f) * Calm;
+		// at rest a slow wave runs down it; the outer half carries the curl
 		const float Sway = StingSway * FMath::Sin(StingClock * 1.4f - Bone * 0.6f) * Calm;
-		Side[Bone] = StingSideSway * FMath::Sin(StingClock * 0.9f - Bone * 0.5f) * Calm;
-		const float Lift = Bone == 0 ? StingRestLift + StingRearRoot * Rear : StingRearCurl * Rear;
+		const float Curl = Bone >= StingBones / 2 ? StingCurl / (StingBones - StingBones / 2) : 0.0f;
+		const float Lift = Bone == 0 ? StingRestLift + StingRise * Calm + StingRearRoot * Rear : StingRearCurl * Rear + Curl * Calm;
 		const float Down = Bone == 0 ? StingSlamRoot * Slam : StingSlamCurl * Slam;
 		Degrees[Bone] = Sway + StingStrikeSign * (Down - Lift);
 	}

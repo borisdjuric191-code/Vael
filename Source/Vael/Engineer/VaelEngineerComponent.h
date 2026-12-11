@@ -719,6 +719,15 @@ private:
 	// a glow wanders down inside it with the egg
 	TArray<FTransform> StingFlapRest;
 	TArray<FVector> StingFlapOut;
+	// its own life (11.12., like the Floromantin's serpent dragon): it roams, looks left and right, sniffs the ground and
+	// watches an enemy near him; each link follows the one before a little late
+	float StingRoam = 0.0f;
+	float StingYaw = 0.0f;
+	float StingRise = 0.0f;
+	float StingCurl = 0.0f;
+	float NextStingWatch = 0.0f;
+	TWeakObjectPtr<AActor> StingWatch;
+	TArray<float> StingLinkYaw;
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> StingGlow;
 	UPROPERTY()
