@@ -121,6 +121,14 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
     # and her left forearm plates, which the Panzerschleuder replaces
     if os.path.exists(os.path.join(rig, "SKM_Ing_{}_UnterarmL.fbx".format(prefix))):
         extra += ("UnterarmL",)
+    # a new bone tree (Kreaturenfabrik 2 puts the armour on the base body's skeleton) cannot merge into the old skeleton:
+    # the old pieces and their skeleton go first
+    if os.environ.get("VAEL_RIG_ORDNER"):
+        for piece in ("Beine", "Brust", "Arme", "Kopf") + extra:
+            for path in ("{}/Koerper/SKM_Ing_{}_{}".format(folder, prefix, piece), "{}/Koerper/SKM_Ing_{}_{}_Skeleton".format(folder, prefix, piece)):
+                if unreal.EditorAssetLibrary.does_asset_exist(path):
+                    unreal.EditorAssetLibrary.delete_asset(path)
+                    log("deleted " + path)
     for piece in ("Beine", "Brust", "Arme", "Kopf") + extra:
         name = "SKM_Ing_{}_{}".format(prefix, piece)
         # the Langfinger-Kluft (29.11.) has no Kopf: the face stays the MetaHuman's
@@ -158,7 +166,8 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
             skeleton = mesh.get_editor_property("skeleton")
         set_materials(mesh, mi)
         assets.save_loaded_asset(mesh, False)
-        log("{}: skeleton {}".format(name, mesh.get_editor_property("skeleton").get_name()))
+        log("{}: skeleton {}, {} bones".format(name, mesh.get_editor_property("skeleton").get_name(),
+                                                mesh.get_editor_property("skeleton").get_editor_property("bone_tree").__len__()))
 
 
 def import_prop(name, mi):
@@ -219,6 +228,12 @@ STAGE2 = [
     ("C:/Projekte/Vael_Quellen/Ingenieur/Aschenjaeger/05_rig_stufe2", AJ, "AJ2", "MI_Ing_Aschenjaeger2"),
     ("C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/05_rig", GK, "GK", "MI_Ing_Glutkrone"),
 ]
-for rig_dir, folder, prefix, mi_name in ([] if LF_ONLY else STAGE2):
+# 11.12.2026: VAEL_NUR_PREFIX=AJ2 imports only that one of stage II (the Aschenjaeger II with its swinging mantle)
+ONLY_PREFIX = os.environ.get("VAEL_NUR_PREFIX")
+# VAEL_RIG_ORDNER: the parts from another folder (Kreaturenfabrik 2 writes its fitted armour to 05_rig_fabrik)
+RIG_OVERRIDE = os.environ.get("VAEL_RIG_ORDNER")
+for rig_dir, folder, prefix, mi_name in ([] if LF_ONLY else [e for e in STAGE2 if not ONLY_PREFIX or e[2] == ONLY_PREFIX]):
+    if RIG_OVERRIDE and ONLY_PREFIX:
+        rig_dir = RIG_OVERRIDE
     import_rig(instance(parent, os.path.join(rig_dir, "Texturen"), "T_Ing_" + prefix, folder + "/Materialien", mi_name), rig_dir, folder, prefix)
 log("Stufe II fertig")

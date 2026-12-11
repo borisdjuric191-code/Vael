@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "BoneIndices.h"
+#include "BonePose.h"
 #include "VaelPoseFollowerAnimInstance.generated.h"
 
 class USkeletalMeshComponent;
@@ -44,6 +46,28 @@ private:
 
 	/** Scratch space of Evaluate */
 	TArray<FTransform> ComponentSpace;
+
+	/** The swinging chains of this mesh (bones mantel_<column>_<n>, which the source does not have): simulated by a KawaiiPhysics
+	 *  node, with gravity, inertia of the movement and capsules round the legs and hips so the mantle cannot pass through them
+	 *  (Kreaturenfabrik 2, 11.12.2026) */
+	TSharedPtr<struct FAnimNode_KawaiiPhysics> Physics;
+	bool bPhysicsReady = false;
+	uint16 PhysicsBoneSerial = 0;
+	TArray<FBoneTransform> PhysicsOut;
+	/** Sets the node up for this mesh: chain roots and leg capsules from its reference pose */
+	void BuildPhysics(const FReferenceSkeleton& TargetSkeleton, const TArray<FTransform>& TargetPose);
+
+	/** Life on top of the followed pose (breathing, finger twitches, small head turns): same clock and seeds in every piece of
+	 *  a set, so the pieces stay together */
+	float LifeClock = 0.0f;
+	TArray<int32> BreathBones;
+	TArray<TPair<int32, int32>> FingerBones;
+	int32 HeadBone = INDEX_NONE;
+public:
+	virtual void Update(float DeltaSeconds) override;
+	virtual ~FVaelPoseFollowerProxy() override;
+	/** How strongly the life layer works (0 = off): breathing, finger twitches, head */
+	FVector Life = FVector(1.0f, 1.0f, 1.0f);
 };
 
 /**
@@ -57,6 +81,10 @@ class UVaelPoseFollowerAnimInstance : public UAnimInstance
 	GENERATED_BODY()
 
 public:
+
+	/** How strongly breathing, finger twitches and small head turns play over the followed pose (0 = none) */
+	void SetLife(const FVector& InLife) { Life = InLife; }
+	FVector GetLife() const { return Life; }
 
 	/** Sets the mesh to follow */
 	void SetSource(USkeletalMeshComponent* InSource) { Source = InSource; }
@@ -74,4 +102,6 @@ private:
 
 	UPROPERTY(Transient)
 	TWeakObjectPtr<USkeletalMeshComponent> Source;
+
+	FVector Life = FVector(1.0f, 1.0f, 1.0f);
 };

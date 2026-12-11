@@ -82,6 +82,24 @@ if PROFILE == "AJ2":
     SCALE = 1.95 / K
     HEAD_Z, HEAD_X, ARM_Z, LEGS_Z = 0.80 * K, 0.085 * K, 0.715 * K, 0.585 * K
     MANTLE_X, MANTLE_Z = 0.21, 0.25
+    # The feather mantle swings (Boris 11.12.2026: "die Federsplitter entfernen und den Mantel schön schwingen lassen"):
+    # chains mantel_<column>_<segment> hang from spine_05 round the back and sides, the game swings them by the hero's movement
+    # (UVaelPoseFollowerAnimInstance). Columns every 45 degrees from the front left (-45, +X is his left) round the back
+    # (+90) to the front right (225); each chain from the shoulders to the hem
+    MANTLE_CHAINS = True
+    MANTLE_COLUMNS = [-45.0, 0.0, 45.0, 90.0, 135.0, 180.0, 225.0]
+    MANTLE_Z_LEVELS = [0.64, 0.46, 0.27, 0.06]
+    MANTLE_R_LEVELS = [0.10, 0.15, 0.20, 0.24]
+    for c, deg in enumerate(MANTLE_COLUMNS):
+        a = math.radians(deg)
+        for k in range(len(MANTLE_Z_LEVELS) - 1):
+            name = "mantel_{}_{}".format(c, k)
+            JOINTS[name] = J(MANTLE_R_LEVELS[k] * math.cos(a), MANTLE_R_LEVELS[k] * math.sin(a), MANTLE_Z_LEVELS[k])
+            PARENT[name] = "spine_05" if k == 0 else "mantel_{}_{}".format(c, k - 1)
+            if k + 1 < len(MANTLE_Z_LEVELS) - 1:
+                CHILD[name] = "mantel_{}_{}".format(c, k + 1)
+            else:
+                TIPS[name] = J(MANTLE_R_LEVELS[k + 1] * math.cos(a), MANTLE_R_LEVELS[k + 1] * math.sin(a), MANTLE_Z_LEVELS[k + 1])
 elif PROFILE == "GK":
     SRC = "C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/02_tripo/Glutkrone.glb"
     OUT = "C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/05_rig"
@@ -155,6 +173,9 @@ elif PROFILE == "GPF":
         })
         TIPS["hand_" + s] = J(0.17 * sx, -0.02, 0.41)
         TIPS["ball_" + s] = J(0.065 * sx, -0.12, 0.01)
+MANTLE_CHAINS = globals().get("MANTLE_CHAINS", False)
+# AJ2: below this (Tripo metres) the mantle hangs from its chains alone, above it blends into the spine
+MANTLE_FREE_Z = 0.56
 # LF: the Tripo man carries his neck ~8 cm further ahead than the MetaHuman; the face is the MetaHuman's, so the collar must lie
 # round ITS neck. After cutting, the upper body is straightened back by UPRIGHT (Tripo metres) from spine_03 to the neck, the arms
 # moved with their shoulders
@@ -167,6 +188,7 @@ def upright(z):
 
 
 TEX = os.path.join(OUT, "Texturen")
+LEG_BONES = {"thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"}
 ARM_BONES = {"upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"}
 WEIGHT_BONES = {
     "Kopf": ["head", "neck_02", "neck_01"],
@@ -259,10 +281,19 @@ def place_of(p):
             return "Brust"
     if p.z > HEAD_Z and abs(p.x - CENTRE_X) < HEAD_X:
         return "Kopf"
+    # AJ2: the feathers hanging round the legs and behind them are mantle (chest), not trousers: on the thighs they were torn
+    # apart with every step
+    if MANTLE_CHAINS and p.z < 0.60 and min(seg_dist(p, *segment(n)) for n in LEG_BONES) > 0.075:
+        near = min((n for n in JOINTS if n != "root" and not n.startswith("mantel_")), key=lambda n: seg_dist(p, *segment(n)))
+        if near not in ARM_BONES:
+            return "Brust"
     # the mantle away from the arms is chest; the feathers on the arms go with the arms (else they hang in the air before him)
     if abs(p.x - CENTRE_X) > MANTLE_X and p.z > MANTLE_Z and arm_distance(p) > 0.07:
         return "Brust"
-    near = min(JOINTS, key=lambda n: seg_dist(p, *segment(n)) if n != "root" else 9.0)
+    near = min(JOINTS, key=lambda n: seg_dist(p, *segment(n)) if n != "root" and not n.startswith("mantel_") else 9.0)
+    # AJ2: the long feathers hanging off the sleeves are mantle too: on the swinging forearm they stuck out like sticks
+    if MANTLE_CHAINS and near in ARM_BONES and arm_distance(p) > 0.055:
+        return "Brust"
     # LF: the hip pouches hang close beside the hands; only what wraps the arm itself is arm
     # (outside the line of the hands there is nothing of the body: the hooks and tools hanging off the wrists stay arm)
     if PROFILE == "LF" and near in ARM_BONES and arm_distance(p) > 0.045 and abs(p.x) < 0.168:
@@ -378,6 +409,84 @@ def export_sting(o):
                              apply_unit_scale=True, apply_scale_options="FBX_SCALE_ALL", add_leaf_bones=False, bake_anim=False,
                              use_armature_deform_only=False, mesh_smooth_type="FACE", path_mode="STRIP", armature_nodetype="NULL")
     log("Stachel {} tris".format(sum(len(p.vertices) - 2 for p in o.data.polygons)))
+
+
+def island_labels(src):
+    """AJ2: per face its piece, the same for every face of a loose part (the majority of its faces); loose crumbs of fewer
+    than CRUMB faces are dropped (label None)"""
+    CRUMB = 8
+    ISLAND_WHOLE_MAX = 600
+    bm = bmesh.new()
+    bm.from_mesh(src.data)
+    bm.faces.ensure_lookup_table()
+    own = [place_of(f.calc_center_median()) for f in bm.faces]
+    out = [None] * len(bm.faces)
+    seen = bytearray(len(bm.faces))
+    moved = dropped = parts = 0
+    for f in bm.faces:
+        if seen[f.index]:
+            continue
+        stack, isl = [f], []
+        seen[f.index] = 1
+        while stack:
+            cur = stack.pop()
+            isl.append(cur.index)
+            for e in cur.edges:
+                for g in e.link_faces:
+                    if not seen[g.index]:
+                        seen[g.index] = 1
+                        stack.append(g)
+        parts += 1
+        if len(isl) < CRUMB:
+            dropped += len(isl)
+            continue
+        count = {}
+        for i in isl:
+            count[own[i]] = count.get(own[i], 0) + 1
+        best = max(count, key=count.get)
+        # only single feathers and small loose parts are made whole: bigger islands (body, sleeves joined to the mantle) keep
+        # each face where it lies
+        if len(isl) > ISLAND_WHOLE_MAX:
+            for i in isl:
+                out[i] = own[i]
+            continue
+        for i in isl:
+            moved += own[i] != best
+            out[i] = best
+    bm.free()
+    log("islands {}: {} faces moved to their part's piece, {} crumb faces dropped".format(parts, moved, dropped))
+    return out
+
+
+def mantle_weights(co):
+    """AJ2: the mantle chain weights of a point (scaled metres): the two columns round it by angle, the two segments by height"""
+    p = co / SCALE
+    deg = math.degrees(math.atan2(p.y, p.x))
+    if deg < -90.0:
+        deg += 360.0
+    cols = MANTLE_COLUMNS
+    deg = max(cols[0], min(cols[-1], deg))
+    c0 = max(i for i in range(len(cols)) if cols[i] <= deg)
+    c1 = min(c0 + 1, len(cols) - 1)
+    fc = 0.0 if c1 == c0 else (deg - cols[c0]) / (cols[c1] - cols[c0])
+    zs = MANTLE_Z_LEVELS
+    mids = [(zs[k] + zs[k + 1]) * 0.5 for k in range(len(zs) - 1)]
+    z = max(mids[-1], min(mids[0], p.z))
+    k0 = max(k for k in range(len(mids)) if mids[k] >= z)
+    k1 = min(k0 + 1, len(mids) - 1)
+    fk = 0.0 if k1 == k0 else (mids[k0] - z) / (mids[k0] - mids[k1])
+    out = {}
+    for c, wc in ((c0, 1.0 - fc), (c1, fc)):
+        for k, wk in ((k0, 1.0 - fk), (k1, fk)):
+            name = "mantel_{}_{}".format(c, k)
+            out[name] = out.get(name, 0.0) + wc * wk
+    return out
+
+
+def is_mantle(co):
+    """AJ2: a point of the chest piece that hangs free as mantle: low enough, or far enough out from the spine"""
+    p = co / SCALE
+    return p.z < MANTLE_Z_LEVELS[0] and (p.z < 0.48 or math.hypot(p.x, p.y) > 0.12)
 
 
 def cut_then_decimate(src):
@@ -604,6 +713,9 @@ def main():
         log("decimated {} -> {} faces".format(faces, len(src.data.polygons)))
         pieces = {}
 
+    # AJ2: every loose feather goes whole to one piece (by its faces' majority): cut through, a feather was torn between the
+    # arms and the chest and stretched into splinters in the game (Boris 11.12.2026)
+    labels = island_labels(src) if MANTLE_CHAINS else None
     # cut into the four pieces by the middle of each face
     for piece in ([] if PROFILE == "GPF" else WEIGHT_BONES):
         o = src.copy()
@@ -612,7 +724,11 @@ def main():
         bpy.context.scene.collection.objects.link(o)
         bm = bmesh.new()
         bm.from_mesh(o.data)
-        bmesh.ops.delete(bm, geom=[f for f in bm.faces if place_of(f.calc_center_median()) != piece], context="FACES")
+        bm.faces.ensure_lookup_table()
+        if labels is not None:
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if labels[f.index] != piece], context="FACES")
+        else:
+            bmesh.ops.delete(bm, geom=[f for f in bm.faces if place_of(f.calc_center_median()) != piece], context="FACES")
         bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
         bm.to_mesh(o.data)
         bm.free()
@@ -664,8 +780,23 @@ def main():
         mesh.data.transform(Matrix.Scale(SCALE, 4))
         segs = {b: (arm_data.bones[b].head_local.copy(), arm_data.bones[b].tail_local.copy()) for b in WEIGHT_BONES[piece]}
         groups = {b: mesh.vertex_groups.new(name=b) for b in segs}
+        if MANTLE_CHAINS and piece == "Brust":
+            for name in JOINTS:
+                if name.startswith("mantel_"):
+                    groups[name] = mesh.vertex_groups.new(name=name)
         tail_segs = {b: segs[b] for b in segs if b.startswith("spine")}
         for v in mesh.data.vertices:
+            if MANTLE_CHAINS and piece == "Brust" and is_mantle(v.co):
+                # from the shoulders down it hangs from the chains alone; near the top it blends into the spine
+                top = MANTLE_Z_LEVELS[0]
+                t = max(0.0, min(1.0, (top - v.co.z / SCALE) / (top - MANTLE_FREE_Z)))
+                ws = {b: w * t for b, w in mantle_weights(v.co).items()}
+                if t < 1.0:
+                    ws["spine_05"] = ws.get("spine_05", 0.0) + (1.0 - t)
+                for b, w in ws.items():
+                    if w > 0.02:
+                        groups[b].add([v.index], w, "REPLACE")
+                continue
             use = tail_segs if piece == "Brust" and tail_segs and is_tail(v.co / SCALE) else segs
             # LF: the pouches low on the chest piece hang from the spine, not from the swinging upper arms
             if PROFILE == "LF" and piece == "Brust" and v.co.z / SCALE < 0.68:
