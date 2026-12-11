@@ -36,6 +36,17 @@ class AVaelNpc : public AActor, public IVaelInteractable
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UStaticMeshComponent> Head;
 
+	/** Real body from the creature factory's humans (11.12.2026), in place of the cone while there are no NPC models of their own;
+	 *  the placeholder stays when it is missing */
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class USkeletalMeshComponent> Figure;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<class USkeletalMeshComponent> FigureHead;
+
+	/** Puts one of the human bodies on, picked by name, standing idle; false while none can be loaded */
+	bool DressFigure();
+
 protected:
 
 	/** What the person says */

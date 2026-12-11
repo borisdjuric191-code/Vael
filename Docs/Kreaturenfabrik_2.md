@@ -107,3 +107,20 @@ Ein Block `"leben"` im Steckbrief, z. B. beim Aschenjäger:
 | Zunderfuchs | 0.71 | 0.38 | 1.29 → 0.93 |
 
 Rankenluchs Groß und Rudelführer liefen schon am 11.12. Die Kahlschwinge bleibt die schwächste (Flügelhaut).
+
+### Fabrik-1-Kreaturen ohne Clips (12.12.2026, Nacht)
+
+Sie bekamen in einer Kopie (`03_blender/<Name>_fabrik2.blend`, Original unverändert) einen Probe-Clip, in dem jeder Knochen um bis zu 18° schwingt; daran misst und überarbeitet `vael_kreatur_gewichte.py`. Gespeichert nur bei Besserung; Export ohne Clip in Ruhehaltung, in Unreal am selben Pfad ersetzt.
+
+| Kreatur | vorher | nachher | |
+|---|---|---|---|
+| Distelspinne | 1,87 % | 0,83 % | ersetzt |
+| Kettenkrabbe | 5,50 % | 3,74 % | ersetzt |
+| Schürfameise | 2,28 % | 1,31 % | ersetzt |
+| Draculaupe | 1,84 % | 1,39 % | ersetzt |
+| Erztochter | 2,62 % | 2,36 % | ersetzt |
+| Schleieraffe | 0,32 % | 0,12 % | ersetzt |
+| Distelsämling | 0,61 % | 0,53 % | ersetzt |
+| Harpyien-Älteste | 0,33 % | 0,26 % | ersetzt |
+| Aschenroller | 3,22 % | 3,20 % | nur Kopie, kaum Gewinn |
+| Aschharpyie, Erzmutter, Glutkönigin, Glutkriecher, Nosferalter, Sichelpuppe, Spannhornkäfer, Taufalter, Tauraupe | | | schlechter, unverändert |

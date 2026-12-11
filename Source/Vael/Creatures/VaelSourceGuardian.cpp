@@ -7,6 +7,10 @@
 #include "Combat/VaelGroundStrike.h"
 #include "Combat/VaelHitFeedbackSubsystem.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Magic/VaelSpellEffects.h"
 #include "Creatures/VaelCreatureData.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/World.h"
@@ -66,6 +70,113 @@ TSubclassOf<UVaelCreatureData> AVaelSourceGuardian::GetDefaultDataClass() const
 	return UVaelSourceGuardianData::StaticClass();
 }
 
+void AVaelSourceGuardian::BeginPlay()
+{
+	Super::BeginPlay();
+	if (GetFactoryMesh() == nullptr)
+	{
+		BuildNidBody();
+	}
+}
+
+void AVaelSourceGuardian::BuildNidBody()
+{
+	UStaticMesh* Rock = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Effekte/Dorne/SM_Vael_Felsdorn.SM_Vael_Felsdorn"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UStaticMesh* Crystal = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Effekte/Dorne/SM_Vael_Kristalldorn.SM_Vael_Kristalldorn"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (Rock == nullptr || Crystal == nullptr || GetBody() == nullptr)
+	{
+		return;
+	}
+	UMaterialInterface* CoreMaterial = nullptr;
+	UMaterialInterface* GlowMaterial = nullptr;
+	VaelEffects::LoadLookMaterials(CoreMaterial, GlowMaterial);
+	const FLinearColor Mark = UVaelMagicSettings::Get()->GetElementColor(EVaelElement::Mark);
+	const float R = GetCapsuleComponent()->GetScaledCapsuleRadius();
+	const float H = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+	FRandomStream Random(GetUniqueID());
+
+	GetBody()->SetVisibility(false);
+
+	// the heart: a violet glow deep inside, seen between the plates
+	NidHeart = VaelEffects::AddLookShape(this, GlowMaterial, Mark, 6.0f, 1.0f);
+	NidHeart->SetRelativeLocation(FVector(0.0f, 0.0f, -H * 0.35f));
+	NidHeart->SetRelativeScale3D(FVector(R * 0.55f / 100.0f, R * 0.55f / 100.0f, H * 0.5f / 100.0f));
+	NidHeart->SetVisibility(true);
+
+	// plates of dark rock leaning together into a hunched mass, the tallest at the back like a crest
+	constexpr int32 Plates = 14;
+	for (int32 Index = 0; Index < Plates; ++Index)
+	{
+		const float Angle = 360.0f * Index / Plates + Random.FRandRange(-12.0f, 12.0f);
+		const float Ring = Index % 2 == 0 ? 0.55f : 0.85f;
+		const FVector Out = FRotator(0.0f, Angle, 0.0f).Vector();
+		const float Back = 0.5f - 0.5f * FVector::DotProduct(Out, FVector::ForwardVector);
+		UStaticMeshComponent* Plate = VaelEffects::AddLookShape(this, CoreMaterial, FLinearColor(0.035f, 0.03f, 0.04f), 0.0f);
+		Plate->SetStaticMesh(Rock);
+		const float Tall = H * (1.1f + 0.9f * Back) * Random.FRandRange(0.8f, 1.1f);
+		Plate->SetRelativeLocation(Out * R * Ring * 0.7f + FVector(0.0f, 0.0f, -H + Tall * 0.45f));
+		Plate->SetRelativeRotation(FRotationMatrix::MakeFromZX(FVector::UpVector * 2.2f + Out * (1.0f + Ring), Out).Rotator() + FRotator(0.0f, Random.FRandRange(-30.0f, 30.0f), 0.0f));
+		Plate->SetRelativeScale3D(FVector(R * Random.FRandRange(0.75f, 1.05f) / 100.0f, R * Random.FRandRange(0.6f, 0.9f) / 100.0f, Tall / 100.0f));
+		Plate->SetCastShadow(true);
+		Plate->SetVisibility(true);
+		NidPlates.Add(Plate);
+	}
+
+	// crystals of the Mark breaking out between the plates, glowing from within
+	constexpr int32 Crystals = 9;
+	for (int32 Index = 0; Index < Crystals; ++Index)
+	{
+		const float Angle = 360.0f * Index / Crystals + Random.FRandRange(-20.0f, 20.0f);
+		const FVector Out = FRotator(0.0f, Angle, 0.0f).Vector();
+		UStaticMeshComponent* Shard = VaelEffects::AddLookShape(this, GlowMaterial, Mark * 0.8f, 2.2f, 1.0f);
+		Shard->SetStaticMesh(Crystal);
+		const float Long = H * Random.FRandRange(0.45f, 0.85f);
+		const FTransform Rest(FRotationMatrix::MakeFromZX(Out * Random.FRandRange(0.6f, 1.3f) + FVector::UpVector, Out).Rotator(),
+			Out * R * 0.6f + FVector(0.0f, 0.0f, Random.FRandRange(-0.3f, 0.6f) * H), FVector(Long * 0.35f / 100.0f, Long * 0.35f / 100.0f, Long / 100.0f));
+		Shard->SetRelativeTransform(Rest);
+		Shard->SetVisibility(true);
+		NidCrystals.Add(Shard);
+		NidCrystalRest.Add(Rest);
+	}
+
+	NidLight = NewObject<UPointLightComponent>(this);
+	NidLight->SetupAttachment(GetRootComponent());
+	NidLight->SetLightColor(Mark);
+	NidLight->SetIntensity(9000.0f);
+	NidLight->SetAttenuationRadius(R * 6.0f);
+	NidLight->SetCastShadows(false);
+	NidLight->SetRelativeLocation(FVector(0.0f, 0.0f, H * 0.3f));
+	NidLight->RegisterComponent();
+}
+
+void AVaelSourceGuardian::AnimateNidBody(float DeltaSeconds)
+{
+	if (NidHeart == nullptr)
+	{
+		return;
+	}
+	NidTime += DeltaSeconds;
+	// a slow, heavy heartbeat; harder the more it is hurt
+	const float Hurt = 1.0f - GetHealth() / FMath::Max(GetMaxHealth(), 1.0f);
+	const float Rate = 0.8f + 1.2f * Hurt;
+	const float Beat = FMath::Pow(FMath::Max(FMath::Sin(NidTime * Rate * UE_TWO_PI), 0.0f), 6.0f);
+	VaelEffects::SetLookGlow(NidHeart, IsDead() ? 0.0f : 2.5f + 6.0f * Beat);
+	if (NidLight != nullptr)
+	{
+		NidLight->SetIntensity(IsDead() ? 0.0f : 6000.0f + 14000.0f * Beat);
+	}
+	for (int32 Index = 0; Index < NidCrystals.Num(); ++Index)
+	{
+		// the crystals twitch with the beat, each a little after the other
+		FTransform Pose = NidCrystalRest[Index];
+		const float Twitch = FMath::Sin(NidTime * 3.1f + Index * 1.3f) * (2.0f + 6.0f * Beat);
+		Pose.SetRotation(Pose.GetRotation() * FRotator(Twitch, 0.0f, Twitch * 0.5f).Quaternion());
+		Pose.SetScale3D(Pose.GetScale3D() * (1.0f + 0.05f * Beat));
+		NidCrystals[Index]->SetRelativeTransform(Pose);
+		VaelEffects::SetLookGlow(NidCrystals[Index], IsDead() ? 0.2f : 1.6f + 3.0f * Beat);
+	}
+}
+
 void AVaelSourceGuardian::Rise()
 {
 	const UVaelSourceGuardianData* Data = GetData<UVaelSourceGuardianData>();
@@ -121,6 +232,8 @@ void AVaelSourceGuardian::Die()
 
 void AVaelSourceGuardian::TickBehavior(float DeltaSeconds)
 {
+	AnimateNidBody(DeltaSeconds);
+
 	const UVaelSourceGuardianData* Data = GetData<UVaelSourceGuardianData>();
 
 	if (bRising)

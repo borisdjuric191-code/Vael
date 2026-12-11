@@ -33,8 +33,29 @@ protected:
 	virtual void OnHealthChanged(float OldValue, float NewValue) override;
 	virtual bool AlwaysShowStatusText() const override { return true; }
 	virtual void Die() override;
+	virtual void BeginPlay() override;
 
 private:
+
+	/** Interim body until it has a model of its own (Tripo list B2), 11.12.2026: no longer the pink engine sphere but a
+	 *  mass of dark Nid rock with violet crystals breaking out of it and a glowing heart between the plates */
+	void BuildNidBody();
+	void AnimateNidBody(float DeltaSeconds);
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> NidPlates;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> NidCrystals;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> NidHeart;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UPointLightComponent> NidLight;
+
+	TArray<FTransform> NidCrystalRest;
+	float NidTime = 0.0f;
 
 	/** Scales the health to the number of players and announces the fight */
 	void Rise();

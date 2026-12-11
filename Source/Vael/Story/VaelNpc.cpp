@@ -5,6 +5,9 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
 #include "Engine/GameInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -54,6 +57,16 @@ AVaelNpc::AVaelNpc()
 	Head->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Head->SetRelativeScale3D(FVector(0.32f));
 	Head->SetRelativeLocation(FVector(0.0f, 0.0f, 70.0f));
+
+	Figure = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Figure"));
+	Figure->SetupAttachment(RootComponent);
+	Figure->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	Figure->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, -NpcHalfHeight), FRotator(0.0f, -90.0f, 0.0f));
+	Figure->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+
+	FigureHead = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("FigureHead"));
+	FigureHead->SetupAttachment(Figure);
+	FigureHead->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 
 	if (ConeMesh.Succeeded())
 	{
@@ -164,6 +177,36 @@ void AVaelNpc::ApplyBodyShape()
 	Head->SetRelativeLocation(Identity.Age == EVaelNpcAge::Old ? FVector(8.0f, 0.0f, 64.0f) : FVector(0.0f, 0.0f, 70.0f));
 }
 
+bool AVaelNpc::DressFigure()
+{
+	// the humans of the creature factory that are not the player's own look: the first mage and the two craftspeople
+	static const TCHAR* Looks[] = { TEXT("MagierMann"), TEXT("IngenieurMann"), TEXT("IngenieurFrau") };
+	const uint32 Seed = GetTypeHash(GetDisplayName().ToString());
+	const TCHAR* Look = Looks[Seed % UE_ARRAY_COUNT(Looks)];
+	const FString Folder = FString::Printf(TEXT("/Game/Vael/Characters/Menschen/%s/SK_%s_"), Look, Look);
+	USkeletalMesh* BodyMesh = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Koerper")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	USkeletalMesh* HeadMesh = LoadObject<USkeletalMesh>(nullptr, *(Folder + TEXT("Kopf")), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	UAnimSequence* Idle = LoadObject<UAnimSequence>(nullptr, TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle.MM_Idle"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (BodyMesh == nullptr || HeadMesh == nullptr)
+	{
+		return false;
+	}
+	Figure->SetSkeletalMesh(BodyMesh);
+	FigureHead->SetSkeletalMesh(HeadMesh);
+	FigureHead->SetLeaderPoseComponent(Figure);
+	// the body was sized for the capsule of a player (88 half height); the build widens it a little
+	const float Width = Identity.Build == EVaelNpcBuild::Slim ? 0.95f : Identity.Build == EVaelNpcBuild::Strong ? 1.08f : 1.0f;
+	Figure->SetRelativeScale3D(FVector(Width, Width, 1.0f));
+	if (Idle != nullptr)
+	{
+		// everyone breathes at their own pace, not in step with the others
+		Figure->PlayAnimation(Idle, true);
+		Figure->SetPlayRate(0.85f + 0.3f * static_cast<float>(Seed % 97) / 96.0f);
+		Figure->SetPosition(Idle->GetPlayLength() * static_cast<float>((Seed / 97) % 89) / 89.0f, false);
+	}
+	return true;
+}
+
 void AVaelNpc::BeginPlay()
 {
 	Super::BeginPlay();
@@ -171,7 +214,12 @@ void AVaelNpc::BeginPlay()
 	VaelGround::RefuseDecals(this);
 	ApplyBodyShape();
 
-	if (UMaterialInstanceDynamic* RobeMaterial = Body->CreateAndSetMaterialInstanceDynamic(0))
+	if (DressFigure())
+	{
+		Body->SetVisibility(false);
+		Head->SetVisibility(false);
+	}
+	else if (UMaterialInstanceDynamic* RobeMaterial = Body->CreateAndSetMaterialInstanceDynamic(0))
 	{
 		RobeMaterial->SetVectorParameterValue(TEXT("Color"), RobeColor);
 	}
