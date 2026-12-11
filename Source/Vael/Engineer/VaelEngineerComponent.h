@@ -715,6 +715,14 @@ private:
 	float StingClock = 0.0f;
 	float NextStingLook = 0.0f;
 	TWeakObjectPtr<class AVaelGlutEgg> StingEgg;
+	// the thick tail (11.12., Boris: "dickeren flexiblen Schwanz"): three flaps at the spike open when the egg comes out,
+	// a glow wanders down inside it with the egg
+	TArray<FTransform> StingFlapRest;
+	TArray<FVector> StingFlapOut;
+	UPROPERTY()
+	TObjectPtr<class UPointLightComponent> StingGlow;
+	UPROPERTY()
+	TObjectPtr<class UMaterialInstanceDynamic> StingShell;
 	void UpdateSting();
 	void TickSting(float DeltaTime);
 	UPROPERTY()

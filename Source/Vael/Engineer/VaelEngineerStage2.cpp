@@ -17,6 +17,8 @@
 #include "Engineer/VaelEngineerShot.h"
 #include "Engineer/VaelDoubleSickle.h"
 #include "Components/PoseableMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Engineer/VaelEngineerStage2Actors.h"
 #include "EngineUtils.h"
 #include "Magic/VaelGroundArea.h"
@@ -549,15 +551,30 @@ bool UVaelEngineerComponent::HandleL2(bool bHeld, const FVector& AimLocation)
 
 namespace
 {
-	constexpr int32 StingBones = 6;
-	/** Seconds of a strike: down into the ground, held there (the egg goes off at its start), back up */
-	constexpr float StingDown = 0.35f;
+	constexpr int32 StingBones = 10;
+	constexpr int32 StingFlaps = 3;
+	/** Seconds of a strike: the egg wanders down the tail as it rears up, the flaps open and the egg comes out, the tail slams
+	 *  down into the ground (the egg goes in at the start of the hold), held there, back to rest */
+	constexpr float StingTravel = 0.8f;
+	constexpr float StingOpen = 0.3f;
+	constexpr float StingDown = 0.3f;
 	constexpr float StingHold = 0.3f;
-	constexpr float StingUp = 0.45f;
-	/** How far the strike swings the root and curls the rest (degrees), and the sway at rest */
-	constexpr float StingStrikeRoot = 95.0f;
-	constexpr float StingStrikeCurl = -16.0f;
-	constexpr float StingSway = 4.0f;
+	constexpr float StingUp = 0.5f;
+	/** Degrees: reared up the root lifts and every link curls the tip up a little (scorpion-like); the slam drives it down;
+	 *  at rest it is held a little off the ground and sways */
+	constexpr float StingRearRoot = 38.0f;
+	constexpr float StingRearCurl = 6.0f;
+	constexpr float StingSlamRoot = 14.0f;
+	constexpr float StingSlamCurl = 2.0f;
+	constexpr float StingRestLift = 7.0f;
+	constexpr float StingSway = 3.0f;
+	constexpr float StingSideSway = 4.0f;
+	constexpr float StingFlapOpen = 42.0f;
+	/** How much thicker the tail swells where the egg passes, and how wide the swelling is (fraction of the length) */
+	constexpr float StingBulge = 0.4f;
+	constexpr float StingBulgeWidth = 0.09f;
+	/** The egg as it sits at the spike (it is shown at full size again once it is in the ground) */
+	constexpr float StingEggScale = 0.55f;
 
 	FTransform RestInMeshOf(const FReferenceSkeleton& Skeleton, int32 Index)
 	{
@@ -601,8 +618,9 @@ void UVaelEngineerComponent::UpdateSting()
 	AVaelCharacter* Player = GetPlayer();
 	USkeletalMeshComponent* Chest = GlutpanzerBodies.IsValidIndex(1) ? GlutpanzerBodies[1].Get() : nullptr;
 	USkeletalMesh* ChestMesh = Chest != nullptr && Chest->IsVisible() ? Chest->GetSkeletalMeshAsset() : nullptr;
+	// 11.12.: the thick tail from Tripo (Tools/Ingenieur/vael_glutkrone_schwanz.py) in place of the thin sting
 	USkeletalMesh* Mesh = Player != nullptr && ChestMesh != nullptr && GetSetStage(TEXT("Schwarzglut")) >= 2
-		? LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Glutkrone/Koerper/SKM_Ing_GK_Stachel.SKM_Ing_GK_Stachel"), nullptr, LOAD_NoWarn | LOAD_Quiet)
+		? LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Glutkrone/Schwanz/SKM_Ing_GK_Schwanz.SKM_Ing_GK_Schwanz"), nullptr, LOAD_NoWarn | LOAD_Quiet)
 		: nullptr;
 	const FName Spine(TEXT("spine_05"));
 	const int32 SpineIndex = ChestMesh != nullptr ? ChestMesh->GetRefSkeleton().FindBoneIndex(Spine) : INDEX_NONE;
@@ -610,32 +628,42 @@ void UVaelEngineerComponent::UpdateSting()
 	{
 		if (StingMesh != nullptr)
 		{
-			StingMesh->SetVisibility(false);
+			StingMesh->SetVisibility(false, true);
 		}
 		return;
 	}
 	if (StingMesh == nullptr)
 	{
-		StingMesh = NewObject<UPoseableMeshComponent>(Player, TEXT("EngineerGlutkroneStachel"));
+		StingMesh = NewObject<UPoseableMeshComponent>(Player, TEXT("EngineerGlutkroneSchwanz"));
 		StingMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		StingMesh->SetCastShadow(true);
 		StingMesh->ComponentTags.Add(TEXT("VaelKeinZeichen"));
 		StingMesh->RegisterComponent();
+		StingGlow = NewObject<UPointLightComponent>(Player, TEXT("EngineerGlutkroneSchwanzGlut"));
+		StingGlow->SetLightColor(FLinearColor(1.0f, 0.42f, 0.1f));
+		StingGlow->SetAttenuationRadius(110.0f);
+		StingGlow->SetIntensity(0.0f);
+		StingGlow->SetCastShadows(false);
+		StingGlow->SetupAttachment(StingMesh);
+		StingGlow->RegisterComponent();
 	}
 	if (StingMesh->GetSkinnedAsset() != Mesh)
 	{
 		StingMesh->SetSkinnedAssetAndUpdate(Mesh);
+		StingShell = StingMesh->CreateDynamicMaterialInstance(0);
 	}
-	// like the Glutpanzer's shell: the sting keeps the coordinates of the armour, hung on the chest's spine_05
+	// like the Glutpanzer's shell: the tail keeps the coordinates of the armour, hung on the chest's spine_05
 	StingMesh->AttachToComponent(Chest, FAttachmentTransformRules::KeepRelativeTransform, Spine);
 	StingMesh->SetRelativeTransform(RestInMeshOf(ChestMesh->GetRefSkeleton(), SpineIndex).Inverse());
 	StingMesh->AddTickPrerequisiteComponent(Chest);
-	StingMesh->SetVisibility(true);
+	StingMesh->SetVisibility(true, true);
 	const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();
 	StingRest.Reset();
+	StingFlapRest.Reset();
+	StingFlapOut.Reset();
 	for (int32 Bone = 0; Bone < StingBones; ++Bone)
 	{
-		const int32 Index = Skeleton.FindBoneIndex(*FString::Printf(TEXT("Stachel_%d"), Bone));
+		const int32 Index = Skeleton.FindBoneIndex(*FString::Printf(TEXT("Schwanz_%d"), Bone));
 		if (Index == INDEX_NONE)
 		{
 			StingRest.Reset();
@@ -643,15 +671,32 @@ void UVaelEngineerComponent::UpdateSting()
 		}
 		StingRest.Add(RestInMeshOf(Skeleton, Index));
 	}
-	// the strike swings it about the axis across his back; the sign that brings the tip lowest
+	// the flaps: each opens away from the tail's middle line
+	const FVector LineFrom = StingRest[StingBones - 2].GetLocation();
+	const FVector LineDir = (StingRest.Last().GetLocation() - LineFrom).GetSafeNormal();
+	for (int32 Flap = 0; Flap < StingFlaps; ++Flap)
+	{
+		const int32 Index = Skeleton.FindBoneIndex(*FString::Printf(TEXT("Klappe_%d"), Flap));
+		if (Index == INDEX_NONE)
+		{
+			StingFlapRest.Reset();
+			StingFlapOut.Reset();
+			break;
+		}
+		const FTransform Rest = RestInMeshOf(Skeleton, Index);
+		const FVector Off = Rest.GetLocation() - LineFrom;
+		StingFlapRest.Add(Rest);
+		StingFlapOut.Add((Off - LineDir * FVector::DotProduct(Off, LineDir)).GetSafeNormal());
+	}
+	// it rears and slams about the axis across his back; the sign that brings the tip lowest is "down"
 	FVector Back = StingRest[0].GetLocation() - RestInMeshOf(ChestMesh->GetRefSkeleton(), SpineIndex).GetLocation();
 	Back.Z = 0.0f;
 	StingAxis = FVector::CrossProduct(Back.GetSafeNormal(), FVector::UpVector).GetSafeNormal();
 	TArray<float> Try;
 	Try.Init(0.0f, StingBones);
-	Try[0] = StingStrikeRoot;
+	Try[0] = 30.0f;
 	const float TipPlus = BendChain(StingRest, StingAxis, Try).Last().GetLocation().Z;
-	Try[0] = -StingStrikeRoot;
+	Try[0] = -30.0f;
 	const float TipMinus = BendChain(StingRest, StingAxis, Try).Last().GetLocation().Z;
 	StingStrikeSign = TipPlus < TipMinus ? 1.0f : -1.0f;
 }
@@ -668,67 +713,184 @@ void UVaelEngineerComponent::TickSting(float DeltaTime)
 		--PendingStrikes;
 		StingStrikeAge = 0.0f;
 		bStingEggSent = false;
-		// the egg comes out at the tip and rides it down (26.11., Boris: "das Ei, das durch den Schwanz in den Boden gebumpt wird")
+		// the egg is made inside at the root, wanders down the tail and comes out at the spike (11.12.)
 		GlutEggs.RemoveAll([](const TWeakObjectPtr<AActor>& Egg) { return !Egg.IsValid(); });
 		StingEgg.Reset();
 		if (GlutEggs.Num() < MaxEggs)
 		{
-			if (AVaelGlutEgg* Egg = AVaelGlutEgg::Lay(this, StingMesh->GetComponentTransform().TransformPosition(StingRest.Last().GetLocation()), EggDamage * GetDamageScale() * GetTierScale()))
+			if (AVaelGlutEgg* Egg = AVaelGlutEgg::Lay(this, StingMesh->GetComponentTransform().TransformPosition(StingRest[0].GetLocation()), EggDamage * GetDamageScale() * GetTierScale()))
 			{
 				Egg->SetCarried(true);
+				Egg->SetActorHiddenInGame(true);
+				Egg->SetActorScale3D(FVector(StingEggScale * 0.4f));
 				StingEgg = Egg;
 				GlutEggs.Add(Egg);
 				++EggsLaid;
 			}
 		}
 	}
-	float Strike = 0.0f;
+	// the phases of a strike: Rear 0..1 while the egg wanders, Out 0..1 as the flaps open, Slam 0..1 down and back
+	float Rear = 0.0f;
+	float Out = 0.0f;
+	float Slam = 0.0f;
+	float Wander = -1.0f;
 	if (StingStrikeAge >= 0.0f)
 	{
 		StingStrikeAge += DeltaTime;
 		const float T = StingStrikeAge;
-		Strike = T < StingDown ? FMath::InterpEaseIn(0.0f, 1.0f, T / StingDown, 2.0f)
-			: T < StingDown + StingHold ? 1.0f
-			: FMath::InterpEaseOut(1.0f, 0.0f, FMath::Clamp((T - StingDown - StingHold) / StingUp, 0.0f, 1.0f), 2.0f);
-		if (T >= StingDown + StingHold + StingUp)
+		const float TOpen = StingTravel;
+		const float TDown = TOpen + StingOpen;
+		const float THold = TDown + StingDown;
+		const float TUp = THold + StingHold;
+		const float TEnd = TUp + StingUp;
+		Wander = T < TOpen ? T / StingTravel : -1.0f;
+		Rear = T < TOpen ? FMath::InterpEaseInOut(0.0f, 1.0f, T / StingTravel, 2.0f)
+			: T < TDown ? 1.0f
+			: T < THold ? FMath::InterpEaseIn(1.0f, 0.0f, (T - TDown) / StingDown, 2.0f)
+			: 0.0f;
+		Slam = T < TDown ? 0.0f
+			: T < THold ? FMath::InterpEaseIn(0.0f, 1.0f, (T - TDown) / StingDown, 2.0f)
+			: T < TUp ? 1.0f
+			: FMath::InterpEaseOut(1.0f, 0.0f, FMath::Clamp((T - TUp) / StingUp, 0.0f, 1.0f), 2.0f);
+		Out = T < TOpen ? 0.0f
+			: T < TDown ? FMath::InterpEaseOut(0.0f, 1.0f, (T - TOpen) / StingOpen, 2.0f)
+			: T < TUp ? 1.0f
+			: FMath::Clamp(1.0f - (T - TUp) / (StingUp * 0.6f), 0.0f, 1.0f);
+		if (T >= TEnd)
 		{
 			StingStrikeAge = -1.0f;
 		}
 	}
+	const float Calm = 1.0f - FMath::Max(Rear, Slam);
 	TArray<float> Degrees;
+	TArray<float> Side;
 	Degrees.Init(0.0f, StingBones);
+	Side.Init(0.0f, StingBones);
 	for (int32 Bone = 0; Bone < StingBones; ++Bone)
 	{
-		// at rest a slow sway like a tail; striking, the root swings it down behind him and the rest curls the tip in
-		const float Sway = StingSway * FMath::Sin(StingClock * 1.6f + Bone * 0.7f) * (1.0f - Strike);
-		Degrees[Bone] = Sway + StingStrikeSign * Strike * (Bone == 0 ? StingStrikeRoot : StingStrikeCurl);
+		// at rest held a little off the ground, a slow wave runs down it up and down and from side to side
+		const float Sway = StingSway * FMath::Sin(StingClock * 1.4f - Bone * 0.6f) * Calm;
+		Side[Bone] = StingSideSway * FMath::Sin(StingClock * 0.9f - Bone * 0.5f) * Calm;
+		const float Lift = Bone == 0 ? StingRestLift + StingRearRoot * Rear : StingRearCurl * Rear;
+		const float Down = Bone == 0 ? StingSlamRoot * Slam : StingSlamCurl * Slam;
+		Degrees[Bone] = Sway + StingStrikeSign * (Down - Lift);
 	}
-	const TArray<FTransform> Pose = BendChain(StingRest, StingAxis, Degrees);
+	// first from side to side about the up axis, then up and down about the axis across his back
+	TArray<FTransform> Pose = BendChain(BendChain(StingRest, FVector::UpVector, Side), StingAxis, Degrees);
+	// where the egg is on its way down, the tail swells around it and glows from inside
+	float GlowAt = -1.0f;
+	if (Wander >= 0.0f && StingEgg.IsValid())
+	{
+		GlowAt = Wander;
+	}
+	// the poses are written as local transforms straight away: setting them in component space bone by bone reads the parents
+	// of the frame before, which runs away as soon as a link is scaled (the swelling)
+	TArray<float> Swell;
+	Swell.Init(1.0f, StingBones);
+	if (GlowAt >= 0.0f)
+	{
+		for (int32 Bone = 0; Bone < StingBones; ++Bone)
+		{
+			const float Along = (Bone + 0.5f) / StingBones;
+			Swell[Bone] = 1.0f + StingBulge * FMath::Exp(-FMath::Square((GlowAt - Along) / StingBulgeWidth));
+		}
+	}
+	const FReferenceSkeleton& Ref = StingMesh->GetSkinnedAsset()->GetRefSkeleton();
+	TArray<FTransform>& Local = StingMesh->BoneSpaceTransforms;
+	const int32 First = Ref.FindBoneIndex(TEXT("Schwanz_0"));
+	FTransform ParentPose = First != INDEX_NONE && Ref.GetParentIndex(First) != INDEX_NONE ? RestInMeshOf(Ref, Ref.GetParentIndex(First)) : FTransform::Identity;
+	float ParentScale = 1.0f;
 	for (int32 Bone = 0; Bone < StingBones; ++Bone)
 	{
-		StingMesh->SetBoneTransformByName(*FString::Printf(TEXT("Stachel_%d"), Bone), Pose[Bone], EBoneSpaces::ComponentSpace);
+		const int32 Index = Ref.FindBoneIndex(*FString::Printf(TEXT("Schwanz_%d"), Bone));
+		if (Local.IsValidIndex(Index))
+		{
+			// scaled on its own: the child undoes the parent's scale so only this link swells
+			FTransform L = Pose[Bone].GetRelativeTransform(ParentPose);
+			L.SetLocation(L.GetLocation() / ParentScale);
+			L.SetScale3D(FVector(Swell[Bone] / ParentScale));
+			Local[Index] = L;
+		}
+		ParentPose = Pose[Bone];
+		ParentScale = Swell[Bone];
 	}
-	// the egg rides the tip of the sting on its way down
+	// the flaps ride the last link and open about their hinge
+	const FTransform LastRestInv = StingRest.Last().Inverse();
+	for (int32 Flap = 0; Flap < StingFlapRest.Num(); ++Flap)
+	{
+		FTransform Rest = StingFlapRest[Flap];
+		const FVector Tangent = (StingRest.Last().GetLocation() - StingRest[StingBones - 2].GetLocation()).GetSafeNormal();
+		const FVector Hinge = FVector::CrossProduct(Tangent, StingFlapOut[Flap]).GetSafeNormal();
+		const FQuat Open(Hinge, FMath::DegreesToRadians(StingFlapOpen * Out));
+		Rest.SetRotation(Open * Rest.GetRotation());
+		const int32 Index = Ref.FindBoneIndex(*FString::Printf(TEXT("Klappe_%d"), Flap));
+		if (Local.IsValidIndex(Index))
+		{
+			FTransform L = (Rest * LastRestInv * Pose.Last()).GetRelativeTransform(Pose.Last());
+			L.SetLocation(L.GetLocation() / ParentScale);
+			L.SetScale3D(FVector(1.0f / ParentScale));
+			Local[Index] = L;
+		}
+	}
+	StingMesh->MarkRefreshTransformDirty();
+	const FTransform& ToWorld = StingMesh->GetComponentTransform();
+	// the tip: the last link carried on by its own length
+	const FVector TipLocal = Pose.Last().GetLocation() * 2.0f - Pose[StingBones - 2].GetLocation();
+	if (StingShell != nullptr)
+	{
+		StingShell->SetScalarParameterValue(TEXT("Glut"), 1.0f + 2.5f * FMath::Max(Rear, Out) + 0.3f * FMath::Sin(StingClock * 2.2f));
+	}
+	if (StingGlow != nullptr)
+	{
+		float Light = 0.0f;
+		FVector LightAt = TipLocal;
+		if (GlowAt >= 0.0f)
+		{
+			const float Pos = GlowAt * StingBones;
+			const int32 A = FMath::Clamp(FMath::FloorToInt(Pos), 0, StingBones - 1);
+			const FVector Next = A + 1 < StingBones ? Pose[A + 1].GetLocation() : TipLocal;
+			LightAt = FMath::Lerp(Pose[A].GetLocation(), Next, FMath::Clamp(Pos - A, 0.0f, 1.0f));
+			Light = 4000.0f;
+		}
+		else if (Out > 0.0f)
+		{
+			Light = 5000.0f * Out;
+		}
+		StingGlow->SetRelativeLocation(LightAt + FVector(0.0f, 0.0f, 14.0f));
+		StingGlow->SetIntensity(Light);
+	}
+	// the egg: hidden inside while it wanders, then it grows out between the opened flaps and rides the spike down
 	if (AVaelGlutEgg* Riding = StingEgg.Get(); Riding != nullptr && !bStingEggSent)
 	{
-		// at the very tip: the last link carried on by its own length
-		const FVector TipLocal = Pose.Last().GetLocation() * 2.0f - Pose[StingBones - 2].GetLocation();
-		Riding->SetActorLocation(StingMesh->GetComponentTransform().TransformPosition(TipLocal));
+		const FVector Dir = (Pose.Last().GetLocation() - Pose[StingBones - 2].GetLocation()).GetSafeNormal();
+		if (Out > 0.0f)
+		{
+			Riding->SetActorHiddenInGame(false);
+			Riding->SetActorScale3D(FVector(StingEggScale * (0.4f + 0.6f * Out)));
+			Riding->SetActorRotation(FRotationMatrix::MakeFromZ(ToWorld.TransformVectorNoScale(Dir)).Rotator());
+			Riding->SetActorLocation(ToWorld.TransformPosition(TipLocal - Dir * (12.0f * (1.0f - Out))));
+		}
+		else
+		{
+			Riding->SetActorLocation(ToWorld.TransformPosition(TipLocal));
+		}
 	}
-	// in the ground: a Glutei is shot under the earth where the tip went in
-	if (StingStrikeAge >= StingDown && !bStingEggSent)
+	// in the ground: the spike pushes the Glutei under the earth where it went in
+	if (StingStrikeAge >= StingTravel + StingOpen + StingDown && !bStingEggSent)
 	{
 		bStingEggSent = true;
 		++StingStrikes;
-		const FVector Tip = StingMesh->GetComponentTransform().TransformPosition(Pose.Last().GetLocation() * 2.0f - Pose[StingBones - 2].GetLocation());
+		const FVector Tip = ToWorld.TransformPosition(TipLocal);
 		FHitResult Hit;
 		const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Tip + FVector(0.0f, 0.0f, 150.0f), Tip - FVector(0.0f, 0.0f, 400.0f), ECC_Visibility);
 		const FVector Spot = bGround ? Hit.ImpactPoint : Tip;
 		const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
 		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), Spot, FRotator::ZeroRotator, FLinearColor(0.9f, 0.4f, 0.1f), 45.0f);
-		// the tip is in: it pushes the egg into the earth
 		if (AVaelGlutEgg* Riding = StingEgg.Get())
 		{
+			Riding->SetActorHiddenInGame(false);
+			Riding->SetActorRotation(FRotator::ZeroRotator);
+			Riding->SetActorScale3D(FVector::OneVector);
 			Riding->PushInto(Spot);
 		}
 		StingEgg.Reset();
