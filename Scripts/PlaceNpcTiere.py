@@ -28,6 +28,15 @@ G, C, F, H = "GROUND", "CRAWL", "FLIGHT", "HOVER"
 
 # which way the face looks (see above)
 FRONT = {"-Y": 180.0, "+Y": 0.0, "+X": 90.0, "-X": -90.0}
+# the Eisenschlund models came straight from Tripo as FBX (11.12.2026): the importer only mirrors Blender Y, so
+# Blender -Y lies at Unreal +Y (FrontYaw -90) and Blender +X stays +X (FrontYaw 0)
+FRONT_FBX = {"-Y": -90.0, "+Y": 90.0, "+X": 0.0, "-X": 180.0}
+DIREKT_FBX = {"Erzbock", "Schlackeneidechse", "Rostkroete", "Haldenschliefer", "Schachtratte", "Glimmerspinne",
+              "Schmelzhuhn", "Funkenschmaetzer", "Kanarienfink", "Stollenflatter", "Kernerzfalter"}
+
+
+def front_yaw(name):
+    return (FRONT_FBX if name in DIREKT_FBX else FRONT)[BLICK[name]]
 BLICK = {
     "Aschenbock": "-Y", "Aschenhase": "-Y", "Blitzschwalbe": "+X", "Bluetenkitz": "+Y", "Bluetenreh": "-Y",
     "Brandungsrobbe": "+X", "Farnhase": "-Y", "Feldschaf": "-Y", "Firnochse": "-Y", "Flechtenkauz_Flug": "+X",
@@ -194,7 +203,7 @@ def spawn(name, at, region, number, masse):
     if "companion" in a:
         actor.set_editor_property("companion_mesh", unreal.load_asset(masse[a["companion"]]["mesh"]))
         actor.set_editor_property("companion_size", float(a["companion_size"]))
-    actor.set_editor_property("front_yaw", FRONT[BLICK[name]])
+    actor.set_editor_property("front_yaw", front_yaw(name))
     actor.set_actor_label("Tier_{}_{}".format(name, number))
     actor.set_folder_path("{}/NPC-Tiere".format(region))
     actor.set_editor_property("tags", [unreal.Name(TAG)])

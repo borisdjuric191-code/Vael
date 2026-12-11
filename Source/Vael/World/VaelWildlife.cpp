@@ -198,6 +198,7 @@ void AVaelWildlife::TickGround(FAnimal& A, float Dt, const FVector& Player, bool
 		A.Wait -= Dt;
 		A.Phase += Dt;
 		Pitch = bCrawl ? 0.0f : -6.0f * FMath::Clamp(FMath::Sin(A.Phase * 0.7f) * 1.6f, 0.0f, 1.0f);
+		A.GaitWant = 0.0f;
 		if (A.Wait <= 0.0f)
 		{
 			A.Target = PickTarget(A.Location);
@@ -207,6 +208,7 @@ void AVaelWildlife::TickGround(FAnimal& A, float Dt, const FVector& Player, bool
 	{
 		A.bFleeing = false;
 		A.Wait = FMath::FRandRange(GrazeTime.X, GrazeTime.Y);
+		A.GaitWant = 0.0f;
 	}
 	else
 	{
@@ -231,6 +233,9 @@ void AVaelWildlife::TickGround(FAnimal& A, float Dt, const FVector& Player, bool
 		}
 		const float Rate = (A.bFleeing ? 1.6f : 1.0f) * StepRate;
 		A.Phase += Dt * Rate * 2.0f * PI;
+		// the legs: one stride cycle per two bobs (the diagonal pairs take turns)
+		A.Gait += Dt * Rate * PI;
+		A.GaitWant = A.bFleeing ? 1.4f : 1.0f;
 		Lift = bCrawl ? 0.0f : FMath::Abs(FMath::Sin(A.Phase)) * Bob * (A.bFleeing ? 1.6f : 1.0f);
 		Pitch = bCrawl ? 0.0f : FMath::Sin(A.Phase * 2.0f) * 1.5f;
 		if (A.Companion)
@@ -261,6 +266,9 @@ void AVaelWildlife::TickFlight(FAnimal& A, float Dt)
 	// beats in bursts, then glides: the body bobs with the beat
 	const float Beat = FMath::Max(0.0f, FMath::Sin(A.Phase * 0.5f));
 	const float Lift = Beat * FMath::Sin(A.Phase * StepRate * 2.0f * PI) * Bob;
+	// the wings beat with the bob (down stroke lifts the body), small fliers never glide long
+	A.Gait = A.Phase * StepRate * 2.0f * PI;
+	A.GaitWant = Size < 40.0f ? FMath::Max(Beat, 0.55f) : FMath::Max(Beat, 0.08f);
 	const float Pitch = FMath::Clamp(Vel.Z * 0.02f, -12.0f, 12.0f);
 	Apply(A, Pitch, A.Bank, Lift);
 }
@@ -282,6 +290,8 @@ void AVaelWildlife::TickHover(FAnimal& A, float Dt)
 	}
 	// a slow pulse: squeezes and stretches, rises a little with each push
 	const float Pulse = FMath::Sin(A.Phase * StepRate * 2.0f * PI);
+	A.Gait = A.Phase * StepRate * 2.0f * PI;
+	A.GaitWant = 1.0f;
 	Apply(A, 0.0f, 0.0f, Pulse * Bob, FVector(1.0f + 0.06f * Pulse, 1.0f + 0.06f * Pulse, 1.0f - 0.08f * Pulse));
 }
 
@@ -295,6 +305,10 @@ void AVaelWildlife::Apply(FAnimal& A, float Pitch, float Roll, float Lift, FVect
 	const FVector Foot = bOnGround ? FVector(0.0f, 0.0f, -MeshBottom * S) : FVector::ZeroVector;
 	A.Body->SetWorldLocationAndRotation(A.Location + Foot + FVector(0.0f, 0.0f, Lift), Q);
 	A.Body->SetWorldScale3D(Squash * S);
+	// legs and wings move in the material (custom primitive data 0 beat, 1 strength); eased so a stop is no snap
+	A.GaitAmount = FMath::FInterpTo(A.GaitAmount, A.GaitWant, GetWorld()->GetDeltaSeconds(), 5.0f);
+	A.Body->SetCustomPrimitiveDataFloat(0, FMath::Fmod(A.Gait, 2.0f * PI * 64.0f));
+	A.Body->SetCustomPrimitiveDataFloat(1, A.GaitAmount);
 	if (A.Companion)
 	{
 		const FVector Fwd = Heading.Vector().GetSafeNormal2D();

@@ -27,6 +27,8 @@ enum class EVaelWildlifeMove : uint8
  *  The NPC animals of the regions (Tripo models of 08.12.2026, Vael_Quellen/<Region>_Tiere): a group of one kind
  *  living round this actor. No skeleton yet: each animal is a static mesh moved by code (step bob, grazing nod,
  *  banking flight, pulsing hover). They wake only near the player. Placed by Scripts/PlaceNpcTiere.py.
+ *  Since 11.12.2026 legs, wings and tentacles move in the material (Tools/Kreaturenfabrik/unreal/tiere_bewegung.py):
+ *  each animal hands it its beat in custom primitive data 0 (phase, radians) and 1 (how strongly, 0..1.5).
  *  The Tripo front is local +Y of the mesh; FrontYaw turns it to the animal's heading.
  */
 UCLASS(meta = (DisplayName = "Vael Wildlife"))
@@ -126,6 +128,9 @@ private:
 		bool bFleeing = false;
 		TObjectPtr<UStaticMeshComponent> Companion;
 		float Roll = 0.0f;
+		float Gait = 0.0f;     // beat handed to the material (radians) and how strongly (smoothed)
+		float GaitAmount = 0.0f;
+		float GaitWant = 0.0f;
 	};
 
 	void TickGround(FAnimal& A, float Dt, const FVector& Player, bool bHasPlayer);
