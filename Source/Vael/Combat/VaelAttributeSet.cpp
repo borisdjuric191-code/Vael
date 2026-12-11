@@ -87,6 +87,11 @@ void UVaelAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 			if (Target != nullptr)
 			{
 				Target->NoteDamageSource(Data.EffectSpec.GetContext().GetInstigator());
+				if (Target->IsA<AVaelCharacter>() && Data.EffectSpec.GetPeriod() <= 0.0f)
+				{
+					// a blow of a tenth of the health is a strong edge
+					UVaelHitFeedbackSubsystem::NotePlayerHurt(Target, Data.EffectSpec.GetContext().GetInstigator(), 0.35f + 6.5f * Damage / FMath::Max(GetMaxHealth(), 1.0f));
+				}
 				Target->OnDamageTaken(Damage, DamageTags);
 
 				// The number on screen: how well the hit worked, from weaknesses and the reaction it caused

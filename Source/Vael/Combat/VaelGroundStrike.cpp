@@ -586,14 +586,15 @@ void AVaelGroundStrike::Strike()
 		Dust.Color = FLinearColor(0.32f, 0.27f, 0.18f);
 		AVaelDebrisBurst::Spawn(this, GetActorLocation() + FVector(0.0f, 0.0f, 4.0f), Dust);
 	}
+	else if (Look != EVaelStrikeLook::Spike)
+	{
+		BuildSpikeCluster();
+	}
 	else
 	{
-		// a plain spike is a crystal cluster in its colour now
-		if (Look == EVaelStrikeLook::Spike)
-		{
-			Look = EVaelStrikeLook::Crystal;
-		}
-		BuildSpikeCluster();
+		// the rock spike of vael_effekt_dorne.py, turned a little so no two look the same
+		Spike->SetRelativeRotation(FRotator(FMath::FRandRange(-6.0f, 6.0f), FMath::FRandRange(0.0f, 360.0f), FMath::FRandRange(-6.0f, 6.0f)));
+		Spike->SetVisibility(true);
 	}
 
 	for (TActorIterator<AVaelCharacterBase> It(GetWorld()); It; ++It)

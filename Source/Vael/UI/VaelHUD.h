@@ -87,6 +87,9 @@ private:
 	void DrawBossBar(float& InOutTop);
 	void DrawNotices(float Top);
 	void DrawCreatureHealthBars();
+
+	/** Red edges of the screen: brighter on the side a blow came from, a slow dark pulse while the first player's health is low */
+	void DrawHurtEdges();
 	void DrawGrimoire(const AVaelPlayerController* PlayerController);
 
 	/** Draws the menu, on its way up out of the floating book while that has just opened */

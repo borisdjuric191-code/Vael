@@ -40,6 +40,7 @@
 #include "Story/VaelNpc.h"
 #include "Magic/VaelMagicSettings.h"
 #include "Player/VaelCharacter.h"
+#include "Combat/VaelHitFeedbackSubsystem.h"
 #include "Player/VaelPlayerController.h"
 #include "Player/VaelHeroSubsystem.h"
 #include "UI/VaelPlayerHUDWidget.h"
@@ -252,6 +253,7 @@ void AVaelHUD::DrawHUD()
 	PlayerControllers.Sort([](const AVaelPlayerController& A, const AVaelPlayerController& B) { return A.GetPlayerSlot() < B.GetPlayerSlot(); });
 
 	DrawWeather();
+	DrawHurtEdges();
 	DrawCreatureHealthBars();
 	DrawCombatTexts();
 
@@ -1640,6 +1642,72 @@ void AVaelHUD::DrawQuestLog(const AVaelPlayerController* PlayerController)
 	{
 		DrawLabel(LOCTEXT("QuestsDone", "ERLEDIGT"), Left + Padding, Y, 12.0f * S, EmberColor);
 		DrawWrappedLabel(FText::FromString(FString::Join(Finished, TEXT(" · "))), Left + Padding, Y + 18.0f * S, 13.0f * S, DimColor, TextWidth);
+	}
+}
+
+void AVaelHUD::DrawHurtEdges()
+{
+	const AVaelCharacter* Player = Cast<AVaelCharacter>(GetOwningPawn());
+	const UVaelHitFeedbackSubsystem* Feedback = GetWorld()->GetSubsystem<UVaelHitFeedbackSubsystem>();
+	if (Player == nullptr || Feedback == nullptr)
+	{
+		return;
+	}
+
+	FVector From;
+	const float Hurt = Feedback->GetHurtEdge(From);
+	const float Share = Player->GetHealth() / FMath::Max(Player->GetMaxHealth(), 1.0f);
+	const float Now = static_cast<float>(FPlatformTime::Seconds());
+	// low health: a heartbeat at the edges, two beats then a pause
+	const float Beat = FMath::Fmod(Now * 1.1f, 1.0f);
+	const float Heart = FMath::Max(FMath::Exp(-FMath::Square((Beat - 0.1f) / 0.05f)), 0.7f * FMath::Exp(-FMath::Square((Beat - 0.32f) / 0.05f)));
+	const float Low = Share < 0.3f && Share > 0.0f ? (1.0f - Share / 0.3f) * (0.35f + 0.5f * Heart) : 0.0f;
+	if (Hurt <= 0.01f && Low <= 0.01f)
+	{
+		return;
+	}
+
+	// the side of the blow: where the striker stands on the screen, seen from the player
+	FVector2D Dir = FVector2D::ZeroVector;
+	if (!From.IsZero())
+	{
+		const FVector A = Project(Player->GetActorLocation());
+		const FVector B = Project(From);
+		if (A.Z > 0.0f && B.Z > 0.0f)
+		{
+			Dir = FVector2D(B.X - A.X, B.Y - A.Y).GetSafeNormal();
+		}
+	}
+
+	const float W = Canvas->ClipX;
+	const float H = Canvas->ClipY;
+	const float Depth = H * 0.16f;
+	constexpr int32 Bands = 16;
+	// left, right, top, bottom
+	const FVector2D Normals[4] = { FVector2D(-1.0, 0.0), FVector2D(1.0, 0.0), FVector2D(0.0, -1.0), FVector2D(0.0, 1.0) };
+	for (int32 Edge = 0; Edge < 4; ++Edge)
+	{
+		const float Side = Dir.IsZero() ? 0.75f : 0.25f + 0.95f * FMath::Max(static_cast<float>(FVector2D::DotProduct(Dir, Normals[Edge])), 0.0f);
+		const float Alpha = FMath::Min(Hurt * Side * 0.55f + Low * 0.4f, 0.8f);
+		if (Alpha <= 0.005f)
+		{
+			continue;
+		}
+		const float Reach = Depth * (0.7f + 0.5f * FMath::Min(Hurt * Side + Low, 1.0f));
+		for (int32 Band = 0; Band < Bands; ++Band)
+		{
+			// each band lies over the outer ones, so the edge is darkest at the rim and fades inward
+			const float T = (Band + 1) / static_cast<float>(Bands);
+			const float Thick = Reach * T;
+			const FLinearColor Color(0.42f, 0.015f, 0.01f, Alpha / Bands * 1.6f);
+			switch (Edge)
+			{
+			case 0: DrawBox(0.0f, 0.0f, Thick, H, Color); break;
+			case 1: DrawBox(W - Thick, 0.0f, Thick, H, Color); break;
+			case 2: DrawBox(0.0f, 0.0f, W, Thick * 0.7f, Color); break;
+			default: DrawBox(0.0f, H - Thick * 0.7f, W, Thick * 0.7f, Color); break;
+			}
+		}
 	}
 }
 

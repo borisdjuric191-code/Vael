@@ -365,6 +365,8 @@ void AVaelCreature::Tick(float DeltaSeconds)
 	KeepSane(RawTickDelta);
 	UpdateTickRate(DeltaSeconds);
 
+	UpdateFactoryBreath(DeltaSeconds);
+
 	// Dead factory creatures curl their legs up
 	if (FactoryDeathTime >= 0.0f && FactoryLegs != nullptr)
 	{
@@ -1227,6 +1229,7 @@ void AVaelCreature::SetupFactoryMesh()
 	FactoryMesh->SetRelativeLocationAndRotation(FactoryMeshBase, FRotator(0.0f, ActiveData->MeshYaw, 0.0f));
 	FactoryMaterial = FactoryMesh->CreateAndSetMaterialInstanceDynamic(0);
 	Body->SetVisibility(false);
+	BreathPhase = FMath::FRandRange(0.0f, UE_TWO_PI);
 
 	// Legs of the family Vielbeiner: found by their bone names; other meshes stay as they are
 	FactoryLegs = NewObject<UVaelLegIKComponent>(this, TEXT("FactoryLegs"));
@@ -1256,11 +1259,38 @@ void AVaelCreature::SetFactoryGlow(float Glow)
 
 void AVaelCreature::SetFactoryMeshOffset(const FVector& Offset, float Scale, float Pitch)
 {
+	FactoryOffset = Offset;
+	FactoryScale = Scale;
+	FactoryPitch = Pitch;
 	if (FactoryMesh != nullptr)
 	{
 		FactoryMesh->SetRelativeLocationAndRotation(FactoryMeshBase + Offset, FRotator(Pitch, 0.0f, 0.0f).Quaternion() * FRotator(0.0f, ActiveData->MeshYaw, 0.0f).Quaternion());
 		FactoryMesh->SetRelativeScale3D(FVector(Scale));
 	}
+}
+
+void AVaelCreature::UpdateFactoryBreath(float DeltaSeconds)
+{
+	if (FactoryMesh == nullptr || bDead || ActiveData == nullptr)
+	{
+		return;
+	}
+	// big creatures breathe slower; moving or hurt quickens it
+	const float Size = FMath::Clamp(ActiveData->CollisionRadius / 55.0f, 0.4f, 5.0f);
+	const float Speed = GetVelocity().Size2D();
+	const float Hurt = 1.0f - GetHealth() / FMath::Max(GetMaxHealth(), 1.0f);
+	const float WantRate = (1.0f + FMath::Min(Speed / 400.0f, 1.0f) * 0.9f + Hurt * 0.6f) / FMath::Sqrt(Size);
+	BreathRate = FMath::FInterpTo(BreathRate, WantRate, DeltaSeconds, 1.5f);
+	BreathPhase = FMath::Fmod(BreathPhase + DeltaSeconds * BreathRate * (UE_TWO_PI / 3.2f), UE_TWO_PI);
+	// breathing in is quicker than breathing out
+	const float Wave = FMath::Sin(BreathPhase + 0.35f * FMath::Sin(BreathPhase));
+	// the chest swells: a little higher and slimmer, and the front lifts a hair; at rest a slow shift of the weight
+	const float Deep = 1.0f + Hurt * 0.5f;
+	const float Swell = 0.011f * Deep * Wave;
+	const float Shift = Speed < 30.0f ? FMath::Sin(BreathPhase * 0.37f + 1.3f) * 0.8f : 0.0f;
+	FactoryMesh->SetRelativeScale3D(FVector(FactoryScale) * FVector(1.0f - Swell * 0.35f, 1.0f - Swell * 0.35f, 1.0f + Swell));
+	FactoryMesh->SetRelativeLocationAndRotation(FactoryMeshBase + FactoryOffset,
+		FRotator(FactoryPitch + Wave * 0.5f * Deep, 0.0f, Shift).Quaternion() * FRotator(0.0f, ActiveData->MeshYaw, 0.0f).Quaternion());
 }
 
 void AVaelCreature::NoteDamageSource(const AActor* Source)

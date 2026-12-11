@@ -135,6 +135,30 @@ void UVaelHitFeedbackSubsystem::OnDamageTaken(AActor* Target, float Damage, floa
 	}
 }
 
+void UVaelHitFeedbackSubsystem::NotePlayerHurt(AActor* Player, const AActor* Source, float Strength)
+{
+	UWorld* World = Player != nullptr ? Player->GetWorld() : nullptr;
+	UVaelHitFeedbackSubsystem* Subsystem = World != nullptr ? World->GetSubsystem<UVaelHitFeedbackSubsystem>() : nullptr;
+	if (Subsystem == nullptr)
+	{
+		return;
+	}
+	const double Now = FPlatformTime::Seconds();
+	// blows close together add up, up to a full edge
+	const float Left = Subsystem->GetHurtEdge(Subsystem->HurtFrom);
+	Subsystem->HurtStrength = FMath::Min(Left + Strength, 1.0f);
+	Subsystem->HurtTime = Now;
+	Subsystem->HurtFrom = Source != nullptr && Source != Player ? Source->GetActorLocation() : FVector::ZeroVector;
+}
+
+float UVaelHitFeedbackSubsystem::GetHurtEdge(FVector& OutFrom) const
+{
+	OutFrom = HurtFrom;
+	const float Age = static_cast<float>(FPlatformTime::Seconds() - HurtTime);
+	// at once full, holds a moment, then fades
+	return Age < 0.08f ? HurtStrength : HurtStrength * FMath::Max(1.0f - (Age - 0.08f) / 0.7f, 0.0f);
+}
+
 void UVaelHitFeedbackSubsystem::Shake(const UObject* WorldContext, float Strength)
 {
 	const UWorld* World = GEngine != nullptr ? GEngine->GetWorldFromContextObject(WorldContext, EGetWorldErrorMode::ReturnNull) : nullptr;

@@ -346,7 +346,10 @@ void AVaelSprengfalle::Tick(float DeltaSeconds)
 			Hit.Damage = Damage;
 			Hit.Element = EVaelElement::Fire;
 			Hit.Knockback = 350.0f;
-			AVaelGroundStrike::SpawnStrike(Layer.IsValid() ? Layer.Get() : this, GetActorLocation(), Hit, Radius * 1.8f, 0.05f, Color);
+			if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(Layer.IsValid() ? Layer.Get() : this, GetActorLocation(), Hit, Radius * 1.8f, 0.05f, Color))
+			{
+				Strike->SetLook(EVaelStrikeLook::Burst);
+			}
 			AVaelPollenBurst::Spawn(GetWorld(), GetActorLocation() + FVector(0.0f, 0.0f, 40.0f), Radius * 1.6f, FLinearColor(0.35f, 0.3f, 0.3f), Color, 1.2f);
 			UE_LOG(LogVael, Log, TEXT("A blast trap goes off at %s"), *GetActorLocation().ToCompactString());
 			Destroy();

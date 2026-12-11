@@ -29,6 +29,13 @@ public:
 	/** Shakes the shared camera, 1 is a heavy blow */
 	static void Shake(const UObject* WorldContext, float Strength);
 
+	/** Notes where the blow on a player came from, for the red edge of the screen on that side */
+	static void NotePlayerHurt(AActor* Player, const AActor* Source, float Strength);
+
+	/** The red edge of the screen after a player was hit (11.12.2026): how strong it is now (0..1, fades in 0.7 s) and
+	 *  where the blow came from (zero if unknown) */
+	float GetHurtEdge(FVector& OutFrom) const;
+
 	//~Begin FTickableGameObject
 	virtual void Tick(float DeltaTime) override;
 	virtual TStatId GetStatId() const override;
@@ -71,4 +78,9 @@ private:
 
 	/** Real time before which no new hit-stop starts */
 	double NextHitStopTime = 0.0;
+
+	/** The last blow on a player: real time, strength and where it came from */
+	double HurtTime = -100.0;
+	float HurtStrength = 0.0f;
+	FVector HurtFrom = FVector::ZeroVector;
 };

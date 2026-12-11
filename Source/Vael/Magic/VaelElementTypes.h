@@ -180,7 +180,7 @@ enum class EVaelStrikeLook : uint8
 	 *  Spannhornkaefer (Boris 2026-12-11: the rising cone "sieht aus wie ein Zylinder") */
 	Burst,
 	/** A cluster of crystals in the strike's colour breaks out, glowing from inside, splinters fly: ore and Nid
-	 *  creatures; also what a plain Spike now shows (11.12.2026, the engine cone is gone) */
+	 *  creatures (11.12.2026); a plain Spike is a jagged rock spike since then, no longer the engine cone */
 	Crystal
 };
 

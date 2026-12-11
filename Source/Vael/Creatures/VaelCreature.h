@@ -367,6 +367,16 @@ private:
 	/** Seconds since death, for the legs curling up; negative while alive */
 	float FactoryDeathTime = -1.0f;
 
+	/** What SetFactoryMeshOffset asked for; the breathing (UpdateFactoryBreath) lies on top of it */
+	FVector FactoryOffset = FVector::ZeroVector;
+	float FactoryScale = 1.0f;
+	float FactoryPitch = 0.0f;
+
+	/** Lebenszeichen (11.12.2026): the factory creatures breathe, slow and deep at rest, quick when they move or fight */
+	float BreathPhase = 0.0f;
+	float BreathRate = 1.0f;
+	void UpdateFactoryBreath(float DeltaSeconds);
+
 	/** Swaps the placeholder body for the mesh of the creature factory if the data names one */
 	void SetupFactoryMesh();
 

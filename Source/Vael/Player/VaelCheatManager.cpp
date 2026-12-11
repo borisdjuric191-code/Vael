@@ -518,6 +518,14 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 	{
 		Data = GetMutableDefault<UVaelSchnappwurzData>();
 	}
+	else if (Name.StartsWith(TEXT("erztochter")))
+	{
+		Data = GetMutableDefault<UVaelErztochterData>();
+	}
+	else if (Name.StartsWith(TEXT("erzmutter")))
+	{
+		Data = GetMutableDefault<UVaelErzmutterData>();
+	}
 
 	if (Data == nullptr)
 	{

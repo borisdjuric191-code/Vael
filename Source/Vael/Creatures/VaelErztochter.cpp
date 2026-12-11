@@ -754,7 +754,10 @@ void AVaelErztochter::FireShards()
 		{
 			AVaelArcShot::Lob(GetWorld(), From, Ground, Flight, 140.0f, Color, 20.0f);
 		}
-		AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->ShardRadius, Flight, Color);
+		if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->ShardRadius, Flight, Color))
+		{
+			Strike->SetLook(EVaelStrikeLook::Crystal);
+		}
 		if (Pair == 4 && Index % 3 == 1)
 		{
 			AVaelPoisonPuddle::Spit(GetWorld(), Ground, Flight, this);
@@ -786,7 +789,10 @@ void AVaelErztochter::StartJump(const AActor* Target)
 	Hit.Knockback = 900.0f;
 	FName Lead, Companion;
 	GetPairOres(Pair, Lead, Companion);
-	AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->JumpRadius, Data->JumpWindup + Data->JumpFlight, VaelOre::GetColor(Lead));
+	if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->JumpRadius, Data->JumpWindup + Data->JumpFlight, VaelOre::GetColor(Lead)))
+	{
+		Strike->SetLook(EVaelStrikeLook::Burst);
+	}
 }
 
 void AVaelErztochter::BreakStump(int32 Side)

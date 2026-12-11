@@ -550,7 +550,10 @@ void AVaelErzmutter::TickTearLoose(float DeltaSeconds)
 		Hit.Damage = Data->StompDamage * 0.6f;
 		Hit.Element = EVaelElement::Earth;
 		Hit.Knockback = 1100.0f;
-		AVaelGroundStrike::SpawnStrike(this, GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), Hit, Data->StompRadius * 0.8f, 0.05f, Data->HeartColor);
+		if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), Hit, Data->StompRadius * 0.8f, 0.05f, Data->HeartColor))
+		{
+			Strike->SetLook(EVaelStrikeLook::Burst);
+		}
 	}
 	if (PhaseTime >= Data->LooseDuration)
 	{
@@ -792,7 +795,10 @@ void AVaelErzmutter::CastSeed()
 				continue;
 			}
 			const float Delay = Data->SeedDelay + 0.25f * Index;
-			AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SeedRadius, Delay, Data->HeartColor);
+			if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SeedRadius, Delay, Data->HeartColor))
+			{
+				Strike->SetLook(EVaelStrikeLook::Crystal);
+			}
 			FTimerHandle Handle;
 			GetWorldTimerManager().SetTimer(Handle, FTimerDelegate::CreateLambda([WeakThis, Ground, Meshes, Data]()
 			{
@@ -907,7 +913,10 @@ void AVaelErzmutter::CastStomp(const AActor* Target)
 	Hit.Element = EVaelElement::Earth;
 	Hit.Knockback = 900.0f;
 	const FVector Feet = GetActorLocation() - FVector(0.0f, 0.0f, GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
-	AVaelGroundStrike::SpawnStrike(this, Feet, Hit, Data->StompRadius, 0.6f, Data->HeartColor);
+	if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Feet, Hit, Data->StompRadius, 0.6f, Data->HeartColor))
+	{
+		Strike->SetLook(EVaelStrikeLook::Burst);
+	}
 	FVaelDebris Rocks;
 	Rocks.Count = 22;
 	Rocks.Spread = 260.0f;
@@ -951,7 +960,10 @@ void AVaelErzmutter::CastShards(const AActor* Target)
 			AVaelOreShard::Throw(GetWorld(), From, Ground, Flight, 220.0f, Meshes[FMath::RandRange(0, Meshes.Num() - 1)], FMath::FRandRange(30.0f, 46.0f),
 				EVaelShardImpact::Plain, Data->HeartColor);
 		}
-		AVaelGroundStrike::SpawnStrike(this, Ground, Hit, 130.0f, Flight, Data->HeartColor);
+		if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, 130.0f, Flight, Data->HeartColor))
+		{
+			Strike->SetLook(EVaelStrikeLook::Crystal);
+		}
 	}
 	BreakCrystal();
 	Flare = FMath::Max(Flare, 0.5f);
