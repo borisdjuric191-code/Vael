@@ -197,6 +197,17 @@ bool AVaelNpc::DressFigure()
 	// the body was sized for the capsule of a player (88 half height); the build widens it a little
 	const float Width = Identity.Build == EVaelNpcBuild::Slim ? 0.95f : Identity.Build == EVaelNpcBuild::Strong ? 1.08f : 1.0f;
 	Figure->SetRelativeScale3D(FVector(Width, Width, 1.0f));
+	// their own muted clothes, so the camp does not look like a crowd of player characters: dyes of ash, moss, rust, peat and wool
+	static const FLinearColor Dyes[] = { FLinearColor(0.42f, 0.36f, 0.30f), FLinearColor(0.30f, 0.36f, 0.24f), FLinearColor(0.50f, 0.28f, 0.18f),
+		FLinearColor(0.24f, 0.20f, 0.17f), FLinearColor(0.55f, 0.50f, 0.40f), FLinearColor(0.26f, 0.30f, 0.36f), FLinearColor(0.40f, 0.22f, 0.24f) };
+	const FLinearColor Dye = Dyes[(Seed / 7) % UE_ARRAY_COUNT(Dyes)];
+	for (int32 MaterialIndex = 0; MaterialIndex < Figure->GetNumMaterials(); ++MaterialIndex)
+	{
+		if (UMaterialInstanceDynamic* Cloth = Figure->CreateAndSetMaterialInstanceDynamic(MaterialIndex))
+		{
+			Cloth->SetVectorParameterValue(TEXT("Paint Tint"), Dye);
+		}
+	}
 	if (Idle != nullptr)
 	{
 		// everyone breathes at their own pace, not in step with the others
