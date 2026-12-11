@@ -62,6 +62,14 @@ private:
 	FVector SinkFrom = FVector::ZeroVector;
 	FVector SinkTo = FVector::ZeroVector;
 	float NextDust = 0.0f;
+	/** The egg's own shell (Tools/Ingenieur/vael_glutei.py): its "Glut" breathes, flares when it wakes and before it bursts */
+	UPROPERTY(Transient)
+	TObjectPtr<class UMaterialInstanceDynamic> Shell;
+	/** Seconds of the swell before the burst, below 0 while it crawls */
+	float SwellAge = -1.0f;
+	/** When it last woke to a prey (the twitch before it starts to dig) */
+	float WokeAt = -10.0f;
+	void SetGlow(float Glut, float Swell);
 
 	void Burst();
 };

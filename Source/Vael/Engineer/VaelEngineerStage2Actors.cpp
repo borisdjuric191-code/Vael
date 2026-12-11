@@ -24,6 +24,8 @@ namespace
 	constexpr float EggSense = 650.0f;
 	constexpr float EggCrawl = 380.0f;
 	constexpr float EggBurstReach = 80.0f;
+	/** Seconds it swells and flares before it bursts (above ground) */
+	constexpr float EggSwell = 0.35f;
 	constexpr float EggBurstRadius = 230.0f;
 	constexpr float EggLife = 30.0f;
 	/** The wind devils: small and big radius, life (s), speed, how often they cut, how hard they pull light enemies */
@@ -77,7 +79,16 @@ AVaelGlutEgg* AVaelGlutEgg::Lay(UVaelEngineerComponent* Engineer, const FVector&
 	}
 	Egg->Engineer = Engineer;
 	Egg->Damage = InDamage;
-	if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	// Its own egg (2026-12-11, Blender: leathery slag plates, the brood glowing in the seams); the old glass ball stays as fallback
+	if (UStaticMesh* Own = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Glutkrone/Glutei/SM_Ing_Glutei.SM_Ing_Glutei"), nullptr, LOAD_NoWarn | LOAD_Quiet))
+	{
+		Egg->Body->SetStaticMesh(Own);
+		Egg->Body->SetWorldScale3D(FVector(1.0f));
+		Egg->Shell = UMaterialInstanceDynamic::Create(Own->GetMaterial(0), Egg);
+		Egg->Body->SetMaterial(0, Egg->Shell);
+		Egg->SetGlow(1.0f, 0.0f);
+	}
+	else if (UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"), nullptr, LOAD_NoWarn | LOAD_Quiet))
 	{
 		Egg->Body->SetStaticMesh(Mesh);
 		Egg->Body->SetWorldScale3D(FVector(0.42f, 0.42f, 0.55f));
@@ -105,6 +116,17 @@ void AVaelGlutEgg::SetUnderground(bool bUnder)
 	bUnderground = bUnder;
 	Body->SetVisibility(!bUnder);
 	Glow->SetVisibility(!bUnder);
+}
+
+void AVaelGlutEgg::SetGlow(float Glut, float Swell)
+{
+	if (Shell != nullptr)
+	{
+		Shell->SetScalarParameterValue(TEXT("Glut"), Glut);
+	}
+	// it breathes: wider as it fills, a little taller as it empties
+	Body->SetRelativeScale3D(FVector(1.0f + Swell, 1.0f + Swell, 1.0f + Swell * 0.6f));
+	Glow->SetIntensity(1200.0f * Glut);
 }
 
 AVaelCharacterBase* AVaelGlutEgg::GetPrey() const
@@ -153,7 +175,25 @@ void AVaelGlutEgg::Tick(float DeltaSeconds)
 	// on the tip of the sting it only glows; pushed into the ground it sinks in, turning, and is gone under the earth
 	if (bCarried)
 	{
-		Glow->SetIntensity(6000.0f);
+		SetGlow(3.0f + 0.6f * FMath::Sin(Age * 20.0f), 0.0f);
+		return;
+	}
+	// the swell before the burst: the plates part, the brood flares white-hot
+	if (SwellAge >= 0.0f)
+	{
+		SwellAge += DeltaSeconds;
+		const float T = FMath::Clamp(SwellAge / EggSwell, 0.0f, 1.0f);
+		SetGlow(1.5f + 6.0f * T * T, 0.28f * FMath::InterpEaseIn(0.0f, 1.0f, T, 2.0f) + 0.03f * FMath::Sin(Age * 60.0f) * T);
+		if (AVaelCharacterBase* Target = Prey.Get())
+		{
+			FVector Way = Target->GetActorLocation() - GetActorLocation();
+			Way.Z = 0.0f;
+			SetActorLocation(GetActorLocation() + Way.GetSafeNormal() * FMath::Min(EggCrawl * 0.5f * DeltaSeconds, Way.Size()));
+		}
+		if (T >= 1.0f)
+		{
+			Burst();
+		}
 		return;
 	}
 	if (SinkAge >= 0.0f)
@@ -170,12 +210,20 @@ void AVaelGlutEgg::Tick(float DeltaSeconds)
 		}
 		return;
 	}
-	// it breathes like the eggs in the queen's chambers
-	Glow->SetIntensity(1400.0f + 900.0f * FMath::Sin(Age * 4.0f));
+	// it breathes like the eggs in the queen's chambers, slow while it waits, quick and bright while it hunts; when it wakes
+	// to a prey it jerks once, hard, before it moves
+	const bool bHunting = Prey.IsValid();
+	const float Breath = FMath::Sin(Age * (bHunting ? 9.0f : 2.6f));
+	const float Twitch = FMath::Max(0.0f, 1.0f - (Age - WokeAt) / 0.25f);
+	SetGlow((bHunting ? 1.4f : 0.8f) + (bHunting ? 0.5f : 0.3f) * Breath + 2.0f * Twitch, 0.025f * Breath + 0.1f * Twitch * FMath::Sin(Age * 70.0f));
 	if (Age >= NextLook)
 	{
 		NextLook = Age + 0.25f;
 		AVaelCharacterBase* Warmest = FindPrey();
+		if (Warmest != nullptr && !Prey.IsValid())
+		{
+			WokeAt = Age;
+		}
 		Prey = Warmest != nullptr ? Warmest : Prey.Get();
 		if (Prey.IsValid() && (Prey->GetHealth() <= 0.0f || UVaelCombatStatics::HasStatus(Prey.Get(), EVaelStatus::Wet)))
 		{
@@ -199,12 +247,25 @@ void AVaelGlutEgg::Tick(float DeltaSeconds)
 			{
 				SetUnderground(false);
 				const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
-				VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), GetActorLocation(), FRotator::ZeroRotator, FLinearColor(1.0f, 0.45f, 0.12f), 80.0f);
+				VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), GetActorLocation(), FRotator::ZeroRotator, FLinearColor(1.0f, 0.45f, 0.12f), 55.0f);
 			}
 		}
 		if (Way.Size() <= EggBurstReach + Target->GetSimpleCollisionRadius() * 0.5f)
 		{
-			Burst();
+			// out of the earth it swells and flares for a breath before it bursts (under it, it bursts at once)
+			if (bUnderground || Shell == nullptr)
+			{
+				Burst();
+			}
+			else
+			{
+				SwellAge = 0.0f;
+			}
+			return;
+		}
+		// waking: it holds still while it jerks
+		if (Age - WokeAt < 0.25f)
+		{
 			return;
 		}
 		SetActorLocation(GetActorLocation() + Way.GetSafeNormal() * EggCrawl * DeltaSeconds);

@@ -123,7 +123,7 @@ void UVaelEngineerComponent::LayGlutEgg(const FVector& At)
 		GlutEggs.Add(Egg);
 		++EggsLaid;
 		const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
-		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), Spot, FRotator::ZeroRotator, FLinearColor(1.0f, 0.45f, 0.1f), 90.0f);
+		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), Spot, FRotator::ZeroRotator, FLinearColor(1.0f, 0.45f, 0.1f), 45.0f);
 		UVaelCombatTextSubsystem::PostReaction(GetOwner(), LOCTEXT("EggLaid", "Glutei"));
 	}
 }
@@ -725,7 +725,7 @@ void UVaelEngineerComponent::TickSting(float DeltaTime)
 		const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Tip + FVector(0.0f, 0.0f, 150.0f), Tip - FVector(0.0f, 0.0f, 400.0f), ECC_Visibility);
 		const FVector Spot = bGround ? Hit.ImpactPoint : Tip;
 		const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
-		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), Spot, FRotator::ZeroRotator, FLinearColor(0.9f, 0.4f, 0.1f), 110.0f);
+		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), Spot, FRotator::ZeroRotator, FLinearColor(0.9f, 0.4f, 0.1f), 45.0f);
 		// the tip is in: it pushes the egg into the earth
 		if (AVaelGlutEgg* Riding = StingEgg.Get())
 		{

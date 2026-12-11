@@ -3247,6 +3247,15 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		}), 1.5f, false);
 		return;
 	}
+	if (What == TEXT("glutei"))
+	{
+		// 2026-12-11: one Glutei on the ground before him, to look at the egg itself (it breathes, wakes, crawls, swells, bursts)
+		const FVector Ahead = Player->GetActorLocation() + Player->GetActorForwardVector().GetSafeNormal2D() * 220.0f;
+		FHitResult Hit;
+		const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Ahead + FVector(0.0f, 0.0f, 100.0f), Ahead - FVector(0.0f, 0.0f, 400.0f), ECC_Visibility);
+		AVaelGlutEgg::Lay(Engineer, (bGround ? Hit.ImpactPoint : Ahead) + FVector(0.0f, 0.0f, 26.0f), 30.0f);
+		return;
+	}
 	if (What == TEXT("stich"))
 	{
 		// 26.11.: one brood chamber full: the Glutkrone's sting strikes into the ground (for pictures)
