@@ -457,9 +457,14 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 	{
 		Data = GetMutableDefault<UVaelMarkWaterPreacherData>();
 	}
-	else if (Name.StartsWith(TEXT("pred")) || Name.StartsWith(TEXT("preach")))
+	else if (Name.StartsWith(TEXT("predalt")))
 	{
 		Data = GetMutableDefault<UVaelPreacherData>();
+	}
+	else if (Name.StartsWith(TEXT("pred")) || Name.StartsWith(TEXT("preach")))
+	{
+		// the Prediger der Narbe of the Orden, with his own body and clips
+		Data = GetMutableDefault<UVaelOrdenPredigerData>();
 	}
 	else if (Name.StartsWith(TEXT("koe")) || Name.StartsWith(TEXT("kon")) || Name.StartsWith(TEXT("queen")))
 	{

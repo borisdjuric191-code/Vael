@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "VaelGameMode.h"
+#include "Creatures/VaelOrden.h"
 #include "VaelAssets.h"
 #include "VaelScriptStatics.h"
 #include "Debug/VaelShowcase.h"
@@ -211,7 +212,7 @@ void AVaelGameMode::SpawnTestCreatures(const FVector& Center)
 
 	SpawnAtAngle(GetMutableDefault<UVaelEmberCrawlerData>(), 0.0f, 3);
 	SpawnAtAngle(GetMutableDefault<UVaelAshHarpyData>(), 120.0f, 3);
-	SpawnAtAngle(GetMutableDefault<UVaelPreacherData>(), 240.0f, 1);
+	SpawnAtAngle(GetMutableDefault<UVaelOrdenPredigerData>(), 240.0f, 1);
 }
 
 int32 AVaelGameMode::SpawnCreatureGroup(UVaelCreatureData* Data, const FVector& Center, int32 Count, float Spread, bool bOfTheLevel, ULevel* Level,

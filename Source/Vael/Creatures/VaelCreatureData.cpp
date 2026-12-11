@@ -118,7 +118,8 @@ UVaelHarpyElderData::UVaelHarpyElderData()
 
 UVaelPreacherData::UVaelPreacherData()
 {
-	DisplayName = LOCTEXT("Preacher", "Prediger der Narbe");
+	// 11.12.2026: only the old code test of the Prediger (a cylinder); the real one is the Orden's (UVaelOrdenPredigerData)
+	DisplayName = LOCTEXT("Preacher", "Prediger (alter Test)");
 	KindId = TEXT("Prediger");
 	CreatureClass = AVaelPreacher::StaticClass();
 
