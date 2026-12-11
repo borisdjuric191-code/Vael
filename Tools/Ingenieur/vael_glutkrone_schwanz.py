@@ -22,11 +22,12 @@ SRC = "C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/07_schwanz/fbx/tripo_convert
 OUT = "C:/Projekte/Vael_Quellen/Ingenieur/Glutkrone/07_schwanz"
 TRIS = 24000
 LENGTH = 1.6
-# where the collar sits on the armour (metres, armour coordinates) and how the tail droops: its angle below the horizontal
+# where the collar sits on the armour (metres, armour coordinates; 11.12. Boris: higher, on the back, the collar sunk ~10 cm
+# into the back plate so the two read as one welded piece) and how the tail droops: its angle below the horizontal
 # at the root and at the tip (it bends evenly between)
-ROOT = Vector((0.0, 0.25, 1.0))
-DROOP_ROOT = 12.0
-DROOP_TIP = 58.0
+ROOT = Vector((0.0, 0.21, 1.36))
+DROOP_ROOT = 4.0
+DROOP_TIP = 72.0
 BONES = 10
 # the spike starts at this fraction of the length; past FLAP_FROM its three sectors hang on the flaps
 FLAP_FROM = 0.80

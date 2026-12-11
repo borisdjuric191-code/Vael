@@ -562,11 +562,11 @@ namespace
 	constexpr float StingUp = 0.5f;
 	/** Degrees: reared up the root lifts and every link curls the tip up a little (scorpion-like); the slam drives it down;
 	 *  at rest it is held a little off the ground and sways */
-	constexpr float StingRearRoot = 38.0f;
-	constexpr float StingRearCurl = 6.0f;
-	constexpr float StingSlamRoot = 14.0f;
-	constexpr float StingSlamCurl = 2.0f;
-	constexpr float StingRestLift = 7.0f;
+	constexpr float StingRearRoot = 28.0f;
+	constexpr float StingRearCurl = 8.0f;
+	constexpr float StingSlamRoot = 26.0f;
+	constexpr float StingSlamCurl = 4.0f;
+	constexpr float StingRestLift = 3.0f;
 	constexpr float StingSway = 3.0f;
 	constexpr float StingSideSway = 4.0f;
 	constexpr float StingFlapOpen = 42.0f;
