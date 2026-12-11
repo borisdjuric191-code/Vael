@@ -731,6 +731,7 @@ private:
 	// the colossus' gait (11.12., Boris: "langsamer, bestimmt, ein leichtes Beben bei jedem Schritt"): a foot that was lifted
 	// and comes down again shakes the view a little and raises a puff of ash
 	bool bFootLifted[2] = { false, false };
+	float LastStompAt = -10.0f;
 	void TickColossusSteps();
 	/** The breath of the brood out of the Glutkrone's chest, by the heat in the chamber (11.12.) */
 	void TickChestSteam(float DeltaTime);
@@ -744,6 +745,15 @@ private:
 	TArray<float> ThreadSeed;
 	TArray<int32> ThreadVent;
 	float ThreadClock = 0.0f;
+	void TickChestPuffs(float DeltaTime, const FVector& Chest, const FRotator& Yaw);
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Puffs;
+	TArray<float> PuffAge;
+	TArray<int32> PuffKind;
+	TArray<FVector> PuffFrom;
+	TArray<FVector> PuffDrift;
+	TArray<float> PuffLife;
+	float PuffClock[2] = { 0.0f, 0.0f };
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> StingGlow;
 	UPROPERTY()
@@ -756,6 +766,12 @@ private:
 	void TickGlutkrone(float DeltaTime);
 	void TickWhirl(float DeltaTime);
 	bool FireBroodGun(const FVector& AimLocation, bool bClutch);
+public:
+	/** The whole Glutkrone (11.12.): a tank, no dodge and no L2, twice the life */
+	bool IsColossus() const { return UsesBroodGun(); }
+	/** The jolt of his last footfall (0..1): the upper body is thrown forward into it and comes back */
+	float GetStompJolt() const;
+private:
 	void LayGlutEgg(const FVector& At);
 	void ReleaseWindDevil(const FVector& AimLocation, bool bBig);
 	void EndWhirl(bool bRelease);

@@ -737,7 +737,8 @@ void AVaelPlayerController::OnEngPlace()
 		return;
 	}
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsEngineer() && !VaelCharacter->IsDowned())
+	// the Glutkrone has no L2 (Boris 11.12.)
+	if (VaelCharacter != nullptr && VaelCharacter->IsEngineer() && !VaelCharacter->IsDowned() && !VaelCharacter->GetEngineer()->IsColossus())
 	{
 		UpdateFacing();
 		VaelCharacter->GetEngineer()->PlaceDevice(GetFloromantAim());
@@ -1110,6 +1111,11 @@ void AVaelPlayerController::OnDodge()
 	UVaelMaden::ShakeOff(GetPawn());
 	if (AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>())
 	{
+		// the Glutkrone is a tank: it does not dodge (Boris 11.12.)
+		if (VaelCharacter->IsEngineer() && VaelCharacter->GetEngineer()->IsColossus())
+		{
+			return;
+		}
 		// The move input of this frame may not have been handled yet
 		const FVector Direction = MoveDirection.IsNearlyZero() ? PreviousMoveDirection : MoveDirection;
 

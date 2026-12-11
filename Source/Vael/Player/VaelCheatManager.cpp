@@ -3370,9 +3370,12 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		};
 		if (bGlut)
 		{
-			const bool bGun = Engineer->UsesBroodGun();
-			Engineer->Fire(Doll->GetActorLocation());
-			UE_LOG(LogVael, Display, TEXT("[Stufe2] Brutbuechse in use %d, one pellet fired (left %d): %s"), bGun, Engineer->GetBroodPellets(), bGun && Engineer->GetBroodPellets() == 5 ? TEXT("PASS") : TEXT("FAIL"));
+			// 11.12. (Boris): R2 shoots what is loaded, L2 does nothing, no dodge, twice the life
+			const int32 PelletsBefore = Engineer->GetBroodPellets();
+			const bool bShot = Engineer->Fire(Doll->GetActorLocation());
+			UE_LOG(LogVael, Display, TEXT("[Stufe2] Koloss %d, R2 shoots the loaded %s (fired %d, pellets untouched %d): %s"), Engineer->IsColossus(), *Engineer->GetAmmoName().ToString(), bShot,
+				Engineer->GetBroodPellets() == PelletsBefore, bShot && Engineer->GetBroodPellets() == PelletsBefore ? TEXT("PASS") : TEXT("FAIL"));
+			UE_LOG(LogVael, Display, TEXT("[Stufe2] life %.0f of %.0f"), Player->GetHealth(), Player->GetMaxHealth());
 			Later(1.0f, [WeakEng, WeakDoll, Start]()
 			{
 				UVaelEngineerComponent* Eng = WeakEng.Get();
@@ -3380,16 +3383,18 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 				{
 					return;
 				}
-				UE_LOG(LogVael, Display, TEXT("[Stufe2] pellet hit the doll (%.0f): %s"), Start - WeakDoll->GetHealth(), WeakDoll->GetHealth() < Start ? TEXT("PASS") : TEXT("FAIL"));
-				Eng->StartDraw();
+				UE_LOG(LogVael, Display, TEXT("[Stufe2] the shot hit the doll (%.0f): %s"), Start - WeakDoll->GetHealth(), WeakDoll->GetHealth() < Start ? TEXT("PASS") : TEXT("FAIL"));
 			});
 			Later(1.6f, [WeakEng, WeakDoll]()
 			{
 				if (UVaelEngineerComponent* Eng = WeakEng.Get())
 				{
 					const int32 Before = Eng->GetBroodPellets();
-					Eng->ReleaseDraw(WeakDoll.IsValid() ? WeakDoll->GetActorLocation() : Eng->GetOwner()->GetActorLocation());
-					UE_LOG(LogVael, Display, TEXT("[Stufe2] held: the clutch of %d pellets, sack empty: %s"), Before, Eng->GetBroodPellets() == 0 && Before > 1 ? TEXT("PASS") : TEXT("FAIL"));
+					const int32 Devices = Eng->GetNumPlaced();
+					const bool bTaken = Eng->HandleL2(true, Eng->GetOwner()->GetActorLocation());
+					Eng->HandleL2(false, Eng->GetOwner()->GetActorLocation());
+					UE_LOG(LogVael, Display, TEXT("[Stufe2] L2 taken and nothing happens (pellets %d -> %d, devices %d -> %d): %s"), Before, Eng->GetBroodPellets(), Devices, Eng->GetNumPlaced(),
+						bTaken && Before == Eng->GetBroodPellets() && Devices == Eng->GetNumPlaced() ? TEXT("PASS") : TEXT("FAIL"));
 					// a fresh doll for the egg (the clutch may have finished the first)
 					const FVector Ahead2 = Eng->GetOwner()->GetActorForwardVector().GetSafeNormal2D();
 					if (AVaelCreature* Second = AVaelCreature::SpawnCreature(Eng->GetWorld(), GetMutableDefault<UVaelSickleDollData>(), Eng->GetOwner()->GetActorLocation() + Ahead2 * 450.0f - FVector(0.0f, 0.0f, 60.0f), FRotator::ZeroRotator))

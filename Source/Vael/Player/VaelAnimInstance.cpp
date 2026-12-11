@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Player/VaelAnimInstance.h"
+#include "HAL/IConsoleManager.h"
 #include "AbilitySystemComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Magic/VaelGameplayTags.h"
@@ -68,6 +69,7 @@ void UVaelAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		SlingKick = Engineer->GetSlingKick();
 		SlingTremble = Engineer->GetSlingTremble();
 		Colossus = FMath::FInterpTo(Colossus, Engineer->GetSetStage(TEXT("Schwarzglut")) >= 2 ? 1.0f : 0.0f, DeltaSeconds, 3.0f);
+		ColossusJolt = Engineer->GetStompJolt() * Colossus;
 		SlingRelease = Engineer->GetReleasePull();
 		SlingClock = GetWorld() != nullptr ? static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) : 0.0f;
 	}
@@ -209,6 +211,7 @@ void FVaelAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 	SlingKick = Instance->SlingKick;
 	SlingTremble = Instance->SlingTremble;
 	Colossus = Instance->Colossus;
+	ColossusJolt = Instance->ColossusJolt;
 	SlingClock = Instance->SlingClock;
 	SlingRelease = Instance->SlingRelease;
 	GestureRelease = MagicSettings->GetGestureRelease(Gesture);
@@ -1498,6 +1501,13 @@ void FVaelAnimProxy::ApplyWhipStroke(FCSPose<FCompactPose>& Pose, const FBoneCon
 	}
 }
 
+namespace
+{
+	/** The Glutkrone's gait: how far his feet turn in (degrees, + inward) and how far a footfall throws his upper body forward */
+	TAutoConsoleVariable<float> ColossusFeetIn(TEXT("vael.Koloss.Fuesse"), 14.0f, TEXT("Glutkrone: feet turned in (degrees)"));
+	TAutoConsoleVariable<float> ColossusJoltLean(TEXT("vael.Koloss.Ruck"), 9.0f, TEXT("Glutkrone: forward jolt of the upper body at a footfall (degrees)"));
+}
+
 bool FVaelAnimProxy::Evaluate_WithRoot(FPoseContext& Output, FAnimNode_Base* InRootNode)
 {
 	// The graph of the animation blueprint as always
@@ -1528,11 +1538,18 @@ bool FVaelAnimProxy::Evaluate_WithRoot(FPoseContext& Output, FAnimNode_Base* InR
 	// The Glutkrone (11.12., Boris: "wie ein Koloss"): he carries the weight on bent knees, leaning a little into the way
 	if (Colossus > KINDA_SMALL_NUMBER && !bFlying)
 	{
-		Crouch(Pose, Bones, 9.0f * Colossus);
+		// every footfall throws the upper body forward into the step and sinks the hips a little (11.12.)
+		Crouch(Pose, Bones, 9.0f * Colossus + 4.0f * ColossusJolt);
 		for (const TCHAR* Spine : { TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03") })
 		{
-			TurnPoseBone(Pose, Find(Spine), FQuat(FVector::XAxisVector, FMath::DegreesToRadians(-7.0f * Colossus / 3.0f)));
+			TurnPoseBone(Pose, Find(Spine), FQuat(FVector::XAxisVector, FMath::DegreesToRadians(-(7.0f * Colossus + ColossusJoltLean.GetValueOnAnyThread() * ColossusJolt) / 3.0f)));
 		}
+		// his feet straight ahead, not in a V (Boris 11.12.): each leg turned in at the hip, the foot a little more
+		const float In = ColossusFeetIn.GetValueOnAnyThread() * Colossus;
+		TurnPoseBone(Pose, Find(TEXT("thigh_l")), FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(In * 0.5f)));
+		TurnPoseBone(Pose, Find(TEXT("thigh_r")), FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(-In * 0.5f)));
+		TurnPoseBone(Pose, Find(TEXT("foot_l")), FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(In * 0.5f)));
+		TurnPoseBone(Pose, Find(TEXT("foot_r")), FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(-In * 0.5f)));
 	}
 	if (bFlying)
 	{

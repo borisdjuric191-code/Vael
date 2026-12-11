@@ -73,6 +73,7 @@ struct FVaelAnimProxy : public FAnimInstanceProxy
 	bool bHoldsSling = false;
 	/** The Glutkrone's colossus stance (0..1): knees bent under the weight, the upper body leaning into the way */
 	float Colossus = 0.0f;
+	float ColossusJolt = 0.0f;
 	float SlingKick = 0.0f;
 	float SlingTremble = 0.0f;
 	float SlingClock = 0.0f;
@@ -235,6 +236,7 @@ protected:
 	bool bHoldsSling = false;
 	/** The Glutkrone's colossus stance (0..1): knees bent under the weight, the upper body leaning into the way */
 	float Colossus = 0.0f;
+	float ColossusJolt = 0.0f;
 	float SlingKick = 0.0f;
 	float SlingTremble = 0.0f;
 	float SlingClock = 0.0f;

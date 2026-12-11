@@ -210,7 +210,7 @@ void UVaelEngineerComponent::TickStage2(float DeltaTime)
 	{
 		TickGlutkrone(DeltaTime);
 	}
-	else if (ChestSteam.Num() > 0)
+	else if (ChestSteam.Num() > 0 || Threads.Num() > 0 || Puffs.Num() > 0)
 	{
 		for (UNiagaraComponent* Each : ChestSteam)
 		{
@@ -228,6 +228,14 @@ void UVaelEngineerComponent::TickStage2(float DeltaTime)
 			}
 		}
 		Threads.Reset();
+		for (UStaticMeshComponent* Piece : Puffs)
+		{
+			if (Piece != nullptr)
+			{
+				Piece->DestroyComponent();
+			}
+		}
+		Puffs.Reset();
 		SteamShown[0] = SteamShown[1] = SteamShown[2] = 0.0f;
 	}
 	if (GetSetStage(TEXT("Aschenjaeger")) >= 2 || bWhirling)
@@ -242,8 +250,6 @@ namespace
 	 *  brood chamber (0..60 for one Glutei): thin strands always, more of them up to 20; from 21 smoke with them; from 41 to the
 	 *  birth of the egg a red-orange smoke that wraps the chest */
 	constexpr float SteamHeatFull = 60.0f;
-	// the smoke plume of NiagaraExamples takes any color and its sprite size in cm
-	const TCHAR* const SteamSmokePath = TEXT("/Game/NiagaraExamples/FX_Smoke/NS_Smoke_Plume.NS_Smoke_Plume");
 	/** Where each one sits (actor frame from the chest bone: forward, right, up, cm), which system, and its share: 0 strand, 1 smoke, 2 wrap */
 	struct FSteamVent { FVector Offset; int32 Kind; };
 	const FSteamVent SteamVents[] = {
@@ -269,14 +275,16 @@ namespace
 	constexpr float ThreadSpacing = 6.5f;
 	constexpr float ThreadWidth = 1.2f;
 	const FLinearColor ThreadColor(0.7f, 0.12f, 0.04f);
-	const FName SteamColor(TEXT("User.Smoke Color"));
-	const FName SteamRate(TEXT("User.SpawnRate"));
-	const FName SteamSize(TEXT("User.Sprite Size"));
-	TAutoConsoleVariable<float> SteamTuneRate(TEXT("vael.Dampf.Rate"), 1.0f, TEXT("Chest steam of the Glutkrone: spawn rate factor"));
-	TAutoConsoleVariable<float> SteamTuneSize(TEXT("vael.Dampf.Size"), 1.0f, TEXT("Chest steam of the Glutkrone: sprite size factor"));
+	/** The puffs of the geyser (kinds 1 smoke, 2 red-orange round the chest): per second at full, size in cm, colour, glow */
+	constexpr int32 PuffPool = 120;
+	const float PuffRate[2] = { 70.0f, 120.0f };
+	const float PuffSize[2] = { 3.2f, 4.6f };
+	const FLinearColor PuffTint[2] = { FLinearColor(0.42f, 0.13f, 0.06f), FLinearColor(1.0f, 0.34f, 0.08f) };
+	const float PuffGlow[2] = { 0.4f, 0.5f };
+	TAutoConsoleVariable<float> PuffTuneRate(TEXT("vael.Dampf.Rate"), 1.0f, TEXT("Chest puffs of the Glutkrone: rate factor"));
+	TAutoConsoleVariable<float> PuffTuneSize(TEXT("vael.Dampf.Size"), 1.0f, TEXT("Chest puffs of the Glutkrone: size factor"));
+	TAutoConsoleVariable<float> PuffTuneGlow(TEXT("vael.Dampf.Glow"), 1.0f, TEXT("Chest puffs of the Glutkrone: glow factor"));
 	TAutoConsoleVariable<float> ThreadGlow(TEXT("vael.Dampf.Faden"), 0.45f, TEXT("Chest threads of the Glutkrone: glow"));
-	TAutoConsoleVariable<float> SteamTuneGlow(TEXT("vael.Dampf.Glow"), 1.0f, TEXT("Chest steam of the Glutkrone: brightness factor"));
-	TAutoConsoleVariable<float> SteamTuneSpeed(TEXT("vael.Dampf.Speed"), 1.0f, TEXT("Chest steam of the Glutkrone: speed factor"));
 
 	/** The colossus' steps: foot bone heights over the ground (cm) that count as lifted and as set down, and the shake of a step */
 	constexpr float ColossusFootUp = 20.0f;
@@ -289,17 +297,6 @@ void UVaelEngineerComponent::TickChestSteam(float DeltaTime)
 	AVaelCharacter* Player = GetPlayer();
 	USkeletalMeshComponent* Body = Player != nullptr ? Player->GetMesh() : nullptr;
 	const bool bShow = Body != nullptr && !Player->IsDowned() && !IsBall() && Body->GetBoneIndex(TEXT("spine_05")) != INDEX_NONE;
-	if (ChestSteam.Num() == 0 && bShow)
-	{
-		UNiagaraSystem* Smoke = LoadObject<UNiagaraSystem>(nullptr, SteamSmokePath, nullptr, LOAD_NoWarn | LOAD_Quiet);
-		for (const FSteamVent& Vent : SteamVents)
-		{
-			UNiagaraSystem* System = Vent.Kind == 0 ? nullptr : Smoke;
-			UNiagaraComponent* Each = System != nullptr ? UNiagaraFunctionLibrary::SpawnSystemAttached(System, Player->GetRootComponent(), NAME_None, FVector::ZeroVector,
-				FRotator::ZeroRotator, EAttachLocation::KeepRelativeOffset, false, false) : nullptr;
-			ChestSteam.Add(Each);
-		}
-	}
 	// the heat in the chamber as Boris counts it, 0..60
 	const float Heat = BroodHeat * SteamHeatFull;
 	const float Strand = bShow ? 0.35f + 0.65f * FMath::Clamp(Heat / 20.0f, 0.0f, 1.0f) + 0.5f * FMath::Clamp((Heat - 20.0f) / 40.0f, 0.0f, 1.0f) : 0.0f;
@@ -311,45 +308,101 @@ void UVaelEngineerComponent::TickChestSteam(float DeltaTime)
 	const FVector Chest = Body != nullptr && bShow ? Body->GetBoneLocation(TEXT("spine_05")) : FVector::ZeroVector;
 	const FRotator Yaw(0.0f, Player != nullptr ? Player->GetActorRotation().Yaw : 0.0f, 0.0f);
 	TickChestThreads(DeltaTime, Chest, Yaw, SteamShown[0]);
-	for (int32 Index = 0; Index < ChestSteam.Num() && Index < UE_ARRAY_COUNT(SteamVents); ++Index)
+	TickChestPuffs(DeltaTime, Chest, Yaw);
+}
+
+void UVaelEngineerComponent::TickChestPuffs(float DeltaTime, const FVector& Chest, const FRotator& Yaw)
+{
+	// Smoke like an undersea vent (Boris 11.12.: "weniger lang, kleinere, dichter beieinander, wie ein Unterwassergeysir"):
+	// many small puffs that shoot up close behind each other, swell a little and are gone within half a second
+	AActor* Owner = GetOwner();
+	if (Puffs.Num() == 0 && Owner != nullptr && (SteamShown[1] > 0.03f || SteamShown[2] > 0.03f))
 	{
-		UNiagaraComponent* Each = ChestSteam[Index];
-		if (Each == nullptr)
+		UMaterialInterface* Core = nullptr;
+		UMaterialInterface* Glowing = nullptr;
+		VaelEffects::LoadLookMaterials(Core, Glowing);
+		for (int32 Index = 0; Index < PuffPool; ++Index)
 		{
-			continue;
+			UStaticMeshComponent* Piece = VaelEffects::AddLookShape(Owner, Glowing, PuffTint[0], 0.0f, 0.0f);
+			Piece->SetUsingAbsoluteLocation(true);
+			Piece->SetUsingAbsoluteRotation(true);
+			Piece->SetUsingAbsoluteScale(true);
+			Piece->ComponentTags.Add(TEXT("VaelKeinZeichen"));
+			Puffs.Add(Piece);
 		}
-		const FSteamVent& Vent = SteamVents[Index];
-		const float Amount = SteamShown[Vent.Kind];
-		if (Amount < 0.03f)
+		PuffAge.Init(-1.0f, PuffPool);
+		PuffKind.Init(1, PuffPool);
+		PuffFrom.Init(FVector::ZeroVector, PuffPool);
+		PuffDrift.Init(FVector::ZeroVector, PuffPool);
+		PuffLife.Init(0.5f, PuffPool);
+	}
+	if (Puffs.Num() == 0)
+	{
+		return;
+	}
+	// new puffs: the smoke from 21, the red-orange round the chest from 41, each the more the hotter
+	for (int32 Kind = 1; Kind <= 2; ++Kind)
+	{
+		PuffClock[Kind - 1] += DeltaTime * PuffRate[Kind - 1] * SteamShown[Kind] * PuffTuneRate.GetValueOnGameThread();
+		while (PuffClock[Kind - 1] >= 1.0f)
 		{
-			if (Each->IsActive())
+			PuffClock[Kind - 1] -= 1.0f;
+			const int32 Free = PuffAge.IndexOfByPredicate([](float Age) { return Age < 0.0f; });
+			if (Free == INDEX_NONE)
 			{
-				Each->Deactivate();
+				PuffClock[Kind - 1] = 0.0f;
+				break;
 			}
+			int32 Vents[UE_ARRAY_COUNT(SteamVents)];
+			int32 Count = 0;
+			for (int32 Index = 0; Index < UE_ARRAY_COUNT(SteamVents); ++Index)
+			{
+				if (SteamVents[Index].Kind == Kind)
+				{
+					Vents[Count++] = Index;
+				}
+			}
+			const FVector Offset = SteamVents[Vents[FMath::RandHelper(Count)]].Offset + FMath::VRand() * 3.0f;
+			PuffAge[Free] = 0.0f;
+			PuffKind[Free] = Kind;
+			// relative to the chest, so they rise out of him also while he walks
+			PuffFrom[Free] = Offset;
+			// up fast, a little out from the body
+			const FVector Out = FVector(Offset.X, Offset.Y, 0.0f).GetSafeNormal();
+			PuffDrift[Free] = FVector(0.0f, 0.0f, FMath::FRandRange(95.0f, 140.0f)) + Out * FMath::FRandRange(8.0f, 22.0f) + FMath::VRand() * 6.0f;
+			PuffLife[Free] = FMath::FRandRange(0.35f, 0.6f);
+		}
+	}
+	const float Shrink = PuffTuneSize.GetValueOnGameThread();
+	for (int32 Index = 0; Index < Puffs.Num(); ++Index)
+	{
+		UStaticMeshComponent* Piece = Puffs[Index];
+		float& Age = PuffAge[Index];
+		if (Age < 0.0f)
+		{
+			Piece->SetVisibility(false);
 			continue;
 		}
-		Each->SetWorldLocation(Chest + Yaw.RotateVector(Vent.Offset));
-		// (vael.Dampf.* tune it from the console while looking) rate per second, sprite size in cm
-		const float Tune[3][2] = {
-			{ 0.0f, 0.0f },
-			{ 20.0f * Amount, 13.0f },
-			{ 16.0f * Amount, 24.0f },
-		};
-		const FLinearColor Tint[3] = {
-			// thin dark-red threads that rise and fade; a brown-red smoke with them; round the chest a red-orange that clings to him
-			FLinearColor(0.5f, 0.12f, 0.05f, 1.0f),
-			FLinearColor(0.32f, 0.14f, 0.09f, 1.0f),
-			FLinearColor(0.95f, 0.32f, 0.08f, 1.0f),
-		};
-		const float Bright = SteamTuneGlow.GetValueOnGameThread();
-		const FLinearColor& Base = Tint[Vent.Kind];
-		Each->SetVariableLinearColor(SteamColor, FLinearColor(Base.R * Bright, Base.G * Bright, Base.B * Bright, Base.A));
-		Each->SetVariableFloat(SteamRate, Tune[Vent.Kind][0] * SteamTuneRate.GetValueOnGameThread());
-		Each->SetVariableFloat(SteamSize, Tune[Vent.Kind][1] * SteamTuneSize.GetValueOnGameThread());
-		if (!Each->IsActive())
+		Age += DeltaTime;
+		const float T = Age / PuffLife[Index];
+		if (T >= 1.0f)
 		{
-			Each->Activate(true);
+			Age = -1.0f;
+			Piece->SetVisibility(false);
+			continue;
 		}
+		const int32 Kind = PuffKind[Index];
+		// they slow as they rise, swell a little and fade
+		const FVector Local = PuffFrom[Index] + PuffDrift[Index] * Age * (1.0f - 0.35f * T);
+		const float Size = PuffSize[Kind - 1] * (0.55f + 0.7f * T) * Shrink;
+		Piece->SetVisibility(true);
+		Piece->SetWorldLocation(Chest + Yaw.RotateVector(Local));
+		Piece->SetWorldScale3D(FVector(Size, Size, Size * 1.25f) / 100.0f);
+		if (UMaterialInstanceDynamic* Dynamic = Cast<UMaterialInstanceDynamic>(Piece->GetMaterial(0)))
+		{
+			Dynamic->SetVectorParameterValue(VaelEffects::LookColorParameter, PuffTint[Kind - 1]);
+		}
+		VaelEffects::SetLookGlow(Piece, PuffGlow[Kind - 1] * FMath::SmoothStep(0.0f, 0.12f, T) * (1.0f - T) * (1.0f - T) * PuffTuneGlow.GetValueOnGameThread());
 	}
 }
 
@@ -452,6 +505,13 @@ void UVaelEngineerComponent::TickChestThreads(float DeltaTime, const FVector& Ch
 	}
 }
 
+float UVaelEngineerComponent::GetStompJolt() const
+{
+	// in quickly with the foot, out slowly again
+	const float Since = Now() - LastStompAt;
+	return Since < 0.0f || Since > 1.0f ? 0.0f : Since < 0.07f ? Since / 0.07f : FMath::Exp(-(Since - 0.07f) * 6.0f);
+}
+
 void UVaelEngineerComponent::TickColossusSteps()
 {
 	AVaelCharacter* Player = GetPlayer();
@@ -485,6 +545,7 @@ void UVaelEngineerComponent::TickColossusSteps()
 			if (bWalking)
 			{
 				UVaelHitFeedbackSubsystem::Shake(this, ColossusStepShake);
+				LastStompAt = Now();
 				const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
 				VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustPuffEffect), FVector(At.X, At.Y, Ground), FRotator::ZeroRotator, FLinearColor(0.22f, 0.18f, 0.15f), 22.0f);
 			}
@@ -820,12 +881,9 @@ bool UVaelEngineerComponent::HandleL2(bool bHeld, const FVector& AimLocation)
 		bWhirlHeld = bHeld;
 		return true;
 	}
-	if (UsesBroodGun())
+	// the Glutkrone has no L2 (Boris 11.12.): a tank neither blocks nor rolls, nor lays devices with it; the slot shows his state
+	if (IsColossus())
 	{
-		if (bHeld)
-		{
-			FireBroodGun(AimLocation, true);
-		}
 		return true;
 	}
 	return false;

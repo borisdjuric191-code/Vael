@@ -1926,11 +1926,6 @@ bool UVaelEngineerComponent::ReleaseDraw(const FVector& AimLocation)
 		// tapped: straight there and back; held: round the aim point
 		return ThrowDoubleSickle(AimLocation, Held >= SickleCurveHold);
 	}
-	if (UsesBroodGun())
-	{
-		// tapped one pellet, held the whole clutch
-		return FireBroodGun(AimLocation, Held >= 0.35f);
-	}
 	const FVaelGear* Drawn = GetWeapon();
 	if (Drawn != nullptr && Drawn->Id == VaelEngineerGear::Sling)
 	{
@@ -1951,15 +1946,11 @@ bool UVaelEngineerComponent::Fire(const FVector& AimLocation, float DrawScale, b
 {
 	AVaelCharacter* Player = GetPlayer();
 	const FVaelGear* Gear = GetWeapon();
-	// stage II: in the Drehtanz an attack lets go a Klingenteufel; the Glutkrone fires its Brutbuechse
+	// stage II: in the Drehtanz an attack lets go a Klingenteufel; the Glutkrone shoots what is loaded, as always (Boris 11.12.)
 	if (bWhirling)
 	{
 		ReleaseWindDevil(AimLocation, false);
 		return true;
-	}
-	if (UsesBroodGun())
-	{
-		return FireBroodGun(AimLocation, false);
 	}
 	if (UsesDoubleSickle())
 	{
@@ -3748,13 +3739,14 @@ void UVaelEngineerComponent::ApplyHealthBonus()
 				Bonus += Gear->Health;
 			}
 		}
-		// the Glutkrone is a tank (Boris 29.11.): its whole set half again as much life as its pieces give
-		if (GetSetStage(TEXT("Schwarzglut")) >= 2)
-		{
-			Bonus *= 1.5f;
-		}
 	}
-	const float NewMax = AbilitySystem->GetNumericAttributeBase(UVaelAttributeSet::GetMaxHealthAttribute()) - AppliedHealth + Bonus;
+	const float Base = AbilitySystem->GetNumericAttributeBase(UVaelAttributeSet::GetMaxHealthAttribute()) - AppliedHealth;
+	// the Glutkrone is a tank (Boris 11.12.: "er weicht nicht aus, aber er hat doppelt so viel Leben"): twice his whole life
+	if (Player->IsEngineer() && IsColossus())
+	{
+		Bonus += Base + Bonus;
+	}
+	const float NewMax = Base + Bonus;
 	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetMaxHealthAttribute(), NewMax);
 	AppliedHealth = Bonus;
 	if (AbilitySystem->GetNumericAttribute(UVaelAttributeSet::GetHealthAttribute()) > NewMax)

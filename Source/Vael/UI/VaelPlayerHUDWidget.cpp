@@ -777,13 +777,7 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 					State.bLit = Eng->HasSickleCatchBonus();
 					State.CooldownLeft = 0.0f;
 				}
-				// stage II (26.11.): the Brutbüchse with its pellets and eggs, the Drehtanz with its turns
-				if (Eng->UsesBroodGun())
-				{
-					State.Name = FText::Format(NSLOCTEXT("VaelPlayerHUD", "BroodSlot", "Brutbüchse {0}/6 · Kammer {1} % · Glutei {2}"), Eng->GetBroodPellets(), FMath::RoundToInt(Eng->GetBroodHeat() * 100.0f), Eng->GetEggsAlive());
-					State.bDim = Eng->GetBroodPellets() <= 0;
-					State.CooldownLeft = 0.0f;
-				}
+				// stage II (26.11.): the Drehtanz with its turns
 				if (Eng->IsWhirling())
 				{
 					State.Name = Eng->HasTornado() ? NSLOCTEXT("VaelPlayerHUD", "WhirlTornado", "Tornado · loslassen = Aschenteufel")
@@ -809,6 +803,15 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 					State.Name = FText::Format(NSLOCTEXT("VaelPlayerHUD", "EngNidCharges", "{0} · Nid {1}/5{2}"), State.Name, Eng->GetNidCharges(),
 						Eng->IsOvercharged() ? NSLOCTEXT("VaelPlayerHUD", "EngOvercharged", " · Überdruck") : FText::GetEmpty());
 					State.bLit = State.bLit || Eng->IsOvercharged();
+				}
+				// the Glutkrone has no L2 (Boris 11.12.): the slot shows the tank instead, and the heat of the next Glutei
+				if (Eng->IsColossus())
+				{
+					State.Name = FText::Format(NSLOCTEXT("VaelPlayerHUD", "ColossusSlot", "Koloss · Leben ×2 · Glut {0}/60"), FMath::FloorToInt(Eng->GetBroodHeat() * 60.0f));
+					State.IconColor = State.Painting != nullptr ? FLinearColor::White : FLinearColor(1.0f, 0.4f, 0.1f);
+					State.bDim = false;
+					State.bLit = Eng->GetBroodHeat() >= 2.0f / 3.0f;
+					State.CooldownLeft = 0.0f;
 				}
 				break;
 			case EVaelHUDAbility::EngIgnite:
