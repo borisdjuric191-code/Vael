@@ -728,6 +728,22 @@ private:
 	float NextStingWatch = 0.0f;
 	TWeakObjectPtr<AActor> StingWatch;
 	TArray<float> StingLinkYaw;
+	// the colossus' gait (11.12., Boris: "langsamer, bestimmt, ein leichtes Beben bei jedem Schritt"): a foot that was lifted
+	// and comes down again shakes the view a little and raises a puff of ash
+	bool bFootLifted[2] = { false, false };
+	void TickColossusSteps();
+	/** The breath of the brood out of the Glutkrone's chest, by the heat in the chamber (11.12.) */
+	void TickChestSteam(float DeltaTime);
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UNiagaraComponent>> ChestSteam;
+	float SteamShown[3] = { 0.0f, 0.0f, 0.0f };
+	void TickChestThreads(float DeltaTime, const FVector& Chest, const FRotator& Yaw, float Amount);
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Threads;
+	TArray<float> ThreadAge;
+	TArray<float> ThreadSeed;
+	TArray<int32> ThreadVent;
+	float ThreadClock = 0.0f;
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> StingGlow;
 	UPROPERTY()

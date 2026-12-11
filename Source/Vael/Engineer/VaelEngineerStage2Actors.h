@@ -22,6 +22,9 @@ class AVaelGlutEgg : public AActor
 	GENERATED_BODY()
 
 	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<USceneComponent> Root;
+
+	UPROPERTY(VisibleAnywhere, Category="Components")
 	TObjectPtr<UStaticMeshComponent> Body;
 
 	UPROPERTY(VisibleAnywhere, Category="Components")
@@ -38,7 +41,7 @@ public:
 	/** The enemy it crawls to, none while it lies still */
 	AVaelCharacterBase* GetPrey() const;
 	bool HasBurst() const { return bBurst; }
-	/** Shot under the earth by the sting (26.11.): it burrows unseen, a trail of dust above it, and breaks out under its prey */
+	/** Digging (11.12.): under the earth to its prey, only its glowing back and a furrow of clods above it; it breaks out under it */
 	void SetUnderground(bool bUnder);
 	bool IsUnderground() const { return bUnderground; }
 	/** Carried on the tip of the sting (it does nothing of its own then), and pushed into the ground: it sinks in, then digs */
@@ -70,6 +73,26 @@ private:
 	/** When it last woke to a prey (the twitch before it starts to dig) */
 	float WokeAt = -10.0f;
 	void SetGlow(float Glut, float Swell);
+	void PlaceBody(float Depth, const FRotator& Tilt);
+	bool FindGround(const FVector& Near, FVector& OutGround) const;
+	void BuildMound();
+	void ShowMound(float Rim, float Plough);
+	void ThrowEarth(const FVector& At, int32 Count, float Lift, float Glowing);
+
+	/** Struck into the ground (half out, a ring of clods round it); how far it is dug in to hunt (0..1) */
+	bool bSettled = false;
+	bool bSphere = false;
+	FRotator RestTilt = FRotator::ZeroRotator;
+	float Dig = 0.0f;
+	float Churn = 0.0f;
+	float RimGrow = 0.0f;
+	float NextLog = 0.0f;
+	float ClodMeshSize = 100.0f;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> Clods;
+	TArray<FVector> ClodPlaces;
+	TArray<FVector> ClodSizes;
+	TArray<FRotator> ClodTurns;
 
 	void Burst();
 };

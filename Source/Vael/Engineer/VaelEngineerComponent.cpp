@@ -3440,6 +3440,12 @@ void UVaelEngineerComponent::OnDodged()
 	}
 }
 
+namespace
+{
+	/** Speed of the Glutkrone against the bare engineer */
+	constexpr float GlutkroneSpeed = 0.55f;
+}
+
 float UVaelEngineerComponent::GetMoveSpeedScale() const
 {
 	// The Schwarzglut is heavy (Boris 17.11.: slow in general, slower still behind the shield): 3 % per piece of armour
@@ -3452,7 +3458,9 @@ float UVaelEngineerComponent::GetMoveSpeedScale() const
 	}
 	// the light Aschenjaeger: 10 % faster, the whole set worn
 	const bool bLight = CountSet(TEXT("Russfeder")) >= 4 || CountSet(TEXT("Aschenjaeger")) >= 4;
-	return (bWhirling ? 1.0f + 0.04f * WhirlStacks : 1.0f) * (bLight ? 1.1f : 1.0f) * (1.0f - 0.03f * Heavy) * (bShieldRaised ? 0.55f : 1.0f);
+	// the Glutkrone is a colossus (11.12., Boris: "langsamer, bestimmt"): it walks, it does not run
+	const float Weight = GetSetStage(TEXT("Schwarzglut")) >= 2 ? GlutkroneSpeed : 1.0f - 0.03f * Heavy;
+	return (bWhirling ? 1.0f + 0.04f * WhirlStacks : 1.0f) * (bLight ? 1.1f : 1.0f) * Weight * (bShieldRaised ? 0.55f : 1.0f);
 }
 
 namespace
@@ -3485,8 +3493,8 @@ bool UVaelEngineerComponent::UsesArmorRoll() const
 
 void UVaelEngineerComponent::RestoreTickRate()
 {
-	// every frame while something of his moves smoothly (the shield, the Panzerkugel), else four times a second
-	SetComponentTickInterval(bShieldMoving || bBallShown ? 0.0f : 0.25f);
+	// every frame while something of his moves smoothly (the shield, the Panzerkugel, the Glutkrone's tail), else four times a second
+	SetComponentTickInterval(bShieldMoving || bBallShown || HasSting() ? 0.0f : 0.25f);
 }
 
 bool UVaelEngineerComponent::MakeBall()

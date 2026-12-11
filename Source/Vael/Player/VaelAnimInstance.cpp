@@ -67,12 +67,13 @@ void UVaelAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		bHoldsSling = Engineer->IsHoldingSling();
 		SlingKick = Engineer->GetSlingKick();
 		SlingTremble = Engineer->GetSlingTremble();
+		Colossus = FMath::FInterpTo(Colossus, Engineer->GetSetStage(TEXT("Schwarzglut")) >= 2 ? 1.0f : 0.0f, DeltaSeconds, 3.0f);
 		SlingRelease = Engineer->GetReleasePull();
 		SlingClock = GetWorld() != nullptr ? static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) : 0.0f;
 	}
 	else
 	{
-		SlingAim = SlingDraw = SlingKick = SlingTremble = 0.0f;
+		SlingAim = SlingDraw = SlingKick = SlingTremble = Colossus = 0.0f;
 		bHoldsSling = false;
 	}
 	CastExhaustion = Character->GetCastExhaustion();
@@ -207,6 +208,7 @@ void FVaelAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 	bHoldsSling = Instance->bHoldsSling;
 	SlingKick = Instance->SlingKick;
 	SlingTremble = Instance->SlingTremble;
+	Colossus = Instance->Colossus;
 	SlingClock = Instance->SlingClock;
 	SlingRelease = Instance->SlingRelease;
 	GestureRelease = MagicSettings->GetGestureRelease(Gesture);
@@ -1508,7 +1510,7 @@ bool FVaelAnimProxy::Evaluate_WithRoot(FPoseContext& Output, FAnimNode_Base* InR
 	const bool bSling = SlingAim > KINDA_SMALL_NUMBER || bHoldsSling;
 	const bool bGround = (GroundWeight > KINDA_SMALL_NUMBER && (FMath::Abs(GroundFoot[0]) > 0.5f || FMath::Abs(GroundFoot[1]) > 0.5f))
 		|| StompFoot[0] > 0.1f || StompFoot[1] > 0.1f || StompDip > 0.1f;
-	if (InRootNode != GetRootNode() || (!bFlying && !bShielding && !bGesture && !bWhipping && !bSling && !bGround && ArmStance[0] <= KINDA_SMALL_NUMBER && ArmStance[1] <= KINDA_SMALL_NUMBER && LeanDegrees <= KINDA_SMALL_NUMBER && FMath::Abs(RootTwist) < 0.05f && CrossPose <= KINDA_SMALL_NUMBER))
+	if (InRootNode != GetRootNode() || (!bFlying && !bShielding && !bGesture && !bWhipping && !bSling && !bGround && ArmStance[0] <= KINDA_SMALL_NUMBER && ArmStance[1] <= KINDA_SMALL_NUMBER && LeanDegrees <= KINDA_SMALL_NUMBER && FMath::Abs(RootTwist) < 0.05f && CrossPose <= KINDA_SMALL_NUMBER && Colossus <= KINDA_SMALL_NUMBER))
 	{
 		return true;
 	}
@@ -1522,6 +1524,15 @@ bool FVaelAnimProxy::Evaluate_WithRoot(FPoseContext& Output, FAnimNode_Base* InR
 	if (bGround)
 	{
 		ApplyGroundIK(Pose, Bones);
+	}
+	// The Glutkrone (11.12., Boris: "wie ein Koloss"): he carries the weight on bent knees, leaning a little into the way
+	if (Colossus > KINDA_SMALL_NUMBER && !bFlying)
+	{
+		Crouch(Pose, Bones, 9.0f * Colossus);
+		for (const TCHAR* Spine : { TEXT("spine_01"), TEXT("spine_02"), TEXT("spine_03") })
+		{
+			TurnPoseBone(Pose, Find(Spine), FQuat(FVector::XAxisVector, FMath::DegreesToRadians(-7.0f * Colossus / 3.0f)));
+		}
 	}
 	if (bFlying)
 	{

@@ -3256,6 +3256,12 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		AVaelGlutEgg::Lay(Engineer, (bGround ? Hit.ImpactPoint : Ahead) + FVector(0.0f, 0.0f, 26.0f), 30.0f);
 		return;
 	}
+	if (What.StartsWith(TEXT("hitze")))
+	{
+		// 11.12.: "hitze30" fills the brood chamber to that much heat (of 60), to see the breath of the brood at each stage
+		Engineer->AddBroodHeat(FMath::Max(0.0f, FCString::Atof(*What.RightChop(5)) - Engineer->GetBroodHeat() * 60.0f));
+		return;
+	}
 	if (What == TEXT("stich"))
 	{
 		// 26.11.: one brood chamber full: the Glutkrone's sting strikes into the ground (for pictures)
