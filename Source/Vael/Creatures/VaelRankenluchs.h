@@ -161,6 +161,13 @@ protected:
 	bool bLeapHit = false;
 	bool bBitten = false;
 	FVector LeapDirection = FVector::ForwardVector;
+
+	/** Motion warping of the leap: speed and aim set at take-off so it lands on the prey where it will be */
+	float LeapSpeed = 0.0f;
+	bool bLeapAimed = false;
+
+	/** Legs for stride warping (from the life setup) */
+	TArray<FVaelGroundLimb> StrideLegs;
 	float RetreatSide = 1.0f;
 
 	/** Creeping up low before the pounce (Boris 2026-12-07: the attacks felt weak), for StalkLeft more seconds */

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Creatures/VaelSequenceAnimInstance.h"
 
 class USkeletalMeshComponent;
 class UVaelSequenceAnimInstance;
@@ -37,6 +38,9 @@ struct FVaelLifeSetup
 	 *  never rests); faster and wider when it is roused */
 	TArray<FName> Tail;
 	float TailSweep = 0.0f;
+
+	/** Legs (upper bone, lower bone, the piece at the end): their stride is stretched or shortened to the ground speed */
+	TArray<FVaelGroundLimb> Legs;
 
 	/** Degrees the head may turn to what it watches, and nod */
 	float LookYaw = 50.0f;
@@ -83,6 +87,12 @@ public:
 	void Update(float DeltaSeconds, float Time, const USkeletalMeshComponent* Mesh, UVaelSequenceAnimInstance* Animator, const FVector* LookAt,
 		float Alert, float Stride, float Effort);
 
+	/** Degrees it turns per second now (right positive): the head and neck lead into the turn, the spine bends after them */
+	void SetTurnRate(float DegreesPerSecond) { TurnRateNow = DegreesPerSecond; }
+
+	/** Its forward in the mesh's space, read off the rest pose */
+	const FVector& GetForward() const { return Forward; }
+
 	/** Ends every added movement (it died) */
 	void Clear(UVaelSequenceAnimInstance* Animator) const;
 
@@ -101,6 +111,8 @@ private:
 	float NodSign = 1.0f;
 	float Seed = 0.0f;
 
+	float TurnRateNow = 0.0f;
+	float TurnLeadNow = 0.0f;
 	float LookYawNow = 0.0f;
 	float LookPitchNow = 0.0f;
 	float TiltNow = 0.0f;

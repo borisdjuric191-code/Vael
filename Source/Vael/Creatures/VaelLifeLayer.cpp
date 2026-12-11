@@ -137,25 +137,29 @@ void FVaelLifeLayer::Update(float DeltaSeconds, float Time, const USkeletalMeshC
 
 	// The spine swings with the stride, a wave running forward; the head takes none of it
 	SwingNow = FMath::FInterpTo(SwingNow, bStanding ? 0.0f : Setup.StrideSwing, DeltaSeconds, 4.0f);
+	// Orientation warping: in a turn the head leads (up to 30 degrees ahead), the spine bends after it into a curve
+	TurnLeadNow = FMath::FInterpTo(TurnLeadNow, FMath::Clamp(TurnRateNow * 0.22f, -30.0f, 30.0f), DeltaSeconds, 6.0f);
 	float Swung = 0.0f;
-	if (SwingNow > 0.05f && Setup.Spine.Num() > 0)
+	if ((SwingNow > 0.05f || FMath::Abs(TurnLeadNow) > 0.2f) && Setup.Spine.Num() > 0 && !bStanding)
 	{
 		const float Phase = UE_TWO_PI * FMath::Max(Stride, 0.0f);
 		for (int32 Index = 0; Index < Setup.Spine.Num(); ++Index)
 		{
-			const float Angle = SwingNow * FMath::Sin(Phase - Index * 0.9f) * (Index == 0 ? -0.6f : 0.55f);
+			const float Bend = TurnLeadNow * 0.12f * (Index + 1) / Setup.Spine.Num();
+			const float Angle = SwingNow * FMath::Sin(Phase - Index * 0.9f) * (Index == 0 ? -0.6f : 0.55f) + Bend;
 			Swung += Angle;
 			Add(Setup.Spine[Index], Yaw(Angle));
 		}
 	}
+	const float Lead = TurnLeadNow - Swung;
 
 	const int32 NumNeck = Setup.Neck.Num();
 	const float NeckShare = NumNeck > 0 ? 0.4f / NumNeck : 0.0f;
 	for (const FName& Bone : Setup.Neck)
 	{
-		Add(Bone, Yaw((LookYawNow - Swung) * NeckShare) * Nod(LookPitchNow * NeckShare + StoopNow / NumNeck));
+		Add(Bone, Yaw((LookYawNow - Swung) * NeckShare + Lead * (NumNeck > 0 ? 0.6f / NumNeck : 0.0f)) * Nod(LookPitchNow * NeckShare + StoopNow / NumNeck));
 	}
-	Add(Setup.Head, Yaw((LookYawNow - Swung) * (NumNeck > 0 ? 0.6f : 1.0f)) * Nod(LookPitchNow * (NumNeck > 0 ? 0.6f : 1.0f) - StoopNow * 0.85f) * Roll(TiltNow));
+	Add(Setup.Head, Yaw((LookYawNow - Swung) * (NumNeck > 0 ? 0.6f : 1.0f) + Lead * (NumNeck > 0 ? 0.4f : 1.0f)) * Nod(LookPitchNow * (NumNeck > 0 ? 0.6f : 1.0f) - StoopNow * 0.85f) * Roll(TiltNow));
 
 	// --- Ears: each one turns to its own sounds and flicks
 	for (int32 Index = 0; Index < Setup.Ears.Num(); ++Index)

@@ -5,6 +5,8 @@
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
 #include "BonePose.h"
+#include "AnimNode_KawaiiPhysics.h"
+#include "KawaiiPhysicsCollisionLimits.h"
 
 namespace
 {
@@ -134,6 +136,140 @@ void FVaelSequenceAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float Delt
 	TurnBones = Instance->TurnBones;
 	Turns = Instance->Turns;
 	TurnScales = Instance->TurnScales;
+	StrideScale = Instance->StrideScale;
+	StrideForward = Instance->StrideForward;
+
+	if (PhysicsVersion != Instance->ChainPhysicsVersion)
+	{
+		PhysicsVersion = Instance->ChainPhysicsVersion;
+		BuildPhysics(InAnimInstance, Instance->ChainPhysics);
+	}
+	if (Physics.IsValid())
+	{
+		if (!bPhysicsReady)
+		{
+			Physics->OnInitializeAnimInstance(this, InAnimInstance);
+			FAnimationInitializeContext Init(this);
+			Physics->Initialize_AnyThread(Init);
+			bPhysicsReady = true;
+			PhysicsBoneSerial = 0;
+		}
+		Physics->PreUpdate(InAnimInstance);
+	}
+}
+
+FVaelSequenceAnimProxy::~FVaelSequenceAnimProxy() = default;
+
+void FVaelSequenceAnimProxy::Update(float DeltaSeconds)
+{
+	FAnimInstanceProxy::Update(DeltaSeconds);
+	if (Physics.IsValid() && bPhysicsReady)
+	{
+		FAnimationUpdateContext Context(this, DeltaSeconds);
+		Physics->Update_AnyThread(Context);
+	}
+}
+
+void FVaelSequenceAnimProxy::BuildPhysics(UAnimInstance* InAnimInstance, const FVaelChainPhysics& Setup)
+{
+	Physics.Reset();
+	bPhysicsReady = false;
+	const USkeletalMeshComponent* Mesh = InAnimInstance->GetSkelMeshComponent();
+	const USkeletalMesh* Asset = Mesh != nullptr ? Mesh->GetSkeletalMeshAsset() : nullptr;
+	if (Asset == nullptr || Setup.Roots.Num() == 0)
+	{
+		return;
+	}
+	const FReferenceSkeleton& RefSkeleton = Asset->GetRefSkeleton();
+	TArray<FName> Roots;
+	for (const FName& Root : Setup.Roots)
+	{
+		if (RefSkeleton.FindBoneIndex(Root) != INDEX_NONE)
+		{
+			Roots.Add(Root);
+		}
+	}
+	if (Roots.Num() == 0)
+	{
+		return;
+	}
+	Physics = MakeShared<FAnimNode_KawaiiPhysics>();
+	FAnimNode_KawaiiPhysics& Node = *Physics;
+	Node.RootBone.BoneName = Roots[0];
+	for (int32 Index = 1; Index < Roots.Num(); ++Index)
+	{
+		FKawaiiPhysicsRootBoneSetting Extra;
+		Extra.RootBone.BoneName = Roots[Index];
+		Node.AdditionalRootBones.Add(Extra);
+	}
+	Node.PhysicsSettings.Damping = Setup.Damping;
+	Node.PhysicsSettings.Stiffness = Setup.Stiffness;
+	Node.PhysicsSettings.WorldDampingLocation = Setup.WorldDampingLocation;
+	Node.PhysicsSettings.WorldDampingRotation = Setup.WorldDampingRotation;
+	Node.PhysicsSettings.Radius = Setup.Radius;
+	Node.PhysicsSettings.LimitAngle = Setup.LimitAngle;
+	Node.DummyBoneLength = Setup.DummyLength;
+	Node.Gravity = Setup.Gravity;
+	Node.TeleportDistanceThreshold = 300.0f;
+	// Capsules from each collider bone to its first child, in the bone's own space
+	for (const FName& Name : Setup.Colliders)
+	{
+		const int32 Bone = RefSkeleton.FindBoneIndex(Name);
+		if (Bone == INDEX_NONE)
+		{
+			continue;
+		}
+		int32 Child = INDEX_NONE;
+		for (int32 Index = Bone + 1; Index < RefSkeleton.GetNum(); ++Index)
+		{
+			if (RefSkeleton.GetParentIndex(Index) == Bone)
+			{
+				Child = Index;
+				break;
+			}
+		}
+		if (Child == INDEX_NONE)
+		{
+			continue;
+		}
+		const FVector Along = RefSkeleton.GetRefBonePose()[Child].GetTranslation();
+		FCapsuleLimit Capsule;
+		Capsule.DrivingBone.BoneName = Name;
+		Capsule.OffsetLocation = Along * 0.5f;
+		Capsule.OffsetRotation = FQuat::FindBetweenNormals(FVector::UpVector, Along.GetSafeNormal()).Rotator();
+		Capsule.Radius = Setup.ColliderRadius;
+		Capsule.Length = FMath::Max(static_cast<float>(Along.Size()) - Setup.ColliderRadius, 1.0f);
+		Node.CapsuleLimits.Add(Capsule);
+	}
+}
+
+void FVaelSequenceAnimProxy::ApplyPhysics(FPoseContext& Output)
+{
+	if (!Physics.IsValid() || !bPhysicsReady)
+	{
+		return;
+	}
+	const FBoneContainer& Bones = GetRequiredBones();
+	if (PhysicsBoneSerial != Bones.GetSerialNumber())
+	{
+		FAnimationCacheBonesContext Cache(this);
+		Physics->CacheBones_AnyThread(Cache);
+		PhysicsBoneSerial = Bones.GetSerialNumber();
+	}
+	if (!Physics->IsValidToEvaluate(Bones.GetSkeletonAsset(), Bones))
+	{
+		return;
+	}
+	FComponentSpacePoseContext Space(this);
+	Space.Pose.InitPose(Output.Pose);
+	PhysicsOut.Reset();
+	Physics->EvaluateSkeletalControl_AnyThread(Space, PhysicsOut);
+	if (!PhysicsOut.IsEmpty())
+	{
+		PhysicsOut.Sort(FCompareBoneTransformIndex());
+		Space.Pose.LocalBlendCSBoneTransforms(PhysicsOut, 1.0f);
+		FCSPose<FCompactPose>::ConvertComponentPosesToLocalPoses(MoveTemp(Space.Pose), Output.Pose);
+	}
 }
 
 void FVaelSequenceAnimProxy::ApplyTurns(FCompactPose& Pose) const
@@ -211,7 +347,8 @@ void FVaelSequenceAnimProxy::ApplyGrounding(FCompactPose& Pose) const
 		const FCompactPoseBoneIndex Lower = Find(Limb.Lower);
 		const FCompactPoseBoneIndex End = Find(Limb.End);
 		const float Delta = Limb.Lift - GroundPelvisShift;
-		if (!Upper.IsValid() || !Lower.IsValid() || !End.IsValid() || FMath::Abs(Delta) < 0.5f)
+		const bool bStride = !FMath::IsNearlyEqual(StrideScale, 1.0f, 0.01f);
+		if (!Upper.IsValid() || !Lower.IsValid() || !End.IsValid() || (FMath::Abs(Delta) < 0.5f && !bStride))
 		{
 			continue;
 		}
@@ -230,7 +367,9 @@ void FVaelSequenceAnimProxy::ApplyGrounding(FCompactPose& Pose) const
 		}
 
 		// Two-bone IK in the plane the limb bends in now: the joint keeps pointing the way it does
-		const FVector Goal = C + FVector(0.0f, 0.0f, Delta);
+		// Stride warping: the foot's distance ahead of or behind the hip along Forward scaled
+		const FVector Forward = StrideForward.GetSafeNormal2D();
+		const FVector Goal = C + FVector(0.0f, 0.0f, Delta) + Forward * (StrideScale - 1.0f) * FVector::DotProduct(C - A, Forward);
 		const FVector ToGoal = Goal - A;
 		const FVector Along = ToGoal.GetSafeNormal();
 		const float Reach = FMath::Clamp(ToGoal.Size(), FMath::Abs(UpperLength - LowerLength) + 1.0f, UpperLength + LowerLength - 0.5f);
@@ -608,5 +747,6 @@ bool FVaelSequenceAnimProxy::Evaluate(FPoseContext& Output)
 	ApplyGrounding(Output.Pose);
 	ApplyReach(Output.Pose);
 	ApplyTurns(Output.Pose);
+	ApplyPhysics(Output);
 	return true;
 }

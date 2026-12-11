@@ -187,6 +187,14 @@ void AVaelRudelfuehrer::TickBehavior(float DeltaSeconds)
 		if (Target != nullptr && StateTime < Data->SwipeHitAt)
 		{
 			TurnTowards(Target->GetActorLocation(), DeltaSeconds);
+			// Motion warping (2026-12-11): it steps into the blow so the paw lands where the prey stands, closing what
+			// is left of the gap by the moment of the hit (at most one swipe range)
+			const float Gap = GetDistanceTo2D(Target) - Data->SwipeRange * 0.6f;
+			const float Left = FMath::Max(Data->SwipeHitAt - StateTime, 0.05f);
+			if (Gap > 0.0f)
+			{
+				MoveInDirection((Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D(), FMath::Min(Gap / Left, Data->SwipeRange * 2.5f));
+			}
 		}
 		if (!bAttackDone && StateTime >= Data->SwipeHitAt)
 		{

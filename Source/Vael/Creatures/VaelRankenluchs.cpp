@@ -87,6 +87,35 @@ void AVaelRankenluchs::BeginPlay()
 	LifeSetup.Snarl = 16.0f;
 	Life.Init(GetMesh(), LifeSetup);
 
+	if (Animator != nullptr)
+	{
+		// Kawaii physics (2026-12-11): the tail lags behind turns and bounces after a leap, the crest leaves flutter;
+		// the life layer's sweep stays the tail's will, the physics adds its weight. Collides with the hind legs
+		FVaelChainPhysics Chains;
+		if (LifeSetup.Tail.Num() > 0)
+		{
+			Chains.Roots.Add(LifeSetup.Tail[0]);
+		}
+		Chains.Roots.Append(LifeSetup.Crest);
+		for (const FVaelGroundLimb& Leg : LifeSetup.Legs)
+		{
+			Chains.Colliders.Add(Leg.Upper);
+			Chains.Colliders.Add(Leg.Lower);
+		}
+		Chains.ColliderRadius = 5.0f;
+		Chains.Damping = 0.18f;
+		Chains.Stiffness = 0.14f;
+		Chains.WorldDampingLocation = 0.55f;
+		Chains.WorldDampingRotation = 0.6f;
+		Chains.Radius = 2.5f;
+		Chains.LimitAngle = 45.0f;
+		Chains.DummyLength = LifeSetup.Crest.Num() > 0 ? 6.0f : 0.0f;
+		Chains.Gravity = FVector(0.0f, 0.0f, -200.0f);
+		Animator->SetChainPhysics(Chains);
+		StrideLegs = LifeSetup.Legs;
+		Animator->SetGrounding(StrideLegs, NAME_None, 0.0f);
+	}
+
 	IdleSequence = Data->IdleAnimation.LoadSynchronous();
 	CamouflageSequence = Data->CamouflageAnimation.LoadSynchronous();
 	WakeSequence = Data->WakeAnimation.LoadSynchronous();
@@ -173,6 +202,7 @@ void AVaelRankenluchs::EnterState(EVaelLynxState NewState)
 		}
 		StateDuration = PounceSequence != nullptr ? PounceSequence->GetPlayLength() : 0.8f;
 		bLeapHit = false;
+		bLeapAimed = false;
 		bBitten = false;
 		break;
 
@@ -304,8 +334,13 @@ void AVaelRankenluchs::UpdateGait(float DeltaSeconds)
 	Lean = FMath::FInterpTo(Lean, LeanTarget, DeltaSeconds, 6.0f);
 	GetMesh()->SetRelativeRotation(FRotator(0.0f, 0.0f, Lean));
 
+	Life.SetTurnRate(YawRate);
 	if (!bMovingState || Animator == nullptr)
 	{
+		if (Animator != nullptr)
+		{
+			Animator->SetStride(1.0f, Life.GetForward());
+		}
 		return;
 	}
 	// Walk, run or stand after the real speed, so starts and stops ease in and out
@@ -317,7 +352,12 @@ void AVaelRankenluchs::UpdateGait(float DeltaSeconds)
 		return;
 	}
 	UAnimSequence* Gait = bRunning ? RunSequence : WalkSequence;
-	const float Rate = FMath::Clamp(Speed / ((bRunning ? Data->RunAnimationSpeed : Data->WalkAnimationSpeed) * Data->BodyScale), 0.35f, 1.8f);
+	// Stride warping (2026-12-11): speed = rate x stride. Half of a change goes into the play rate, half into the
+	// stride length, so a slow stalk takes short steps instead of slow-motion ones and the paws never slide
+	const float Wanted = Speed / FMath::Max((bRunning ? Data->RunAnimationSpeed : Data->WalkAnimationSpeed) * Data->BodyScale, 1.0f);
+	const float StrideScale = FMath::Clamp(FMath::Sqrt(Wanted), 0.75f, 1.3f);
+	const float Rate = FMath::Clamp(Wanted / StrideScale, 0.35f, 1.8f);
+	Animator->SetStride(StrideScale, Life.GetForward());
 	if (Animator->GetCurrent() == WalkSequence || Animator->GetCurrent() == RunSequence)
 	{
 		Animator->PlayInStep(Gait, LynxGaitBlend, Rate);
@@ -455,8 +495,42 @@ void AVaelRankenluchs::TickBehavior(float DeltaSeconds)
 		AActor* Target = Prey.Get();
 		if (StateTime >= LynxLeapStart && StateTime <= LynxLeapEnd)
 		{
-			GetCharacterMovement()->Velocity = LeapDirection * Data->PounceSpeed;
-			MoveInDirection(LeapDirection, Data->PounceSpeed);
+			// Motion warping (2026-12-11): the leap is aimed and sized at take-off so the clip's landing falls on the
+			// prey where it will be, not a fixed distance ahead; in its first half it still bends after a dodging prey
+			const float Flight = LynxLeapEnd - LynxLeapStart;
+			const float Stop = GetCapsuleComponent()->GetScaledCapsuleRadius() + 35.0f;
+			if (Target != nullptr)
+			{
+				const float Left = FMath::Max(LynxLeapEnd - StateTime, 0.05f);
+				const FVector Ahead = Target->GetActorLocation() + Target->GetVelocity() * Left * 0.6f;
+				const FVector To = (Ahead - GetActorLocation()) * FVector(1.0f, 1.0f, 0.0f);
+				if (!bLeapAimed)
+				{
+					bLeapAimed = true;
+					LeapDirection = To.GetSafeNormal2D().IsNearlyZero() ? LeapDirection : To.GetSafeNormal2D();
+					LeapSpeed = FMath::Clamp((To.Size() - Stop) / Flight, Data->PounceSpeed * 0.45f, Data->PounceSpeed * 1.3f);
+				}
+				else if (StateTime < LynxLeapStart + Flight * 0.5f && !To.IsNearlyZero())
+				{
+					const float Step = FMath::DegreesToRadians(110.0f) * DeltaSeconds;
+					const float Off = FMath::Acos(FMath::Clamp(FVector::DotProduct(LeapDirection, To.GetSafeNormal2D()), -1.0f, 1.0f));
+					LeapDirection = FMath::Lerp(LeapDirection, To.GetSafeNormal2D(), Off > KINDA_SMALL_NUMBER ? FMath::Min(Step / Off, 1.0f) : 1.0f).GetSafeNormal2D();
+					LeapSpeed = FMath::Clamp((To.Size() - Stop) / Left, Data->PounceSpeed * 0.3f, Data->PounceSpeed * 1.3f);
+				}
+				// Lands short of the prey, not in it
+				if (To.Size() <= Stop)
+				{
+					LeapSpeed = 0.0f;
+				}
+				SetActorRotation(FRotator(0.0f, LeapDirection.Rotation().Yaw, 0.0f));
+			}
+			else if (!bLeapAimed)
+			{
+				bLeapAimed = true;
+				LeapSpeed = Data->PounceSpeed;
+			}
+			GetCharacterMovement()->Velocity = LeapDirection * LeapSpeed;
+			MoveInDirection(LeapDirection, LeapSpeed);
 			if (!bLeapHit && Target != nullptr && GetDistanceTo2D(Target) < GetCapsuleComponent()->GetScaledCapsuleRadius() + 70.0f)
 			{
 				bLeapHit = true;

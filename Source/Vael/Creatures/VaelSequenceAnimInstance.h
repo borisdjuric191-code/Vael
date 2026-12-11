@@ -5,6 +5,8 @@
 #include "CoreMinimal.h"
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimInstanceProxy.h"
+#include "BoneIndices.h"
+#include "BonePose.h"
 #include "VaelSequenceAnimInstance.generated.h"
 
 class UAnimSequence;
@@ -46,14 +48,50 @@ struct FVaelGroundLimb
 	float Lift = 0.0f;
 };
 
+/** Bones that swing by themselves on top of everything (KawaiiPhysics): a tail, crest leaves, a mane; see SetChainPhysics */
+struct FVaelChainPhysics
+{
+	/** Each root stays as the animation has it; the bones below it swing. A root without children (a crest leaf) swings itself
+	 *  when DummyLength is above 0 */
+	TArray<FName> Roots;
+
+	/** Bones the chains may not pass through: each runs as a capsule from the bone to its first child */
+	TArray<FName> Colliders;
+	float ColliderRadius = 8.0f;
+
+	float Damping = 0.15f;
+	float Stiffness = 0.12f;
+	float WorldDampingLocation = 0.6f;
+	float WorldDampingRotation = 0.6f;
+	float Radius = 3.0f;
+	float LimitAngle = 40.0f;
+	float DummyLength = 0.0f;
+	FVector Gravity = FVector(0.0f, 0.0f, -250.0f);
+};
+
 /** Evaluates the current sequence and, while a change is blending in, the one before it (on the animation worker thread) */
 struct FVaelSequenceAnimProxy : public FAnimInstanceProxy
 {
 	FVaelSequenceAnimProxy() = default;
 	explicit FVaelSequenceAnimProxy(UAnimInstance* Instance) : FAnimInstanceProxy(Instance) {}
 
+	virtual ~FVaelSequenceAnimProxy() override;
 	virtual void PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds) override;
+	virtual void Update(float DeltaSeconds) override;
 	virtual bool Evaluate(FPoseContext& Output) override;
+
+	/** Lets the chains swing (see UVaelSequenceAnimInstance::SetChainPhysics) */
+	void ApplyPhysics(FPoseContext& Output);
+	void BuildPhysics(UAnimInstance* InAnimInstance, const FVaelChainPhysics& Setup);
+	TSharedPtr<struct FAnimNode_KawaiiPhysics> Physics;
+	bool bPhysicsReady = false;
+	int32 PhysicsVersion = 0;
+	uint16 PhysicsBoneSerial = 0;
+	TArray<FBoneTransform> PhysicsOut;
+
+	/** Feet set further from or nearer to the hips along Forward (see UVaelSequenceAnimInstance::SetStride) */
+	float StrideScale = 1.0f;
+	FVector StrideForward = FVector::ForwardVector;
 
 	/** Lays the spine chain onto its targets (see UVaelSequenceAnimInstance::SetSpineTargets) */
 	void ApplySpine(FCompactPose& Pose) const;
@@ -170,6 +208,17 @@ public:
 		GroundPelvisShift = PelvisShift;
 	}
 
+	/** Lets chains of bones swing by themselves after everything else (KawaiiPhysics): a tail lags behind a turn and
+	 *  bounces after a leap. An empty list of roots switches it off */
+	void SetChainPhysics(const FVaelChainPhysics& Setup) { ChainPhysics = Setup; ++ChainPhysicsVersion; }
+
+	/**
+	 *  Stride warping: the limbs given to SetGrounding set their feet Scale times as far ahead of or behind the hips
+	 *  along Forward (component space) as the sequence does. With the play rate this matches any ground speed without
+	 *  sliding feet: speed = rate x stride.
+	 */
+	void SetStride(float Scale, const FVector& Forward) { StrideScale = Scale; StrideForward = Forward; }
+
 	/**
 	 *  Turns single bones on top of the sequence, each by a rotation in component space (what hangs on the bone
 	 *  follows): a head looking at its prey, ears twitching, a chest breathing. Scales (optional, one per bone)
@@ -231,4 +280,8 @@ private:
 	TArray<FName> TurnBones;
 	TArray<FQuat> Turns;
 	TArray<FVector> TurnScales;
+	FVaelChainPhysics ChainPhysics;
+	int32 ChainPhysicsVersion = 0;
+	float StrideScale = 1.0f;
+	FVector StrideForward = FVector::ForwardVector;
 };

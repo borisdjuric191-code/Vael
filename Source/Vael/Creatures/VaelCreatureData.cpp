@@ -347,6 +347,15 @@ void UVaelRankenluchsData::FillLifeSetup(FVaelLifeSetup& Setup) const
 		Setup.Tail.Add(*FString::Printf(TEXT("schweif_%02d"), Bone));
 	}
 	Setup.TailSweep = 16.0f;
+	Setup.Legs.Reset();
+	for (const TCHAR* Leg : { TEXT("vl"), TEXT("vr"), TEXT("hl"), TEXT("hr") })
+	{
+		FVaelGroundLimb Limb;
+		Limb.Upper = *FString::Printf(TEXT("bein_%s_oben"), Leg);
+		Limb.Lower = *FString::Printf(TEXT("bein_%s_unten"), Leg);
+		Limb.End = *FString::Printf(TEXT("bein_%s_mittelfuss"), Leg);
+		Setup.Legs.Add(Limb);
+	}
 }
 
 namespace
@@ -409,6 +418,20 @@ void UVaelRankenluchsGrossData::FillLifeSetup(FVaelLifeSetup& Setup) const
 	}
 	Setup.TailSweep = 16.0f;
 	Setup.Crest.Reset();
+	Setup.Legs.Reset();
+	for (const TCHAR* Side : { TEXT("l"), TEXT("r") })
+	{
+		FVaelGroundLimb Front;
+		Front.Upper = *FString::Printf(TEXT("oberarm_%s"), Side);
+		Front.Lower = *FString::Printf(TEXT("unterarm_%s"), Side);
+		Front.End = *FString::Printf(TEXT("mittelhand_%s"), Side);
+		Setup.Legs.Add(Front);
+		FVaelGroundLimb Hind;
+		Hind.Upper = *FString::Printf(TEXT("oberschenkel_%s"), Side);
+		Hind.Lower = *FString::Printf(TEXT("unterschenkel_%s"), Side);
+		Hind.End = *FString::Printf(TEXT("mittelfuss_%s"), Side);
+		Setup.Legs.Add(Hind);
+	}
 }
 
 UVaelRudelfuehrerData::UVaelRudelfuehrerData()
