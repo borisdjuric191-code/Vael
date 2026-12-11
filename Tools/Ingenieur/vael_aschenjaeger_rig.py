@@ -191,6 +191,7 @@ FOREARM_Z = (0.535, 0.61)
 GPF_TRIS = {"Kopf": 9000, "Brust": 30000, "Arme": 18000, "UnterarmL": 5000, "Beine": 28000, "Schild": 22000}
 # GPF: the back Tripo left open under the shell. The chest's front between BACK_Z is mirrored behind about the spine (BACK_Y),
 # its depth pressed to BACK_DEPTH so it stays under the shell, like his (vael_glutpanzer_rig.py BACK_MIRRORS)
+GPF_MIRROR_BACK = False
 GPF_BACK_Z = (0.48, 0.90)
 # what Tripo left behind there (dark, half-textured filler) goes: within this of the middle
 GPF_BACK_X = 0.13
@@ -618,7 +619,10 @@ def main():
         pieces[piece] = o
     bpy.data.objects.remove(src)
     if PROFILE == "GPF":
-        close_back(pieces["Brust"])
+        # the mirrored back (close_back) is off: Boris 11.12.2026 "das Spiegeln der vorderen Seite funktioniert nicht"; her
+        # Glutpanzer stays open under the shell until a new armour without a shield is made
+        if GPF_MIRROR_BACK:
+            close_back(pieces["Brust"])
         tidy_shell(pieces["Schild"])
 
     if UPRIGHT:
