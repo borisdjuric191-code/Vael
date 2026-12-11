@@ -221,7 +221,7 @@ public:
 	/** Sticks maggots on the trunk and limbs of a mannequin-boned body; they wriggle by their material */
 	static void AttachMaggots(USkeletalMeshComponent* Body, int32 Wanted, float Length, TArray<TObjectPtr<UStaticMeshComponent>>& Maggots, float Surface = 0.95f, bool bUpperOnly = false);
 
-	/** The visible body of a character that carries the trunk (the MetaHuman hanging on a player, or its own mesh) */
+	/** The visible body of a character that carries the trunk */
 	static USkeletalMeshComponent* FindTrunk(AActor* Actor);
 };
 

@@ -67,9 +67,13 @@ namespace
 	/** The point between the eyes of his Tripo heads (10.12.2026, measured in Blender: man and woman within a few mm), in the
 	 *  component space of the base body in its reference pose (+Y ahead); they have no eye bones */
 	const FVector TripoEyePoint(0.0f, 9.8f, 168.6f);
-	/** The goggles on the brow (Langfinger-Kluft): up and a little back from the eyes (face space, +Y ahead), tilted up (deg) */
-	const FVector GogglesBrowOffset(0.0f, -0.4f, 4.6f);
-	constexpr float GogglesBrowPitch = 10.0f;
+	/** How far the head rises out of the high fur collar of a set that leaves the face free (Langfinger), cm, man and woman:
+	 *  her chin sits lower and needs more (Boris 11.12.2026: "der sieht aus, als hätte er keinen Hals") */
+	constexpr float FreeHeadLift[2] = { 5.5f, 7.0f };
+	/** The goggles pushed up on the brow of his Tripo heads (11.12.2026): from the point between the eyes, +Y ahead; tilted far
+	 *  back so the lenses lie on the forehead at the hairline and the band runs above the ears */
+	const FVector TripoBrowOffset(0.0f, -0.4f, 4.6f);
+	constexpr float TripoBrowPitch = 45.0f;
 	/** The Doppelsichel of the Aschenjaeger (26.11.): damage per cut, the hold that makes the throw a curve round the aim point (s),
 	 *  how early before it arrives the button may go down to catch it (s), and how much faster and harder a caught throw is */
 	constexpr float SickleDamage = 16.0f;
@@ -235,7 +239,7 @@ UStaticMeshComponent* UVaelEngineerComponent::AttachPiece(UStaticMeshComponent* 
 		Component->SetCastShadow(true);
 		Component->RegisterComponent();
 	}
-	// Hung on a bone of the base look (the MetaHuman follows its pose); placed where it belongs on the body as the pose is now
+	// Hung on a bone of the base look; placed where it belongs on the body as the pose is now
 	USkeletalMeshComponent* Body = Player->GetMesh();
 	const FName Socket = Body->DoesSocketExist(Bone) ? Bone : NAME_None;
 	Component->AttachToComponent(Body, FAttachmentTransformRules::SnapToTargetNotIncludingScale, Socket);
@@ -323,11 +327,10 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		const FVaelGear* Gear = GetWorn(Place).IsNone() ? nullptr : VaelEngineerGear::Find(GetWorn(Place));
 		return Gear != nullptr ? FString::Printf(TEXT("SM_Ing_R_%s_%s"), *Gear->Set.ToString(), Part) : FString();
 	};
-	// The Glutpanzer (goal 16.11., Boris: "die Teile ersetzen den MetaHuman, angelegt so, wie Tripo sie gebaut hat"): the
-	// Schwarzglut set as the Tripo armour in its own proportions. Each worn place is a skeletal mesh of its own (Kopf, Brust, Arme,
-	// Beine on one skeleton, Tools/Ingenieur/vael_glutpanzer_rig.py) that follows the base body by the rotations of its bones,
-	// like the MetaHuman, and the part of the MetaHuman it covers is hidden: the legs from the hip down, the arms from the shoulder,
-	// the face and hair under the helmet, the shirt under the chest.
+	// The Glutpanzer (goal 16.11., Boris: "angelegt so, wie Tripo sie gebaut hat"): the Schwarzglut set as the Tripo armour in its
+	// own proportions. Each worn place is a skeletal mesh of its own (Kopf, Brust, Arme, Beine on one skeleton,
+	// Tools/Ingenieur/vael_glutpanzer_rig.py) that follows the base body by the rotations of its bones; what it covers of him is
+	// hidden by UpdateBaseCovered.
 	struct FGlutpanzerPiece { EVaelArmorPlace Place; const TCHAR* Piece; };
 	static const FGlutpanzerPiece Glutpanzer[] =
 	{
@@ -337,8 +340,6 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		{ EVaelArmorPlace::Arms, TEXT("UnterarmL") },
 	};
 	USkeletalMeshComponent* Base = Player->GetMesh();
-	// his own Tripo body since 10.12.2026; a MetaHuman only where one is still shown
-	USkeletalMeshComponent* Visible = Player->GetMetaHumanBody() != nullptr ? Player->GetMetaHumanBody() : Base;
 	TSet<EVaelArmorPlace> GlutpanzerPlaces;
 	GlutpanzerBodies.SetNum(UE_ARRAY_COUNT(Glutpanzer));
 	for (int32 Index = 0; Index < UE_ARRAY_COUNT(Glutpanzer); ++Index)
@@ -361,10 +362,10 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		}
 		else if (Gear != nullptr && Gear->Set == FName(TEXT("Langfinger")))
 		{
-			// the Langfinger-Kluft (29.11.): no Kopf mesh, so the face and hair of the MetaHuman stay (the hood lies in the chest piece)
+			// the Langfinger-Kluft (29.11.): no Kopf mesh, so his face and hair stay (the hood lies in the chest piece)
 			Path = FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Langfinger/Koerper/SKM_Ing_LF_%s.SKM_Ing_LF_%s"), Each.Piece, Each.Piece);
 		}
-		USkeletalMesh* Mesh = !Path.IsEmpty() && Visible != nullptr
+		USkeletalMesh* Mesh = !Path.IsEmpty()
 			? LoadObject<USkeletalMesh>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet)
 			: nullptr;
 		TObjectPtr<USkeletalMeshComponent>& Part = GlutpanzerBodies[Index];
@@ -407,59 +408,6 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 	UpdateShieldMeshes();
 	const auto Skip = [&GlutpanzerPlaces](EVaelArmorPlace Place) { return GlutpanzerPlaces.Contains(Place); };
 	CoveredPlaces = GlutpanzerPlaces;
-
-	// What the armour covers of the MetaHuman is hidden; what it no longer covers comes back
-	if (AActor* Human = Visible != nullptr && Visible != Base ? Visible->GetOwner() : nullptr)
-	{
-		const bool bHelmet = Skip(EVaelArmorPlace::Head);
-		const bool bChest = Skip(EVaelArmorPlace::Chest);
-		const TPair<FName, bool> Hidden[] =
-		{
-			{ TEXT("thigh_l"), Skip(EVaelArmorPlace::Legs) }, { TEXT("thigh_r"), Skip(EVaelArmorPlace::Legs) },
-			{ TEXT("upperarm_l"), Skip(EVaelArmorPlace::Arms) }, { TEXT("upperarm_r"), Skip(EVaelArmorPlace::Arms) },
-		};
-		TInlineComponentArray<UPrimitiveComponent*> HumanParts(Human);
-		for (UPrimitiveComponent* HumanPart : HumanParts)
-		{
-			const FString PartName = HumanPart->GetName();
-			if (HumanPart->GetClass()->GetName().Contains(TEXT("Groom")))
-			{
-				// hair, brows, lashes and beard would come through the helmet
-				HumanPart->SetVisibility(!bHelmet);
-				continue;
-			}
-			USkeletalMeshComponent* Skinned = Cast<USkeletalMeshComponent>(HumanPart);
-			if (Skinned == nullptr)
-			{
-				continue;
-			}
-			if (PartName == TEXT("Face"))
-			{
-				Skinned->SetVisibility(!bHelmet);
-				continue;
-			}
-			if (PartName != TEXT("Body"))
-			{
-				// the clothes of the MetaHuman: hidden under a whole chest and legs of the armour
-				Skinned->SetVisibility(!(bChest && Skip(EVaelArmorPlace::Legs)));
-			}
-			for (const TPair<FName, bool>& Bone : Hidden)
-			{
-				if (Skinned->GetBoneIndex(Bone.Key) == INDEX_NONE)
-				{
-					continue;
-				}
-				if (Bone.Value)
-				{
-					Skinned->HideBoneByName(Bone.Key, EPhysBodyOp::PBO_None);
-				}
-				else if (Skinned->IsBoneHiddenByName(Bone.Key))
-				{
-					Skinned->UnHideBoneByName(Bone.Key);
-				}
-			}
-		}
-	}
 
 	const FString Head = Skip(EVaelArmorPlace::Head) ? FString() : PieceName(EVaelArmorPlace::Head, TEXT("Kopf"));
 	if (!Head.IsEmpty() && Body->DoesSocketExist(TEXT("head")))
@@ -867,11 +815,11 @@ void UVaelEngineerComponent::UpdateCarriedMeshes()
 	}
 	if (bGoggles && AttachQuartzGoggles())
 	{
-		// the Quarzbrille sits on the face of the MetaHuman (25.11.)
+		// the Quarzbrille sits on his face (25.11., on the Tripo head since 10.12.2026)
 	}
 	else if (bGoggles)
 	{
-		// the MetaHuman may not be there yet: look again on the next update
+		// the head may not be there yet: look again on the next update
 		bShownGoggles = false;
 		const USkeletalMeshComponent* Body = Player->GetMesh();
 		const FVector Head = Body->DoesSocketExist(TEXT("head")) ? Body->GetSocketTransform(TEXT("head"), RTS_Actor).GetLocation() : FVector(0.0f, 0.0f, Half * 0.8f);
@@ -891,8 +839,7 @@ void UVaelEngineerComponent::UpdateBaseCovered()
 	{
 		return;
 	}
-	// Only his own Tripo body: a MetaHuman (if one is ever shown again) is covered by UpdateArmorMeshes itself
-	const bool bOwnBody = Player->IsEngineer() && Player->GetMetaHumanBody() == nullptr;
+	const bool bOwnBody = Player->IsEngineer();
 	const auto Covered = [this, bOwnBody](EVaelArmorPlace Place) { return bOwnBody && CoveredPlaces.Contains(Place); };
 	USkeletalMeshComponent* Base = Player->GetMesh();
 	// Boris 11.12.2026: a set is worn only whole and then replaces all of him; he shows only where it leaves something free (the
@@ -909,18 +856,22 @@ void UVaelEngineerComponent::UpdateBaseCovered()
 	{
 		bBaseHidden = false;
 		Base->VisibilityBasedAnimTickOption = Player->GetClass()->GetDefaultObject<AVaelCharacter>()->GetMesh()->VisibilityBasedAnimTickOption;
-		if (Player->GetMetaHumanBody() == nullptr)
-		{
-			Base->SetVisibility(true, false);
-		}
+		Base->SetVisibility(true, false);
 	}
-	// face and hair under the helmet; otherwise the head shows wherever no MetaHuman stands in for the body
+	// face and hair under the helmet
 	if (USkeletalMeshComponent* Head = Player->GetHeadMesh())
 	{
-		const bool bShow = Player->GetMetaHumanBody() == nullptr && !Covered(EVaelArmorPlace::Head);
+		const bool bShow = !Covered(EVaelArmorPlace::Head);
 		if (Head->IsVisible() != bShow)
 		{
 			Head->SetVisibility(bShow, false);
+		}
+		// a whole set that leaves the face free (Langfinger) has a high collar: the head rises out of it a little, else he
+		// looks as if he had no neck (Boris 11.12.2026); the seam at the neck stays under the collar
+		const FVector Lift(0.0f, 0.0f, bHideBody && bShow ? FreeHeadLift[Player->GetBaseLook() == 1 ? 1 : 0] : 0.0f);
+		if (!Head->GetRelativeLocation().Equals(Lift, 0.01f))
+		{
+			Head->SetRelativeLocation(Lift);
 		}
 	}
 }
@@ -928,28 +879,17 @@ void UVaelEngineerComponent::UpdateBaseCovered()
 bool UVaelEngineerComponent::AttachQuartzGoggles()
 {
 	// The Quarzbrille (Tools/Ingenieur/vael_ingenieur_werkstuecke.py, VAEL_ING_BRILLE) is built round the point between the
-	// eyes, +X ahead, +Z up. It hangs on the head bone of the MetaHuman's face: the place is reckoned from the eye bones of
-	// the face in its reference pose (the face looks along +Y of its component), so it follows every turn and nod of the head.
+	// eyes, +X ahead, +Z up. It hangs on the head bone of his Tripo head (10.12.2026), which has no eye bones: the point between
+	// the eyes is measured (TripoEyePoint) in its reference pose (+Y ahead), so it follows every turn and nod of the head and
+	// rises with the head out of a high collar.
 	AVaelCharacter* Player = GetPlayer();
-	const USkeletalMeshComponent* Body = Player != nullptr ? Player->GetMetaHumanBody() : nullptr;
-	USkeletalMeshComponent* Face = nullptr;
-	if (Body != nullptr)
-	{
-		TInlineComponentArray<USkeletalMeshComponent*> HumanParts(Body->GetOwner());
-		for (USkeletalMeshComponent* Part : HumanParts)
-		{
-			Face = Part->GetFName() == TEXT("Face") ? Part : Face;
-		}
-	}
 	// the Tripo goggles (26.11., Tools/Ingenieur/vael_tripo_werkstuecke.py, same origin and axes) before the Blender ones
 	UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Werkstuecke/SM_Ing_Quarzbrille_Tripo.SM_Ing_Quarzbrille_Tripo"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	if (Mesh == nullptr)
 	{
 		Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Werkstuecke/SM_Ing_Quarzbrille.SM_Ing_Quarzbrille"), nullptr, LOAD_NoWarn | LOAD_Quiet);
 	}
-	// his own Tripo head (10.12.2026) has no face of its own with eye bones: the goggles hang on the head bone of the base body
-	const bool bTripoHead = Face == nullptr && Body == nullptr && Player != nullptr && Player->IsEngineer();
-	USkeletalMeshComponent* OnMesh = bTripoHead ? Player->GetMesh() : Face;
+	USkeletalMeshComponent* OnMesh = Player != nullptr && Player->IsEngineer() ? Player->GetHeadMesh() : nullptr;
 	const USkeletalMesh* FaceMesh = OnMesh != nullptr ? OnMesh->GetSkeletalMeshAsset() : nullptr;
 	if (Mesh == nullptr || FaceMesh == nullptr)
 	{
@@ -970,18 +910,17 @@ bool UVaelEngineerComponent::AttachQuartzGoggles()
 		}
 		return true;
 	};
-	FTransform Head, EyeL, EyeR;
-	if (!InComponent(TEXT("head"), Head) || (!bTripoHead && (!InComponent(TEXT("FACIAL_L_Eye"), EyeL) || !InComponent(TEXT("FACIAL_R_Eye"), EyeR))))
+	FTransform Head;
+	if (!InComponent(TEXT("head"), Head))
 	{
 		return false;
 	}
-	const FVector Eyes = bTripoHead ? TripoEyePoint : (EyeL.GetLocation() + EyeR.GetLocation()) * 0.5f;
-	FTransform OnFace(FRotationMatrix::MakeFromXZ(FVector(0.0f, 1.0f, 0.0f), FVector::UpVector).ToQuat(), Eyes + QuartzGogglesOffset);
+	FTransform OnFace(FRotationMatrix::MakeFromXZ(FVector(0.0f, 1.0f, 0.0f), FVector::UpVector).ToQuat(), TripoEyePoint + QuartzGogglesOffset);
 	if (bShownGogglesOnBrow)
 	{
 		// pushed up on the brow (Langfinger-Kluft), the lenses tilted to the sky
-		OnFace.SetLocation(OnFace.GetLocation() + GogglesBrowOffset);
-		OnFace.SetRotation(OnFace.GetRotation() * FRotator(GogglesBrowPitch, 0.0f, 0.0f).Quaternion());
+		OnFace.SetLocation(OnFace.GetLocation() + TripoBrowOffset);
+		OnFace.SetRotation(OnFace.GetRotation() * FRotator(TripoBrowPitch, 0.0f, 0.0f).Quaternion());
 	}
 	if (GogglesMesh == nullptr)
 	{
@@ -3564,7 +3503,7 @@ void UVaelEngineerComponent::ShowBall(bool bShown)
 	bBallShown = bShown;
 	BallSince = Now();
 
-	// The whole hero, the MetaHuman body, the armour and whatever he carries, hides while the ball rolls; only what this
+	// The whole hero, his body, the armour and whatever he carries, hides while the ball rolls; only what this
 	// hid comes back (the armour's own visibility, set every frame, stays untouched)
 	if (bShown)
 	{
@@ -3622,10 +3561,6 @@ void UVaelEngineerComponent::HideHeroForBall()
 	}
 	// Every frame of the roll: whatever of him is shown, also what was made only now (a weapon, armour put on), hides
 	TArray<AActor*> Owners = { Player };
-	if (USkeletalMeshComponent* Human = Player->GetMetaHumanBody())
-	{
-		Owners.AddUnique(Human->GetOwner());
-	}
 	for (AActor* Each : Owners)
 	{
 		TInlineComponentArray<UPrimitiveComponent*> Pieces(Each);

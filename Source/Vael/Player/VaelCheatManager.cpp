@@ -1245,13 +1245,7 @@ void UVaelCheatManager::VaelGestalt(const FString& Look)
 	const APlayerController* PlayerController = GetOuterAPlayerController();
 	if (AVaelCharacter* Player = PlayerController != nullptr ? PlayerController->GetPawn<AVaelCharacter>() : nullptr)
 	{
-		const bool bMetaHuman = Look.StartsWith(TEXT("meta"), ESearchCase::IgnoreCase);
-		Player->SetMetaHumanByDefault(bMetaHuman);
-		Player->SetMetaHumanShown(bMetaHuman);
-		if (!bMetaHuman)
-		{
-			Player->SetBaseLook(Look.StartsWith(TEXT("f"), ESearchCase::IgnoreCase) || Look.StartsWith(TEXT("w"), ESearchCase::IgnoreCase) ? 1 : 0);
-		}
+		Player->SetBaseLook(Look.StartsWith(TEXT("f"), ESearchCase::IgnoreCase) || Look.StartsWith(TEXT("w"), ESearchCase::IgnoreCase) ? 1 : 0);
 	}
 }
 
@@ -1264,14 +1258,8 @@ void UVaelCheatManager::VaelDodge()
 	}
 }
 
-void UVaelCheatManager::VaelFrameTest(int32 ExtraMetaHumans)
+void UVaelCheatManager::VaelFrameTest()
 {
-	const APlayerController* PlayerController = GetOuterAPlayerController();
-	if (AVaelCharacter* Player = PlayerController != nullptr ? PlayerController->GetPawn<AVaelCharacter>() : nullptr)
-	{
-		Player->SpawnMetaHumanCopies(ExtraMetaHumans);
-	}
-
 	// Waits 3 s for everything to settle, samples for 5 s and writes the means to the log
 	struct FFrameSamples
 	{
@@ -1282,7 +1270,7 @@ void UVaelCheatManager::VaelFrameTest(int32 ExtraMetaHumans)
 	TSharedRef<FFrameSamples> Samples = MakeShared<FFrameSamples>();
 	TSharedRef<FTimerHandle> Handle = MakeShared<FTimerHandle>();
 	UWorld* World = GetWorld();
-	World->GetTimerManager().SetTimer(*Handle, FTimerDelegate::CreateWeakLambda(this, [this, Samples, Handle, World, ExtraMetaHumans]()
+	World->GetTimerManager().SetTimer(*Handle, FTimerDelegate::CreateWeakLambda(this, [this, Samples, Handle, World]()
 	{
 		Samples->Age += 0.02f;
 		if (Samples->Age < 3.0f)
@@ -1297,8 +1285,8 @@ void UVaelCheatManager::VaelFrameTest(int32 ExtraMetaHumans)
 		if (Samples->Age >= 8.0f)
 		{
 			const double Num = Samples->Num;
-			UE_LOG(LogVael, Display, TEXT("Frame test (%d extra): frame %.1f ms, game %.1f ms, render %.1f ms, GPU %.1f ms"),
-				ExtraMetaHumans, Samples->Frame / Num, Samples->Game / Num, Samples->Render / Num, Samples->Gpu / Num);
+			UE_LOG(LogVael, Display, TEXT("Frame test: frame %.1f ms, game %.1f ms, render %.1f ms, GPU %.1f ms"),
+				Samples->Frame / Num, Samples->Game / Num, Samples->Render / Num, Samples->Gpu / Num);
 			World->GetTimerManager().ClearTimer(*Handle);
 		}
 	}), 0.02f, true);
@@ -2897,27 +2885,18 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 			}
 		}
 	};
-	// Where the Glutpanzer sits against the body that is seen (goal 16.11.): "panzerlage" logs bounds of the helmet, of the face
-	// and of the body of the MetaHuman, and where its head bone is
+	// Where the Glutpanzer sits against his body (goal 16.11.): "panzerlage" logs the bounds of body, head and armour pieces
 	if (What == TEXT("panzerlage"))
 	{
-		USkeletalMeshComponent* Shown = Player->GetMetaHumanBody();
 		const auto Report = [](const TCHAR* Label, const FBoxSphereBounds& B)
 		{
 			UE_LOG(LogVael, Display, TEXT("[Panzerlage] %s z %.1f..%.1f  x %.1f..%.1f  y %.1f..%.1f"), Label, B.Origin.Z - B.BoxExtent.Z, B.Origin.Z + B.BoxExtent.Z,
 				B.Origin.X - B.BoxExtent.X, B.Origin.X + B.BoxExtent.X, B.Origin.Y - B.BoxExtent.Y, B.Origin.Y + B.BoxExtent.Y);
 		};
-		if (Shown != nullptr)
-		{
-			Report(TEXT("MH body"), Shown->Bounds);
-			UE_LOG(LogVael, Display, TEXT("[Panzerlage] MH head bone %s, actor %s, MH scale %s"), *Shown->GetSocketLocation(TEXT("head")).ToString(),
-				*Player->GetActorLocation().ToString(), *Shown->GetComponentScale().ToString());
-			TInlineComponentArray<USkeletalMeshComponent*> Parts(Shown->GetOwner());
-			for (USkeletalMeshComponent* Part : Parts)
-			{
-				Report(*Part->GetName(), Part->Bounds);
-			}
-		}
+		Report(TEXT("body"), Player->GetMesh()->Bounds);
+		Report(TEXT("head"), Player->GetHeadMesh()->Bounds);
+		UE_LOG(LogVael, Display, TEXT("[Panzerlage] head bone %s, actor %s"), *Player->GetMesh()->GetSocketLocation(TEXT("head")).ToString(),
+			*Player->GetActorLocation().ToString());
 		TInlineComponentArray<UStaticMeshComponent*> Pieces(Player);
 		for (UStaticMeshComponent* Piece : Pieces)
 		{
@@ -2933,10 +2912,9 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 	if (What == TEXT("knochen"))
 	{
 		Player->SetHero(EVaelHeroClass::Engineer, false);
-		// the visible body (the MetaHuman) if there is one, its bones in its own component space; else the base look in actor space
-		USkeletalMeshComponent* Shown = Player->GetMetaHumanBody();
-		USkeletalMeshComponent* Body = Shown != nullptr ? Shown : Player->GetMesh();
-		const FTransform Space = Shown != nullptr ? FTransform::Identity : Body->GetRelativeTransform();
+		// his body, its bones in actor space
+		USkeletalMeshComponent* Body = Player->GetMesh();
+		const FTransform Space = Body->GetRelativeTransform();
 		const FReferenceSkeleton& Skeleton = Body->GetSkeletalMeshAsset()->GetRefSkeleton();
 		FString Json = FString::Printf(TEXT("{\"mesh\": \"%s\", \"component\": {\"loc\": [%f, %f, %f], \"yaw\": %f}, \"bones\": {"),
 			*Body->GetSkeletalMeshAsset()->GetPathName(), Body->GetRelativeLocation().X, Body->GetRelativeLocation().Y, Body->GetRelativeLocation().Z, Body->GetRelativeRotation().Yaw);
@@ -2976,45 +2954,6 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 			FillMaterials();
 			const bool bGlass = Engineer->Build(FName(*Id), true) || Engineer->HasBuilt(FName(*Id));
 			UE_LOG(LogVael, Display, TEXT("[Brille] glass %s built %d, in the frame %s, fire 100 -> %.0f"), *Id, bGlass, *Engineer->GetGlass().ToString(), Engineer->ScaleIncoming(100.0f, nullptr, true));
-		}
-		return;
-	}
-	// The face of the MetaHuman (25.11., fitting the Quarzbrille): "gesicht" logs the skeletal parts of the MetaHuman and, in the
-	// face, the eye and head bones in its component space (reference pose)
-	if (What == TEXT("gesicht"))
-	{
-		Player->SetHero(EVaelHeroClass::Engineer, false);
-		const USkeletalMeshComponent* Body = Player->GetMetaHumanBody();
-		AActor* Human = Body != nullptr ? Body->GetOwner() : nullptr;
-		if (Human == nullptr)
-		{
-			UE_LOG(LogVael, Display, TEXT("[Gesicht] no MetaHuman"));
-			return;
-		}
-		TInlineComponentArray<USkeletalMeshComponent*> Parts(Human);
-		for (USkeletalMeshComponent* Part : Parts)
-		{
-			const USkeletalMesh* Mesh = Part->GetSkeletalMeshAsset();
-			UE_LOG(LogVael, Display, TEXT("[Gesicht] part %s mesh %s parent %s"), *Part->GetName(), *GetNameSafe(Mesh), *GetNameSafe(Part->GetAttachParent()));
-			if (Mesh == nullptr)
-			{
-				continue;
-			}
-			const FReferenceSkeleton& Skeleton = Mesh->GetRefSkeleton();
-			for (int32 BoneIndex = 0; BoneIndex < Skeleton.GetNum(); ++BoneIndex)
-			{
-				const FString Name = Skeleton.GetBoneName(BoneIndex).ToString();
-				if (Name == TEXT("head") || Name.Contains(TEXT("_Eye")) && !Name.Contains(TEXT("lid")) && !Name.Contains(TEXT("Lid")) || Name.Contains(TEXT("Forehead")) || Name == TEXT("FACIAL_C_Nose"))
-				{
-					FTransform InComponent = FTransform::Identity;
-					for (int32 Index = BoneIndex; Index != INDEX_NONE; Index = Skeleton.GetParentIndex(Index))
-					{
-						InComponent = InComponent * Skeleton.GetRefBonePose()[Index];
-					}
-					UE_LOG(LogVael, Display, TEXT("[Gesicht]   %s: loc %s rot %s"), *Name, *InComponent.GetLocation().ToString(), *InComponent.Rotator().ToString());
-				}
-			}
-			UE_LOG(LogVael, Display, TEXT("[Gesicht]   bounds %s / %s, comp rel %s"), *Part->Bounds.Origin.ToString(), *Part->Bounds.BoxExtent.ToString(), *Part->GetRelativeTransform().ToString());
 		}
 		return;
 	}
@@ -4980,10 +4919,6 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		// The same, but everything of the hero hidden except the shell, to see the shield alone
 		VaelIngenieur(TEXT("panzerschild"), Id);
 		TArray<AActor*> Owners = { Player };
-		if (USkeletalMeshComponent* Human = Player->GetMetaHumanBody())
-		{
-			Owners.AddUnique(Human->GetOwner());
-		}
 		for (AActor* Each : Owners)
 		{
 			TInlineComponentArray<UPrimitiveComponent*> Parts(Each);

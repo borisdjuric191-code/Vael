@@ -484,10 +484,10 @@ void AVaelShowcase::Tick(float DeltaSeconds)
 				: HeroView == TEXT("Legs") ? FVector(230.0f, -150.0f, -10.0f) : FVector(300.0f, -140.0f, 90.0f);
 			FVector Focus = PlayerPawn->GetActorLocation() + (HeroView.StartsWith(TEXT("Kopf")) ? FVector(0.0f, 0.0f, 84.0f) : HeroView == TEXT("Far") ? PlayerPawn->GetActorForwardVector() * 250.0f : HeroView == TEXT("Legs") ? FVector(0.0f, 0.0f, -55.0f) : FVector(0.0f, 0.0f, 20.0f));
 			FVector Eye = PlayerPawn->GetActorLocation() + FRotator(0.0f, PlayerPawn->GetActorRotation().Yaw, 0.0f).RotateVector(Offset);
-			// =Kopf, =KopfSeite, =KopfHinten: on the head of the MetaHuman, by the way its face looks (+Y of its body), for what
+			// =Kopf, =KopfSeite, =KopfHinten: on his head, by the way his face looks (+Y of his body), for what
 			// it wears on the head
 			const AVaelCharacter* Hero = Cast<AVaelCharacter>(PlayerPawn);
-			if (const USkeletalMeshComponent* Human = HeroView.StartsWith(TEXT("Kopf")) && Hero != nullptr ? Hero->GetMetaHumanBody() : nullptr)
+			if (const USkeletalMeshComponent* Human = HeroView.StartsWith(TEXT("Kopf")) && Hero != nullptr ? Hero->GetMesh() : nullptr)
 			{
 				const FVector Ahead = Human->GetRightVector().GetSafeNormal2D();
 				const FVector Side = FVector::CrossProduct(FVector::UpVector, Ahead);

@@ -183,7 +183,7 @@ void UVaelHitFeedbackSubsystem::Flash(AActor* Target, const FLinearColor& Color,
 		FFlash& Added = Flashes.AddDefaulted_GetRef();
 		Added.Target = Target;
 		Added.Slot = Slot;
-		// the body and what hangs on it (the MetaHuman of a hero is an actor of its own, attached to the mesh)
+		// the body and the actors that hang on it
 		TArray<AActor*> Parts;
 		Target->GetAttachedActors(Parts, true, true);
 		Parts.Add(Target);

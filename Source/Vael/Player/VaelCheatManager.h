@@ -138,7 +138,7 @@ public:
 	UFUNCTION(Exec)
 	void VaelBogen(int32 Choice = -1);
 
-	/** Switches the base look of the player: "Mann", "Frau" or "MetaHuman". Example: VaelGestalt Frau */
+	/** Switches the base look of the player: "Mann" or "Frau". Example: VaelGestalt Frau */
 	UFUNCTION(Exec)
 	void VaelGestalt(const FString& Look);
 
@@ -146,9 +146,9 @@ public:
 	UFUNCTION(Exec)
 	void VaelDodge();
 
-	/** Measures frame times for 5 s and logs them, after adding that many MetaHumans around the player. Example: VaelFrameTest 3 */
+	/** Measures frame times for 5 s and logs them. Example: VaelFrameTest */
 	UFUNCTION(Exec)
-	void VaelFrameTest(int32 ExtraMetaHumans = 0);
+	void VaelFrameTest();
 
 	/** Combat load test (Boris 2026-11-27: "beim Kaempfen wird es sehr stockend"): spawns a mixed pack of enemies around the player
 	 *  (God mode on), casts a different formula at the nearest one every 0.5 s and logs frame times for the given seconds:

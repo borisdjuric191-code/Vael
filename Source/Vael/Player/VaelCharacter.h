@@ -142,27 +142,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	TSoftClassPtr<UAnimInstance> MageAnimClass = TSoftClassPtr<UAnimInstance>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Mage/ABP_Mage.ABP_Mage_C")));
 
-	/** The MetaHumans of the other classes (Boris 2026-11-08): the engineer, stocky, and the Floromantin, slender; used once
-	 *  built (Tools/Kreaturenfabrik/unreal/vael_metahuman_klassen.py), the base look until then */
-	UPROPERTY(EditAnywhere, Category="Appearance")
-	TSoftClassPtr<AActor> EngineerMetaHumanClass = TSoftClassPtr<AActor>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MH_Ingenieur_Build/MH_Ingenieur/BP_MH_Ingenieur.BP_MH_Ingenieur_C")));
-
-	/** Empty for now (2026-11-08): a female face needs a female preset of the MetaHuman Creator as its start, which can't be made
-	 *  by script; copied from the mage the Floromantin stays male. She keeps her own model until Boris makes the start in the Creator */
-	UPROPERTY(EditAnywhere, Category="Appearance")
-	TSoftClassPtr<AActor> FloromantMetaHumanClass;
-
-	/** The MetaHuman of the class and body played now, null if there is none (yet) */
-	TSoftClassPtr<AActor> GetClassMetaHuman() const;
-
 	float FigureHeight = 0.0f;
 	float FigureBuild = 0.0f;
 	FVector OriginalMeshScale = FVector::OneVector;
 	bool bOriginalMeshScaleSet = false;
 	FVector GetFigureScale() const;
-
-	/** Shows the MetaHuman of the class by default (VaelGestalt switches by hand); off with -VaelNoMetaHuman */
-	bool bMetaHumanByDefault = true;
 
 	/** Body of the two base looks of the mage in the starting robe (creature factory, humans), male and female. The man is the Tripo Smart Mesh with rigged fingers (vael_mensch_tripo_rig.py). Empty or missing: the template mannequin stays. */
 	UPROPERTY(EditAnywhere, Category="Appearance")
@@ -183,7 +167,7 @@ protected:
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/MagierFrau/SK_MagierFrau_Haende.SK_MagierFrau_Haende"))) };
 
 	/** Body and head of the engineer, man and woman (Boris 10.12.2026: Tripo craftsmen with rigged fingers, vael_mensch_tripo_rig.py),
-	 *  in place of his MetaHuman; the armour hides what it covers of them (UVaelEngineerComponent::UpdateBaseCovered) */
+	 * ; the armour hides what it covers of them (UVaelEngineerComponent::UpdateBaseCovered) */
 	UPROPERTY(EditAnywhere, Category="Appearance")
 	TSoftObjectPtr<USkeletalMesh> EngineerBodyMeshes[2] = {
 		TSoftObjectPtr<USkeletalMesh>(FSoftObjectPath(TEXT("/Game/Vael/Characters/Menschen/IngenieurMann/SK_IngenieurMann_Koerper.SK_IngenieurMann_Koerper"))),
@@ -223,10 +207,6 @@ protected:
 	FName MarkerColorParameter = TEXT("Color");
 
 public:
-
-	/** The body of the MetaHuman shown (its part "Body"), null while the base look is shown: armour that must sit on the visible
-	 *  body hangs on its bones (the Glutpanzer, goal 16.11.) */
-	USkeletalMeshComponent* GetMetaHumanBody() const;
 
 	/** The head of the base look, its own mesh on the bones of the body (a helmet hides it) */
 	USkeletalMeshComponent* GetHeadMesh() const { return HeadMesh; }
@@ -270,23 +250,17 @@ public:
 	/** Gives the character one of the base looks of its class: 0 the man, 1 the woman. Body and head are separate parts. */
 	void SetBaseLook(int32 LookIndex);
 
-	/** Shows the MetaHuman body instead of the base look. The base look stays hidden underneath and keeps animating: the body follows it. */
-	void SetMetaHumanShown(bool bShown);
+	/** Shows the base look again (body, head, hands) after something hid it */
+	void ShowBaseLook();
 
 	/** Lets the base look talk: its head moves jaw and lips (morph targets Kiefer, Mund_O, Mund_Breit) in a speaking rhythm until stopped. Heads without these morph targets stay still. */
 	void SetTalking(bool bTalk, bool bHoldOpen = false);
 	bool IsTalking() const { return bTalking; }
 
-	/** Whether the MetaHuman of the class is shown whenever class or body change (VaelGestalt turns it off and on) */
-	void SetMetaHumanByDefault(bool bOn) { bMetaHumanByDefault = bOn; }
-
 	/** The figure of the page "Gestalt": height -1..1 (5 % either way), build -1..1 within the range of the class */
 	void ApplyFigure(float InHeight, float InBuild);
 	float GetFigureHeight() const { return FigureHeight; }
 	float GetFigureBuild() const { return FigureBuild; }
-
-	/** Performance test: more MetaHumans standing around the player and moving with it, the cost of a co-op group */
-	void SpawnMetaHumanCopies(int32 Count);
 
 	/** Turns the character into a mage or a Floromant, man or woman: body, wings, Saft or mana and what the buttons do */
 	void SetHero(EVaelHeroClass InClass, bool bFemale);
@@ -461,13 +435,6 @@ private:
 	float TalkTime = 0.0f;
 	bool bTalkHoldOpen = false;
 	void UpdateTalking(float DeltaSeconds);
-
-	/** Lets the body of an assembled MetaHuman follow the mesh of this character */
-	void FollowMesh(AActor* Human);
-
-	/** The MetaHuman while it is shown, attached to the mesh */
-	UPROPERTY(Transient)
-	TObjectPtr<AActor> MetaHuman;
 
 	/** Class the player plays, and whether it was set yet */
 	EVaelHeroClass HeroClass = EVaelHeroClass::Mage;

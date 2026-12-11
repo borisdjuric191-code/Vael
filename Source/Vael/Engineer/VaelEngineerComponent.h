@@ -596,7 +596,7 @@ private:
 	FString ShownArmor;
 	void UpdateArmorMeshes();
 
-	/** The places a Tripo armour body covers now; on his own Tripo body (no MetaHuman) these parts are hidden */
+	/** The places a Tripo armour body covers now; on his own Tripo body these parts are hidden */
 	TSet<EVaelArmorPlace> CoveredPlaces;
 	/** A whole set worn hides his Tripo base body entirely (Boris 11.12.2026), the head only under a helmet; all comes back when
 	 *  taken off or when he is no engineer. Checked every frame, cheap, since class or body changes show the base again */

@@ -611,7 +611,7 @@ namespace
 		// --- Langfinger-Kluft (Boris 29.11., Tripo model the same day, Docs/Ingenieur_Aschenmark_Materialien.md 6e): the first
 		// armour, no idea needed. The Schleieraffe's pockets: its veil fur lines the pouches, its clasping fingers are the buckles
 		// and hooks, its glow eyes the lenses; a little slag iron on the shoulders. Little armour, much room. The hood is pushed
-		// back: the face stays the MetaHuman's (no Kopf mesh), the Spürbrille sits on the brow
+		// back: his face stays free (no Kopf mesh), the Spürbrille sits on the brow
 		{
 			const FName Set(TEXT("Langfinger"));
 			const FLinearColor Leather = GearRgb(88, 66, 48);

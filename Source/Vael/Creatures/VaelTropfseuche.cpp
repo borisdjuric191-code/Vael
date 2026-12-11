@@ -190,7 +190,7 @@ void UVaelSeuchenBefall::BuildShell()
 	}
 	// A second skin over every visible body mesh that follows its pose: the overlay slot of the player belongs to the
 	// balance mark, so the film can't go there
-	// The player's own meshes are mostly hidden: the look shown is a MetaHuman actor hanging on the body
+	// Every skinned mesh of the character, and of the actors hanging on it
 	TArray<USkeletalMeshComponent*> Bodies;
 	Owner->GetComponents<USkeletalMeshComponent>(Bodies);
 	TArray<AActor*> Attached;

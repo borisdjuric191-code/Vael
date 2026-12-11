@@ -23,7 +23,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/SkeletalMesh.h"
-#include "Player/VaelPoseFollowerAnimInstance.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "Floromant/VaelFairyWingsComponent.h"
@@ -199,26 +198,6 @@ void AVaelCharacter::SetBaseLook(int32 LookIndex)
 	SetHero(HeroClass, LookIndex == 1);
 }
 
-void AVaelCharacter::FollowMesh(AActor* Human)
-{
-	// The body of the MetaHuman follows the base look bone by bone; the face follows the body by itself.
-	// Mage and engineer have no MetaHuman any more (Boris 10.12.2026: all figures from Tripo); only the performance test
-	// (SpawnMetaHumanCopies) still stands the old engineer around the player.
-	TInlineComponentArray<USkeletalMeshComponent*> Meshes(Human);
-	for (USkeletalMeshComponent* Part : Meshes)
-	{
-		if (Part->GetFName() == TEXT("Body"))
-		{
-			Part->SetAnimInstanceClass(UVaelPoseFollowerAnimInstance::StaticClass());
-			Part->AddTickPrerequisiteComponent(GetMesh());
-			if (UVaelPoseFollowerAnimInstance* Follower = Cast<UVaelPoseFollowerAnimInstance>(Part->GetAnimInstance()))
-			{
-				Follower->SetSource(GetMesh());
-			}
-		}
-	}
-}
-
 FVector AVaelCharacter::GetFigureScale() const
 {
 	float Slender = 1.0f;
@@ -237,81 +216,20 @@ void AVaelCharacter::ApplyFigure(float InHeight, float InBuild)
 	{
 		return;
 	}
-	// The base look and the MetaHuman over it grow and broaden together; the feet stay on the ground (pivot at the feet)
+	// The base look grows and broadens; the feet stay on the ground (pivot at the feet)
 	const FVector Figure = GetFigureScale();
 	DefaultMeshScale = OriginalMeshScale * Figure;
 	GetMesh()->SetRelativeScale3D(DefaultMeshScale);
-	if (MetaHuman != nullptr)
-	{
-		MetaHuman->SetActorScale3D(Figure);
-	}
 }
 
-TSoftClassPtr<AActor> AVaelCharacter::GetClassMetaHuman() const
+void AVaelCharacter::ShowBaseLook()
 {
-	switch (HeroClass)
-	{
-	case EVaelHeroClass::Floromant: return BaseLook == 1 ? FloromantMetaHumanClass : TSoftClassPtr<AActor>();
-	default: return TSoftClassPtr<AActor>();   // mage and engineer: their base looks from Tripo (10.12.2026)
-	}
-}
-
-void AVaelCharacter::SpawnMetaHumanCopies(int32 Count)
-{
-	UClass* MetaHumanActorClass = VaelAssets::LoadOptionalClass(EngineerMetaHumanClass);
-	for (int32 Index = 0; MetaHumanActorClass != nullptr && Index < Count; ++Index)
-	{
-		FActorSpawnParameters SpawnParameters;
-		SpawnParameters.Owner = this;
-		SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		const FVector Offset = FRotator(0.0f, 120.0f * Index, 0.0f).RotateVector(FVector(160.0f, 0.0f, 0.0f));
-		if (AActor* Copy = GetWorld()->SpawnActor<AActor>(MetaHumanActorClass, GetMesh()->GetComponentTransform(), SpawnParameters))
-		{
-			Copy->SetActorEnableCollision(false);
-			Copy->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-			Copy->SetActorRelativeLocation(Offset);
-			FollowMesh(Copy);
-		}
-	}
-}
-
-void AVaelCharacter::SetMetaHumanShown(bool bShown)
-{
-	// The MetaHuman of the class and body played now; a class without one keeps its base look
-	const TSoftClassPtr<AActor> WantedClass = GetClassMetaHuman();
-	UClass* MetaHumanActorClass = bShown && !WantedClass.IsNull() ? VaelAssets::LoadOptionalClass(WantedClass) : nullptr;
-	if (MetaHuman != nullptr && MetaHuman->GetClass() == MetaHumanActorClass)
-	{
-		return;
-	}
-	if (MetaHuman != nullptr)
-	{
-		MetaHuman->Destroy();
-		MetaHuman = nullptr;
-	}
-	if (MetaHumanActorClass != nullptr)
-	{
-		FActorSpawnParameters SpawnParameters;
-		SpawnParameters.Owner = this;
-		SpawnParameters.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-		MetaHuman = GetWorld()->SpawnActor<AActor>(MetaHumanActorClass, GetMesh()->GetComponentTransform(), SpawnParameters);
-	}
-
-	if (MetaHuman != nullptr)
-	{
-		MetaHuman->SetActorEnableCollision(false);
-		MetaHuman->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-		MetaHuman->SetActorScale3D(GetFigureScale());
-
-		FollowMesh(MetaHuman);
-	}
-
-	// Hidden, the base look must keep animating: the sockets and the MetaHuman hang on its bones
-	const bool bMetaHumanShown = MetaHuman != nullptr;
-	GetMesh()->SetVisibility(!bMetaHumanShown, false);
-	HeadMesh->SetVisibility(!bMetaHumanShown, false);
-	HandMesh->SetVisibility(!bMetaHumanShown, false);
-	GetMesh()->VisibilityBasedAnimTickOption = bMetaHumanShown ? EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones : GetClass()->GetDefaultObject<AVaelCharacter>()->GetMesh()->VisibilityBasedAnimTickOption;
+	// All figures are his own Tripo meshes since 11.12.2026 (the MetaHumans are gone): the base look shows; what an armour
+	// covers is hidden again by the engineer on his next tick
+	GetMesh()->SetVisibility(true, false);
+	HeadMesh->SetVisibility(true, false);
+	HandMesh->SetVisibility(true, false);
+	GetMesh()->VisibilityBasedAnimTickOption = GetClass()->GetDefaultObject<AVaelCharacter>()->GetMesh()->VisibilityBasedAnimTickOption;
 }
 
 void AVaelCharacter::SetTalking(bool bTalk, bool bHoldOpen)
@@ -408,7 +326,7 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	{
 		if (GetWorld() != nullptr && GetWorld()->HasBegunPlay())
 		{
-			SetMetaHumanShown(bMetaHumanByDefault);
+			ShowBaseLook();
 		}
 		return;
 	}
@@ -439,7 +357,7 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	ApplyFigure(FigureHeight, FigureBuild);
 	if (GetWorld() != nullptr && GetWorld()->HasBegunPlay())
 	{
-		SetMetaHumanShown(bMetaHumanByDefault);
+		ShowBaseLook();
 	}
 }
 
@@ -453,12 +371,11 @@ void AVaelCharacter::BeginPlay()
 		GetMesh()->SetAnimInstanceClass(AnimClass);
 	}
 
-	bMetaHumanByDefault = !FParse::Param(FCommandLine::Get(), TEXT("VaelNoMetaHuman"));
 	if (!bHeroSet)
 	{
 		SetHero(EVaelHeroClass::Mage, false);
 	}
-	SetMetaHumanShown(bMetaHumanByDefault);
+	ShowBaseLook();
 
 	LoadedDodgeMontage = VaelAssets::LoadOptional(DodgeMontage);
 	LoadedSpellDashMontage = VaelAssets::LoadOptional(SpellDashMontage);
@@ -1640,21 +1557,4 @@ void AVaelCharacter::SetBurden(float SpeedMultiplier, float Duration)
 {
 	BurdenMultiplier = FMath::Clamp(SpeedMultiplier, 0.0f, 1.0f);
 	BurdenEndTime = GetWorld()->GetTimeSeconds() + Duration;
-}
-
-USkeletalMeshComponent* AVaelCharacter::GetMetaHumanBody() const
-{
-	if (MetaHuman == nullptr)
-	{
-		return nullptr;
-	}
-	TInlineComponentArray<USkeletalMeshComponent*> Meshes(MetaHuman.Get());
-	for (USkeletalMeshComponent* Part : Meshes)
-	{
-		if (Part->GetFName() == TEXT("Body"))
-		{
-			return Part;
-		}
-	}
-	return nullptr;
 }

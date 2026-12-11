@@ -229,7 +229,7 @@ USkeletalMeshComponent* UVaelMaden::FindTrunk(AActor* Actor)
 	{
 		return nullptr;
 	}
-	// The player's own meshes are mostly hidden: the look shown is a MetaHuman actor hanging on the body
+	// Every skinned mesh of the character, and of the actors hanging on it
 	TArray<USkeletalMeshComponent*> Bodies;
 	Actor->GetComponents<USkeletalMeshComponent>(Bodies);
 	TArray<AActor*> Attached;
