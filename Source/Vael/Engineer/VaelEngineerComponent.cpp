@@ -357,7 +357,7 @@ void UVaelEngineerComponent::UpdateArmorMeshes()
 		const bool bStage2 = Gear != nullptr && Gear->SetStage >= 2;
 		if (Gear != nullptr && Gear->Set == FName(TEXT("Schwarzglut")))
 		{
-			// the woman wears her own Glutpanzer (11.12.2026, RIG_PROFILE=GPF): no UnterarmL, her forearm plates lie in Arme
+			// the woman wears her own Glutpanzer (11.12.2026, RIG_PROFILE=GPF)
 			const TCHAR* Prefix = !bStage2 && Player->GetBaseLook() == 1 ? TEXT("GPF") : TEXT("GP");
 			Path = bStage2 ? FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Glutkrone/Koerper/SKM_Ing_GK_%s.SKM_Ing_GK_%s"), Each.Piece, Each.Piece)
 				: FString::Printf(TEXT("/Game/Vael/Characters/Ingenieur/Glutpanzer/Koerper/SKM_Ing_%s_%s.SKM_Ing_%s_%s"), Prefix, Each.Piece, Prefix, Each.Piece);
@@ -3897,7 +3897,8 @@ namespace
 	const FVector ArmSlingForkRest(-30.0f, 0.0f, 7.0f);
 	const FVector ArmSlingForkAim(0.0f, 0.0f, 7.0f);
 	// Over the Glutpanzer's gauntlet, which is as thick as the Tripo armour (scaled x2): the sling in the same scale, on top
-	constexpr float ArmSlingScale = 1.6f;
+	// hers smaller: her Glutpanzer's gauntlet is slimmer (Boris 11.12.2026: "der Waffenarm scheint noch etwas zu groß")
+	constexpr float ArmSlingScales[2] = { 1.6f, 1.3f };
 	constexpr float ArmSlingLift = 2.0f;
 	constexpr float ArmSlingBack = 4.0f;
 }
@@ -3927,6 +3928,7 @@ FTransform UVaelEngineerComponent::PlaceArmSling()
 		Up = FVector::UpVector;
 	}
 	const FQuat Frame = FRotationMatrix::MakeFromXZ(Ahead, Up).ToQuat();
+	const float ArmSlingScale = ArmSlingScales[Player->GetBaseLook() == 1 ? 1 : 0];
 	const FTransform Forearm(Frame, Hand.GetLocation() - Ahead * ArmSlingBack + Up * ArmSlingLift, FVector(ArmSlingScale));
 	const float Slide = FMath::SmoothStep(0.0f, 1.0f, SlingAim);
 	if (ArmSlingBracer != nullptr)

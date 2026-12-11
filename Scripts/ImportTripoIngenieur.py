@@ -118,6 +118,9 @@ def import_rig(mi, rig=RIG, folder=AJ, prefix="AJ"):
     # her Glutpanzer (11.12.2026) brings its back shell, the shield, on a skeleton of its own like his
     if os.path.exists(os.path.join(rig, "SKM_Ing_{}_Schild.fbx".format(prefix))):
         extra += ("Schild",)
+    # and her left forearm plates, which the Panzerschleuder replaces
+    if os.path.exists(os.path.join(rig, "SKM_Ing_{}_UnterarmL.fbx".format(prefix))):
+        extra += ("UnterarmL",)
     for piece in ("Beine", "Brust", "Arme", "Kopf") + extra:
         name = "SKM_Ing_{}_{}".format(prefix, piece)
         # the Langfinger-Kluft (29.11.) has no Kopf: the face stays the MetaHuman's

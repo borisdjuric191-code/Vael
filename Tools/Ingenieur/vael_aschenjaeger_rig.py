@@ -183,7 +183,21 @@ if PROFILE == "GPF":
                              "upperarm_l", "upperarm_r"]
     WEIGHT_BONES["Beine"] = ["pelvis", "spine_01", "spine_02", "thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"]
     WEIGHT_BONES["Schild"] = []
+    WEIGHT_BONES["UnterarmL"] = ["upperarm_l", "lowerarm_l", "hand_l"]
 SORTED_TREE = None
+# GPF: the forearm between wrist and elbow (Tripo metres)
+FOREARM_Z = (0.535, 0.61)
+# GPF: faces kept per piece (the shell more than the rest: decimated hard its thin plates frayed, Boris 11.12.2026)
+GPF_TRIS = {"Kopf": 9000, "Brust": 30000, "Arme": 18000, "UnterarmL": 5000, "Beine": 28000, "Schild": 22000}
+# GPF: the back Tripo left open under the shell. The chest's front between BACK_Z is mirrored behind about the spine (BACK_Y),
+# its depth pressed to BACK_DEPTH so it stays under the shell, like his (vael_glutpanzer_rig.py BACK_MIRRORS)
+GPF_BACK_Z = (0.48, 0.90)
+# what Tripo left behind there (dark, half-textured filler) goes: within this of the middle
+GPF_BACK_X = 0.13
+GPF_BACK_Y = -0.025
+GPF_BACK_DEPTH = 0.55
+# GPF: the shell a little larger, so it stands out round her like his round him (Boris 11.12.2026: "von vorne nicht sichtbar")
+GPF_SHELL_GROW = 1.2
 if PROFILE == "LF":
     # no Kopf piece: what place_of calls Kopf is dropped (the Tripo face, hair and goggles); the hood goes with the chest
     del WEIGHT_BONES["Kopf"]
@@ -230,7 +244,11 @@ def place_of(p):
     if is_tail(p):
         return "Stachel"
     if SORTED_TREE is not None:
-        return SORTED_TREE.find(p)[1]
+        piece = SORTED_TREE.find(p)[1]
+        # her left forearm plates, which the Panzerschleuder's bracer replaces while she carries it, like his UnterarmL
+        if piece == "Arme" and p.x > 0.1 and FOREARM_Z[0] < p.z < FOREARM_Z[1]:
+            return "UnterarmL"
+        return piece
     if PROFILE == "LF":
         # the hood pushed back behind the neck stays (chest); the head itself is dropped
         if p.z > HEAD_Z and abs(p.x) < HEAD_X:
@@ -361,6 +379,105 @@ def export_sting(o):
     log("Stachel {} tris".format(sum(len(p.vertices) - 2 for p in o.data.polygons)))
 
 
+def cut_then_decimate(src):
+    """GPF: every face to its piece once, then each piece decimated to its own budget"""
+    import time
+    t = time.time()
+    labels = [place_of(f.center) for f in src.data.polygons]
+    log("labelled {} faces in {:.0f} s".format(len(labels), time.time() - t))
+    pieces = {}
+    for piece in WEIGHT_BONES:
+        o = src.copy()
+        o.data = src.data.copy()
+        o.name = o.data.name = "SKM_Ing_{}_{}".format(PREFIX, piece)
+        bpy.context.scene.collection.objects.link(o)
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        bm.faces.ensure_lookup_table()
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if labels[f.index] != piece], context="FACES")
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+        bm.to_mesh(o.data)
+        bm.free()
+        n = len(o.data.polygons)
+        mod = o.modifiers.new("Weniger", "DECIMATE")
+        mod.ratio = min(1.0, GPF_TRIS[piece] / max(n, 1))
+        bpy.ops.object.select_all(action="DESELECT")
+        bpy.context.view_layer.objects.active = o
+        o.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        log("{} {} -> {} faces".format(piece, n, len(o.data.polygons)))
+        pieces[piece] = o
+    return pieces
+
+
+def drop_crumbs(bm, least):
+    """Deletes the loose islands of fewer than least faces (decimation leaves torn-off splinters)"""
+    seen = set()
+    gone = []
+    for f in bm.faces:
+        if f.index in seen:
+            continue
+        stack, isl = [f], []
+        seen.add(f.index)
+        while stack:
+            cur = stack.pop()
+            isl.append(cur)
+            for e in cur.edges:
+                for g in e.link_faces:
+                    if g.index not in seen:
+                        seen.add(g.index)
+                        stack.append(g)
+        if len(isl) < least:
+            gone += isl
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    return len(gone)
+
+
+def close_back(o):
+    """GPF: the chest's front mirrored behind, the back under the shell closed (seen when the shield is held before her)"""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    filler = [f for f in bm.faces if f.calc_center_median().y > GPF_BACK_Y + 0.005 and abs(f.calc_center_median().x) < GPF_BACK_X
+              and GPF_BACK_Z[0] < f.calc_center_median().z < GPF_BACK_Z[1]]
+    bmesh.ops.delete(bm, geom=filler, context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    log("Ruecken: {} filler faces dropped".format(len(filler)))
+    bm.faces.ensure_lookup_table()
+    front = [f for f in bm.faces if f.calc_center_median().y < GPF_BACK_Y - 0.01 and GPF_BACK_Z[0] < f.calc_center_median().z < GPF_BACK_Z[1]]
+    copy = bmesh.ops.duplicate(bm, geom=front)
+    new_verts = [g for g in copy["geom"] if isinstance(g, bmesh.types.BMVert)]
+    new_faces = [g for g in copy["geom"] if isinstance(g, bmesh.types.BMFace)]
+    for v in new_verts:
+        v.co.y = GPF_BACK_Y + (GPF_BACK_Y - v.co.y) * GPF_BACK_DEPTH
+    bmesh.ops.reverse_faces(bm, faces=new_faces)
+    bm.to_mesh(o.data)
+    bm.free()
+    log("Ruecken: {} faces mirrored behind".format(len(new_faces)))
+
+
+def tidy_shell(o):
+    """GPF: the shell without splinters, grown, and with an inner side (Tripo made it as a single skin, open from within)"""
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    bm.faces.ensure_lookup_table()
+    dropped = drop_crumbs(bm, 40)
+    pts = [v.co for v in bm.verts]
+    mid = Vector(((min(p.x for p in pts) + max(p.x for p in pts)) / 2, min(p.y for p in pts), (min(p.z for p in pts) + max(p.z for p in pts)) / 2))
+    for v in bm.verts:
+        v.co = mid + (v.co - mid) * GPF_SHELL_GROW
+    bm.normal_update()
+    copy = bmesh.ops.duplicate(bm, geom=list(bm.faces))
+    inner = [g for g in copy["geom"] if isinstance(g, bmesh.types.BMFace)]
+    for v in [g for g in copy["geom"] if isinstance(g, bmesh.types.BMVert)]:
+        v.co -= v.normal * 0.004
+    bmesh.ops.reverse_faces(bm, faces=inner)
+    bm.to_mesh(o.data)
+    bm.free()
+    log("Schild: {} splinter faces dropped, grown x{}, inner side {} faces".format(dropped, GPF_SHELL_GROW, len(inner)))
+
+
 class _Sorted:
     """The pieces of the sorted plates: which piece the nearest sorted vertex belongs to"""
     def __init__(self, tree, names):
@@ -475,16 +592,19 @@ def main():
     if PROFILE == "GPF":
         load_sorted()
     faces = len(src.data.polygons)
-    mod = src.modifiers.new("Weniger", "DECIMATE")
-    mod.ratio = min(1.0, TRIS / max(faces, 1))
-    bpy.context.view_layer.objects.active = src
-    src.select_set(True)
-    bpy.ops.object.modifier_apply(modifier=mod.name)
-    log("decimated {} -> {} faces".format(faces, len(src.data.polygons)))
+    if PROFILE == "GPF":
+        pieces = cut_then_decimate(src)
+    else:
+        mod = src.modifiers.new("Weniger", "DECIMATE")
+        mod.ratio = min(1.0, TRIS / max(faces, 1))
+        bpy.context.view_layer.objects.active = src
+        src.select_set(True)
+        bpy.ops.object.modifier_apply(modifier=mod.name)
+        log("decimated {} -> {} faces".format(faces, len(src.data.polygons)))
+        pieces = {}
 
     # cut into the four pieces by the middle of each face
-    pieces = {}
-    for piece in WEIGHT_BONES:
+    for piece in ([] if PROFILE == "GPF" else WEIGHT_BONES):
         o = src.copy()
         o.data = src.data.copy()
         o.name = o.data.name = "SKM_Ing_{}_{}".format(PREFIX, piece)
@@ -497,6 +617,9 @@ def main():
         bm.free()
         pieces[piece] = o
     bpy.data.objects.remove(src)
+    if PROFILE == "GPF":
+        close_back(pieces["Brust"])
+        tidy_shell(pieces["Schild"])
 
     if UPRIGHT:
         arm_shift = upright(0.735)
