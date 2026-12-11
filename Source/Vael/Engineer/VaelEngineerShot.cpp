@@ -331,6 +331,31 @@ AVaelEngineerShot* AVaelEngineerShot::Launch(UVaelEngineerComponent* InEngineer,
 		VaelEffects::SpawnAt(World, VaelAssets::LoadOptional(UVaelMagicSettings::Get()->DustPuffEffect), From, FRotator::ZeroRotator, FLinearColor(0.32f, 0.29f, 0.26f), 6.0f);
 		return Shot;
 	}
+	// 11.12.2026: a real arrow (bow, turret) or bolt (crossbow, flat flight) instead of the stretched sphere
+	// (Tools/Kreaturenfabrik/blender/vael_geschosse_ingenieur.py; along +X, 100 long, slots wood, iron, vanes)
+	UStaticMesh* Missile = Size <= 9.0f ? LoadObject<UStaticMesh>(nullptr, InArc < 15.0f ? TEXT("/Game/Vael/Effekte/Geschosse/SM_Vael_Bolzen.SM_Vael_Bolzen")
+		: TEXT("/Game/Vael/Effekte/Geschosse/SM_Vael_Pfeil.SM_Vael_Pfeil"), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	if (Missile != nullptr)
+	{
+		UMaterialInterface* Plain = Shot->Body->GetMaterial(0);
+		Shot->Body->SetStaticMesh(Missile);
+		// an arrow about 70 cm, a bolt about 45 cm, a little longer seen from above so it reads
+		Shot->Body->SetWorldScale3D(FVector(InArc < 15.0f ? 0.5f : 0.75f));
+		const FLinearColor Wood(0.32f, 0.2f, 0.11f);
+		const FLinearColor Iron = AmmoGear != nullptr ? Look.Color * (1.0f + Look.Glow) : FLinearColor(0.14f, 0.14f, 0.15f);
+		const FLinearColor Vane = AmmoGear != nullptr ? FMath::Lerp(FLinearColor(0.7f, 0.66f, 0.58f), Look.Color, 0.5f) : FLinearColor(0.72f, 0.68f, 0.6f);
+		const FLinearColor Colors[3] = { Wood, Iron, Vane };
+		for (int32 Slot = 0; Slot < 3; ++Slot)
+		{
+			Shot->Body->SetMaterial(Slot, Plain);
+			if (UMaterialInstanceDynamic* Material = Shot->Body->CreateAndSetMaterialInstanceDynamic(Slot))
+			{
+				Material->SetVectorParameterValue(TEXT("Color"), Colors[Slot]);
+			}
+		}
+		Shot->AddStreak(AmmoGear != nullptr ? Look.Color : FLinearColor(0.85f, 0.8f, 0.7f), AmmoGear != nullptr ? 1.0f : 0.3f, 3.0f, InArc < 15.0f ? 140.0f : 110.0f);
+		return Shot;
+	}
 	Shot->Body->SetWorldScale3D(FVector(Size / 50.0f) * FVector(Speed > 3000.0f ? 3.2f : 1.3f, 1.0f, 1.0f));
 	// arrows and bolts draw a thin bright line behind them
 	Shot->AddStreak(AmmoGear != nullptr ? Look.Color : FLinearColor(0.85f, 0.8f, 0.7f), AmmoGear != nullptr ? 1.0f : 0.35f, 4.0f, Speed > 3000.0f ? 180.0f : 130.0f);

@@ -4784,6 +4784,23 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		UE_LOG(LogVael, Log, TEXT("VaelIngenieur: figure height %.2f build %.2f, mesh scale %s"), Player->GetFigureHeight(), Player->GetFigureBuild(), *Player->GetMesh()->GetRelativeScale3D().ToString());
 		return;
 	}
+	if (What == TEXT("pfeilbild"))
+	{
+		// 11.12.2026: arrows (arc 40) and bolts (arc 6), plain and special, slowly across in front of him
+		Player->SetHero(EVaelHeroClass::Engineer, false);
+		const TCHAR* Kinds[] = { TEXT("Standard"), TEXT("Knister"), TEXT("Dorn") };
+		const FVector Fwd = Player->GetActorForwardVector();
+		const FVector Right = Player->GetActorRightVector();
+		for (int32 Index = 0; Index < 6; ++Index)
+		{
+			const FName Kind = Index % 3 == 0 ? VaelEngineerGear::Standard : FName(Kinds[Index % 3]);
+			const FVaelGear* Gear = VaelEngineerGear::Find(Kind);
+			const FVector From = Player->GetActorLocation() - Right * 300.0f + Fwd * (Index * 70.0f + 120.0f) + FVector(0.0f, 0.0f, 40.0f);
+			AVaelEngineerShot::Launch(Engineer, From, From + Right * 3000.0f, 60.0f, Index < 3 ? 40.0f : 6.0f, 0.0f, Kind, false,
+				Gear != nullptr ? Gear->Color : FLinearColor::White, 6.0f, false);
+		}
+		return;
+	}
 	if (What == TEXT("flugbild"))
 	{
 		// Goal 9.11., step 6: the nine new shots side by side in slow flight, 2 m in front of him, to see each one's look
