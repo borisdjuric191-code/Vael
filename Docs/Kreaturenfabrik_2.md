@@ -75,3 +75,35 @@ Ein Block `"leben"` im Steckbrief, z. B. beim Aschenjäger:
 2. Aschenjäger II als erster Durchlauf mit Station 3–8: Rüstung, Leader Pose, Inseln starr, KawaiiPhysics für den Mantel.
 3. Lebenszeichen-Schicht in C++ (Atmen, Finger), am Aschenjäger testen.
 4. Die übrigen Rüstungen, dann die Kreaturen nach Körperbau, zuerst die Familien mit den meisten Wesen.
+
+## Nachtlauf 11./12.12.2026: Gewichte aller Kreaturen mit fertigen Clips
+
+`Tools/Kreaturenfabrik/blender/vael_kreatur_gewichte.py` lief über jede Kreatur mit `arbeit/03_animationen.blend` (ohne Humanoide: Kobolde, Orden, Kontorälteste folgen dem Smart-Mesh-Weg). Gespeichert wird nur, wenn die mittlere Dehnung sinkt; das Original liegt daneben als `03_animationen_vor_fabrik.blend`. Danach Export (`Tools/Nachtwesen/bau.py exportieren`) und `Tools/Kreaturenfabrik/unreal/kreatur_mesh_ersetzen.py` am selben Pfad (Skelett, Clips, Physik, Materialien bleiben).
+
+| Kreatur | vorher % | nachher % | schlimmster Clip vorher → nachher |
+| --- | --- | --- | --- |
+| Bannkatze | 1.99 | 0.81 | 2.99 → 1.39 |
+| Donnerbock | 1.61 | 0.81 | 2.75 → 1.88 |
+| Donnerwiesel | 1.42 | 1.22 | 3.61 → 3.45 |
+| Dornmoloch | 0.77 | 0.21 | 1.61 → 0.48 |
+| Dreirachen | 1.10 | 0.65 | 1.73 → 1.16 |
+| Grabhirsch | 2.54 | 1.06 | 4.70 → 2.30 |
+| Grollhetzer | 1.61 | 1.36 | 3.88 → 3.49 |
+| Grottenulm Baby | 0.48 | 0.12 | 0.70 → 0.26 |
+| Grottenulm Jugend | 0.72 | 0.18 | 1.07 → 0.30 |
+| Grottenulm Licht | 0.87 | 0.46 | 2.03 → 0.84 |
+| Grottenulm Schatten | 0.82 | 0.29 | 1.36 → 0.46 |
+| Kahlschwinge | 3.70 | 3.29 | 6.86 → 7.45 (ein Clip schlechter) |
+| Lawinenschrat | 1.96 | 0.79 | 3.36 → 1.41 |
+| Malachitstier | 0.84 | 0.51 | 1.44 → 0.88 |
+| Mnemoth | 1.27 | 0.53 | 2.37 → 1.03 |
+| Moderglocke | 1.20 | (1.39, nicht gespeichert) | – |
+| Peitschenunke | 1.03 | 0.88 | 2.42 → 2.29 |
+| Scherbenuhu | 2.29 | 1.88 | 3.55 → 2.61 |
+| Schleiermahr | 1.16 | 0.75 | 2.01 → 1.24 |
+| Schleimgänger | 0.04 | 0.00 | 0.06 → 0.00 |
+| Schnappwurz | 0.63 | 0.52 | 0.93 → 0.99 |
+| Sturmhulda | 1.39 | 0.54 | 2.63 → 1.31 |
+| Zunderfuchs | 0.71 | 0.38 | 1.29 → 0.93 |
+
+Rankenluchs Groß und Rudelführer liefen schon am 11.12. Die Kahlschwinge bleibt die schwächste (Flügelhaut).
