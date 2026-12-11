@@ -3256,6 +3256,34 @@ void UVaelCheatManager::VaelIngenieur(const FString& What, const FString& Id)
 		AVaelGlutEgg::Lay(Engineer, (bGround ? Hit.ImpactPoint : Ahead) + FVector(0.0f, 0.0f, 26.0f), 30.0f);
 		return;
 	}
+	if (What == TEXT("sack"))
+	{
+		// 11.12.: R2 held for four seconds in the Glutkrone: the sack fires at a spot 15 m ahead as often as it can
+		TWeakObjectPtr<UVaelEngineerComponent> WeakEng(Engineer);
+		const FVector Aim = Player->GetActorLocation() + Player->GetActorForwardVector().GetSafeNormal2D() * 1500.0f;
+		for (int32 Tick = 0; Tick < 40; ++Tick)
+		{
+			FTimerHandle Handle;
+			GetWorld()->GetTimerManager().SetTimer(Handle, FTimerDelegate::CreateWeakLambda(this, [WeakEng, Aim]()
+			{
+				if (UVaelEngineerComponent* Eng = WeakEng.Get())
+				{
+					Eng->Fire(Aim);
+				}
+			}), 0.05f + Tick * 0.1f, false);
+		}
+		return;
+	}
+	if (What == TEXT("brand"))
+	{
+		// 11.12.: a fire on the ground 2.5 m before him, for the Glutkrone to draw in
+		const FVector Ahead = Player->GetActorLocation() + Player->GetActorForwardVector().GetSafeNormal2D() * 250.0f;
+		FHitResult Hit;
+		const bool bGround = GetWorld()->LineTraceSingleByChannel(Hit, Ahead + FVector(0.0f, 0.0f, 100.0f), Ahead - FVector(0.0f, 0.0f, 400.0f), ECC_Visibility);
+		AVaelGroundArea::SpawnArea(GetWorld(), bGround ? Hit.ImpactPoint : Ahead - FVector(0.0f, 0.0f, 90.0f), EVaelElement::Fire, 150.0f, 20.0f, 0.0f, nullptr);
+		UE_LOG(LogVael, Display, TEXT("[Glut] fire laid, heat %.0f"), Engineer->GetBroodHeat() * 60.0f);
+		return;
+	}
 	if (What.StartsWith(TEXT("hitze")))
 	{
 		// 11.12.: "hitze30" fills the brood chamber to that much heat (of 60), to see the breath of the brood at each stage

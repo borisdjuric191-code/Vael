@@ -70,12 +70,15 @@ void UVaelAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		SlingTremble = Engineer->GetSlingTremble();
 		Colossus = FMath::FInterpTo(Colossus, Engineer->GetSetStage(TEXT("Schwarzglut")) >= 2 ? 1.0f : 0.0f, DeltaSeconds, 3.0f);
 		ColossusJolt = Engineer->GetStompJolt() * Colossus;
+		SackAim = FMath::FInterpTo(SackAim, Engineer->GetSackAim() * Colossus, DeltaSeconds, 12.0f);
+		SackKick = Engineer->GetSackKick() * Colossus;
+		SackPower = Engineer->GetSackPower();
 		SlingRelease = Engineer->GetReleasePull();
 		SlingClock = GetWorld() != nullptr ? static_cast<float>(FMath::Fmod(GetWorld()->GetTimeSeconds(), 1000.0)) : 0.0f;
 	}
 	else
 	{
-		SlingAim = SlingDraw = SlingKick = SlingTremble = Colossus = 0.0f;
+		SlingAim = SlingDraw = SlingKick = SlingTremble = Colossus = SackAim = SackKick = 0.0f;
 		bHoldsSling = false;
 	}
 	CastExhaustion = Character->GetCastExhaustion();
@@ -212,6 +215,9 @@ void FVaelAnimProxy::PreUpdate(UAnimInstance* InAnimInstance, float DeltaSeconds
 	SlingTremble = Instance->SlingTremble;
 	Colossus = Instance->Colossus;
 	ColossusJolt = Instance->ColossusJolt;
+	SackAim = Instance->SackAim;
+	SackKick = Instance->SackKick;
+	SackPower = Instance->SackPower;
 	SlingClock = Instance->SlingClock;
 	SlingRelease = Instance->SlingRelease;
 	GestureRelease = MagicSettings->GetGestureRelease(Gesture);
@@ -849,6 +855,58 @@ void FVaelAnimProxy::ApplySlingDraw(FCSPose<FCompactPose>& Pose, const FBoneCont
 		ReachPoseArm(Pose, Upper, Lower, Hand, FMath::Lerp(HandNow, Target, W), Pole);
 		// the drawing hand lets go with the shot: it opens and closes again as the arm sinks
 		MakeFist(Pose, Bones, Suffix, Side == 1 ? W * (1.0f - 0.85f * Kick) : W);
+	}
+}
+
+void FVaelAnimProxy::ApplySackShot(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones) const
+{
+	// The Glutkrone shoots out of the stem of the sack on his left forearm (Boris 11.12.): a little lower on his knees, the
+	// left forearm held out before him, the right hand gripping it to steady it; every shot throws arm and chest back, the
+	// harder the hotter he is
+	const auto Find = [&Bones](const FString& Name) { return FindPoseBone(Bones, *Name); };
+	const FCompactPoseBoneIndex Chest = Find(TEXT("spine_05")) != INDEX_NONE ? Find(TEXT("spine_05")) : Find(TEXT("spine_03"));
+	if (Chest == INDEX_NONE)
+	{
+		return;
+	}
+	const float W = FMath::SmoothStep(0.0f, 1.0f, SackAim);
+	const float Kick = FMath::SmoothStep(0.0f, 1.0f, SackKick) * SackPower;
+	Crouch(Pose, Bones, 7.0f * W + 6.0f * Kick);
+	const FCompactPoseBoneIndex UpperL = Find(TEXT("upperarm_l"));
+	const float OutwardL = UpperL != INDEX_NONE ? FMath::Sign(Pose.GetComponentSpaceTransform(UpperL).GetLocation().X - Pose.GetComponentSpaceTransform(Chest).GetLocation().X) : 1.0f;
+	for (const TCHAR* Spine : { TEXT("spine_02"), TEXT("spine_03"), TEXT("spine_04") })
+	{
+		// the left side a little forward into the shot; leaning into it, thrown back by the recoil
+		TurnPoseBone(Pose, Find(Spine), FQuat(FVector::ZAxisVector, FMath::DegreesToRadians(OutwardL * 5.0f * W)));
+		TurnPoseBone(Pose, Find(Spine), FQuat(FVector::XAxisVector, FMath::DegreesToRadians((-3.0f * W + 8.0f * Kick) / 3.0f)));
+	}
+	const FVector ChestAt = Pose.GetComponentSpaceTransform(Chest).GetLocation();
+	const auto Arm = [&](const TCHAR* Suffix, FCompactPoseBoneIndex& Upper, FCompactPoseBoneIndex& Lower, FCompactPoseBoneIndex& Hand)
+	{
+		Upper = Find(FString::Printf(TEXT("upperarm_%s"), Suffix));
+		Lower = Find(FString::Printf(TEXT("lowerarm_%s"), Suffix));
+		Hand = Find(FString::Printf(TEXT("hand_%s"), Suffix));
+		return Upper != INDEX_NONE && Lower != INDEX_NONE && Hand != INDEX_NONE;
+	};
+	FCompactPoseBoneIndex Upper(INDEX_NONE), Lower(INDEX_NONE), Hand(INDEX_NONE);
+	// the sack arm: the forearm out before him at the height of his belly, the stem pointing ahead; the recoil throws it up and back
+	if (Arm(TEXT("l"), Upper, Lower, Hand))
+	{
+		const FVector HandNow = Pose.GetComponentSpaceTransform(Hand).GetLocation();
+		const FVector Target = ChestAt + FVector(OutwardL * 12.0f, 50.0f - 12.0f * Kick, -14.0f + 10.0f * Kick);
+		ReachPoseArm(Pose, Upper, Lower, Hand, FMath::Lerp(HandNow, Target, W), FVector(OutwardL * 0.8f, 0.0f, -0.6f));
+		MakeFist(Pose, Bones, TEXT("l"), W);
+	}
+	// the free hand grips the sack arm under the forearm, a little behind the sack
+	FCompactPoseBoneIndex UpperR(INDEX_NONE), LowerR(INDEX_NONE), HandR(INDEX_NONE);
+	if (Lower != INDEX_NONE && Hand != INDEX_NONE && Arm(TEXT("r"), UpperR, LowerR, HandR))
+	{
+		const FVector Elbow = Pose.GetComponentSpaceTransform(Lower).GetLocation();
+		const FVector Wrist = Pose.GetComponentSpaceTransform(Hand).GetLocation();
+		const FVector Grip = FMath::Lerp(Elbow, Wrist, 0.5f) + FVector(-OutwardL * 5.0f, -3.0f, -7.0f);
+		const FVector HandNow = Pose.GetComponentSpaceTransform(HandR).GetLocation();
+		ReachPoseArm(Pose, UpperR, LowerR, HandR, FMath::Lerp(HandNow, Grip, W), FVector(-OutwardL * 0.7f, -0.2f, -0.7f));
+		MakeFist(Pose, Bones, TEXT("r"), 0.8f * W);
 	}
 }
 
@@ -1558,6 +1616,10 @@ bool FVaelAnimProxy::Evaluate_WithRoot(FPoseContext& Output, FAnimNode_Base* InR
 	if (SlingAim > KINDA_SMALL_NUMBER)
 	{
 		ApplySlingDraw(Pose, Bones);
+	}
+	if (SackAim > KINDA_SMALL_NUMBER && !bFlying)
+	{
+		ApplySackShot(Pose, Bones);
 	}
 	// The left fist stays closed round the Zwille, also while it hangs at his side
 	if (bHoldsSling)

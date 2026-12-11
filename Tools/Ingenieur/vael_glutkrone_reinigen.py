@@ -21,6 +21,12 @@ CRUMB_SIZE = 0.035
 CRUMB_VERTS = 30
 TOUCH = 0.015
 SHARD_SIZE = 0.25
+# Bigger loose plates the size rule keeps, by piece: the box (min, max, in m) their middle lies in. Boris 11.12.: "ein großes
+# Teil hinter dem Hintern ... fliegt mit" - the 30 cm plate that hangs apart below the right hand (Arme), in four islands
+# and the plate that hangs 45 cm behind the pelvis (Beine), with two slivers behind the waist (Brust), which he drags along
+LOOSE = {"Arme": [((-0.64, -0.40, 0.70), (-0.40, -0.05, 0.93))],
+         "Beine": [((-0.40, 0.38, 0.70), (0.20, 0.60, 1.10))],
+         "Brust": [((-0.40, 0.37, 0.95), (0.00, 0.50, 1.15))]}
 
 
 def log(t):
@@ -118,6 +124,12 @@ for k, (_, _, comp) in enumerate(islands):
         drop.add(k)
         crumbs += 1
 log("crumbs %d" % crumbs)
+for k, (piece, _, comp) in enumerate(islands):
+    mid = sum((pts[i] for i in comp), Vector()) / len(comp)
+    for lo, hi in LOOSE.get(piece, []):
+        if k not in drop and all(lo[a] < mid[a] < hi[a] for a in range(3)):
+            drop.add(k)
+            log("loose plate in %s: %d verts at %s" % (piece, len(comp), [round(x, 2) for x in mid]))
 
 for piece, (o, rig) in meshes.items():
     bm = bms[piece]

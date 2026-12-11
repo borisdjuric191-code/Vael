@@ -33,6 +33,7 @@
 #include "NiagaraSystem.h"
 #include "Player/VaelCharacter.h"
 #include "UI/VaelCombatTextSubsystem.h"
+#include "Vael.h"
 #include "VaelAssets.h"
 
 #define LOCTEXT_NAMESPACE "VaelEngineerStage2"
@@ -54,6 +55,18 @@ namespace
 	constexpr float BroodSpeed = 2600.0f;
 	constexpr float BroodClutchSpread = 7.0f;
 	constexpr float BroodHoldForClutch = 0.35f;
+	/** The heat of the Glutkrone (Boris 11.12.): what his hits give (of their damage; fire twice), what hits on him give (fire
+	 *  twice), how long it holds before it cools and how fast it cools then (heat of 60 a second) */
+	constexpr float HeatFromHit = 0.5f;
+	constexpr float HeatFromFire = 1.0f;
+	constexpr float HeatHoldSeconds = 6.0f;
+	constexpr float HeatCoolRate = 1.0f;
+	/** Fires round him he draws into his plates: how far, how long one takes, heat a second while it flows */
+	constexpr float FireDrawRange = 450.0f;
+	constexpr float FireDrawSeconds = 2.0f;
+	constexpr float FireDrawHeat = 9.0f;
+	/** The stem on the sack of his left forearm, in the space of the Glutkrone's arm piece (cm, Blender: x right, y back, z up) */
+	const FVector SackStemTip(61.0f, -38.0f, 118.0f);
 	/** The Drehtanz: seconds after the dodge before it starts, turns a second (rising with the stacks), most stacks, speed per
 	 *  stack, turns for the tornado, blade ring radius, how often the blades cut, tornado radius and pull, devil cooldown,
 	 *  seconds before dizziness and how long it lasts */
@@ -102,6 +115,7 @@ void UVaelEngineerComponent::AddBroodHeat(float Heat)
 		return;
 	}
 	BroodHeat += Heat / HeatPerEgg;
+	LastHeatGain = Now();
 	while (BroodHeat >= 1.0f)
 	{
 		BroodHeat -= 1.0f;
@@ -114,6 +128,104 @@ void UVaelEngineerComponent::AddBroodHeat(float Heat)
 		const AActor* Owner = GetOwner();
 		LayGlutEgg(Owner->GetActorLocation() - Owner->GetActorForwardVector() * 70.0f);
 	}
+}
+
+int32 UVaelEngineerComponent::GetHeatStage() const
+{
+	const float Heat = BroodHeat * HeatPerEgg;
+	return Heat > 40.0f ? 3 : Heat > 20.0f ? 2 : 1;
+}
+
+float UVaelEngineerComponent::GetSackAim() const
+{
+	// up with the first shot, held while he keeps shooting, down again a little after the last
+	const float Since = Now() - LastSackShot;
+	return Since < 0.0f ? 0.0f : 1.0f - FMath::SmoothStep(0.7f, 1.1f, Since);
+}
+
+float UVaelEngineerComponent::GetSackKick() const
+{
+	const float Since = Now() - LastSackShot;
+	return Since >= 0.0f && Since < 0.3f ? 1.0f - Since / 0.3f : 0.0f;
+}
+
+FVector UVaelEngineerComponent::GetSackMuzzle()
+{
+	AVaelCharacter* Player = GetPlayer();
+	USkeletalMeshComponent* Arms = GlutpanzerBodies.IsValidIndex(2) && GlutpanzerBodies[2] != nullptr && GlutpanzerBodies[2]->IsVisible() ? GlutpanzerBodies[2].Get() : nullptr;
+	const int32 Hand = Arms != nullptr ? Arms->GetBoneIndex(TEXT("hand_l")) : INDEX_NONE;
+	if (Hand == INDEX_NONE)
+	{
+		return Player->GetActorLocation() + Player->GetActorForwardVector() * 50.0f + FVector(0.0f, 0.0f, 30.0f);
+	}
+	// the tip in the hand's own space, from the rest pose of the piece (the hand carries the sack as the arm moves)
+	if (!bSackMuzzleKnown)
+	{
+		const FReferenceSkeleton& Ref = Arms->GetSkeletalMeshAsset()->GetRefSkeleton();
+		FTransform HandRest = FTransform::Identity;
+		for (int32 Bone = Hand; Bone != INDEX_NONE; Bone = Ref.GetParentIndex(Bone))
+		{
+			HandRest = HandRest * Ref.GetRefBonePose()[Bone];
+		}
+		// the import may have turned Blender's y round: the hand lies forward (-y in Blender), so does the stem
+		const FVector Rest = HandRest.GetLocation();
+		const FVector Tip(SackStemTip.X * FMath::Sign(Rest.X), FMath::Abs(SackStemTip.Y) * FMath::Sign(Rest.Y), SackStemTip.Z);
+		SackMuzzleLocal = HandRest.InverseTransformPosition(Tip);
+		bSackMuzzleKnown = true;
+		UE_LOG(LogVael, Display, TEXT("Glutkrone: sack stem at %s in the hand (hand rest %s)"), *SackMuzzleLocal.ToCompactString(), *Rest.ToCompactString());
+	}
+	return Arms->GetBoneTransform(Hand).TransformPosition(SackMuzzleLocal);
+}
+
+void UVaelEngineerComponent::TickFireAbsorb(float DeltaTime, const FVector& Chest, const FRotator& Yaw)
+{
+	// The plates drink the fires round him (Boris 11.12.): each fire in reach flows into him as glowing drops for a while, its
+	// heat filling the chamber, then it is gone. A burst Glutei leaves such a fire, so the round goes on
+	const AActor* Owner = GetOwner();
+	const FVector Here = Owner->GetActorLocation();
+	int32 Flowing = 0;
+	for (TActorIterator<AVaelGroundArea> It(GetWorld()); It; ++It)
+	{
+		AVaelGroundArea* Area = *It;
+		if (Area->GetElement() != EVaelElement::Fire || Area->IsActorBeingDestroyed() || FVector::Dist2D(Area->GetActorLocation(), Here) > FireDrawRange + Area->GetRadius() * 0.5f)
+		{
+			continue;
+		}
+		float& Drawn = FireAbsorb.FindOrAdd(Area);
+		Drawn += DeltaTime;
+		++Flowing;
+		AddBroodHeat(FireDrawHeat * DeltaTime);
+		// the drops: from anywhere on the fire up into his chest
+		if (Puffs.Num() > 0 && FMath::FRand() < DeltaTime * 30.0f)
+		{
+			const int32 Free = PuffAge.IndexOfByPredicate([](float Age) { return Age < 0.0f; });
+			if (Free != INDEX_NONE)
+			{
+				const FVector Start = Area->GetActorLocation() + FVector(FMath::VRand().GetSafeNormal2D() * FMath::FRandRange(0.0f, Area->GetRadius() * 0.7f)) + FVector(0.0f, 0.0f, 10.0f);
+				PuffAge[Free] = 0.0f;
+				PuffKind[Free] = 3;
+				PuffFrom[Free] = Yaw.UnrotateVector(Start - Chest);
+				PuffDrift[Free] = FMath::VRand() * 25.0f;
+				PuffLife[Free] = FMath::FRandRange(0.5f, 0.8f);
+			}
+		}
+		if (Drawn >= FireDrawSeconds)
+		{
+			const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
+			VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->SteamEffect), Area->GetActorLocation(), FRotator::ZeroRotator, FLinearColor(0.45f, 0.4f, 0.38f), 60.0f);
+			UE_LOG(LogVael, Display, TEXT("Glutkrone: drew a fire into the plates, heat now %.0f"), BroodHeat * HeatPerEgg);
+			FireAbsorb.Remove(Area);
+			Area->Destroy();
+		}
+	}
+	for (auto It = FireAbsorb.CreateIterator(); It; ++It)
+	{
+		if (!It.Key().IsValid())
+		{
+			It.RemoveCurrent();
+		}
+	}
+	AbsorbFlow = FMath::FInterpTo(AbsorbFlow, static_cast<float>(Flowing), DeltaTime, 6.0f);
 }
 
 void UVaelEngineerComponent::LayGlutEgg(const FVector& At)
@@ -257,13 +369,28 @@ namespace
 		{ FVector(38.0f, -16.0f, -14.0f), 0 },
 		{ FVector(38.0f, 16.0f, -14.0f), 0 },
 		{ FVector(40.0f, 8.0f, -36.0f), 0 },
-		{ FVector(38.0f, 0.0f, -8.0f), 1 },
-		{ FVector(26.0f, -30.0f, 0.0f), 1 },
-		{ FVector(26.0f, 30.0f, 0.0f), 1 },
-		{ FVector(38.0f, 0.0f, -30.0f), 2 },
-		{ FVector(12.0f, -40.0f, -20.0f), 2 },
-		{ FVector(12.0f, 40.0f, -20.0f), 2 },
-		{ FVector(40.0f, 0.0f, 5.0f), 2 },
+	};
+	/** The geyser puffs come out of the gaps of the armour (Boris 11.12.: "mehr wirklich aus den Lücken der Rüstung"): the
+	 *  collar, the seams between the chest and the shoulder plates, the flanks under the arms and the belt. Each at a bone of
+	 *  his body, set off in the actor frame (forward, right, up, cm), so they start inside the plates and come out through
+	 *  the gap; kind 1 the smoke from 21, kind 2 the red-orange from 41 */
+	struct FGapVent { const TCHAR* Bone; FVector Offset; int32 Kind; };
+	const FGapVent GapVents[] = {
+		{ TEXT("neck_01"), FVector(7.0f, 0.0f, 2.0f), 1 },
+		{ TEXT("neck_01"), FVector(-5.0f, -9.0f, 0.0f), 1 },
+		{ TEXT("neck_01"), FVector(-5.0f, 9.0f, 0.0f), 1 },
+		{ TEXT("upperarm_l"), FVector(0.0f, 4.0f, 7.0f), 1 },
+		{ TEXT("upperarm_r"), FVector(0.0f, -4.0f, 7.0f), 1 },
+		{ TEXT("spine_03"), FVector(0.0f, -22.0f, 2.0f), 1 },
+		{ TEXT("spine_03"), FVector(0.0f, 22.0f, 2.0f), 1 },
+		{ TEXT("neck_01"), FVector(6.0f, -6.0f, 0.0f), 2 },
+		{ TEXT("neck_01"), FVector(6.0f, 6.0f, 0.0f), 2 },
+		{ TEXT("upperarm_l"), FVector(4.0f, 2.0f, 4.0f), 2 },
+		{ TEXT("upperarm_r"), FVector(4.0f, -2.0f, 4.0f), 2 },
+		{ TEXT("spine_03"), FVector(6.0f, -20.0f, -4.0f), 2 },
+		{ TEXT("spine_03"), FVector(6.0f, 20.0f, -4.0f), 2 },
+		{ TEXT("spine_01"), FVector(18.0f, -10.0f, 0.0f), 2 },
+		{ TEXT("spine_01"), FVector(18.0f, 10.0f, 0.0f), 2 },
 	};
 
 	/** The threads (kind 0 vents): drawn ourselves, as thin see-through glow, since the smoke sprites only scatter into dots.
@@ -278,9 +405,10 @@ namespace
 	/** The puffs of the geyser (kinds 1 smoke, 2 red-orange round the chest): per second at full, size in cm, colour, glow */
 	constexpr int32 PuffPool = 120;
 	const float PuffRate[2] = { 70.0f, 120.0f };
-	const float PuffSize[2] = { 3.2f, 4.6f };
-	const FLinearColor PuffTint[2] = { FLinearColor(0.42f, 0.13f, 0.06f), FLinearColor(1.0f, 0.34f, 0.08f) };
-	const float PuffGlow[2] = { 0.4f, 0.5f };
+	/** (the third kind: the drops of a fire he draws into his plates) */
+	const float PuffSize[3] = { 3.2f, 4.6f, 5.5f };
+	const FLinearColor PuffTint[3] = { FLinearColor(0.42f, 0.13f, 0.06f), FLinearColor(1.0f, 0.34f, 0.08f), FLinearColor(1.0f, 0.45f, 0.1f) };
+	const float PuffGlow[3] = { 0.4f, 0.5f, 0.9f };
 	TAutoConsoleVariable<float> PuffTuneRate(TEXT("vael.Dampf.Rate"), 1.0f, TEXT("Chest puffs of the Glutkrone: rate factor"));
 	TAutoConsoleVariable<float> PuffTuneSize(TEXT("vael.Dampf.Size"), 1.0f, TEXT("Chest puffs of the Glutkrone: size factor"));
 	TAutoConsoleVariable<float> PuffTuneGlow(TEXT("vael.Dampf.Glow"), 1.0f, TEXT("Chest puffs of the Glutkrone: glow factor"));
@@ -308,6 +436,10 @@ void UVaelEngineerComponent::TickChestSteam(float DeltaTime)
 	const FVector Chest = Body != nullptr && bShow ? Body->GetBoneLocation(TEXT("spine_05")) : FVector::ZeroVector;
 	const FRotator Yaw(0.0f, Player != nullptr ? Player->GetActorRotation().Yaw : 0.0f, 0.0f);
 	TickChestThreads(DeltaTime, Chest, Yaw, SteamShown[0]);
+	if (bShow)
+	{
+		TickFireAbsorb(DeltaTime, Chest, Yaw);
+	}
 	TickChestPuffs(DeltaTime, Chest, Yaw);
 }
 
@@ -316,7 +448,7 @@ void UVaelEngineerComponent::TickChestPuffs(float DeltaTime, const FVector& Ches
 	// Smoke like an undersea vent (Boris 11.12.: "weniger lang, kleinere, dichter beieinander, wie ein Unterwassergeysir"):
 	// many small puffs that shoot up close behind each other, swell a little and are gone within half a second
 	AActor* Owner = GetOwner();
-	if (Puffs.Num() == 0 && Owner != nullptr && (SteamShown[1] > 0.03f || SteamShown[2] > 0.03f))
+	if (Puffs.Num() == 0 && Owner != nullptr && (SteamShown[1] > 0.03f || SteamShown[2] > 0.03f || FireAbsorb.Num() > 0))
 	{
 		UMaterialInterface* Core = nullptr;
 		UMaterialInterface* Glowing = nullptr;
@@ -353,16 +485,20 @@ void UVaelEngineerComponent::TickChestPuffs(float DeltaTime, const FVector& Ches
 				PuffClock[Kind - 1] = 0.0f;
 				break;
 			}
-			int32 Vents[UE_ARRAY_COUNT(SteamVents)];
+			// the hotter, the more gaps breathe: the red-orange comes out of all of them, the smoke out of its own
+			int32 Vents[UE_ARRAY_COUNT(GapVents)];
 			int32 Count = 0;
-			for (int32 Index = 0; Index < UE_ARRAY_COUNT(SteamVents); ++Index)
+			for (int32 Index = 0; Index < UE_ARRAY_COUNT(GapVents); ++Index)
 			{
-				if (SteamVents[Index].Kind == Kind)
+				if (GapVents[Index].Kind == Kind || Kind == 2)
 				{
 					Vents[Count++] = Index;
 				}
 			}
-			const FVector Offset = SteamVents[Vents[FMath::RandHelper(Count)]].Offset + FMath::VRand() * 3.0f;
+			const FGapVent& Vent = GapVents[Vents[FMath::RandHelper(Count)]];
+			const USkeletalMeshComponent* Body = GetPlayer() != nullptr ? GetPlayer()->GetMesh() : nullptr;
+			const FVector Bone = Body != nullptr && Body->GetBoneIndex(Vent.Bone) != INDEX_NONE ? Body->GetBoneLocation(Vent.Bone) : Chest;
+			const FVector Offset = Yaw.UnrotateVector(Bone - Chest) + Vent.Offset + FMath::VRand() * 2.0f;
 			PuffAge[Free] = 0.0f;
 			PuffKind[Free] = Kind;
 			// relative to the chest, so they rise out of him also while he walks
@@ -392,9 +528,12 @@ void UVaelEngineerComponent::TickChestPuffs(float DeltaTime, const FVector& Ches
 			continue;
 		}
 		const int32 Kind = PuffKind[Index];
-		// they slow as they rise, swell a little and fade
-		const FVector Local = PuffFrom[Index] + PuffDrift[Index] * Age * (1.0f - 0.35f * T);
-		const float Size = PuffSize[Kind - 1] * (0.55f + 0.7f * T) * Shrink;
+		// they slow as they rise, swell a little and fade; the drops of a fire fly in an arc into his chest and shrink there
+		const float Ease = FMath::InterpEaseIn(0.0f, 1.0f, T, 2.0f);
+		const FVector Local = Kind == 3
+			? FMath::Lerp(PuffFrom[Index], FVector(12.0f, 0.0f, -14.0f), Ease) + FVector(0.0f, 0.0f, 45.0f * FMath::Sin(T * UE_PI)) + PuffDrift[Index] * FMath::Sin(T * UE_PI)
+			: PuffFrom[Index] + PuffDrift[Index] * Age * (1.0f - 0.35f * T);
+		const float Size = Kind == 3 ? PuffSize[2] * (1.0f - 0.6f * T) * Shrink : PuffSize[Kind - 1] * (0.55f + 0.7f * T) * Shrink;
 		Piece->SetVisibility(true);
 		Piece->SetWorldLocation(Chest + Yaw.RotateVector(Local));
 		Piece->SetWorldScale3D(FVector(Size, Size, Size * 1.25f) / 100.0f);
@@ -402,7 +541,8 @@ void UVaelEngineerComponent::TickChestPuffs(float DeltaTime, const FVector& Ches
 		{
 			Dynamic->SetVectorParameterValue(VaelEffects::LookColorParameter, PuffTint[Kind - 1]);
 		}
-		VaelEffects::SetLookGlow(Piece, PuffGlow[Kind - 1] * FMath::SmoothStep(0.0f, 0.12f, T) * (1.0f - T) * (1.0f - T) * PuffTuneGlow.GetValueOnGameThread());
+		const float Fade = Kind == 3 ? FMath::SmoothStep(0.0f, 0.15f, T) * (1.0f - FMath::SmoothStep(0.85f, 1.0f, T)) : FMath::SmoothStep(0.0f, 0.12f, T) * (1.0f - T) * (1.0f - T);
+		VaelEffects::SetLookGlow(Piece, PuffGlow[Kind - 1] * Fade * PuffTuneGlow.GetValueOnGameThread());
 	}
 }
 
@@ -564,6 +704,11 @@ void UVaelEngineerComponent::TickGlutkrone(float DeltaTime)
 	if (bInFire)
 	{
 		UVaelCombatStatics::Heal(Owner, GlutbadHeal * DeltaTime);
+	}
+	// the heat holds a while, then the plates cool (11.12.: the pressure falls back if he does not keep it up)
+	if (Now() - LastHeatGain > HeatHoldSeconds && BroodHeat > 0.0f)
+	{
+		BroodHeat = FMath::Max(BroodHeat - HeatCoolRate * DeltaTime / HeatPerEgg, 0.0f);
 	}
 	// the rolling Panzerkugel lays its eggs along the way
 	if (IsBall() && Now() >= NextBallEgg)

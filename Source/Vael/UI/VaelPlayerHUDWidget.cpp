@@ -807,7 +807,7 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 				// the Glutkrone has no L2 (Boris 11.12.): the slot shows the tank instead, and the heat of the next Glutei
 				if (Eng->IsColossus())
 				{
-					State.Name = FText::Format(NSLOCTEXT("VaelPlayerHUD", "ColossusSlot", "Koloss · Leben ×2 · Glut {0}/60"), FMath::FloorToInt(Eng->GetBroodHeat() * 60.0f));
+					State.Name = NSLOCTEXT("VaelPlayerHUD", "ColossusSlot", "Koloss · Leben ×2");
 					State.IconColor = State.Painting != nullptr ? FLinearColor::White : FLinearColor(1.0f, 0.4f, 0.1f);
 					State.bDim = false;
 					State.bLit = Eng->GetBroodHeat() >= 2.0f / 3.0f;
@@ -925,6 +925,20 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		}
 		const UVaelPlantArmData* Picked = Floromant->GetHandBeltPlant(Floromant->GetHandBeltSelection());
 		StripLabel = Picked != nullptr ? Picked->GetDisplayName(Floromant->IsWheelShadow(Floromant->GetHandBeltSelection())) : FText::GetEmpty();
+	}
+
+	// The Glutkrone's heat over the panel (Boris 11.12.): where the pressure of the sack stands
+	{
+		const UVaelEngineerComponent* GlutEng = Character->IsEngineer() ? Character->GetEngineer() : nullptr;
+		bShowGlutBar = bPlayable && GlutEng != nullptr && GlutEng->IsColossus();
+		if (bShowGlutBar)
+		{
+			const float Heat = GlutEng->GetBroodHeat() * 60.0f;
+			// it glides after the heat, but drops at once when an egg is born
+			GlutBarHeat = Heat < GlutBarHeat - 10.0f ? Heat : FMath::FInterpTo(GlutBarHeat, Heat, InDeltaTime, 8.0f);
+			GlutBarStage = GlutEng->GetHeatStage();
+			bGlutBarDrawing = GlutEng->GetFireDraw() > 0.2f;
+		}
 	}
 
 	// The Keimpelz pelt of a Floromant, as a furry bar over the panel that shrinks to the left and grows back to the right
@@ -1203,6 +1217,35 @@ int32 UVaelPlayerHUDWidget::NativePaint(const FPaintArgs& Args, const FGeometry&
 				}
 			}
 		}
+	}
+
+	// The Glutkrone's heat: a bar over the panel in three parts (to 20, to 40, to 60), the part he is in glowing, the heat
+	// filling it from the left; over it the pressure the sack shoots with
+	if (bShowGlutBar)
+	{
+		const FVector2f BarAt = O + FVector2f(206.0f, -14.0f);
+		const float BarWidth = 400.0f;
+		const float Mid = BarAt.Y + 7.0f;
+		const float Pulse = 0.5f + 0.5f * FMath::Sin(static_cast<float>(FPlatformTime::Seconds()) * (bGlutBarDrawing ? 9.0f : 3.0f));
+		PaintLines(OutDrawElements, L + 6, { FVector2f(BarAt.X - 2.0f, Mid), FVector2f(BarAt.X + BarWidth + 2.0f, Mid) }, FLinearColor(0.02f, 0.015f, 0.01f, 0.85f), 16.0f);
+		const FLinearColor Parts[3] = { Hex(0x6E, 0x22, 0x10), Hex(0xC2, 0x4A, 0x12), Hex(0xFF, 0x8A, 0x1E) };
+		for (int32 Part = 0; Part < 3; ++Part)
+		{
+			const float X0 = BarAt.X + BarWidth * Part / 3.0f + 1.5f;
+			const float X1 = BarAt.X + BarWidth * (Part + 1) / 3.0f - 1.5f;
+			// the empty part dim, the heat in it bright; the part of the pressure he shoots with now breathes
+			PaintLines(OutDrawElements, L + 7, { FVector2f(X0, Mid), FVector2f(X1, Mid) }, Parts[Part].CopyWithNewOpacity(0.22f), 10.0f);
+			const float Fill = FMath::Clamp((GlutBarHeat - 20.0f * Part) / 20.0f, 0.0f, 1.0f);
+			if (Fill > 0.0f)
+			{
+				const float Lit = Part + 1 == GlutBarStage ? 1.0f + 0.35f * Pulse : 0.85f;
+				PaintLines(OutDrawElements, L + 8, { FVector2f(X0, Mid), FVector2f(FMath::Lerp(X0, X1, Fill), Mid) }, Parts[Part] * Lit, 10.0f);
+			}
+		}
+		static const FText Stages[3] = { NSLOCTEXT("VaelPlayerHUD", "GlutStage1", "Druck I"), NSLOCTEXT("VaelPlayerHUD", "GlutStage2", "Druck II"), NSLOCTEXT("VaelPlayerHUD", "GlutStage3", "Druck III · schnell") };
+		const FText Label = FText::Format(NSLOCTEXT("VaelPlayerHUD", "GlutBar", "Glut {0}/60 · {1}{2}"), FMath::FloorToInt(GlutBarHeat), Stages[FMath::Clamp(GlutBarStage, 1, 3) - 1],
+			bGlutBarDrawing ? NSLOCTEXT("VaelPlayerHUD", "GlutDrawing", " · nimmt Feuer auf") : FText::GetEmpty());
+		PaintText(OutDrawElements, L + 9, Label, LabelFont, FVector2f(BarAt.X + BarWidth * 0.5f, BarAt.Y - 16.0f), TextColor, 0.5f);
 	}
 
 	// The Keimpelz pelt over the top of the panel, its number in the middle

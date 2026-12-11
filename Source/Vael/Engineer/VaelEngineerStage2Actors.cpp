@@ -42,6 +42,10 @@ namespace
 	/** Seconds it swells and flares before it bursts (above ground) */
 	constexpr float EggSwell = 0.35f;
 	constexpr float EggBurstRadius = 230.0f;
+	/** The fire a burst egg leaves: radius, seconds, damage a second */
+	constexpr float EggFireRadius = 160.0f;
+	constexpr float EggFireSeconds = 8.0f;
+	constexpr float EggFireDamage = 8.0f;
 	constexpr float EggLife = 30.0f;
 	/** The wind devils: small and big radius, life (s), speed, how often they cut, how hard they pull light enemies */
 	constexpr float DevilRadius = 150.0f;
@@ -411,6 +415,8 @@ void AVaelGlutEgg::Burst()
 	VaelEffects::SpawnAt(this, VaelEffects::Load(EVaelElement::Fire).Impact, At, FRotator::ZeroRotator, FLinearColor(1.0f, 0.42f, 0.08f), EggBurstRadius * 0.7f);
 	VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustBurstEffect), GetActorLocation(), FRotator::ZeroRotator, FLinearColor(1.0f, 0.4f, 0.08f), EggBurstRadius * 0.6f);
 	ThrowEarth(At, 10, 520.0f, 2.5f);
+	// it leaves a fire where it burst, which the Glutkrone can draw back into his plates (Boris 11.12.: the round goes on)
+	AVaelGroundArea::SpawnArea(GetWorld(), GetActorLocation(), EVaelElement::Fire, EggFireRadius, EggFireSeconds, EggFireDamage, Cast<APawn>(const_cast<AActor*>(Thrower)));
 	for (TActorIterator<AVaelCharacterBase> It(GetWorld()); It; ++It)
 	{
 		if (Eng != nullptr && IsFoe(Thrower, *It) && FVector::Dist2D(It->GetActorLocation(), GetActorLocation()) < EggBurstRadius + It->GetSimpleCollisionRadius())

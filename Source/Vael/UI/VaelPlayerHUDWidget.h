@@ -291,6 +291,12 @@ private:
 	/** The Keimpelz pelt of a Floromant: shown at all, and its number */
 	bool bShowKeimpelz = false;
 	FText KeimpelzText;
+	/** The heat bar of the Glutkrone (Boris 11.12.): the heat in his plates 0..60 (shown gliding), its pressure stage 1..3,
+	 *  and whether he is drawing a fire in right now */
+	bool bShowGlutBar = false;
+	float GlutBarHeat = 0.0f;
+	int32 GlutBarStage = 1;
+	bool bGlutBarDrawing = false;
 
 	/** The pelt as shown: its fill glides after the real one; how much it is growing back now, and the flash after Keimpelz was taken */
 	float ShownKeimpelz = -1.0f;

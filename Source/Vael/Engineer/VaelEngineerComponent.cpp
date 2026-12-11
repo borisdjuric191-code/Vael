@@ -38,6 +38,7 @@
 #include "Magic/VaelMagicSettings.h"
 #include "Magic/VaelEnvironmentStatics.h"
 #include "Magic/VaelSpellEffects.h"
+#include "Combat/VaelHitFeedbackSubsystem.h"
 #include "NiagaraSystem.h"
 #include "VaelAssets.h"
 #include "World/VaelBalance.h"
@@ -55,6 +56,9 @@
 
 namespace
 {
+	/** The Glutkrone's heat from hits (Boris 11.12.): of the damage of a hit, dealt or taken; fire twice */
+	constexpr float HeatFromHitDealt = 0.5f;
+	constexpr float HeatFromFireDealt = 1.0f;
 	constexpr int32 MaxPlaced = 6;
 	constexpr float PlaceReach = 700.0f;
 	/** Überdruck: how often an overcharged blast device cracks as it is laid, and how many Nid charges he can hold */
@@ -1531,10 +1535,12 @@ void UVaelEngineerComponent::OnHurt()
 
 float UVaelEngineerComponent::GetInterval() const
 {
-	const FVaelGear* Gear = GetWeapon();
+	// the Glutkrone's sack shoots like the sling, at full heat twice as fast (Boris 11.12.)
+	const bool bSack = IsColossus();
+	const FVaelGear* Gear = bSack ? VaelEngineerGear::Find(VaelEngineerGear::Sling) : GetWeapon();
 	const float Base = Gear != nullptr ? Gear->Interval : 0.6f;
-	const FVaelGear* Branch = Gear != nullptr && !GetBranch(Gear->Id).IsNone() ? VaelEngineerGear::Find(GetBranch(Gear->Id)) : nullptr;
-	return Base * (Branch != nullptr ? Branch->IntervalScale : 1.0f) * (CountSet(TEXT("Russfeder")) >= 4 ? 0.8f : 1.0f);
+	const FVaelGear* Branch = Gear != nullptr && !bSack && !GetBranch(Gear->Id).IsNone() ? VaelEngineerGear::Find(GetBranch(Gear->Id)) : nullptr;
+	return Base * (Branch != nullptr ? Branch->IntervalScale : 1.0f) * (CountSet(TEXT("Russfeder")) >= 4 ? 0.8f : 1.0f) * (bSack && GetHeatStage() >= 3 ? 0.5f : 1.0f);
 }
 
 float UVaelEngineerComponent::GetReloadLeft() const
@@ -1800,7 +1806,8 @@ bool UVaelEngineerComponent::UsesDraw() const
 {
 	const FVaelGear* Gear = GetWeapon();
 	// The bow and the slingshot are drawn while held and loose on release
-	return UsesDoubleSickle() || UsesBroodGun() || (Gear != nullptr && (Gear->Id == VaelEngineerGear::Bow || Gear->Id == VaelEngineerGear::Sling));
+	// (the Glutkrone pulls nothing: the heat in his plates is the pull of the sack, R2 held fires on, Boris 11.12.)
+	return UsesDoubleSickle() || (!IsColossus() && Gear != nullptr && (Gear->Id == VaelEngineerGear::Bow || Gear->Id == VaelEngineerGear::Sling));
 }
 
 void UVaelEngineerComponent::StartDraw()
@@ -1964,13 +1971,29 @@ bool UVaelEngineerComponent::Fire(const FVector& AimLocation, float DrawScale, b
 	{
 		Ammo = VaelEngineerGear::Standard;
 	}
+	// The Glutkrone shoots out of the sack on his left forearm, driven by the heat in his plates (Boris 11.12.): up to 20 like a
+	// sling barely pulled, up to 40 half, from 41 to 60 full - and twice as fast (GetInterval). The sack throws like the sling
+	const bool bSack = IsColossus();
+	float SackPull = 0.0f;
+	if (bSack)
+	{
+		LastSackStage = GetHeatStage();
+		SackPull = (LastSackStage - 1) * 0.5f;
+		ShotReach = FMath::Lerp(800.0f, 2400.0f, SackPull);
+		DrawScale = FMath::Lerp(0.6f, 1.4f, SackPull);
+		LastSackShot = Now();
+		if (const FVaelGear* SlingGear = VaelEngineerGear::Find(VaelEngineerGear::Sling))
+		{
+			Gear = SlingGear;
+		}
+	}
 	// The sling: shots in a quick row charge the Hagel, the fourth throws five stones at once
-	const bool bSling = Gear->Id == VaelEngineerGear::Sling;
+	const bool bSling = Gear->Id == VaelEngineerGear::Sling && !bSack;
 	HagelCount = bSling && Now() - LastShot < GetInterval() + 0.5f ? HagelCount + 1 : 1;
 	LastShot = Now();
 
 	// The crossbow: two bolts, then it is spanned again
-	if (Gear->Id == VaelEngineerGear::Crossbow)
+	if (Gear->Id == VaelEngineerGear::Crossbow && !bSack)
 	{
 		Magazine = FMath::Max(Magazine - 1, 0);
 		if (Magazine == 0)
@@ -1981,7 +2004,7 @@ bool UVaelEngineerComponent::Fire(const FVector& AimLocation, float DrawScale, b
 	}
 
 	// From the hand, towards the aim point; the reach of the weapon is as far as it goes
-	const FVector From = Player->GetActorLocation() + Player->GetActorForwardVector() * 40.0f + FVector(0.0f, 0.0f, 50.0f);
+	const FVector From = bSack ? GetSackMuzzle() : Player->GetActorLocation() + Player->GetActorForwardVector() * 40.0f + FVector(0.0f, 0.0f, 50.0f);
 	FVector SlingFrom = From;
 	if (bSling)
 	{
@@ -2003,7 +2026,20 @@ bool UVaelEngineerComponent::Fire(const FVector& AimLocation, float DrawScale, b
 	const FVector To = From + Toward.GetSafeNormal() * Distance + FVector(0.0f, 0.0f, -10.0f);
 	const float ShotDamage = Gear->Damage * GetDamageScale() * GetTierScale() * DrawScale;
 
-	if (bSling)
+	if (bSack)
+	{
+		// out of the stem: a small stone (or the loaded charge) with a little flash of the heat that drove it, the bigger the hotter
+		const float Arc = Gear->Arc * ShotReach / 1100.0f;
+		AVaelEngineerShot::Launch(this, From, To, Gear->Speed * (0.85f + 0.4f * SackPull), Arc, ShotDamage, Ammo, PiercesAll(), GetAmmoColor(), 6.0f, true);
+		VaelEffects::SpawnAt(this, VaelEffects::Load(EVaelElement::Fire).Impact, From, FRotator::ZeroRotator, FLinearColor(1.0f, 0.45f, 0.12f), 3.0f + 2.0f * LastSackStage);
+		if (LastSackStage >= 3)
+		{
+			UVaelHitFeedbackSubsystem::Shake(this, 0.08f);
+		}
+		UE_LOG(LogVael, Display, TEXT("Glutkrone: sack shot, heat %.0f, pressure %d, reach %.0f, scale %.2f, next in %.2f s"), BroodHeat * 60.0f, LastSackStage, ShotReach, DrawScale, GetInterval());
+		ShotReach = 0.0f;
+	}
+	else if (bSling)
 	{
 		// The stones leave the sling at the release of the throw, from where the hand is then
 		const bool bHagel = HagelCount >= 4;
@@ -2445,9 +2481,10 @@ void UVaelEngineerComponent::ApplyHit(AActor* Target, const FVector& Location, f
 	UVaelCombatStatics::DealDamage(GetOwner(), Enemy, Scaled, Element);
 	// the Glutkrone's brood chambers fill with the fire of his weapons (26.11.)
 	// (the glowing slag pellets of the Brutbuechse count as fire: Boris 26.11. saw no egg come)
-	if (!WeaponId.IsNone() && (Element == EVaelElement::Fire || UsesBroodGun()))
+	// (11.12.: every hit of his warms them a little, a fiery one twice as much)
+	if (!WeaponId.IsNone() && IsColossus())
 	{
-		AddBroodHeat(Scaled);
+		AddBroodHeat(Scaled * (Element == EVaelElement::Fire ? HeatFromFireDealt : HeatFromHitDealt));
 	}
 	if (!WeaponId.IsNone())
 	{
@@ -3317,9 +3354,14 @@ float UVaelEngineerComponent::ScaleIncoming(float Damage, AActor* From, bool bFi
 	{
 		Scale *= 0.8f;
 	}
+	// (11.12.: a hit on him warms them a little, fire twice as much)
+	if (!bFire && bGlutkrone)
+	{
+		AddBroodHeat(Damage * HeatFromHitDealt);
+	}
 	if (bFire && bGlutkrone)
 	{
-		AddBroodHeat(Damage);
+		AddBroodHeat(Damage * HeatFromFireDealt);
 		Scale *= 0.5f;
 		if (AVaelGroundArea::IsFireNear(GetWorld(), GetOwner()->GetActorLocation(), 20.0f))
 		{

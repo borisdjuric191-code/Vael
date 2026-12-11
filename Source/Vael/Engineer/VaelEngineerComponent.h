@@ -753,7 +753,7 @@ private:
 	TArray<FVector> PuffFrom;
 	TArray<FVector> PuffDrift;
 	TArray<float> PuffLife;
-	float PuffClock[2] = { 0.0f, 0.0f };
+	float PuffClock[3] = { 0.0f, 0.0f, 0.0f };
 	UPROPERTY()
 	TObjectPtr<class UPointLightComponent> StingGlow;
 	UPROPERTY()
@@ -771,7 +771,28 @@ public:
 	bool IsColossus() const { return UsesBroodGun(); }
 	/** The jolt of his last footfall (0..1): the upper body is thrown forward into it and comes back */
 	float GetStompJolt() const;
+	/** The heat pressure of the Glutkrone's sack (Boris 11.12.): 1 up to 20 heat, 2 up to 40, 3 from 41 to 60. The shot of R2
+	 *  flies as far and hits as hard as a sling pulled that far; at 3 it fires faster too */
+	int32 GetHeatStage() const;
+	/** The shot from the sack, for the pose: how far he is in it (0..1, held while he keeps firing), the recoil of the last shot
+	 *  (1 at the shot, down to 0) and how strong that shot was (0.35..1) */
+	float GetSackAim() const;
+	float GetSackKick() const;
+	float GetSackPower() const { return 0.35f + 0.325f * (LastSackStage - 1); }
+	/** Fires he is drawing into his plates right now (0 none) */
+	float GetFireDraw() const { return AbsorbFlow; }
 private:
+	/** The tip of the stem that sticks out of the sack on his left forearm, in the world */
+	FVector GetSackMuzzle();
+	void TickFireAbsorb(float DeltaTime, const FVector& Chest, const FRotator& Yaw);
+	/** Fires being drawn in and for how long; how many at once (for the puffs); when heat last came (it cools after a while) */
+	TMap<TWeakObjectPtr<AActor>, float> FireAbsorb;
+	float AbsorbFlow = 0.0f;
+	float LastHeatGain = -100.0f;
+	float LastSackShot = -100.0f;
+	int32 LastSackStage = 1;
+	FVector SackMuzzleLocal = FVector::ZeroVector;
+	bool bSackMuzzleKnown = false;
 	void LayGlutEgg(const FVector& At);
 	void ReleaseWindDevil(const FVector& AimLocation, bool bBig);
 	void EndWhirl(bool bRelease);

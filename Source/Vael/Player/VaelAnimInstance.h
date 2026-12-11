@@ -74,6 +74,10 @@ struct FVaelAnimProxy : public FAnimInstanceProxy
 	/** The Glutkrone's colossus stance (0..1): knees bent under the weight, the upper body leaning into the way */
 	float Colossus = 0.0f;
 	float ColossusJolt = 0.0f;
+	/** The Glutkrone's shot from the sack (11.12.): how far he is in the stance, the recoil of the last shot, its strength */
+	float SackAim = 0.0f;
+	float SackKick = 0.0f;
+	float SackPower = 0.0f;
 	float SlingKick = 0.0f;
 	float SlingTremble = 0.0f;
 	float SlingClock = 0.0f;
@@ -116,6 +120,7 @@ private:
 
 	/** The slingshot: the left hand holds the fork out before him, the right pulls the band back to the cheek as far as it is drawn */
 	void ApplySlingDraw(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones) const;
+	void ApplySackShot(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones) const;
 	void ApplySlingThrow(FCSPose<FCompactPose>& Pose, const FBoneContainer& Bones) const;
 
 	/** Felswand: crouched, both fists low with their backs forward climb up heavily and hold */
@@ -237,6 +242,10 @@ protected:
 	/** The Glutkrone's colossus stance (0..1): knees bent under the weight, the upper body leaning into the way */
 	float Colossus = 0.0f;
 	float ColossusJolt = 0.0f;
+	/** The Glutkrone's shot from the sack (11.12.): how far he is in the stance, the recoil of the last shot, its strength */
+	float SackAim = 0.0f;
+	float SackKick = 0.0f;
+	float SackPower = 0.0f;
 	float SlingKick = 0.0f;
 	float SlingTremble = 0.0f;
 	float SlingClock = 0.0f;
