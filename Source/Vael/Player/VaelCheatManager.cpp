@@ -300,6 +300,97 @@ void UVaelCheatManager::VaelStatus(const FString& Status, float Duration)
 	}
 }
 
+namespace
+{
+	/** Spawns kind Index in front of the player, logs its visible engine shapes after 2.5 s, removes it and goes on */
+	void CheckPlaceholderKind(TWeakObjectPtr<APlayerController> Controller, TArray<TWeakObjectPtr<UVaelCreatureData>> Kinds, int32 Index, int32 Found)
+	{
+		APlayerController* PlayerController = Controller.Get();
+		UWorld* World = PlayerController != nullptr ? PlayerController->GetWorld() : nullptr;
+		const APawn* PlayerPawn = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+		AVaelGameMode* GameMode = World != nullptr ? World->GetAuthGameMode<AVaelGameMode>() : nullptr;
+		if (PlayerPawn == nullptr || GameMode == nullptr)
+		{
+			return;
+		}
+		if (!Kinds.IsValidIndex(Index))
+		{
+			UE_LOG(LogVael, Warning, TEXT("Platzhalter: fertig, %d Arten, %d sichtbare Engine-Formen"), Kinds.Num(), Found);
+			return;
+		}
+		UVaelCreatureData* Data = Kinds[Index].Get();
+		TSet<AActor*> Before;
+		for (TActorIterator<AVaelCreature> It(World); It; ++It)
+		{
+			Before.Add(*It);
+		}
+		const FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 900.0f;
+		const int32 Made = Data != nullptr ? GameMode->SpawnCreatureGroup(Data, Center, 1, 150.0f + Data->CollisionRadius) : 0;
+		const FString KindName = Data != nullptr ? Data->GetClass()->GetName() : FString(TEXT("?"));
+		if (Made == 0)
+		{
+			UE_LOG(LogVael, Warning, TEXT("Platzhalter: %s nicht erzeugt"), *KindName);
+		}
+		FTimerHandle Handle;
+		World->GetTimerManager().SetTimer(Handle, [Controller, Kinds, Index, Found, Before, KindName]()
+		{
+			APlayerController* PC = Controller.Get();
+			if (PC == nullptr)
+			{
+				return;
+			}
+			int32 Now = Found;
+			for (TActorIterator<AVaelCreature> It(PC->GetWorld()); It; ++It)
+			{
+				if (Before.Contains(*It))
+				{
+					continue;
+				}
+				TArray<UStaticMeshComponent*> Shapes;
+				It->GetComponents<UStaticMeshComponent>(Shapes);
+				for (const UStaticMeshComponent* Shape : Shapes)
+				{
+					const UStaticMesh* Mesh = Shape->GetStaticMesh();
+					const FString Path = Mesh != nullptr ? Mesh->GetPathName() : FString();
+					if (Shape->IsVisible() && (Path.StartsWith(TEXT("/Engine/BasicShapes")) || Path.StartsWith(TEXT("/Engine/EngineMeshes"))))
+					{
+						UE_LOG(LogVael, Warning, TEXT("Platzhalter: %s (%s): %s %s"), *KindName, *It->GetClass()->GetName(), *Shape->GetName(), *Mesh->GetName());
+						++Now;
+					}
+				}
+				It->Destroy();
+			}
+			CheckPlaceholderKind(Controller, Kinds, Index + 1, Now);
+		}, 2.5f, false);
+	}
+}
+
+void UVaelCheatManager::VaelPlatzhalterSuche()
+{
+	// only the leaves: a data class others derive from is a base (the Orden's has no mesh name and must not spawn)
+	TArray<UClass*> Classes;
+	for (TObjectIterator<UClass> It; It; ++It)
+	{
+		if (It->IsChildOf(UVaelCreatureData::StaticClass()) && !It->HasAnyClassFlags(CLASS_Abstract | CLASS_Deprecated | CLASS_NewerVersionExists)
+			&& !It->GetName().StartsWith(TEXT("SKEL_")) && !It->GetName().StartsWith(TEXT("REINST_")))
+		{
+			Classes.Add(*It);
+		}
+	}
+	TArray<TWeakObjectPtr<UVaelCreatureData>> Kinds;
+	for (UClass* Kind : Classes)
+	{
+		UVaelCreatureData* Data = Cast<UVaelCreatureData>(Kind->GetDefaultObject());
+		if (Kind->GetName() != TEXT("VaelOrdenData") && Data != nullptr && Data->CreatureClass != nullptr
+			&& !Classes.ContainsByPredicate([Kind](const UClass* Other) { return Other != Kind && Other->IsChildOf(Kind); }))
+		{
+			Kinds.Add(GetMutableDefault<UVaelCreatureData>(Kind));
+		}
+	}
+	UE_LOG(LogVael, Warning, TEXT("Platzhalter: %d Arten, je 2.5 s"), Kinds.Num());
+	CheckPlaceholderKind(GetOuterAPlayerController(), Kinds, 0, 0);
+}
+
 void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 {
 	APlayerController* PlayerController = GetOuterAPlayerController();

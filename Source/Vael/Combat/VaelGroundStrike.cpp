@@ -90,11 +90,19 @@ AVaelGroundStrike::AVaelGroundStrike()
 		WarningFill->SetStaticMesh(DiscMesh.Object);
 	}
 
+	// a jagged rock spike and a crystal (Tools/Kreaturenfabrik/blender/vael_effekt_dorne.py), the engine cone only if they are missing
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> RockSpikeMesh(TEXT("/Game/Vael/Effekte/Dorne/SM_Vael_Felsdorn.SM_Vael_Felsdorn"));
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CrystalSpikeMesh(TEXT("/Game/Vael/Effekte/Dorne/SM_Vael_Kristalldorn.SM_Vael_Kristalldorn"));
 	static ConstructorHelpers::FObjectFinder<UStaticMesh> SpikeMesh(TEXT("/Engine/BasicShapes/Cone.Cone"));
-	if (SpikeMesh.Succeeded())
+	if (RockSpikeMesh.Succeeded())
+	{
+		Spike->SetStaticMesh(RockSpikeMesh.Object);
+	}
+	else if (SpikeMesh.Succeeded())
 	{
 		Spike->SetStaticMesh(SpikeMesh.Object);
 	}
+	CrystalMesh = CrystalSpikeMesh.Succeeded() ? CrystalSpikeMesh.Object : Spike->GetStaticMesh();
 
 	static ConstructorHelpers::FObjectFinder<UMaterialInterface> ShapeMaterial(TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial"));
 	if (ShapeMaterial.Succeeded())
@@ -125,6 +133,7 @@ AVaelGroundStrike* AVaelGroundStrike::SpawnStrike(AActor* Attacker, const FVecto
 	}
 
 	GroundStrike->Hit = InHit;
+	GroundStrike->StrikeColor = Color;
 	GroundStrike->Radius = InRadius;
 	GroundStrike->Delay = InDelay;
 
@@ -329,9 +338,11 @@ void AVaelGroundStrike::BuildSpikeCluster()
 
 	const UVaelMagicSettings* MagicSettings = UVaelMagicSettings::Get();
 	const bool bBone = Look == EVaelStrikeLook::BoneSpikes;
-	const FLinearColor GlowColor = MagicSettings->GetElementColor(bBone ? EVaelElement::Mark : EVaelElement::Fire);
+	const bool bCrystal = Look == EVaelStrikeLook::Crystal;
+	const FLinearColor GlowColor = bCrystal ? StrikeColor : MagicSettings->GetElementColor(bBone ? EVaelElement::Mark : EVaelElement::Fire);
 	const FLinearColor Bone(0.85f, 0.8f, 0.68f);
-	const FLinearColor Rock(0.1f, 0.07f, 0.06f);
+	// crystals: a dark core of their own colour, the glow shell a little larger shows the facets' edges
+	const FLinearColor Rock = bCrystal ? StrikeColor * 0.22f + FLinearColor(0.02f, 0.02f, 0.025f) : FLinearColor(0.1f, 0.07f, 0.06f);
 
 	// A big spike in the middle, smaller ones leaning out around it; bones are slender, rock is thick and its edges glow
 	const float FirstAngle = FMath::FRandRange(0.0f, 360.0f);
@@ -349,7 +360,7 @@ void AVaelGroundStrike::BuildSpikeCluster()
 		const FVector Out(FMath::Cos(Angle), FMath::Sin(Angle), 0.0f);
 
 		const float Height = SpikeHeight * (bMain ? 1.0f : FMath::FRandRange(0.45f, 0.75f)) * (bBone ? 1.1f : 0.9f);
-		const float Width = Radius * (bMain ? 0.55f : FMath::FRandRange(0.25f, 0.4f)) * (bBone ? 0.45f : 1.0f);
+		const float Width = Radius * (bMain ? 0.55f : FMath::FRandRange(0.25f, 0.4f)) * (bBone ? 0.45f : bCrystal ? 0.7f : 1.0f);
 		const float Lean = bMain ? 5.0f : FMath::FRandRange(bBone ? 15.0f : 10.0f, bBone ? 30.0f : 20.0f);
 		const FVector Base = bMain ? FVector::ZeroVector : Out * Radius * FMath::FRandRange(0.25f, 0.55f);
 		const FRotator Leaning = FRotationMatrix::MakeFromZ(Out * FMath::Tan(FMath::DegreesToRadians(Lean)) + FVector::UpVector).Rotator();
@@ -362,7 +373,7 @@ void AVaelGroundStrike::BuildSpikeCluster()
 			{
 				bRealBones = false;
 				Shape = VaelEffects::AddLookShape(this, Material, Color, Glow, Rim);
-				Shape->SetStaticMesh(Spike->GetStaticMesh());
+				Shape->SetStaticMesh(bCrystal && CrystalMesh != nullptr ? CrystalMesh.Get() : Spike->GetStaticMesh().Get());
 			}
 			Shape->SetRelativeRotation((Leaning.Quaternion() * FQuat(FVector::UpVector, FMath::FRandRange(0.0f, UE_TWO_PI))).Rotator());
 			Shape->SetVisibility(true);
@@ -378,7 +389,7 @@ void AVaelGroundStrike::BuildSpikeCluster()
 
 		if (!bBone)
 		{
-			AddSpike(GlowMaterial, GlowColor, 2.0f, 1.0f, 1.1f);
+			AddSpike(GlowMaterial, GlowColor, bCrystal ? 1.2f : 2.0f, 1.0f, bCrystal ? 1.06f : 1.1f);
 		}
 	}
 
@@ -407,7 +418,7 @@ void AVaelGroundStrike::BuildSpikeCluster()
 	Pieces.MinSize = 4.0f;
 	Pieces.MaxSize = 9.0f;
 	Pieces.Color = bBone ? Bone : Rock;
-	Pieces.RockShare = bBone ? 0.0f : 0.4f;
+	Pieces.RockShare = bBone || bCrystal ? 0.0f : 0.4f;
 	if (!bRealBones)
 	{
 		AVaelDebrisBurst::Spawn(this, GetActorLocation(), Pieces);
@@ -422,7 +433,7 @@ void AVaelGroundStrike::BuildSpikeCluster()
 	Glowing.Lifetime = 0.75f;
 	Glowing.MinSize = bBone ? 3.0f : 5.0f;
 	Glowing.MaxSize = bBone ? 6.0f : 10.0f;
-	Glowing.Color = bBone ? GlowColor : FMath::Lerp(GlowColor, FLinearColor(1.0f, 0.85f, 0.4f), 0.4f);
+	Glowing.Color = bBone || bCrystal ? GlowColor : FMath::Lerp(GlowColor, FLinearColor(1.0f, 0.85f, 0.4f), 0.4f);
 	Glowing.Glow = bBone ? 5.0f : 6.0f;
 	Glowing.bLandOnGround = !bBone;
 	AVaelDebrisBurst::Spawn(this, GetActorLocation() + FVector(0.0f, 0.0f, 10.0f), Glowing);
@@ -575,13 +586,14 @@ void AVaelGroundStrike::Strike()
 		Dust.Color = FLinearColor(0.32f, 0.27f, 0.18f);
 		AVaelDebrisBurst::Spawn(this, GetActorLocation() + FVector(0.0f, 0.0f, 4.0f), Dust);
 	}
-	else if (Look != EVaelStrikeLook::Spike)
-	{
-		BuildSpikeCluster();
-	}
 	else
 	{
-		Spike->SetVisibility(true);
+		// a plain spike is a crystal cluster in its colour now
+		if (Look == EVaelStrikeLook::Spike)
+		{
+			Look = EVaelStrikeLook::Crystal;
+		}
+		BuildSpikeCluster();
 	}
 
 	for (TActorIterator<AVaelCharacterBase> It(GetWorld()); It; ++It)

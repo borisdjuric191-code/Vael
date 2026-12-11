@@ -680,7 +680,10 @@ void AVaelKobold::ThrowVial()
 	FVaelSpellHit Hit;
 	Hit.Damage = Data->ThrowDamage;
 	Hit.Element = EVaelElement::Earth;
-	AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->ThrowRadius, Data->ThrowFlight, Color);
+	if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->ThrowRadius, Data->ThrowFlight, Color))
+	{
+		Strike->SetLook(EVaelStrikeLook::Burst);
+	}
 	AVaelArcShot::Lob(World, GetMesh()->GetSocketLocation(TEXT("hand_r")), Ground, Data->ThrowFlight, Data->ThrowApex, Color, 12.0f);
 	const float Radius = Data->ThrowRadius;
 	TWeakObjectPtr<AActor> Thrower(this);
@@ -717,7 +720,10 @@ void AVaelKobold::ThrowCharge()
 	Hit.Knockback = Erz.Knockback;
 	const float Radius = Data->ThrowRadius * Erz.RadiusScale;
 	UWorld* World = GetWorld();
-	AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Radius, Data->ThrowFlight, Erz.Color);
+	if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Radius, Data->ThrowFlight, Erz.Color))
+	{
+		Strike->SetLook(EVaelStrikeLook::Burst);
+	}
 	AVaelArcShot::Lob(World, GetMesh()->GetSocketLocation(TEXT("hand_r")), Ground, Data->ThrowFlight, Data->ThrowApex, Erz.Color, 14.0f);
 	const FLinearColor Color = Erz.Color;
 	const EVaelStatus Status = Erz.Status;

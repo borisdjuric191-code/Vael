@@ -90,7 +90,8 @@ public:
 
 	/** Spawns a projectile of the default class flying in a horizontal direction, for attacks of creatures. A fire radius above 0 leaves a fire where it ends.
 	 *  With a water source it flies as a ball of water of that source. */
-	static AVaelSpellProjectile* Launch(APawn* Attacker, const FVector& Location, const FVector& Direction, const FVaelSpellHit& InHit, float Speed, float Radius, float Lifetime, const FLinearColor& Color, float FireRadius = 0.0f, float FireLifetime = 0.0f, float FireDamagePerSecond = 0.0f, UVaelElementSource* InWaterSource = nullptr);
+	static AVaelSpellProjectile* Launch(APawn* Attacker, const FVector& Location, const FVector& Direction, const FVaelSpellHit& InHit, float Speed, float Radius, float Lifetime, const FLinearColor& Color, float FireRadius = 0.0f, float FireLifetime = 0.0f, float FireDamagePerSecond = 0.0f, UVaelElementSource* InWaterSource = nullptr,
+		EVaelProjectileLook InLook = EVaelProjectileLook::Sphere);
 
 	/** Update */
 	virtual void Tick(float DeltaSeconds) override;

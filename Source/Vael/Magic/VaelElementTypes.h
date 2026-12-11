@@ -178,7 +178,10 @@ enum class EVaelStrikeLook : uint8
 	OpenWound,
 	/** No spike: something thrown bursts where it lands and throws up earth and dust, like the thorn nut of the
 	 *  Spannhornkaefer (Boris 2026-12-11: the rising cone "sieht aus wie ein Zylinder") */
-	Burst
+	Burst,
+	/** A cluster of crystals in the strike's colour breaks out, glowing from inside, splinters fly: ore and Nid
+	 *  creatures; also what a plain Spike now shows (11.12.2026, the engine cone is gone) */
+	Crystal
 };
 
 /** Own look of a burst around the caster, shown together with its impact effect */

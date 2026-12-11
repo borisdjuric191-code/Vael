@@ -333,6 +333,11 @@ public:
 	UFUNCTION(Exec)
 	void VaelSpawn(const FString& Kind, int32 Count = 1);
 
+	/** Spawns one of every creature kind in a row far ahead and after a few seconds logs every visible engine
+	 *  placeholder shape (/Engine/BasicShapes) on them, then removes them: "Platzhalter: <name>: <component> <mesh>" */
+	UFUNCTION(Exec)
+	void VaelPlatzhalterSuche();
+
 	/** Every grown Pfuhlnatter of the moor lays its brood now; the count is logged */
 	UFUNCTION(Exec)
 	void VaelNatterBrut();

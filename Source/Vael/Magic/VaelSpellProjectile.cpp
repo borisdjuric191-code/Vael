@@ -1996,7 +1996,7 @@ void AVaelSpellProjectile::SetExplosion(const FVaelSpellHit& InExplosionHit, flo
 	ExplosionRadius = Radius;
 }
 
-AVaelSpellProjectile* AVaelSpellProjectile::Launch(APawn* Attacker, const FVector& Location, const FVector& Direction, const FVaelSpellHit& InHit, float Speed, float Radius, float Lifetime, const FLinearColor& Color, float FireRadius, float FireLifetime, float FireDamagePerSecond, UVaelElementSource* InWaterSource)
+AVaelSpellProjectile* AVaelSpellProjectile::Launch(APawn* Attacker, const FVector& Location, const FVector& Direction, const FVaelSpellHit& InHit, float Speed, float Radius, float Lifetime, const FLinearColor& Color, float FireRadius, float FireLifetime, float FireDamagePerSecond, UVaelElementSource* InWaterSource, EVaelProjectileLook InLook)
 {
 	UWorld* World = Attacker != nullptr ? Attacker->GetWorld() : nullptr;
 	const FVector FlightDirection = Direction.GetSafeNormal2D();
@@ -2018,6 +2018,31 @@ AVaelSpellProjectile* AVaelSpellProjectile::Launch(APawn* Attacker, const FVecto
 		{
 			Projectile->SetLook(EVaelProjectileLook::WaterOrb);
 			Projectile->SetWaterSource(InWaterSource);
+		}
+		else if (InLook != EVaelProjectileLook::Sphere)
+		{
+			Projectile->SetLook(InLook);
+		}
+		else
+		{
+			// 11.12.2026: no creature shot flies as the plain placeholder ball any more; a look of its element instead
+			switch (InHit.Element)
+			{
+			case EVaelElement::Fire:
+				Projectile->SetLook(Radius >= 25.0f ? EVaelProjectileLook::LavaBall : EVaelProjectileLook::Spark);
+				break;
+			case EVaelElement::Earth:
+				Projectile->SetLook(EVaelProjectileLook::RockShard);
+				break;
+			case EVaelElement::Mark:
+				Projectile->SetLook(EVaelProjectileLook::MarkShard);
+				break;
+			case EVaelElement::Water:
+				Projectile->SetLook(EVaelProjectileLook::WaterOrb);
+				break;
+			default:
+				break;
+			}
 		}
 
 		Projectile->FinishSpawning(SpawnTransform);

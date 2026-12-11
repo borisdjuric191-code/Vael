@@ -123,6 +123,13 @@ private:
 	/** What rises where the strike lands */
 	EVaelStrikeLook Look = EVaelStrikeLook::Spike;
 
+	/** The colour the strike was spawned with (crystals take it) */
+	FLinearColor StrikeColor = FLinearColor::White;
+
+	/** The crystal of a Crystal (or plain) strike, Vael_Quellen/Effekte/Dorne */
+	UPROPERTY(Transient)
+	TObjectPtr<class UStaticMesh> CrystalMesh;
+
 	/** Builds the cluster of bone or rock spikes, its glow at the base and the debris it throws up */
 	void BuildSpikeCluster();
 

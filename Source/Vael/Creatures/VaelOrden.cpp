@@ -1267,7 +1267,8 @@ void AVaelOrdensmann::ShootBolts()
 		Hit.Damage = Data->BoltDamage;
 		Hit.Element = EVaelElement::Mark;
 		AVaelSpellProjectile* Bolzen = AVaelSpellProjectile::Launch(this, GetAttackLocation(Direction), Direction, Hit, Data->BoltSpeed,
-			22.0f, 2.2f, bBlood ? FLinearColor(0.2f, 0.0f, 0.05f) : OrdenNid);
+			22.0f, 2.2f, bBlood ? FLinearColor(0.2f, 0.0f, 0.05f) : OrdenNid, 0.0f, 0.0f, 0.0f, nullptr,
+			bBlood ? EVaelProjectileLook::BloodGlob : EVaelProjectileLook::MarkShard);
 		// the brothers' shields let their own bolts through
 		UPrimitiveComponent* Wurzel = Bolzen != nullptr ? Cast<UPrimitiveComponent>(Bolzen->GetRootComponent()) : nullptr;
 		for (TActorIterator<AVaelOrdensmann> It(GetWorld()); It && Wurzel != nullptr; ++It)
@@ -1301,7 +1302,10 @@ void AVaelOrdensmann::SpikeLine()
 		{
 			break;
 		}
-		AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, Data->SpikeDelay + 0.08f * Index, KnochenFarbe);
+		if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, Data->SpikeDelay + 0.08f * Index, KnochenFarbe))
+		{
+			Strike->SetLook(EVaelStrikeLook::BoneSpikes);
+		}
 	}
 }
 
@@ -1317,7 +1321,10 @@ void AVaelOrdensmann::SpikeRing()
 		FVector Ground;
 		if (FindGround(GetWorld(), Point + FVector(0.0f, 0.0f, 200.0f), Ground))
 		{
-			AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, 0.5f, KnochenFarbe);
+			if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, 0.5f, KnochenFarbe))
+			{
+				Strike->SetLook(EVaelStrikeLook::BoneSpikes);
+			}
 		}
 	}
 }

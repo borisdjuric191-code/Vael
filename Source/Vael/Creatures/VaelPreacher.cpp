@@ -173,7 +173,10 @@ void AVaelPreacher::StartSpikeLine(const AActor* Target)
 			break;
 		}
 
-		AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, Data->SpikeWindup + Data->SpikeStagger * SpikeIndex, SpikeColor);
+		if (AVaelGroundStrike* Strike = AVaelGroundStrike::SpawnStrike(this, Ground, Hit, Data->SpikeRadius, Data->SpikeWindup + Data->SpikeStagger * SpikeIndex, SpikeColor))
+		{
+			Strike->SetLook(EVaelStrikeLook::BoneSpikes);
+		}
 		SpikeLineLength = Data->SpikeSpacing * SpikeIndex;
 	}
 
