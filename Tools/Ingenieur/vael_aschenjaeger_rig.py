@@ -188,6 +188,14 @@ def upright(z):
 
 
 TEX = os.path.join(OUT, "Texturen")
+FOOT_BONES = ("foot_l", "ball_l", "foot_r", "ball_r")
+FOOT_Z, FOOT_R = 0.075, 0.12
+# AJ2: what lies before this (Tripo metres) and between the sleeves is skirt and leg, never mantle
+FRONT_Y, FRONT_X = -0.022, 0.135
+# AJ2: the box of the clawed hands (|x|, y, z) and how bright their skin is at least; the feathers between are dark or red
+HAND_BOX = ((0.115, 0.215), (-0.15, 0.03), (0.34, 0.50))
+HAND_PALE = 0.17
+HAND_INNER = 0.138
 LEG_BONES = {"thigh_l", "calf_l", "foot_l", "thigh_r", "calf_r", "foot_r"}
 ARM_BONES = {"upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r"}
 WEIGHT_BONES = {
@@ -281,6 +289,13 @@ def place_of(p):
             return "Brust"
     if p.z > HEAD_Z and abs(p.x - CENTRE_X) < HEAD_X:
         return "Kopf"
+    # AJ2: the talon feet stand wider than the legs' radius below: toes and instep went to the mantle and hung there, the boots
+    # had holes (Boris 12.12.2026: "die Füße ... falsch zusammengesetzt")
+    if MANTLE_CHAINS and p.z < FOOT_Z and min(seg_dist(p, *segment(n)) for n in FOOT_BONES) < FOOT_R:
+        return "Beine"
+    # the same for the kneecaps, the wrapped thighs and the front of the straw skirt: before the mantle, between the sleeves
+    if MANTLE_CHAINS and p.z < LEGS_Z and p.y < FRONT_Y and abs(p.x) < FRONT_X:
+        return "Beine"
     # AJ2: the feathers hanging round the legs and behind them are mantle (chest), not trousers: on the thighs they were torn
     # apart with every step
     if MANTLE_CHAINS and p.z < 0.60 and min(seg_dist(p, *segment(n)) for n in LEG_BONES) > 0.075:
@@ -298,6 +313,9 @@ def place_of(p):
     # (outside the line of the hands there is nothing of the body: the hooks and tools hanging off the wrists stay arm)
     if PROFILE == "LF" and near in ARM_BONES and arm_distance(p) > 0.045 and abs(p.x) < 0.168:
         return "Beine" if p.z < LEGS_Z else "Brust"
+    # AJ2: the side of the skirt close beside the hands (inside of them there is no arm)
+    if MANTLE_CHAINS and near in ARM_BONES and abs(p.x) < 0.125 and p.z < 0.45:
+        return "Beine"
     if near in ARM_BONES and p.z < ARM_Z:
         return "Arme"
     if p.z < LEGS_Z:
@@ -411,6 +429,30 @@ def export_sting(o):
     log("Stachel {} tris".format(sum(len(p.vertices) - 2 for p in o.data.polygons)))
 
 
+def pale_hands(src, own):
+    """AJ2: the clawed hands stand out wider than the sleeves, half of them went to the mantle and hung there (12.12.2026). By
+    place they cannot be told from the feathers beside them, by colour they can: pale skin is hand"""
+    import numpy as np
+    img = next(n.image for n in src.material_slots[0].material.node_tree.nodes if n.type == "TEX_IMAGE"
+               and any(l.to_socket.name == "Base Color" for l in n.outputs["Color"].links))
+    w, h = img.size
+    px = np.array(img.pixels[:], dtype=np.float32).reshape(h, w, 4)
+    uv = src.data.uv_layers.active.data
+    done = 0
+    for f in src.data.polygons:
+        c = f.center
+        if not all(lo < v < hi for v, (lo, hi) in zip((abs(c.x), c.y, c.z), HAND_BOX)):
+            continue
+        us = [uv[i].uv for i in f.loop_indices]
+        u, v = sum(a.x for a in us) / len(us), sum(a.y for a in us) / len(us)
+        red, green, blue = px[int(v * h) % h, int(u * w) % w][:3]
+        if own[f.index] != "Beine" and min(red, green, blue) > HAND_PALE and red < green * 1.7:
+            # the straw and the white feathers at the rim of the skirt, right beside the hand
+            own[f.index] = "Arme" if abs(c.x) > HAND_INNER and (c.y < -0.035 or c.z > 0.44) else "Beine"
+            done += 1
+    log("hands: {} pale faces to the arms".format(done))
+
+
 def island_labels(src):
     """AJ2: per face its piece, the same for every face of a loose part (the majority of its faces); loose crumbs of fewer
     than CRUMB faces are dropped (label None)"""
@@ -420,6 +462,7 @@ def island_labels(src):
     bm.from_mesh(src.data)
     bm.faces.ensure_lookup_table()
     own = [place_of(f.calc_center_median()) for f in bm.faces]
+    pale_hands(src, own)
     out = [None] * len(bm.faces)
     seen = bytearray(len(bm.faces))
     moved = dropped = parts = 0
@@ -486,6 +529,9 @@ def mantle_weights(co):
 def is_mantle(co):
     """AJ2: a point of the chest piece that hangs free as mantle: low enough, or far enough out from the spine"""
     p = co / SCALE
+    if p.y < FRONT_Y and abs(p.x) < 0.10:
+        # belt, knot and breast straps in front sit on him
+        return False
     return p.z < MANTLE_Z_LEVELS[0] and (p.z < 0.48 or math.hypot(p.x, p.y) > 0.12)
 
 
