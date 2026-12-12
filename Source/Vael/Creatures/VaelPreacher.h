@@ -28,8 +28,26 @@ protected:
 
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
 	virtual void TickBehavior(float DeltaSeconds) override;
+	virtual void Tick(float DeltaSeconds) override;
+	virtual void Die() override;
+	virtual bool HasOwnDeathClip() const override { return bDressed; }
+	virtual void OnBodyColorShown(const FLinearColor& Color, bool bHitFlash) override;
 
 private:
+
+	/** Wears the model and the clips of the Orden's Prediger (Boris 12.12.2026: no cylinder where the Ordensmann is there) */
+	void Dress();
+
+	/** Plays a clip of that model by its name (A_O_Prediger_<Clip>) */
+	void PlayClip(const TCHAR* Clip, bool bLoop, float Rate = 1.0f);
+
+	bool bDressed = false;
+
+	/** Seconds the gesture of a spell still has before he stands or walks again */
+	float GestureLeft = 0.0f;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UMaterialInstanceDynamic>> DressMaterials;
 
 	/** Shoots a Mark bolt at the target */
 	void ShootBolt(const AActor* Target);

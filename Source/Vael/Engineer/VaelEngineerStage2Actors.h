@@ -116,6 +116,16 @@ class AVaelWindDevil : public AActor
 	UPROPERTY(VisibleAnywhere, Category="Components")
 	TObjectPtr<UStaticMeshComponent> BladeB;
 
+	/** The wind itself (12.12.2026): two funnels one inside the other, as in the Drehtanz */
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UStaticMeshComponent> FunnelOuter;
+
+	UPROPERTY(VisibleAnywhere, Category="Components")
+	TObjectPtr<UStaticMeshComponent> FunnelInner;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UMaterialInstanceDynamic>> WindMaterials;
+
 public:
 
 	AVaelWindDevil();

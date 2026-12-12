@@ -3,7 +3,13 @@
 #include "Creatures/VaelPreacher.h"
 #include "UObject/ConstructorHelpers.h"
 #include "Combat/VaelGroundStrike.h"
+#include "Animation/AnimSequence.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Creatures/VaelCreatureData.h"
+#include "Creatures/VaelSequenceAnimInstance.h"
+#include "Engine/SkeletalMesh.h"
+#include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -23,6 +29,10 @@ namespace
 
 	/** Radians per second of the sideways walk */
 	constexpr float StrafeFrequency = 0.9f;
+
+	/** cm/s the walking clip of the Prediger covers, and the fastest it may play */
+	constexpr float WalkClipSpeed = 52.4f;
+	constexpr float WalkClipMaxRate = 2.4f;
 }
 
 AVaelPreacher::AVaelPreacher()
@@ -32,6 +42,10 @@ AVaelPreacher::AVaelPreacher()
 	{
 		GetBody()->SetStaticMesh(BodyMesh.Object);
 	}
+
+	GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	GetMesh()->SetAnimationMode(EAnimationMode::AnimationBlueprint);
+	GetMesh()->SetAnimInstanceClass(UVaelSequenceAnimInstance::StaticClass());
 
 	// Always faces its target, also while backing away
 	GetCharacterMovement()->bOrientRotationToMovement = false;
@@ -45,6 +59,81 @@ void AVaelPreacher::BeginPlay()
 	BoltCooldown = RandomInRange(Data->BoltInterval);
 	SpikeCooldown = RandomInRange(Data->FirstSpikeDelay);
 	StrafePhase = FMath::FRandRange(0.0f, UE_TWO_PI);
+	Dress();
+}
+
+void AVaelPreacher::Dress()
+{
+	USkeletalMesh* Model = LoadObject<USkeletalMesh>(nullptr, TEXT("/Game/Vael/Kreaturen/Orden/O_Prediger/SK_O_Prediger.SK_O_Prediger"), nullptr, LOAD_NoWarn | LOAD_Quiet);
+	if (Model == nullptr)
+	{
+		return;
+	}
+	bDressed = true;
+	GetBody()->SetVisibility(false);
+	GetMesh()->SetSkeletalMesh(Model);
+	GetMesh()->SetRelativeLocationAndRotation(FVector(0.0f, 0.0f, -GetCapsuleComponent()->GetScaledCapsuleHalfHeight()), FRotator::ZeroRotator);
+	GetMesh()->InitAnim(true);
+	for (int32 Slot = 0; Slot < GetMesh()->GetNumMaterials(); ++Slot)
+	{
+		DressMaterials.Add(GetMesh()->CreateDynamicMaterialInstance(Slot));
+	}
+	PlayClip(TEXT("Prediger_Idle"), true);
+}
+
+void AVaelPreacher::PlayClip(const TCHAR* Clip, bool bLoop, float Rate)
+{
+	UVaelSequenceAnimInstance* Animator = Cast<UVaelSequenceAnimInstance>(GetMesh()->GetAnimInstance());
+	const FString Name = FString::Printf(TEXT("A_O_Prediger_%s"), Clip);
+	UAnimSequence* Sequence = Animator != nullptr ? LoadObject<UAnimSequence>(nullptr, *FString::Printf(TEXT("/Game/Vael/Kreaturen/Orden/O_Prediger/%s.%s"), *Name, *Name), nullptr, LOAD_NoWarn | LOAD_Quiet) : nullptr;
+	if (Sequence != nullptr)
+	{
+		Animator->Play(Sequence, bLoop, 0.25f, Rate, !bLoop);
+		if (bLoop)
+		{
+			Animator->SetRate(Rate);
+		}
+		else
+		{
+			GestureLeft = Sequence->GetPlayLength() / FMath::Max(Rate, 0.1f);
+		}
+	}
+}
+
+void AVaelPreacher::Tick(float DeltaSeconds)
+{
+	Super::Tick(DeltaSeconds);
+	if (!bDressed || IsDead())
+	{
+		return;
+	}
+	GestureLeft -= DeltaSeconds;
+	if (GestureLeft <= 0.0f)
+	{
+		const float Speed = GetVelocity().Size2D();
+		PlayClip(Speed > 15.0f ? TEXT("Prediger_Gehen") : TEXT("Prediger_Idle"), true, Speed > 15.0f ? FMath::Clamp(Speed / WalkClipSpeed, 0.5f, WalkClipMaxRate) : 1.0f);
+	}
+}
+
+void AVaelPreacher::Die()
+{
+	if (bDressed)
+	{
+		PlayClip(TEXT("Orden_Tod"), false);
+	}
+	Super::Die();
+}
+
+void AVaelPreacher::OnBodyColorShown(const FLinearColor& Color, bool bHitFlash)
+{
+	for (UMaterialInstanceDynamic* Material : DressMaterials)
+	{
+		if (Material != nullptr)
+		{
+			Material->SetScalarParameterValue(TEXT("MarkStaerke"), bHitFlash ? 2.5f : IsMarked() ? 1.2f : 0.0f);
+			Material->SetVectorParameterValue(TEXT("MarkFarbe"), bHitFlash ? FLinearColor(1.0f, 0.92f, 0.8f) : FLinearColor(0.55f, 0.12f, 1.0f));
+		}
+	}
 }
 
 TSubclassOf<UVaelCreatureData> AVaelPreacher::GetDefaultDataClass() const
@@ -124,6 +213,10 @@ void AVaelPreacher::ShootBolt(const AActor* Target)
 {
 	const UVaelPreacherData* Data = GetData<UVaelPreacherData>();
 	const FVector Direction = (Target->GetActorLocation() - GetActorLocation()).GetSafeNormal2D();
+	if (bDressed)
+	{
+		PlayClip(TEXT("Nidgeschoss"), false, 1.3f);
+	}
 
 	FVaelSpellHit Hit;
 	Hit.Damage = Data->BoltDamage;
@@ -149,6 +242,10 @@ void AVaelPreacher::StartSpikeLine(const AActor* Target)
 	SpikeDirection = (Target->GetActorLocation() - Start).GetSafeNormal2D();
 	SpikeLineLength = 0.0f;
 	WindupRemaining = Data->SpikeWindup;
+	if (bDressed)
+	{
+		PlayClip(TEXT("Knochenruf"), false);
+	}
 
 	FVaelSpellHit Hit;
 	Hit.Damage = Data->SpikeDamage;

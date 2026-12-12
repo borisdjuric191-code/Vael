@@ -17,6 +17,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "NiagaraSystem.h"
 #include "Player/VaelCharacter.h"
+#include "UObject/ConstructorHelpers.h"
 #include "VaelAssets.h"
 
 namespace
@@ -442,6 +443,17 @@ AVaelWindDevil::AVaelWindDevil()
 		Blade->SetupAttachment(Root);
 		Blade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	}
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> Funnel(TEXT("/Game/Vael/Characters/Ingenieur/Aschenjaeger/Federsturm/SM_AJ2_Wirbel.SM_AJ2_Wirbel"));
+	FunnelOuter = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FunnelOuter"));
+	FunnelInner = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("FunnelInner"));
+	for (UStaticMeshComponent* Part : { FunnelOuter.Get(), FunnelInner.Get() })
+	{
+		Part->SetupAttachment(Root);
+		Part->SetStaticMesh(Funnel.Object);
+		Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Part->SetCastShadow(false);
+		Part->SetRelativeLocation(FVector(0.0f, 0.0f, -30.0f));
+	}
 }
 
 AVaelWindDevil* AVaelWindDevil::Release(UVaelEngineerComponent* Engineer, const FVector& From, const FVector& InDirection, float InDamage, bool bInBig)
@@ -496,6 +508,34 @@ void AVaelWindDevil::Tick(float DeltaSeconds)
 	BladeB->SetRelativeLocation(FRotator(0.0f, Spin + 180.0f, 0.0f).RotateVector(FVector(Ring * 0.7f, 0.0f, 120.0f)));
 	BladeA->SetRelativeRotation(FRotator(0.0f, Spin * 2.0f, 0.0f));
 	BladeB->SetRelativeRotation(FRotator(0.0f, -Spin * 2.0f, 0.0f));
+
+	// the funnel grows out of the ground, turns and thins away at the end
+	if (WindMaterials.IsEmpty())
+	{
+		for (UStaticMeshComponent* Part : { FunnelOuter.Get(), FunnelInner.Get() })
+		{
+			for (int32 Slot = 0; Slot < Part->GetNumMaterials(); ++Slot)
+			{
+				WindMaterials.Add(Part->CreateDynamicMaterialInstance(Slot));
+			}
+		}
+	}
+	const float Grown = FMath::SmoothStep(0.0f, 1.0f, FMath::Min(Age / 0.35f + 0.15f, (Life - Age) / 0.6f));
+	const float Wide = Radius * 0.8f / 50.0f * FMath::Lerp(0.6f, 1.0f, Grown);
+	const float High = (bBig ? 3.4f : 2.1f) * FMath::Lerp(0.4f, 1.0f, Grown);
+	FunnelOuter->SetRelativeScale3D(FVector(Wide, Wide, High));
+	FunnelInner->SetRelativeScale3D(FVector(Wide * 0.7f, Wide * 0.7f, High * 1.1f));
+	FunnelOuter->SetRelativeRotation(FRotator(4.0f * FMath::Sin(Age * 2.6f), 0.0f, 4.0f * FMath::Cos(Age * 2.1f)).Quaternion() * FRotator(0.0f, Spin * 0.7f, 0.0f).Quaternion());
+	FunnelInner->SetRelativeRotation(FRotator(0.0f, Spin, 0.0f));
+	const FLinearColor WindColor = bBurning ? FLinearColor(0.75f, 0.26f, 0.07f) : bSmoking ? FLinearColor(0.13f, 0.12f, 0.12f) : FLinearColor(0.34f, 0.31f, 0.29f);
+	for (int32 Index = 0; Index < WindMaterials.Num(); ++Index)
+	{
+		if (WindMaterials[Index] != nullptr)
+		{
+			WindMaterials[Index]->SetScalarParameterValue(TEXT("Dichte"), Grown * (Index % 2 == 0 ? 1.5f : 0.55f));
+			WindMaterials[Index]->SetVectorParameterValue(TEXT("Farbe"), Index < 2 || bBurning ? WindColor : FLinearColor(0.055f, 0.045f, 0.045f));
+		}
+	}
 
 	// what it crosses it takes along: fire makes it burn, smoke makes it blind (Umwelt)
 	bBurning |= AVaelGroundArea::IsFireNear(GetWorld(), GetActorLocation(), Radius * 0.3f);

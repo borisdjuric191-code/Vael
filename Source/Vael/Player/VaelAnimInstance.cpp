@@ -95,6 +95,13 @@ void UVaelAnimInstance::NativeUpdateAnimation(float DeltaSeconds)
 		bIsMoving = false;
 	}
 
+	// The Drehtanz of the Aschenjaeger II: wrapped in the feathers he glides like a top, no steps under the cocoon
+	if (Character->IsEngineer() && Character->GetEngineer() != nullptr && Character->GetEngineer()->IsWhirling())
+	{
+		Speed = 0.0f;
+		bIsMoving = false;
+	}
+
 	// Keep the last direction while standing, so the blend doesn't jump back to forward
 	if (bIsMoving)
 	{

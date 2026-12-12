@@ -16,6 +16,7 @@
 #include "Engine/World.h"
 #include "Engineer/VaelEngineerShot.h"
 #include "Engineer/VaelDoubleSickle.h"
+#include "Engineer/VaelFeatherStorm.h"
 #include "Components/PoseableMeshComponent.h"
 #include "Components/PointLightComponent.h"
 #include "Combat/VaelHitFeedbackSubsystem.h"
@@ -884,6 +885,20 @@ void UVaelEngineerComponent::TickWhirl(float DeltaTime)
 			WhirlTurns = 0.0f;
 			WhirlStacks = 0;
 			SetComponentTickInterval(0.0f);
+			// a Pirouette or an older dance still turning him is over, so this one starts from how he stands
+			if (PirouetteStart >= 0.0f)
+			{
+				Player->GetMesh()->SetRelativeRotation(PirouetteBase);
+				PirouetteStart = -1.0f;
+			}
+			for (TActorIterator<AVaelFeatherStorm> It(GetWorld()); It; ++It)
+			{
+				if (It->GetOwner() == Player)
+				{
+					It->Destroy();
+				}
+			}
+			FeatherStorm = AVaelFeatherStorm::Begin(this);
 			UVaelCombatTextSubsystem::PostReaction(Player, LOCTEXT("WhirlStart", "Drehtanz"));
 		}
 		return;
@@ -914,41 +929,22 @@ void UVaelEngineerComponent::TickWhirl(float DeltaTime)
 		}
 	}
 
-	// the sickles circle round him, wider with every turn
-	if (WhirlBlades.Num() < 2)
-	{
-		UStaticMesh* Mesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Game/Vael/Characters/Ingenieur/Werkstuecke/SM_Ing_Doppelsichel_Tripo.SM_Ing_Doppelsichel_Tripo"), nullptr, LOAD_NoWarn | LOAD_Quiet);
-		for (int32 Index = WhirlBlades.Num(); Index < 2; ++Index)
-		{
-			UStaticMeshComponent* Blade = NewObject<UStaticMeshComponent>(Player, *FString::Printf(TEXT("EngineerWhirlBlade%d"), Index));
-			Blade->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Blade->SetStaticMesh(Mesh);
-			Blade->SetUsingAbsoluteLocation(true);
-			Blade->SetUsingAbsoluteRotation(true);
-			Blade->RegisterComponent();
-			WhirlBlades.Add(Blade);
-		}
-	}
+	// the look of it: the feather cocoon and the three storms; the sickles circle wider with every turn
 	const FVector Here = Player->GetActorLocation();
 	const float Ring = WhirlRing + 12.0f * WhirlStacks;
-	for (int32 Index = 0; Index < WhirlBlades.Num(); ++Index)
+	if (FeatherStorm != nullptr)
 	{
-		if (UStaticMeshComponent* Blade = WhirlBlades[Index])
-		{
-			const float Angle = WhirlTurns * 360.0f + Index * 180.0f;
-			Blade->SetVisibility(true);
-			Blade->SetWorldLocation(Here + FRotator(0.0f, Angle, 0.0f).RotateVector(FVector(Ring, 0.0f, Index == 0 ? 10.0f : 60.0f)));
-			Blade->SetWorldRotation(FRotator(12.0f, Angle * 3.0f, 0.0f));
-		}
+		FeatherStorm->Drive(WhirlTurns, WhirlStacks, Ring, WhirlStacks >= TornadoStacks);
 	}
 	const UVaelMagicSettings* Magic = UVaelMagicSettings::Get();
 	const bool bTornado = WhirlStacks >= TornadoStacks;
 	if (Now() >= NextWhirlPuff)
 	{
-		NextWhirlPuff = Now() + (bTornado ? 0.08f : 0.2f);
-		const float Radius = bTornado ? TornadoRadius : Ring;
-		const FVector Puff = Here + FRotator(0.0f, WhirlTurns * 360.0f + FMath::FRandRange(0.0f, 360.0f), 0.0f).RotateVector(FVector(Radius * FMath::FRandRange(0.5f, 1.0f), 0.0f, FMath::FRandRange(-60.0f, bTornado ? 220.0f : 40.0f)));
-		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->SteamEffect), Puff, FRotator::ZeroRotator, FLinearColor(0.42f, 0.4f, 0.38f), bTornado ? 70.0f : 35.0f);
+		// dust torn off the ground; the wind itself is the storm's funnels
+		NextWhirlPuff = Now() + (bTornado ? 0.16f : 0.3f);
+		const float Radius = bTornado ? TornadoRadius * 0.8f : Ring;
+		const FVector Puff = Here + FRotator(0.0f, FMath::FRandRange(0.0f, 360.0f), 0.0f).RotateVector(FVector(Radius * FMath::FRandRange(0.5f, 1.0f), 0.0f, FMath::FRandRange(-85.0f, -60.0f)));
+		VaelEffects::SpawnAt(this, VaelAssets::LoadOptional(Magic->DustPuffEffect), Puff, FRotator::ZeroRotator, FLinearColor(0.2f, 0.18f, 0.16f), bTornado ? 34.0f : 22.0f);
 	}
 	// the blades cut what is in their ring; the tornado also draws light enemies into them; players untouched
 	const bool bCut = Now() >= NextWhirlCut;
@@ -1008,16 +1004,51 @@ void UVaelEngineerComponent::EndWhirl(bool bRelease)
 	bWhirling = false;
 	WhirlStacks = 0;
 	WhirlTime = 0.0f;
-	for (UStaticMeshComponent* Blade : WhirlBlades)
+	if (FeatherStorm != nullptr)
 	{
-		if (Blade != nullptr)
-		{
-			Blade->SetVisibility(false);
-		}
+		FeatherStorm->Finish();
+		FeatherStorm = nullptr;
 	}
 }
 
-
+void UVaelEngineerComponent::SetMantleClosed(bool bClosed)
+{
+	AVaelCharacter* Player = GetPlayer();
+	if (bClosed == bMantleClosed || Player == nullptr)
+	{
+		return;
+	}
+	bMantleClosed = bClosed;
+	if (!bClosed)
+	{
+		for (const TWeakObjectPtr<USceneComponent>& Part : MantleHides)
+		{
+			if (Part.IsValid())
+			{
+				Part->SetVisibility(true);
+			}
+		}
+		MantleHides.Reset();
+		return;
+	}
+	// everything that hangs on him, except the head and what sits on it
+	const USceneComponent* Hood = GlutpanzerBodies.IsValidIndex(0) ? GlutpanzerBodies[0].Get() : nullptr;
+	TArray<USceneComponent*> Hanging;
+	Player->GetMesh()->GetChildrenComponents(true, Hanging);
+	for (USceneComponent* Part : Hanging)
+	{
+		bool bHead = false;
+		for (const USceneComponent* Each = Part; Each != nullptr && Each != Player->GetMesh(); Each = Each->GetAttachParent())
+		{
+			bHead |= Each == Hood || Each == Player->GetHeadMesh() || Each->GetAttachSocketName() == TEXT("head");
+		}
+		if (!bHead && Part->IsVisible() && Part->IsA<UMeshComponent>())
+		{
+			Part->SetVisibility(false);
+			MantleHides.Add(Part);
+		}
+	}
+}
 
 bool UVaelEngineerComponent::HandleL2(bool bHeld, const FVector& AimLocation)
 {

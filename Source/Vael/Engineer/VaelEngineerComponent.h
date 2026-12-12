@@ -152,6 +152,9 @@ public:
 	void AddBroodHeat(float Heat);
 	/** The Drehtanz of the Aschenjaeger II: dodge held; turns, speed stacks, the tornado round him, devils let go */
 	bool IsWhirling() const { return bWhirling; }
+	/** The feather mantle closes round him in the Drehtanz: all of him but the head hides (AVaelFeatherStorm) */
+	void SetMantleClosed(bool bClosed);
+	const class AVaelFeatherStorm* GetFeatherStorm() const { return FeatherStorm; }
 	int32 GetWhirlStacks() const { return WhirlStacks; }
 	bool HasTornado() const { return bWhirling && WhirlStacks >= 8; }
 	int32 GetDevilsReleased() const { return DevilsReleased; }
@@ -760,8 +763,12 @@ private:
 	TObjectPtr<class UMaterialInstanceDynamic> StingShell;
 	void UpdateSting();
 	void TickSting(float DeltaTime);
-	UPROPERTY()
-	TArray<TObjectPtr<UStaticMeshComponent>> WhirlBlades;
+	/** The look of the Drehtanz (12.12.2026): feather cocoon, the two sickles and the three storms */
+	UPROPERTY(Transient)
+	TObjectPtr<class AVaelFeatherStorm> FeatherStorm;
+	/** What the closed mantle hides of him, to show it again when it opens */
+	TArray<TWeakObjectPtr<USceneComponent>> MantleHides;
+	bool bMantleClosed = false;
 	void TickStage2(float DeltaTime);
 	void TickGlutkrone(float DeltaTime);
 	void TickWhirl(float DeltaTime);
