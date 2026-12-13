@@ -452,6 +452,47 @@ ENTRIES += [
 ]
 
 
+# The last seed plants (13.12.2026): four of the Wurzelforst, one of the Sturmzinnen. Abilities and shadow names after the
+# Herbarium and the Adernbaum draft; their arms are not built yet
+ENTRIES += [
+    nature("DA_Compendium_Blasenfarn", "Blasenfarn", Book.HERBARIUM, 130, "Blasenfarn", "Wurzelforst, Ufer im Pfuhlmoor",
+           "Ein petrolblauer Farn mit eingerollten Spitzen. An den Wedeln hängen geäderte Luftblasen, und in jeder schimmert etwas Helles.",
+           "Er wächst am Moorwasser und fängt auf, was aus dem Schlamm steigt. Das Helle in den Blasen sind seine Blüten. Sie blühen dort drinnen, wo kein Regen und kein Käfer hinkommt.",
+           "Ein spitzer Ast genügt, und die Blase ist hin. Gepflückt gibt er seine Samen, winzige Blasen, die davonschweben, wenn man die Hand öffnet.",
+           "Eine Floromantin hüllt sich mit ihm in drei Blasen. Jede schluckt einen Treffer und stößt beim Platzen alles zurück. Luft ist sein Element.",
+           "Faulgasfarn. In seinen Blasen steht Sumpfgas, und das wartet nur auf einen Funken.",
+           "Ich habe den Kopf in eine Blase gesteckt, um an der Blüte zu riechen. Sie duftet nach Regen. Herausgekommen bin ich nur mit Hilfe eines Reihers, der das nicht als Hilfe gemeint hat."),
+    nature("DA_Compendium_Honigkanne", "Honigkanne", Book.HERBARIUM, 140, "Honigkanne", "Wurzelforst, Ewiger Hain und Pfuhlmoor",
+           "Eine bernsteinfarbene Kanne mit weinrotem Rand, so hoch wie ein Kind. Sie steht auf Wurzeln wie auf Beinen, und vom Deckel tropft Honig.",
+           "Der Honig duftet weit durch den Wald. Was davon nascht, bleibt am Rand kleben und rutscht irgendwann hinein. Morgens steht sie manchmal ein Stück weiter als am Abend.",
+           "Sie ist langsam, und ihr Honig wird in der Kälte zäh. Gepflückt gibt sie ihre Samen, klebrige Körner, die süß riechen.",
+           "Eine Floromantin lockt mit ihr Gegner an und lässt sie im Honig festkleben. Wasser ist ihr Element.",
+           "Schlundkanne. Statt Honig steht Säure in ihr, und die frisst sich durch jede Rüstung.",
+           "Ich habe eine Schnur um ihre Wurzel gebunden, um zu messen, wie weit sie in einer Nacht kommt. Am Morgen war die Schnur an meinem Stiefel fest. Von mir war sie nicht."),
+    nature("DA_Compendium_Schlundweide", "Schlundweide", Book.HERBARIUM, 150, "Schlundweide", "Wurzelforst, rund um die Nid-Quelle, nur wo das Land verdorben ist",
+           "Ein gespaltener, schwarzer Stamm, doppelt so hoch wie ein Mensch. Daran hängen petrolblaue Kapuzenblüten mit orangem Saum, und ihr Schlund ist blutrot.",
+           "Sie wächst nur, wo das Nid tief im Boden sitzt. Ihre Ranken hängen still, bis etwas Schwaches darunter hindurchgeht. Dann heben sie es hoch, und eine Blüte schließt sich.",
+           "Sinkt die Verderbnis, ist sie fort. Gepflückt gibt sie ihre Samen, die sich in der Hand langsam zusammenziehen.",
+           "Eine Floromantin hebt mit ihren Ranken Gegner in die Luft, und wer schon schwach ist, wird verschlungen. Manchmal greift sie auch nach einem Freund. Erde ist ihr Element.",
+           "Sie ist schon die Schattenform. Eine Lichtform hat noch niemand gefunden.",
+           "Unter der größten lagen sieben Knöpfe, ordentlich in einer Reihe. Ich habe meine eigenen gezählt und bin gegangen."),
+    nature("DA_Compendium_Dracheneibluete", "Dracheneibluete", Book.HERBARIUM, 160, "Dracheneiblüte", "Wurzelforst, vor der Eihöhle, ein einziges Mal",
+           "Ein knorriger Zwergbaum mit Blüten aus karminroten und orangen Blättern. In jeder liegt ein schuppiges Ei, rubinrot oder petrolgrün, und durch feine Risse glimmt es.",
+           "Die Eier sind warm, und in stillen Nächten klopft es darin. Der Baum dreht seine Blüten immer so, dass kein Ei im Regen liegt.",
+           "Wer das Ei zu früh öffnet, findet nur Asche. Gepflückt gibt er seine Samen, heiße Schuppen mit einem glühenden Riss.",
+           "Eine Floromantin brütet mit ihm einen Schlüpfling aus, der eine Weile für sie kämpft. Fällt sie selbst, kann ein Ei sie einmal zurückholen. Feuer ist sein Element.",
+           "Narbenei. Sein Schlüpfling zerspringt im Feuer und fragt nicht, wer daneben steht.",
+           "Ich habe zurückgeklopft. Erst war es still, dann klopfte es genau so oft wie ich. Seitdem überlege ich, wer von uns beiden hier wen erforscht."),
+    nature("DA_Compendium_Wetterkerze", "Wetterkerze", Book.HERBARIUM, 310, "Wetterkerze", "Sturmzinnen, Blitzfeld, Wetterwarte und Zahnreihe",
+           "Eine schieferblaue, silbern bereifte Rosette. Daraus wächst ein Stängel im Zickzack wie ein Blitz, und an seiner Spitze stehen Blüten wie orange Flammen.",
+           "Sie steht dort, wo die Blitze einschlagen, und scheint darauf zu warten. Nach jedem Einschlag bekommt der Stängel einen neuen Knick.",
+           "Sie steht allein und hoch, und das ist selten klug. Gepflückt gibt sie ihre Samen, verkohlte Dochte, die vor einem Gewitter zu glimmen anfangen.",
+           "Eine Floromantin entzündet mit ihr ein Licht, das Gegner für die ganze Gruppe sichtbar macht. Feuer ist ihr Element.",
+           "Irrkerze. Ihr Licht ruft Gegner zu sich, und der Weg dorthin endet selten gut.",
+           "An den Knicken kann man die Gewitter zählen. Bei einundvierzig bin ich nass geworden, bei zweiundvierzig bin ich gerannt."),
+]
+
+
 def beast(asset, subject_id, sort_order, name, region, glimpse, behaviour, weakness, uses, marked_form, albrun_note, observe=6.0):
     """An entry of the Bestiarium"""
     return {
