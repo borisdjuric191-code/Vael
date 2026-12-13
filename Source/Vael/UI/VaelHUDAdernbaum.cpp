@@ -112,6 +112,37 @@ void AVaelHUD::DrawAdernbaum(const AVaelPlayerController* PlayerController)
 	Label(LOCTEXT("FireSub", "Was im Garten geblüht hat, öffnet sich hier"), 960.0f, 104.0f, 19.0f, Dim, 0.5f);
 	DrawMenuTabs(PlayerController, OX + 1860.0f * K, 22.0f * K);
 
+	// ---------------- The two cups of the rain, above the limb: they always work, whatever her way
+	const UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(Player);
+	for (int32 Index = 0; Index < 2 && Garden != nullptr; ++Index)
+	{
+		const FName Id = Index == 0 ? FName(TEXT("Heilkelch")) : FName(TEXT("Erntekelch"));
+		const float X = 78.0f + Index * 356.0f;
+		const float Y = 70.0f;
+		const bool bFound = Garden->HasFoundCup(Id);
+		const bool bOpen = Garden->IsCupOpen(Id, Player);
+		const FLinearColor Glow = Index == 0 ? AstRgb(255, 226, 168) : AstRgb(120, 190, 215);
+		if (bOpen)
+		{
+			Light(X, Y, 92.0f, Glow * (0.3f + 0.06f * Pulse));
+		}
+		DrawDisc(At(X, Y), 46.0f * K, AstRgb(17, 11, 8, 235));
+		if (UTexture2D* Texture = GetKeimPicture(FName(*FString::Printf(TEXT("T_Ast_%s"), *Id.ToString()))))
+		{
+			// Only the blossom
+			const FLinearColor Shade = bOpen ? FLinearColor::White : bFound ? FLinearColor(0.45f, 0.42f, 0.4f, 1.0f) : FLinearColor(0.12f, 0.1f, 0.09f, 0.9f);
+			Canvas->K2_DrawTexture(Texture, At(X - 36.0f, Y - 36.0f), FVector2D(72.0f * K, 72.0f * K), FVector2D(0.27f, 0.02f), FVector2D(0.47f, 0.47f), Shade, BLEND_Translucent);
+		}
+		Ring(X, Y, 46.0f, bOpen ? Glow * 0.85f : AstRgb(93, 71, 50), 2.5f);
+		Label(Index == 0 ? LOCTEXT("HealCup", "Heilkelch") : LOCTEXT("HarvestCup", "Erntekelch"), X + 62.0f, 36.0f, 24.0f, bOpen ? Gold : bFound ? Pale : Dim);
+		const int32 CupLevel = UVaelGardenSettings::Get()->CupLevel;
+		const FText Effect = !bFound ? LOCTEXT("CupSleeps", "Wächst im Regen der Falter")
+			: !bOpen ? FText::Format(LOCTEXT("CupLevel", "Öffnet sich auf Stufe {0}"), FText::AsNumber(CupLevel))
+			: Index == 0 ? FText::Format(LOCTEXT("HealCupText", "Pflanzen heilen {0} % mehr"), FText::AsNumber(FMath::RoundToInt((UVaelGardenSettings::Get()->HealCupBoost - 1.0f) * 100.0f)))
+			: LOCTEXT("HarvestCupText", "Gegner geben mehr Samen");
+		Label(Effect, X + 62.0f, 68.0f, 18.0f, bOpen ? Pale : Dim);
+	}
+
 	// ---------------- The buds
 	const TArray<FName>& Plants = Settings->FireLimbPlants;
 	for (int32 Index = 0; Index < 6; ++Index)

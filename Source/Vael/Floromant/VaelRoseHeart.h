@@ -28,6 +28,12 @@ namespace VaelRoseCare
 	/** Takes burning, wetness, frost and slowness off every player within the radius and heals the own plants there; returns players */
 	int32 CleanseAround(AActor* WorldContext, const FVector& Center, float Radius, float PlantHeal);
 
+	/** The Floromant something of hers belongs to: herself, the gardener of a plant or a tower, or who threw it. Null for anything else */
+	const AVaelCharacter* FindGardener(const AActor* Source);
+
+	/** Everything a plant of the Floromant heals or drinks goes through here: her Heilkelch makes it more, in light and in shadow */
+	void HealFromPlant(const AActor* Source, AActor* Target, float Amount);
+
 	/** Rose petals scattering where they arrive at To from From, glowing green (or blood red) */
 	void Petals(AActor* WorldContext, const FVector& From, const FVector& To, bool bBlood, int32 Count = 10);
 }

@@ -230,6 +230,58 @@ def schritte():
         yield 1.6
         befehl('Shot SHOWUI filename="%s/Tasten_flammen"' % AUS)
         yield 4.0
+    if "kelche" in SZENEN:
+        # Heilkelch and Erntekelch: closed, found under a moth, measured, and how they look on the page
+        def gross(name):
+            befehl('Shot SHOWUI filename="%s/%s"' % (AUS, name))
+        befehl("DisableAllScreenMessages")
+        befehl("VaelFeuerast zu")
+        befehl("VaelSaat blueht")
+        befehl("VaelSaat kelchweg")
+        befehl("VaelSaat kelchprobe")
+        unreal.SystemLibrary.execute_console_command(welt, "ShowHUD", pc)
+        pc.set_view_target_with_blend(spielkamera)
+        befehl("VaelFeuerast seite 0")
+        yield 2.0
+        gross("Kelche_Seite_zu")
+        yield 2.5
+        befehl("VaelFeuerast schliessen")
+        yield 2.0
+        # a real moth and its rain
+        befehl("VaelSpawn Taufalter 1")
+        yield 35.0
+        log("under the moth grew %d cups" % len(unreal.GameplayStatics.get_all_actors_of_class(welt, unreal.VaelRainBloom)))
+        leeren()
+        for b in unreal.GameplayStatics.get_all_actors_of_class(welt, unreal.VaelRainBloom):
+            b.destroy_actor()
+        befehl("VaelSaat kelche")
+        yield 3.0
+        unreal.SystemLibrary.execute_console_command(welt, "ShowHUD", pc)
+        stelle(430.0, 60.0, 40.0, 60.0, -10.0)
+        yield 0.3
+        yield from foto("Kelche_im_Regen")
+        unreal.SystemLibrary.execute_console_command(welt, "ShowHUD", pc)
+        pc.set_view_target_with_blend(spielkamera)
+        befehl("VaelSaat pfluecken")
+        yield 2.2
+        gross("Kelche_gefunden")
+        yield 3.0
+        befehl("VaelErfahrung 60000")
+        yield 4.0
+        befehl("VaelSaat kelchprobe")
+        unreal.SystemLibrary.execute_console_command(welt, "ShowHUD", pc)
+        stelle(380.0, 60.0, 50.0, 0.0, 10.0)
+        yield 1.0
+        befehl("VaelSaat kelchprobe")
+        yield 0.5
+        yield from foto("Kelche_Heilung")
+        unreal.SystemLibrary.execute_console_command(welt, "ShowHUD", pc)
+        pc.set_view_target_with_blend(spielkamera)
+        befehl("VaelFeuerast seite 0")
+        yield 2.0
+        gross("Kelche_Seite_offen")
+        yield 3.0
+        befehl("VaelFeuerast schliessen")
     if "pflanzen" in SZENEN:
         befehl("VaelFeuerast auf")
         befehl("VaelWeg licht")

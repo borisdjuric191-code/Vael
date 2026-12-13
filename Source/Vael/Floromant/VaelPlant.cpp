@@ -17,6 +17,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Floromant/VaelFloromantSettings.h"
+#include "Floromant/VaelRoseHeart.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Magic/VaelDebrisBurst.h"
 #include "Magic/VaelGameplayTags.h"
@@ -700,7 +701,7 @@ void AVaelPlant::TickCall(float DeltaSeconds)
 	case EVaelPlantEffect::HealAllies:
 		for (AVaelCharacter* Ally : Allies)
 		{
-			UVaelCombatStatics::Heal(Ally, Power);
+			VaelRoseCare::HealFromPlant(this, Ally, Power);
 		}
 		bReached = !Allies.IsEmpty();
 		break;
@@ -711,7 +712,7 @@ void AVaelPlant::TickCall(float DeltaSeconds)
 			{
 				UVaelCombatStatics::RemoveStatus(Ally, Status);
 			}
-			UVaelCombatStatics::Heal(Ally, Power * 0.3f);
+			VaelRoseCare::HealFromPlant(this, Ally, Power * 0.3f);
 		}
 		bReached = !Allies.IsEmpty();
 		break;
@@ -761,7 +762,7 @@ void AVaelPlant::TickCall(float DeltaSeconds)
 			UVaelCombatStatics::DealDamage(this, Enemy, Power, EVaelElement::Earth);
 			if (Floromant != nullptr)
 			{
-				UVaelCombatStatics::Heal(Floromant, Power * 0.6f);
+				VaelRoseCare::HealFromPlant(this, Floromant, Power * 0.6f);
 			}
 		}
 		bReached = !Enemies.IsEmpty();

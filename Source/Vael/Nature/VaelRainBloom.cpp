@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
 #include "Items/VaelMaterialBag.h"
+#include "Nature/VaelGarden.h"
 #include "Player/VaelCharacter.h"
 #include "UI/VaelCombatTextSubsystem.h"
 #include "Vael.h"
@@ -128,6 +129,12 @@ void AVaelRainBloom::Interact(AVaelCharacter* Player)
 	{
 		UVaelMaterialBag::GiveToGroup(this, Kind.Loot);
 		UVaelCombatTextSubsystem::PostPickup(Player, FText::Format(LOCTEXT("BloomPicked", "{0} gepflückt"), Kind.DisplayName), BloomHarvestColor);
+	}
+
+	// The first one of its kind stays with the Floromant as a skill of her tree
+	if (UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(this))
+	{
+		Garden->FindCup(Kind.Kind == EVaelBloomKind::Heal ? FName(TEXT("Heilkelch")) : FName(TEXT("Erntekelch")), Player);
 	}
 
 	Wilt();

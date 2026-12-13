@@ -8,10 +8,12 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Floromant/VaelPlant.h"
+#include "Floromant/VaelPlantTower.h"
 #include "GameFramework/PlayerController.h"
 #include "Magic/VaelDebrisBurst.h"
 #include "Magic/VaelMagicSettings.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Nature/VaelGarden.h"
 #include "Player/VaelCharacter.h"
 #include "UI/VaelCombatTextSubsystem.h"
 #include "UObject/ConstructorHelpers.h"
@@ -40,6 +42,70 @@ namespace
 
 namespace VaelRoseCare
 {
+	const AVaelCharacter* FindGardener(const AActor* Source)
+	{
+		const AVaelCharacter* Found = Cast<AVaelCharacter>(Source);
+		if (const AVaelPlant* Plant = Cast<AVaelPlant>(Source))
+		{
+			Found = Plant->GetGardener();
+		}
+		else if (const AVaelPlantTower* Tower = Cast<AVaelPlantTower>(Source))
+		{
+			Found = Tower->GetGardener();
+		}
+		else if (Found == nullptr && Source != nullptr)
+		{
+			Found = Cast<AVaelCharacter>(Source->GetInstigator());
+		}
+		return Found != nullptr && Found->IsFloromant() ? Found : nullptr;
+	}
+
+	void HealFromPlant(const AActor* Source, AActor* Target, float Amount)
+	{
+		const AVaelCharacter* Gardener = FindGardener(Source);
+		const UVaelGardenSubsystem* Garden = Gardener != nullptr ? UVaelGardenSubsystem::Get(Gardener) : nullptr;
+		if (Garden == nullptr || Target == nullptr || !Garden->IsCupOpen(TEXT("Heilkelch"), Gardener))
+		{
+			UVaelCombatStatics::Heal(Target, Amount);
+			return;
+		}
+
+		const AVaelCharacterBase* Body = Cast<AVaelCharacterBase>(Target);
+		const float Before = Body != nullptr ? Body->GetHealth() : 0.0f;
+		UVaelCombatStatics::Heal(Target, Amount * UVaelGardenSettings::Get()->HealCupBoost);
+
+		// Drops of light rise from whoever it healed, now and then, so the cup can be seen at work
+		static TMap<TWeakObjectPtr<AActor>, double> LastShown;
+		const double Now = Target->GetWorld()->GetTimeSeconds();
+		double* Last = LastShown.Find(Target);
+		if (Body != nullptr && Body->GetHealth() > Before && (Last == nullptr || Now < *Last || Now - *Last > 0.9))
+		{
+			for (auto It = LastShown.CreateIterator(); It; ++It)
+			{
+				if (!It.Key().IsValid())
+				{
+					It.RemoveCurrent();
+				}
+			}
+			LastShown.Add(Target, Now);
+			FVaelDebris Drops;
+			Drops.Count = 16;
+			Drops.Spread = 38.0f;
+			Drops.Speed = 35.0f;
+			Drops.Lift = 130.0f;
+			Drops.Gravity = -40.0f;
+			Drops.Drag = 1.2f;
+			Drops.Lifetime = 1.1f;
+			Drops.MinSize = 0.7f;
+			Drops.MaxSize = 1.9f;
+			Drops.Color = FLinearColor(1.0f, 0.62f, 0.22f);
+			Drops.Glow = 2.2f;
+			Drops.bSoft = true;
+			Drops.bLandOnGround = false;
+			AVaelDebrisBurst::Spawn(Target, Target->GetActorLocation() - FVector(0.0f, 0.0f, 30.0f), Drops);
+		}
+	}
+
 	AVaelCharacter* FindHurtAlly(const AVaelCharacter* Gardener, const FVector& From, float Range, bool bIncludeSelf, bool bPreferDowned, const FVector& Aim)
 	{
 		if (Gardener == nullptr)
@@ -82,7 +148,7 @@ namespace VaelRoseCare
 		{
 			if (!Player->IsDowned() && FVector::Dist2D(Player->GetActorLocation(), Center) < Radius && Player->GetHealth() < Player->GetMaxHealth())
 			{
-				UVaelCombatStatics::Heal(Player, Player->GetMaxHealth() * ShareOfMax);
+				HealFromPlant(WorldContext, Player, Player->GetMaxHealth() * ShareOfMax);
 				Petals(WorldContext, Center + FVector(0.0f, 0.0f, 60.0f), Player->GetActorLocation(), false, 4);
 				++Count;
 			}
@@ -111,7 +177,7 @@ namespace VaelRoseCare
 		}
 		if (Count > 0)
 		{
-			UVaelCombatStatics::Heal(Gardener, Damage * Count * HealShare);
+			HealFromPlant(Gardener, Gardener, Damage * Count * HealShare);
 		}
 		return Count;
 	}
@@ -323,7 +389,7 @@ void AVaelRoseHeart::Arrive(AVaelCharacter* Reached)
 	else
 	{
 		const bool bSelf = Reached == Gardener.Get();
-		UVaelCombatStatics::Heal(Reached, Reached->GetMaxHealth() * HealShare * (bSelf ? 0.5f : 1.0f));
+		VaelRoseCare::HealFromPlant(Gardener.Get(), Reached, Reached->GetMaxHealth() * HealShare * (bSelf ? 0.5f : 1.0f));
 	}
 
 	FVaelDebris Bloom;

@@ -222,6 +222,10 @@ public:
 	UPROPERTY()
 	TSet<FName> BloomedShadow;
 
+	/** Heilkelch and Erntekelch, once they were found under the rain of a moth */
+	UPROPERTY()
+	TSet<FName> FoundCups;
+
 	/** False in saves from before blooms were kept: there everything researched counts as bloomed */
 	UPROPERTY()
 	bool bBloomsKept = false;

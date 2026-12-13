@@ -282,6 +282,22 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Enemy seeds", meta = (ClampMin = 1))
 	float SameRegionWeight = 2.0f;
 
+	/** Two of the Tropfkelche are skills that always work for the Floromant, no plants of her arms (Boris 2026-12-13). Each opens once
+	 *  it was found under the rain of a Nosferalter or a Taufalter and she has the level */
+	UPROPERTY(config, EditAnywhere, Category="Kelche", meta = (ClampMin = 1))
+	int32 CupLevel = 12;
+
+	/** Heilkelch: everything her plants heal or drink, in light and in shadow, is this much more */
+	UPROPERTY(config, EditAnywhere, Category="Kelche", meta = (ClampMin = 1))
+	float HealCupBoost = 1.25f;
+
+	/** Erntekelch: enemies drop a seed this much more often, and this share of the seeds is a double one; bosses always drop one more */
+	UPROPERTY(config, EditAnywhere, Category="Kelche", meta = (ClampMin = 1))
+	float HarvestCupChance = 1.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Kelche", meta = (ClampMin = 0, ClampMax = 1))
+	float HarvestCupDouble = 0.25f;
+
 	/** A harvested plant stays standing this much smaller and with this share of its light; it never carries again */
 	UPROPERTY(config, EditAnywhere, Category="Harvest", meta = (ClampMin = 0.1, ClampMax = 1))
 	float HarvestedScale = 0.7f;
@@ -366,6 +382,16 @@ public:
 
 	/** A sown plant has grown up: the first time opens its bud. Quiet for plants that already stood there when the level started */
 	void Bloom(FName PlantId, bool bShadow, const AActor* Source, bool bQuiet);
+
+	/** Heilkelch and Erntekelch: picking one under the rain of a moth opens it in the Adernbaum for good */
+	void FindCup(FName Cup, const AActor* Source);
+	bool HasFoundCup(FName Cup) const { return FoundCups.Contains(Cup); }
+
+	/** Found, and the Floromant has the level for it */
+	bool IsCupOpen(FName Cup, const AVaelCharacter* Floromant) const;
+
+	/** Forgets both, for tests */
+	void ForgetCups() { FoundCups.Reset(); }
 
 	/** The seed an enemy drops for the Floromant: only of plants that have bloomed, rather of its element and region.
 	 *  Null if nothing has bloomed yet */
@@ -463,6 +489,9 @@ private:
 	/** Plants that have bloomed in a garden, in their light and in their shadow form */
 	TSet<FName> BloomedLight;
 	TSet<FName> BloomedShadow;
+
+	/** Tropfkelche that were found */
+	TSet<FName> FoundCups;
 
 	TArray<FVaelSavedPlant> Sown;
 

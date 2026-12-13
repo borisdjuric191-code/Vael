@@ -1088,7 +1088,7 @@ namespace VaelSymbiosis
 				{
 					if (bPetals)
 					{
-						UVaelCombatStatics::Heal(Player, Player->GetMaxHealth() * 0.15f * Power * Grown);
+						VaelRoseCare::HealFromPlant(Instigator, Player, Player->GetMaxHealth() * 0.15f * Power * Grown);
 					}
 					else
 					{

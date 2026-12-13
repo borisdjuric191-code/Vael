@@ -94,6 +94,8 @@
 #include "Player/VaelPlayerController.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelRoseHeart.h"
+#include "Nature/VaelRainBloom.h"
 #include "Floromant/VaelPlantArmComponent.h"
 #include "Floromant/VaelPlantData.h"
 #include "Floromant/VaelPlantArmData.h"
@@ -1328,6 +1330,59 @@ void UVaelCheatManager::VaelSaat(const FString& What)
 		{
 			Garden->Research(Plant.Id, Player);
 		}
+		return;
+	}
+
+	if (What == TEXT("kelche"))
+	{
+		for (const FVaelRainBloomKind& Bloom : GetDefault<UVaelDewMothData>()->Blooms)
+		{
+			const FVector Place = Player->GetActorLocation() + Player->GetActorForwardVector() * 130.0f + Player->GetActorRightVector() * (Bloom.Kind == EVaelBloomKind::Heal ? -70.0f : 70.0f);
+			FHitResult Ground;
+			if (VaelGround::TraceGround(GetWorld(), Place + FVector(0.0f, 0.0f, 100.0f), Place - FVector(0.0f, 0.0f, 400.0f), Ground, Player))
+			{
+				AVaelRainBloom::Grow(GetWorld(), Ground.ImpactPoint, Bloom, 60.0f);
+			}
+		}
+		return;
+	}
+	if (What == TEXT("pfluecken"))
+	{
+		for (TActorIterator<AVaelRainBloom> It(GetWorld()); It; ++It)
+		{
+			It->Interact(Player);
+		}
+	}
+	if (What == TEXT("kelchweg"))
+	{
+		Garden->ForgetCups();
+	}
+	if (What == TEXT("kelchprobe"))
+	{
+		// What ten points of healing from a plant become, and how many seeds 4000 common enemies and 1000 bosses drop
+		UAbilitySystemComponent* AbilitySystem = Player->GetAbilitySystemComponent();
+		const float Health = Player->GetHealth();
+		AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), Player->GetMaxHealth() * 0.4f);
+		const float Before = Player->GetHealth();
+		VaelRoseCare::HealFromPlant(Player, Player, 10.0f);
+		const float Plant = Player->GetHealth() - Before;
+		UVaelCombatStatics::Heal(Player, 10.0f);
+		const float Plain = Player->GetHealth() - Before - Plant;
+		AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), Health);
+		int32 Common = 0;
+		int32 Boss = 0;
+		for (int32 Index = 0; Index < 4000; ++Index)
+		{
+			Common += Garden->GiveEnemySeeds(Player, Player, UVaelGardenSettings::Get()->EnemySeedChance, 0, TOptional<EVaelElement>());
+			Boss += Index < 1000 ? Garden->GiveEnemySeeds(Player, Player, 0.0f, UVaelGardenSettings::Get()->BossSeeds, TOptional<EVaelElement>()) : 0;
+		}
+		UE_LOG(LogVael, Log, TEXT("VaelSaat kelchprobe: level %d, 10 from a plant heal %.2f, 10 from elsewhere %.2f, seeds per common enemy %.3f, per boss %.3f"),
+			Player->GetLevel(), Plant, Plain, Common / 4000.0f, Boss / 1000.0f);
+	}
+	if (What == TEXT("pfluecken") || What == TEXT("kelchweg") || What == TEXT("kelchprobe"))
+	{
+		UE_LOG(LogVael, Log, TEXT("VaelSaat %s: level %d, Heilkelch found %d open %d, Erntekelch found %d open %d"), *What, Player->GetLevel(),
+			Garden->HasFoundCup(TEXT("Heilkelch")), Garden->IsCupOpen(TEXT("Heilkelch"), Player), Garden->HasFoundCup(TEXT("Erntekelch")), Garden->IsCupOpen(TEXT("Erntekelch"), Player));
 		return;
 	}
 

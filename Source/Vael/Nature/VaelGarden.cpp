@@ -289,6 +289,40 @@ void UVaelGardenSubsystem::Bloom(FName PlantId, bool bShadow, const AActor* Sour
 	}
 }
 
+void UVaelGardenSubsystem::FindCup(FName Cup, const AActor* Source)
+{
+	if (FoundCups.Contains(Cup))
+	{
+		return;
+	}
+	FoundCups.Add(Cup);
+	UE_LOG(LogVael, Log, TEXT("Garden: %s found for the first time"), *Cup.ToString());
+
+	// Only a group with a Floromant has something to do with it now; for a later one it stays found
+	const AVaelCharacter* Floromant = nullptr;
+	for (FConstPlayerControllerIterator It = Source->GetWorld()->GetPlayerControllerIterator(); It && Floromant == nullptr; ++It)
+	{
+		const AVaelCharacter* Player = It->Get() != nullptr ? It->Get()->GetPawn<AVaelCharacter>() : nullptr;
+		Floromant = Player != nullptr && Player->IsFloromant() ? Player : nullptr;
+	}
+	if (Floromant != nullptr)
+	{
+		const bool bHeal = Cup == TEXT("Heilkelch");
+		const int32 Needed = UVaelGardenSettings::Get()->CupLevel;
+		const FText Effect = bHeal ? LOCTEXT("HealCup", "Ihre Pflanzen heilen und trinken jetzt mehr.") : LOCTEXT("HarvestCup", "Gegner lassen jetzt mehr Samen fallen.");
+		UVaelNoticeSubsystem::Post(Source,
+			FText::Format(LOCTEXT("CupFound", "{0} im Adernbaum"), bHeal ? LOCTEXT("Heilkelch", "Heilkelch") : LOCTEXT("Erntekelch", "Erntekelch")),
+			Floromant->GetLevel() >= Needed ? Effect : FText::Format(LOCTEXT("CupLater", "Er öffnet sich auf Stufe {0}."), FText::AsNumber(Needed)),
+			bHeal ? FLinearColor(1.0f, 0.93f, 0.72f) : FLinearColor(0.55f, 0.85f, 1.0f), 6.0f);
+	}
+	UVaelSaveSubsystem::RequestSave(Source);
+}
+
+bool UVaelGardenSubsystem::IsCupOpen(FName Cup, const AVaelCharacter* Floromant) const
+{
+	return FoundCups.Contains(Cup) && Floromant != nullptr && Floromant->IsFloromant() && Floromant->GetLevel() >= UVaelGardenSettings::Get()->CupLevel;
+}
+
 const FVaelSeedPlant* UVaelGardenSubsystem::PickEnemySeed(TOptional<EVaelElement> Element, const FString& Region) const
 {
 	const UVaelGardenSettings* Settings = UVaelGardenSettings::Get();
@@ -310,6 +344,12 @@ int32 UVaelGardenSubsystem::GiveEnemySeeds(AVaelCharacter* Player, const AActor*
 	const AVaelRegion* Region = AVaelRegion::GetRegionAt(Enemy->GetWorld(), Enemy->GetActorLocation());
 	const FString RegionName = Region != nullptr ? Region->GetRegionName().ToString() : FString();
 	int32 NumGiven = 0;
+	const bool bHarvestCup = IsCupOpen(TEXT("Erntekelch"), Player);
+	if (bHarvestCup)
+	{
+		Chance *= UVaelGardenSettings::Get()->HarvestCupChance;
+		Sure += Sure > 0 ? 1 : 0;
+	}
 	for (int32 Left = Sure + (FMath::FRand() < Chance ? 1 : 0); Left > 0; --Left)
 	{
 		const FVaelSeedPlant* Plant = PickEnemySeed(Element, RegionName);
@@ -318,10 +358,11 @@ int32 UVaelGardenSubsystem::GiveEnemySeeds(AVaelCharacter* Player, const AActor*
 		{
 			continue;
 		}
-		Player->GetMaterialBag()->AddMaterial(Seed, 1);
-		UVaelCombatTextSubsystem::PostPickup(Enemy, Seed->DisplayName, Plant->GlowColor);
+		const int32 Number = bHarvestCup && FMath::FRand() < UVaelGardenSettings::Get()->HarvestCupDouble ? 2 : 1;
+		Player->GetMaterialBag()->AddMaterial(Seed, Number);
+		UVaelCombatTextSubsystem::PostPickup(Enemy, Number > 1 ? FText::Format(LOCTEXT("SeedTwice", "2 × {0}"), Seed->DisplayName) : Seed->DisplayName, Plant->GlowColor);
 		UE_LOG(LogVael, Log, TEXT("Garden: '%s' drops a seed of %s"), *GetNameSafe(Enemy), *Plant->Id.ToString());
-		++NumGiven;
+		NumGiven += Number;
 	}
 	return NumGiven;
 }
@@ -894,6 +935,7 @@ void UVaelGardenSubsystem::WriteSave(UVaelSaveGame& Save) const
 	Save.BloomedLight = BloomedLight;
 	Save.BloomedShadow = BloomedShadow;
 	Save.bBloomsKept = true;
+	Save.FoundCups = FoundCups;
 	Save.SownPlants = Sown;
 	Save.bAschenmarkSaatBereinigt = true;
 	Save.PotPlant = PotPlant;
@@ -905,6 +947,7 @@ void UVaelGardenSubsystem::ReadSave(const UVaelSaveGame& Save)
 	Researched = Save.ResearchedPlants;
 	BloomedLight = Save.bBloomsKept ? Save.BloomedLight : Save.ResearchedPlants;
 	BloomedShadow = Save.BloomedShadow;
+	FoundCups = Save.FoundCups;
 	Sown = Save.SownPlants;
 	if (!Save.bAschenmarkSaatBereinigt)
 	{

@@ -52,7 +52,8 @@ public:
 	void VaelLearnAll();
 
 	/** Seed garden: gives the player five surprise seeds; with "alles" every plant is researched and its seeds are handed out. "blueht" opens
-	 *  every bud as if the plants had bloomed, "stand" logs what is known. Example: VaelSaat alles */
+	 *  every bud as if the plants had bloomed, "stand" logs what is known.
+	 *  "kelche" lets a Heilkelch and an Erntekelch grow before her, "pfluecken" uses them, "kelchweg" forgets them, "kelchprobe" measures what they do. Example: VaelSaat alles */
 	UFUNCTION(Exec)
 	void VaelSaat(const FString& What);
 

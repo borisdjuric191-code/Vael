@@ -17,6 +17,7 @@
 #include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelPlantArmComponent.h"
 #include "Floromant/VaelPlantArmData.h"
+#include "Floromant/VaelRoseHeart.h"
 #include "Floromant/VaelSymbiosis.h"
 #include "Magic/VaelCloudCards.h"
 #include "Magic/VaelDebrisBurst.h"
@@ -1117,7 +1118,7 @@ void UVaelFireLimbComponent::Burn(float DeltaTime)
 			}
 			else if (bWarming && It->IsA<AVaelCharacter>() && !It->IsDefeated())
 			{
-				UVaelCombatStatics::Heal(*It, Settings->GoldenFireHealPerSecond * 0.5f * Step);
+				VaelRoseCare::HealFromPlant(Character, *It, Settings->GoldenFireHealPerSecond * 0.5f * Step);
 			}
 		}
 	}

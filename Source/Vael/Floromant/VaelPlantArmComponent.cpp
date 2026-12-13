@@ -2686,11 +2686,11 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 				Drain.Damage = CareGathered;
 				Drain.Element = EVaelElement::Earth;
 				UVaelCombatStatics::ApplySpellHit(Character, Held, Drain, FVector::ZeroVector);
-				UVaelCombatStatics::Heal(Character, CareGathered * Plant->DrainHealShare);
+				VaelRoseCare::HealFromPlant(Character, Character, CareGathered * Plant->DrainHealShare);
 			}
 			else
 			{
-				UVaelCombatStatics::Heal(Held, CareGathered);
+				VaelRoseCare::HealFromPlant(Character, Held, CareGathered);
 			}
 			CareGathered = 0.0f;
 		}
