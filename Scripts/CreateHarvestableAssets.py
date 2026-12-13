@@ -117,6 +117,22 @@ for asset, name, rarity, height, base, glow in (
     })
 
 
+# Floromant plants of 13.12.2026 (Scripts/BuildFloromantPflanzen.py builds their materials and places them); same rules
+for asset, name, region, rarity, height, base, glow in (
+        ("Blasenfarn", "Blasenfarn", "Wurzelforst", "haeufig", 150.0, "2c5a60", "ffe2a0"),
+        ("Honigkanne", "Honigkanne", "Wurzelforst", "besonders", 130.0, "8a5a20", "ffa030"),
+        ("Schlundweide", "Schlundweide", "Wurzelforst", "selten", 300.0, "1c2c44", "ff2438"),
+        ("Dracheneibluete", "Dracheneiblüte", "Wurzelforst", "legendaer", 165.0, "7a2018", "ff7a20"),
+        ("Wetterkerze", "Wetterkerze", "Sturmzinnen", "besonders", 155.0, "4a5a78", "ff8a28")):
+    count, regrow = {"haeufig": ((1, 2), 150.0), "besonders": ((1, 1), 240.0), "selten": ((1, 1), 420.0), "legendaer": ((1, 1), 900.0)}[rarity]
+    HARVESTABLES.append({
+        "asset": "DA_Harvest_" + asset, "display_name": unreal.Text(name), "compendium_id": asset, "kind": Kind.PLANT,
+        "loot": [loot("DA_Material_Samen_" + asset, 1.0 if rarity != "legendaer" else 0.5, count[0], count[1])],
+        "regrow_seconds": regrow, "height": height, "base_color": color(base), "glow_color": color(glow), "mesh_glow": 1.0,
+        "mesh": unreal.load_asset("/Game/Vael/Requisiten/{0}/{1}/SM_{1}".format(region, asset)),
+    })
+
+
 def plant_life(sway, period, rate, drip, glow, size):
     life = unreal.VaelPlantLife()
     life.set_editor_property("sway", sway)
@@ -168,6 +184,8 @@ TRAITS = {
     # Schweigedorn only where it is badly corrupted (over 70 %)
     "DA_Harvest_Firnglut": {"max_corruption": 30.0, "element_source": True, "source_element": Element.FIRE, "source_radius": 250.0},
     "DA_Harvest_Schweigedorn": {"min_corruption": 70.0},
+    # Schlundweide (13.12.2026): shadow only, like the Schweigedorn
+    "DA_Harvest_Schlundweide": {"min_corruption": 70.0},
 }
 
 for definition in HARVESTABLES:

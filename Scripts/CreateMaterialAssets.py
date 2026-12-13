@@ -283,6 +283,20 @@ MATERIALS = [
         ("Schweigedorn", "Schweigedorn", "Schwer wie Blei, aubergine, mit einer vernähten Naht.", "6a1a3a"),
         ("Sturmauge", "Sturmauge", "Ein goldenes Korn mit einem Schlitz wie eine Pupille. Wer es hält, hört für einen Moment keinen Wind.", "e8c040"),
     )],
+    # Seeds of the Floromant plants of 13.12.2026 (Scripts/BuildFloromantPflanzen.py)
+    *[{
+        "asset": "DA_Material_Samen_" + asset,
+        "display_name": unreal.Text(name + "-Samen"),
+        "description": unreal.Text(text + " Albrun muss sie erst im Topf ziehen, bevor sie sich säen lassen."),
+        "region": unreal.Text(region),
+        "color": color(hex_code),
+    } for asset, name, region, text, hex_code in (
+        ("Blasenfarn", "Blasenfarn", "Wurzelforst", "Eine winzige Blase mit einem hellen Punkt darin. Sie schwebt, wenn man sie loslässt.", "e8dcb4"),
+        ("Honigkanne", "Honigkanne", "Wurzelforst", "Ein bernsteinfarbenes Korn, das an den Fingern klebt und süß riecht.", "ffa030"),
+        ("Schlundweide", "Schlundweide", "Wurzelforst", "Nachtblau und spitz, innen blutrot. In der Hand zieht es sich langsam zusammen.", "8a1a2c"),
+        ("Dracheneibluete", "Dracheneiblüte", "Wurzelforst", "Eine heiße Schuppe mit einem glühenden Riss. Wer sie ans Ohr hält, hört es klopfen.", "ff7a20"),
+        ("Wetterkerze", "Wetterkerze", "Sturmzinnen", "Ein verkohlter Docht mit einem Tropfen Harz. Vor einem Gewitter fängt er an zu glimmen.", "ff8a28"),
+    )],
     {
         "asset": "DA_Material_Kelchfleisch",
         "display_name": unreal.Text("Kelchfleisch"),

@@ -68,14 +68,14 @@ Pflanzen brauchen nur ein Modell, die Schattenform ist eine Materialvariante. Si
 |---|---|---|---|---|
 | P1 | **Tränenkelch** (nur Licht) | Aschenmark | selten | 🟢 in Unreal (07.12.2026, /Game/Vael/Requisiten/Aschenmark), noch nicht platziert |
 | P2 | **Fleischkelch** (nur Schatten) | Aschenmark | selten | 🟢 in Unreal (07.12.2026, /Game/Vael/Requisiten/Aschenmark), noch nicht platziert |
-| P3 | **Aschblase** (Glasblasen voller Rauch) | Aschenmark, wild | – | ⬜ |
-| P4 | **Blasenfarn / Faulgasfarn** | Wurzelforst, Moorufer | häufig | ⬜ |
-| P5 | **Honigkanne / Schlundkanne** (Kannenpflanze) | Wurzelforst | besonders | ⬜ auch für die Kannenfalle des Ingenieurs |
-| P6 | **Schlundweide** (nur Schatten) | Wurzelforst | selten | ⬜ |
-| P7 | **Dracheneiblüte / Narbenei** | Wurzelforst, Eihöhle | legendär | ⬜ |
+| P3 | **Aschblase** (Glasblasen voller Rauch) | Aschenmark, wild | – | ✅ im Spiel (13.12.2026) |
+| P4 | **Blasenfarn / Faulgasfarn** | Wurzelforst, Moorufer | häufig | ✅ im Spiel (13.12.2026), Arm fehlt noch |
+| P5 | **Honigkanne / Schlundkanne** (Kannenpflanze) | Wurzelforst | besonders | ✅ im Spiel (13.12.2026), Arm fehlt noch auch für die Kannenfalle des Ingenieurs |
+| P6 | **Schlundweide** (nur Schatten) | Wurzelforst | selten | ✅ im Spiel (13.12.2026), Arm fehlt noch |
+| P7 | **Dracheneiblüte / Narbenei** | Wurzelforst, Eihöhle | legendär | ✅ im Spiel (13.12.2026), Arm fehlt noch |
 | P8 | **Morgenglut, Glutwunde, Dämmerkelch** (mythische Saat, Aussehen steht) | Aschenmark | mythisch | ⬜ |
 
-**Pilze:** Flüsterkappe und Riesenpilz (Schleierschirm) sind gebaut. Pfeifenmorchel, Aschenstäubling (Glutschlucker) , Adernflechte-Hauptstück („Brustkorb der Schlafenden“), Laternenglocke, Tränenkelch und Fleischkelch in Unreal (07.12.2026, noch nicht platziert; feines Adernflechten-Geflecht folgt in Blender). Offen in der Aschenmark: Aschblase. Keimpelz bekommt später einen neuen Look, den Boris mit seiner Partnerin festlegt (bis dahin bleibt das alte Modell). Pilze haben keine Licht- oder Schattenform.
+**Pilze:** Flüsterkappe und Riesenpilz (Schleierschirm) sind gebaut. Pfeifenmorchel, Aschenstäubling (Glutschlucker) , Adernflechte-Hauptstück („Brustkorb der Schlafenden“), Laternenglocke, Tränenkelch und Fleischkelch in Unreal (07.12.2026, noch nicht platziert; feines Adernflechten-Geflecht folgt in Blender). Aschblase seit 13.12.2026 im Spiel (Scripts/BuildFloromantPflanzen.py), ebenso die Wetterkerze in den Sturmzinnen. Keimpelz bekommt später einen neuen Look, den Boris mit seiner Partnerin festlegt (bis dahin bleibt das alte Modell). Pilze haben keine Licht- oder Schattenform.
 
 ---
 
