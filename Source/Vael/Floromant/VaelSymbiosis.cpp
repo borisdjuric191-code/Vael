@@ -59,7 +59,7 @@ namespace
 
 	/** Spawns one projectile of a symbiosis; the plant gives speed, range and the water of the shot */
 	AVaelSpellProjectile* SymbiosisProjectile(APawn* Instigator, const UVaelPlantArmData* Plant, const FVector& Origin, const FVector& Direction, const FVaelSpellHit& Hit,
-		float Radius, int32 Pierce, const FLinearColor& Color, bool bWater)
+		float Radius, int32 Pierce, const FLinearColor& Color, bool bWater, bool bShadow = false)
 	{
 		UWorld* World = Instigator != nullptr ? Instigator->GetWorld() : nullptr;
 		if (World == nullptr || Plant == nullptr)
@@ -85,17 +85,21 @@ namespace
 		else if (Id == TEXT("Windhalm"))
 		{
 			Shot->SetLook(EVaelProjectileLook::GrassDart);
-			Shot->SetLookMesh(Plant->FingerMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Plant->FingerMeshes[0]));
+			const UVaelPlantArmData* Look = Plant->GetLook(bShadow);
+			Shot->SetLookMesh(Look->FingerMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Look->FingerMeshes[0]));
 			PlantHit.Knockback = FMath::Max(PlantHit.Knockback, 160.0f);
 		}
 		Shot->InitSpell(PlantHit, Plant->ShotSpeed, Radius, Plant->ShotRange / Plant->ShotSpeed, Pierce, Color);
 		if (bWater)
 		{
-			if (UVaelElementSource* Source = VaelAssets::LoadOptional(Plant->WaterSource))
+			if (UVaelElementSource* Source = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->WaterSource))
 			{
 				Shot->SetLook(EVaelProjectileLook::WaterOrb);
 				Shot->SetWaterSource(Source);
-				Shot->SetWatersPlants(Plant->WaterRadius, Plant->WaterPerShot);
+				if (!Source->bFoul)
+				{
+					Shot->SetWatersPlants(Plant->WaterRadius, Plant->WaterPerShot);
+				}
 			}
 		}
 		// The shot is felt: halo, light, sparks and a clear burst in the plant colour (AVaelSpellProjectile::SetPlantFeel)
@@ -1850,10 +1854,22 @@ namespace VaelSymbiosis
 		Hit.Element = Plant->ShotElement;
 		Hit.Status = Plant->ShotStatus;
 		Hit.StatusDuration = Plant->ShotStatusDuration;
+		if (bShadow)
+		{
+			// The Faulblatt throws foul water, which slows instead of wetting; the arrows of the Fluesterhalm whisper
+			const UVaelElementSource* Water = VaelAssets::LoadOptional(Plant->GetLook(true)->WaterSource);
+			if (Water != nullptr && Water->bFoul)
+			{
+				Hit.Element = EVaelElement::Earth;
+				Hit.Status = EVaelStatus::Slowed;
+			}
+			Hit.WhisperHits = Plant->WhisperHits;
+			Hit.WhisperSeconds = Plant->WhisperSeconds;
+		}
 		// A small push, so a hit is felt; the Windhalm pushes harder (SymbiosisProjectile)
 		Hit.Knockback = 60.0f;
 
-		AVaelSpellProjectile* Shot = SymbiosisProjectile(Instigator, Plant, Muzzle, Direction, Hit, Plant->ShotRadius * SizeScale, 0, Plant->GetColor(bShadow), true);
+		AVaelSpellProjectile* Shot = SymbiosisProjectile(Instigator, Plant, Muzzle, Direction, Hit, Plant->ShotRadius * SizeScale, 0, Plant->GetColor(bShadow), true, bShadow);
 		if (Shot == nullptr)
 		{
 			return false;

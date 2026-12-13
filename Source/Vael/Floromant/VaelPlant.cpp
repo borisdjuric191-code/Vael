@@ -1255,19 +1255,19 @@ void AVaelVineWall::BuildBindweed()
 		}
 	}
 
-	VineMaterial = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Bindweed->Material), this);
+	VineMaterial = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Bindweed->GetLook(bShadowVines)->Material), this);
 	if (VineMaterial != nullptr)
 	{
-		VineMaterial->SetScalarParameterValue(TEXT("Schatten"), bShadowVines ? 1.0f : 0.0f);
+		VineMaterial->SetScalarParameterValue(TEXT("Schatten"), Bindweed->GetShadowTint(bShadowVines));
 		VineMaterial->SetScalarParameterValue(TEXT("Wuchs"), 1.0f);
 		VineMaterial->SetScalarParameterValue(TEXT("Wind"), 0.1f);
 	}
 	UStaticMesh* VineMesh = nullptr;
-	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Bindweed->FingerMeshes)
+	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Bindweed->GetLook(bShadowVines)->FingerMeshes)
 	{
 		VineMesh = VaelAssets::LoadOptional(Mesh) != nullptr ? VaelAssets::LoadOptional(Mesh) : VineMesh;
 	}
-	UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Bindweed->LeafMesh);
+	UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Bindweed->GetLook(bShadowVines)->LeafMesh);
 	if (VineMesh == nullptr)
 	{
 		return;

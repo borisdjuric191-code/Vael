@@ -35,6 +35,10 @@ namespace
 	constexpr float PuddleInterval = 0.35f;
 	constexpr float PuddleWater = 0.18f;
 
+	/** Foul water: how much harder the jet bites than one that only pushes, and what it leaves where it lands */
+	constexpr float FoulJetDamage = 1.6f;
+	constexpr float FoulPuddleWater = 0.4f;
+
 	/** Damage collects on each enemy and is dealt in steps, so the numbers stay readable */
 	constexpr float DamageStep = 4.0f;
 
@@ -70,7 +74,7 @@ AVaelSapJet::AVaelSapJet()
 	Spray->TranslucencySortPriority = 1;
 }
 
-AVaelSapJet* AVaelSapJet::StartJet(APawn* Gardener, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction)
+AVaelSapJet* AVaelSapJet::StartJet(APawn* Gardener, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction, bool bShadow)
 {
 	if (Gardener == nullptr || Plant == nullptr)
 	{
@@ -88,7 +92,7 @@ AVaelSapJet* AVaelSapJet::StartJet(APawn* Gardener, const UVaelPlantArmData* Pla
 	}
 
 	Jet->Plant = Plant;
-	Jet->Source = VaelAssets::LoadOptional(Plant->WaterSource);
+	Jet->Source = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->WaterSource);
 	Jet->Seed = FMath::FRandRange(1.0f, 100.0f);
 	Jet->Drops.Init(SprayPool);
 
@@ -189,6 +193,14 @@ void AVaelSapJet::UpdateHits(float DeltaSeconds)
 	Hit.Element = Plant->ShotElement;
 	Hit.Status = Plant->ShotStatus;
 	Hit.StatusDuration = Plant->ShotStatusDuration;
+	// Foul water (Faulblatt) poisons instead of pushing: more damage, slow instead of wet
+	const bool bFoul = Source != nullptr && Source->bFoul;
+	if (bFoul)
+	{
+		Hit.Element = EVaelElement::Earth;
+		Hit.Status = EVaelStatus::Slowed;
+		Hit.StatusDuration = 1.5f;
+	}
 
 	for (TActorIterator<AVaelCharacterBase> It(World); It; ++It)
 	{
@@ -209,26 +221,29 @@ void AVaelSapJet::UpdateHits(float DeltaSeconds)
 			continue;
 		}
 
-		const float Dealt = CollectedDamage.Add(Target, Plant->JetDamagePerSecond * Power * DeltaSeconds, DamageStep);
+		const float Dealt = CollectedDamage.Add(Target, Plant->JetDamagePerSecond * (bFoul ? FoulJetDamage : 1.0f) * Power * DeltaSeconds, DamageStep);
 		if (Dealt > 0.0f)
 		{
 			Hit.Damage = Dealt;
 			UVaelCombatStatics::ApplySpellHit(Gardener, Target, Hit, Direction);
 		}
 		// It keeps pushing: weaker the farther out the enemy stands
-		if (bPush && Plant->JetPush > 0.0f)
+		if (bPush && !bFoul && Plant->JetPush > 0.0f)
 		{
 			Target->ApplyKnockback(Direction, Plant->JetPush * FMath::Lerp(1.0f, 0.5f, Along / FMath::Max(Plant->JetRange, 1.0f)));
 		}
 	}
 
 	// It waters the plants it runs over, and the water gathers where it lands
-	VaelWatering::WaterAlong(World, Start, EndLocation, Plant->JetHalfWidth, Plant->JetWaterPerSecond * DeltaSeconds, Gardener);
+	if (!bFoul)
+	{
+		VaelWatering::WaterAlong(World, Start, EndLocation, Plant->JetHalfWidth, Plant->JetWaterPerSecond * DeltaSeconds, Gardener);
+	}
 	PuddleCountdown -= DeltaSeconds;
 	if (PuddleCountdown <= 0.0f && Length >= Reach - 1.0f)
 	{
 		PuddleCountdown = PuddleInterval;
-		AVaelWaterPuddle::PourSplash(World, EndLocation, PuddleWater, Source, Gardener);
+		AVaelWaterPuddle::PourSplash(World, EndLocation, bFoul ? FoulPuddleWater : PuddleWater, Source, Gardener);
 	}
 }
 

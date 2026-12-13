@@ -64,6 +64,8 @@ struct FVaelKeimCursor
 	/** Card of the herbarium (index in the repertoire), capsule of the wheel, tier and option of the Erbanlagen */
 	UPROPERTY(BlueprintReadOnly, Category="Keimgeflecht")
 	int32 Card = 0;
+	/** First row of jars the shelf shows */
+	int32 ShelfRow = 0;
 
 	UPROPERTY(BlueprintReadOnly, Category="Keimgeflecht")
 	int32 Capsule = 0;
@@ -469,6 +471,7 @@ public:
 
 	/** Cards of the herbarium in the Keimgeflecht (3 columns, 4 rows) and capsules on its strand */
 	static constexpr int32 KeimCards = 12;
+	static constexpr int32 KeimShelfColumns = 3;
 	static constexpr int32 KeimCapsules = 8;
 
 	/** Cross medallions the plate shows in its row (the others are counted as "+n") */

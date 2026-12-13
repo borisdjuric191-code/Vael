@@ -87,16 +87,17 @@ void UVaelSymbiosisKnotComponent::Setup(const UVaelPlantArmData* A, const UVaelP
 	FRandomStream Random(GetOwner()->GetUniqueID() + 7);
 	for (const UVaelPlantArmData* Plant : { A, B })
 	{
-		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->Material), this);
+		const UVaelPlantArmData* Look = Plant->GetLook(bShadow);
+		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Look->Material), this);
 		if (Material != nullptr)
 		{
 			Material->SetScalarParameterValue(TEXT("Wuchs"), 1.0f);
 			Material->SetScalarParameterValue(TEXT("Wind"), 0.15f);
-			Material->SetScalarParameterValue(TEXT("Schatten"), bShadow ? 1.0f : 0.0f);
+			Material->SetScalarParameterValue(TEXT("Schatten"), Plant->GetShadowTint(bShadow));
 		}
 		Materials.Add(Material);
 
-		UStaticMesh* VineMesh = KnotVineMesh(Plant);
+		UStaticMesh* VineMesh = KnotVineMesh(Look);
 		for (int32 Index = 0; Index < KnotVinesPerSide; ++Index)
 		{
 			USplineMeshComponent* Vine = NewObject<USplineMeshComponent>(GetOwner());
@@ -112,7 +113,7 @@ void UVaelSymbiosisKnotComponent::Setup(const UVaelPlantArmData* A, const UVaelP
 		}
 
 		float Size = 10.0f;
-		UStaticMesh* PieceMesh = KnotPieceMesh(Plant, Size);
+		UStaticMesh* PieceMesh = KnotPieceMesh(Look, Size);
 		for (int32 Index = 0; Index < KnotPiecesPerSide && PieceMesh != nullptr; ++Index)
 		{
 			UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(GetOwner());

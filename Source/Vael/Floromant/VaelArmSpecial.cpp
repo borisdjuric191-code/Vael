@@ -5,6 +5,7 @@
 #include "Combat/VaelCombatStatics.h"
 #include "Components/StaticMeshComponent.h"
 #include "Creatures/VaelCreature.h"
+#include "Creatures/VaelPoisonPuddle.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -12,6 +13,7 @@
 #include "Floromant/VaelSymbiosis.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Magic/VaelGroundArea.h"
 #include "Magic/VaelLightningBolt.h"
 #include "Magic/VaelMagicSettings.h"
 #include "Magic/VaelSpellEffects.h"
@@ -19,6 +21,7 @@
 #include "Player/VaelCharacter.h"
 #include "UI/VaelCombatTextSubsystem.h"
 #include "VaelAssets.h"
+#include "World/VaelRegion.h"
 
 namespace
 {
@@ -435,6 +438,127 @@ namespace
 			Plant->SpecialDamage * Power, bShadow);
 		return true;
 	}
+
+	// ------------------------------------------------------------ star and grove (Boris 2026-12-13)
+
+	bool StarDrop(APawn* Instigator, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction, float Power, bool bShadow, float Reach)
+	{
+		const FLinearColor Color = Plant->GetColor(bShadow);
+		if (bShadow)
+		{
+			// Gallstern: the curse goes to the first enemy ahead that doesn't carry one yet, else it renews the nearest
+			const TArray<AVaelCharacterBase*> Ahead = FindInCone(Instigator, Muzzle, Direction, Reach, 30.0f);
+			if (Ahead.IsEmpty())
+			{
+				return false;
+			}
+			AVaelCharacterBase* Victim = Ahead[0];
+			for (AVaelCharacterBase* Enemy : Ahead)
+			{
+				if (AVaelArmZone::FindOn(Enemy, EVaelArmZoneKind::Gall) == nullptr)
+				{
+					Victim = Enemy;
+					break;
+				}
+			}
+			AVaelLightningBolt::Spawn(Instigator, Muzzle, Victim->GetActorLocation(), Color, 0.16f, 0.3f, false, true);
+			UVaelCombatStatics::ApplySpellHit(Instigator, Victim, MakeHit(Plant->SpecialDamage * Power, EVaelElement::Earth), Direction.GetSafeNormal2D());
+			if (AVaelArmZone* Curse = AVaelArmZone::FindOn(Victim, EVaelArmZoneKind::Gall))
+			{
+				Curse->Renew();
+			}
+			else if (AVaelArmZone* Made = AVaelArmZone::Make(EVaelArmZoneKind::Gall, Instigator, Victim->GetActorLocation(), Color, Plant->SpecialRadius, Plant->SpecialSeconds,
+				Plant->SpecialShare, true, Victim))
+			{
+				Made->Leaps = Plant->SpecialCount;
+				Made->LeapReach = Plant->SpecialRadius;
+				Say(Victim, NSLOCTEXT("VaelArmSpecial", "Cursed", "Verflucht"), Color);
+			}
+			return true;
+		}
+		// Milchstern: the teammate she points at, else the nearest one, else herself; whoever has no starlight yet goes first
+		AVaelCharacter* Best = nullptr;
+		float BestScore = TNumericLimits<float>::Max();
+		for (TActorIterator<AVaelCharacter> It(Instigator->GetWorld()); It; ++It)
+		{
+			const FVector To = It->GetActorLocation() - Instigator->GetActorLocation();
+			if (It->IsDowned() || To.Size2D() > Reach)
+			{
+				continue;
+			}
+			const bool bAhead = FVector::DotProduct(To.GetSafeNormal2D(), Direction.GetSafeNormal2D()) > 0.85f;
+			const float Score = To.Size2D() + (bAhead ? 0.0f : 2000.0f) + (*It == Instigator ? 10000.0f : 0.0f)
+				+ (AVaelArmZone::FindOn(*It, EVaelArmZoneKind::Star) != nullptr ? 20000.0f : 0.0f);
+			if (Score < BestScore)
+			{
+				BestScore = Score;
+				Best = *It;
+			}
+		}
+		if (Best == nullptr)
+		{
+			return false;
+		}
+		if (AVaelArmZone* Star = AVaelArmZone::FindOn(Best, EVaelArmZoneKind::Star))
+		{
+			Star->Renew();
+			return true;
+		}
+		AVaelArmZone::Make(EVaelArmZoneKind::Star, Instigator, Best->GetActorLocation(), Color, 60.0f, Plant->SpecialSeconds, Plant->SpecialShare, false, Best);
+		Say(Best, NSLOCTEXT("VaelArmSpecial", "Starlit", "Sternenstark"), Color);
+		return true;
+	}
+
+	bool Cleanse(APawn* Instigator, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction, float Power, bool bShadow, float Reach)
+	{
+		const FLinearColor Color = Plant->GetColor(bShadow);
+		UWorld* World = Instigator->GetWorld();
+		if (bShadow)
+		{
+			// Wundtrieb: thorns tear open whoever stands ahead
+			const TArray<AVaelCharacterBase*> Ahead = FindInCone(Instigator, Muzzle, Direction, Reach, 28.0f);
+			for (int32 Index = 0; Index < Ahead.Num() && Index < Plant->SpecialCount; ++Index)
+			{
+				AVaelCharacterBase* Torn = Ahead[Index];
+				AVaelLightningBolt::Spawn(Instigator, Muzzle, Torn->GetActorLocation(), Color, 0.12f, 0.3f, false, true);
+				UVaelCombatStatics::ApplySpellHit(Instigator, Torn, MakeHit(Plant->SpecialDamage * Power, EVaelElement::Earth), Direction.GetSafeNormal2D());
+				if (AVaelArmZone* Wound = AVaelArmZone::FindOn(Torn, EVaelArmZoneKind::Wound))
+				{
+					Wound->Renew();
+				}
+				else if (!Torn->IsDefeated())
+				{
+					AVaelArmZone::Make(EVaelArmZoneKind::Wound, Instigator, Torn->GetActorLocation(), Color, 60.0f, Plant->SpecialSeconds, Plant->SpecialDamage * Power * 0.5f, true, Torn);
+					Say(Torn, NSLOCTEXT("VaelArmSpecial", "Wounded", "Blutet"), Color);
+				}
+			}
+			return !Ahead.IsEmpty();
+		}
+		// Hainschoessling: the circle opens round her feet (or round the tower), and a little corruption goes with it
+		const FVector Centre = GroundAt(World, IsFromHand(Instigator, Muzzle) ? Instigator->GetActorLocation() : Muzzle);
+		// a circle she still stands in goes on and grows no second one over it
+		AVaelArmZone* Grove = nullptr;
+		for (TActorIterator<AVaelArmZone> It(World); It && Grove == nullptr; ++It)
+		{
+			if (It->IsFrom(EVaelArmZoneKind::Grove, Instigator) && FVector::Dist2D(It->GetActorLocation(), Centre) < Plant->SpecialRadius * 0.5f)
+			{
+				Grove = *It;
+			}
+		}
+		if (Grove != nullptr)
+		{
+			Grove->Renew();
+		}
+		else
+		{
+			AVaelArmZone::Make(EVaelArmZoneKind::Grove, Instigator, Centre + FVector(0.0f, 0.0f, 12.0f), Color, Plant->SpecialRadius, Plant->SpecialSeconds, Plant->SpecialDamage * Power, false);
+		}
+		if (AVaelRegion* Region = AVaelRegion::GetRegionAt(World, Centre))
+		{
+			Region->AddCorruption(-Plant->SpecialShare);
+		}
+		return true;
+	}
 }
 
 bool VaelArmSpecial::Fire(APawn* Instigator, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction, float Power, bool bShadow, float Reach)
@@ -457,6 +581,8 @@ bool VaelArmSpecial::Fire(APawn* Instigator, const UVaelPlantArmData* Plant, con
 	case EVaelArmSpecial::Ember: return Ember(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
 	case EVaelArmSpecial::Silence: return Silence(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
 	case EVaelArmSpecial::StormEye: return StormEye(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
+	case EVaelArmSpecial::StarDrop: return StarDrop(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
+	case EVaelArmSpecial::Cleanse: return Cleanse(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
 	default: return false;
 	}
 }
@@ -514,6 +640,103 @@ AVaelArmZone* AVaelArmZone::FindGlaze(const AActor* InTarget)
 		}
 	}
 	return nullptr;
+}
+
+AVaelArmZone* AVaelArmZone::FindOn(const AActor* InTarget, EVaelArmZoneKind InKind)
+{
+	if (InTarget == nullptr || InTarget->GetWorld() == nullptr)
+	{
+		return nullptr;
+	}
+	for (TActorIterator<AVaelArmZone> It(InTarget->GetWorld()); It; ++It)
+	{
+		if (It->Kind == InKind && It->Target.Get() == InTarget && It->Age < It->Seconds)
+		{
+			return *It;
+		}
+	}
+	return nullptr;
+}
+
+float AVaelArmZone::GetDamageScale(const AActor* InTarget, const AActor* Attacker)
+{
+	float Scale = 1.0f;
+	if (const AVaelArmZone* Curse = FindOn(InTarget, EVaelArmZoneKind::Gall))
+	{
+		Scale += Curse->Damage;
+	}
+	if (const AVaelArmZone* Star = Attacker != InTarget ? FindOn(Attacker, EVaelArmZoneKind::Star) : nullptr)
+	{
+		Scale *= 1.0f + Star->Damage;
+	}
+	return Scale;
+}
+
+void AVaelArmZone::LeapOn()
+{
+	APawn* Source = Caster.Get();
+	if (Source != nullptr && Leaps > 0)
+	{
+		for (AVaelCharacterBase* Enemy : FindInCone(Source, GetActorLocation(), FVector::ForwardVector, LeapReach, 180.0f))
+		{
+			if (Enemy == Target.Get() || FindOn(Enemy, EVaelArmZoneKind::Gall) != nullptr)
+			{
+				continue;
+			}
+			AVaelLightningBolt::Spawn(Source, GetActorLocation(), Enemy->GetActorLocation(), Color, 0.25f, 0.4f, false, true);
+			if (AVaelArmZone* Next = Make(EVaelArmZoneKind::Gall, Source, Enemy->GetActorLocation(), Color, Radius, Seconds, Damage, true, Enemy))
+			{
+				Next->Leaps = Leaps - 1;
+				Next->LeapReach = LeapReach;
+			}
+			Say(Enemy, NSLOCTEXT("VaelArmSpecial", "CurseLeaps", "Fluch springt über"), Color);
+			break;
+		}
+	}
+	Destroy();
+}
+
+void AVaelArmZone::TickOnBody(float Fade)
+{
+	const AActor* Body = Target.Get();
+	if (Body == nullptr)
+	{
+		return;
+	}
+	const float Wide = FMath::Max(Body->GetSimpleCollisionRadius(), 35.0f);
+	const float Tall = FMath::Max(Body->GetSimpleCollisionHalfHeight(), 45.0f);
+	const int32 Num = FMath::Max(Shapes.Num(), 1);
+	for (int32 Index = 0; Index < Shapes.Num(); ++Index)
+	{
+		const float Turn = UE_TWO_PI * Index / Num;
+		FVector Place;
+		float Glow = 1.0f;
+		if (Kind == EVaelArmZoneKind::Star)
+		{
+			// the drop falls from above, then its lights circle the shoulders, each at its own pace
+			const float Angle = Turn + Age * (1.7f + 0.3f * (Index % 3));
+			const float Fall = FMath::Square(FMath::Clamp(1.0f - Age / 0.45f, 0.0f, 1.0f)) * 420.0f;
+			Place = FVector(FMath::Cos(Angle) * Wide * 1.35f, FMath::Sin(Angle) * Wide * 1.35f, Tall * (0.55f + 0.3f * FMath::Sin(Age * 2.1f + Index * 2.0f)) + Fall);
+			Glow = 1.4f + 0.7f * FMath::Sin(Age * 5.0f + Index * 1.9f);
+		}
+		else if (Kind == EVaelArmZoneKind::Gall)
+		{
+			// gall hangs heavy round the head and sinks, again and again
+			const float Share = FMath::Frac(Age * 0.45f + Index * 0.37f);
+			const float Angle = Turn - Age * 0.8f;
+			Place = FVector(FMath::Cos(Angle) * Wide * 1.1f, FMath::Sin(Angle) * Wide * 1.1f, Tall * (1.15f - 1.1f * Share * Share));
+			Glow = 1.6f * (1.0f - Share);
+		}
+		else
+		{
+			// blood runs off it in drops
+			const float Share = FMath::Frac(Age * 1.3f + Index * 0.31f);
+			Place = FVector(FMath::Cos(Turn) * Wide * 0.9f, FMath::Sin(Turn) * Wide * 0.9f, Tall * 0.4f - Tall * 1.4f * Share * Share);
+			Glow = 0.35f * (1.0f - 0.5f * Share);
+		}
+		Shapes[Index]->SetRelativeLocation(Place);
+		VaelEffects::SetLookGlow(Shapes[Index], FMath::Max(Glow, 0.0f) * Fade);
+	}
 }
 
 UStaticMeshComponent* AVaelArmZone::AddSphere(float Glow, float Rim)
@@ -628,6 +851,39 @@ void AVaelArmZone::Build()
 		}
 		break;
 	}
+	case EVaelArmZoneKind::Star:
+	case EVaelArmZoneKind::Gall:
+	case EVaelArmZoneKind::Wound:
+	{
+		const int32 Count = Kind == EVaelArmZoneKind::Star ? 5 : Kind == EVaelArmZoneKind::Gall ? 7 : 6;
+		for (int32 Index = 0; Index < Count; ++Index)
+		{
+			if (UStaticMeshComponent* Drop = AddSphere(1.0f, 0.2f))
+			{
+				const float Size = (Kind == EVaelArmZoneKind::Star ? 0.026f : 0.045f) * (1.0f + 0.5f * ((Index * 7) % 5) / 5.0f);
+				Drop->SetRelativeScale3D(Kind == EVaelArmZoneKind::Star ? FVector(Size) : FVector(Size * 0.8f, Size * 0.8f, Size * 1.5f));
+			}
+		}
+		TickOnBody(0.0f);
+		break;
+	}
+	case EVaelArmZoneKind::Grove:
+	{
+		if (UStaticMeshComponent* Land = AddSphere(0.015f, 0.6f))
+		{
+			const float Across = Radius * 2.0f / 100.0f;
+			Land->SetRelativeScale3D(FVector(Across, Across, 0.03f));
+		}
+		// motes of clean light rise all over the circle
+		for (int32 Index = 0; Index < 18; ++Index)
+		{
+			if (UStaticMeshComponent* Mote = AddSphere(2.0f, 0.2f))
+			{
+				Mote->SetRelativeScale3D(FVector(0.03f + 0.03f * ((Index * 13) % 7) / 7.0f));
+			}
+		}
+		break;
+	}
 	case EVaelArmZoneKind::Glide:
 	{
 		if (const ACharacter* Her = Cast<ACharacter>(Target.Get()))
@@ -723,6 +979,42 @@ void AVaelArmZone::Tick(float DeltaSeconds)
 		}
 		break;
 	}
+	case EVaelArmZoneKind::Star:
+	case EVaelArmZoneKind::Gall:
+	case EVaelArmZoneKind::Wound:
+	{
+		const AVaelCharacterBase* Body = Cast<AVaelCharacterBase>(Target.Get());
+		if (Body == nullptr || Body->IsDefeated())
+		{
+			if (Kind == EVaelArmZoneKind::Gall)
+			{
+				LeapOn();
+			}
+			else
+			{
+				Destroy();
+			}
+			return;
+		}
+		SetActorLocation(Body->GetActorLocation());
+		TickOnBody(Fade);
+		break;
+	}
+	case EVaelArmZoneKind::Grove:
+		for (int32 Index = 0; Index < Shapes.Num(); ++Index)
+		{
+			if (Index == 0)
+			{
+				VaelEffects::SetLookGlow(Shapes[0], 0.015f * Fade);
+				continue;
+			}
+			const float Share = FMath::Frac(Age * 0.5f + Index * 0.618f);
+			const float Angle = Index * 2.4f;
+			const float Out = Radius * FMath::Sqrt((Index - 0.5f) / 18.0f) * 0.95f;
+			Shapes[Index]->SetRelativeLocation(FVector(FMath::Cos(Angle) * Out, FMath::Sin(Angle) * Out, 8.0f + 130.0f * Share));
+			VaelEffects::SetLookGlow(Shapes[Index], 2.5f * FMath::Sin(Share * UE_PI) * Fade);
+		}
+		break;
 	case EVaelArmZoneKind::Glide:
 	{
 		ACharacter* Her = Cast<ACharacter>(Target.Get());
@@ -851,6 +1143,46 @@ void AVaelArmZone::TickEffect(float DeltaSeconds)
 		}
 		break;
 	}
+	case EVaelArmZoneKind::Wound:
+		if (bBeat && Target.IsValid())
+		{
+			UVaelCombatStatics::DealDamage(Source, Target.Get(), Damage * 0.5f, EVaelElement::Earth);
+		}
+		break;
+	case EVaelArmZoneKind::Grove:
+		if (bBeat)
+		{
+			static const EVaelStatus Washed[] = { EVaelStatus::Burning, EVaelStatus::Pitched, EVaelStatus::Marked, EVaelStatus::Confused, EVaelStatus::Slowed, EVaelStatus::Feared };
+			for (TActorIterator<AVaelCharacter> It(GetWorld()); It; ++It)
+			{
+				if (FVector::Dist2D(It->GetActorLocation(), Centre) <= Radius)
+				{
+					for (const EVaelStatus Status : Washed)
+					{
+						UVaelCombatStatics::RemoveStatus(*It, Status);
+					}
+				}
+			}
+			// what enemies have poured over the ground goes, like under water
+			AVaelPoisonPuddle::NotifySpellImpact(GetWorld(), Centre, Radius, MakeHit(0.0f, EVaelElement::Water));
+			TArray<AVaelGroundArea*> Foul;
+			for (TActorIterator<AVaelGroundArea> It(GetWorld()); It; ++It)
+			{
+				if (It->GetInstigator() != nullptr && FVector::Dist2D(It->GetActorLocation(), Centre) <= Radius && UVaelCombatStatics::CanDamage(Source, It->GetInstigator()))
+				{
+					Foul.Add(*It);
+				}
+			}
+			for (AVaelGroundArea* Area : Foul)
+			{
+				Area->Destroy();
+			}
+			for (AVaelCharacterBase* Enemy : FindInCone(Source, Centre, FVector::ForwardVector, Radius, 180.0f))
+			{
+				UVaelCombatStatics::DealDamage(Source, Enemy, Damage * 0.5f, EVaelElement::Earth);
+			}
+		}
+		break;
 	case EVaelArmZoneKind::IceWall:
 		if (bBeat && bBlocking)
 		{

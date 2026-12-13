@@ -434,7 +434,7 @@ AVaelWaterPuddle* AVaelWaterPuddle::FindDeepWaterAt(const UWorld* World, const F
 
 	for (TActorIterator<AVaelWaterPuddle> It(World); It; ++It)
 	{
-		if (It->IsDeepEnough() && It->Covers(Location) && (It->Source == nullptr || !It->Source->bPitch))
+		if (It->IsDeepEnough() && It->Covers(Location) && (It->Source == nullptr || (!It->Source->bPitch && !It->Source->bFoul)))
 		{
 			return *It;
 		}
@@ -489,7 +489,8 @@ void AVaelWaterPuddle::Tick(float DeltaSeconds)
 	const UVaelMagicSettings* MagicSettings = UVaelMagicSettings::Get();
 
 	// Rain keeps puddles, a drought dries them faster
-	float DryPerSecond = MagicSettings->PuddleDryPerSecond;
+	const bool bFoul = Source != nullptr && Source->bFoul;
+	float DryPerSecond = bFoul ? Source->FoulDryPerSecond : MagicSettings->PuddleDryPerSecond;
 	if (const AVaelRegion* Region = AVaelRegion::GetRegionAt(GetWorld(), GetActorLocation()))
 	{
 		DryPerSecond *= Region->GetWeather() == EVaelWeather::Rain ? 0.0f : Region->GetWeather() == EVaelWeather::Drought ? MagicSettings->PuddleDroughtDryMultiplier : 1.0f;
@@ -534,11 +535,12 @@ void AVaelWaterPuddle::Tick(float DeltaSeconds)
 	}
 
 	WetStepTime += DeltaSeconds;
-	if (WetStepTime < WetStepInterval || !IsDeepEnough())
+	if (WetStepTime < WetStepInterval || (!bFoul && !IsDeepEnough()))
 	{
 		return;
 	}
 
+	const float FoulDamage = bFoul ? Source->FoulDamagePerSecond * WetStepTime : 0.0f;
 	WetStepTime = 0.0f;
 
 	// Whoever stands in deep enough water gets wet; a puddle of a caster only wets the caster's enemies
@@ -551,6 +553,13 @@ void AVaelWaterPuddle::Tick(float DeltaSeconds)
 
 		if (GetInstigator() == nullptr || UVaelCombatStatics::CanDamage(GetInstigator(), *It))
 		{
+			// Foul water eats at them and holds them back
+			if (bFoul)
+			{
+				UVaelCombatStatics::DealDamage(GetInstigator(), *It, FoulDamage, EVaelElement::Earth);
+				UVaelCombatStatics::ApplyStatus(GetInstigator(), *It, EVaelStatus::Slowed, 1.0f);
+				continue;
+			}
 			const bool bPitch = Source != nullptr && Source->bPitch;
 			UVaelCombatStatics::ApplyStatus(GetInstigator(), *It, bPitch ? EVaelStatus::Pitched : EVaelStatus::Wet, MagicSettings->PuddleWetDuration);
 		}

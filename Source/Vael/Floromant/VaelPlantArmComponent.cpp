@@ -120,6 +120,11 @@ void UVaelPlantArmComponent::SetPlant(UVaelPlantArmData* InPlant)
 	}
 }
 
+const UVaelPlantArmData* UVaelPlantArmComponent::Look() const
+{
+	return ShownLook != nullptr ? ShownLook.Get() : Plant.Get();
+}
+
 UVaelPlantArmData* UVaelPlantArmComponent::GetPlant() const
 {
 	return bChanging ? NextPlant.Get() : Plant.Get();
@@ -362,6 +367,7 @@ void UVaelPlantArmComponent::Clear()
 	LightTexture = nullptr;
 	ShadowFormTexture = nullptr;
 	bFormLooked = false;
+	ShownLook = nullptr;
 	Plant = nullptr;
 	NextPlant = nullptr;
 	bChanging = false;
@@ -395,6 +401,7 @@ void UVaelPlantArmComponent::BuildStalks()
 	Plant = nullptr;
 	Clear();
 	Plant = Data;
+	ShownLook = Plant != nullptr ? Plant->GetLook(IsShadowForm()) : nullptr;
 	if (Plant == nullptr || GetBody() == nullptr)
 	{
 		return;
@@ -407,9 +414,9 @@ void UVaelPlantArmComponent::BuildStalks()
 		return;
 	}
 
-	UMaterialInterface* BaseMaterial = VaelAssets::LoadOptional(Plant->Material);
+	UMaterialInterface* BaseMaterial = VaelAssets::LoadOptional(Look()->Material);
 	TArray<UStaticMesh*> FingerMeshes;
-	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->FingerMeshes)
+	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Look()->FingerMeshes)
 	{
 		if (UStaticMesh* Loaded = VaelAssets::LoadOptional(Mesh))
 		{
@@ -417,7 +424,7 @@ void UVaelPlantArmComponent::BuildStalks()
 		}
 	}
 	TArray<UStaticMesh*> ArmMeshes;
-	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->ArmMeshes)
+	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Look()->ArmMeshes)
 	{
 		if (UStaticMesh* Loaded = VaelAssets::LoadOptional(Mesh))
 		{
@@ -443,13 +450,13 @@ void UVaelPlantArmComponent::BuildStalks()
 		FingerStalks.Add(MakeStalk(FingerMeshes[(Finger + Offset) % FingerMeshes.Num()], Material));
 
 		// A rose takes the place of the heads
-		UStaticMesh* TipMesh = HasRose() ? nullptr : VaelAssets::LoadOptional(Plant->TipMesh);
+		UStaticMesh* TipMesh = HasRose() ? nullptr : VaelAssets::LoadOptional(Look()->TipMesh);
 		if (TipMesh != nullptr)
 		{
 			UStaticMeshComponent* Tip = NewObject<UStaticMeshComponent>(GetOwner());
 			Tip->SetMobility(EComponentMobility::Movable);
 			Tip->SetStaticMesh(TipMesh);
-			Tip->SetMaterial(0, (Plant->bEyeBerry || Plant->Special != EVaelArmSpecial::None) && !Plant->PartMaterial.IsNull() ? VaelAssets::LoadOptional(Plant->PartMaterial) : static_cast<UMaterialInterface*>(Material));
+			Tip->SetMaterial(0, (Plant->bEyeBerry || Plant->Special != EVaelArmSpecial::None) && !Look()->PartMaterial.IsNull() ? VaelAssets::LoadOptional(Look()->PartMaterial) : static_cast<UMaterialInterface*>(Material));
 			Tip->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Tip->SetupAttachment(GetBody());
 			Tip->RegisterComponent();
@@ -482,7 +489,7 @@ void UVaelPlantArmComponent::BuildStalks()
 			}
 		}
 	}
-	for (int32 Index = 0; Index < (bWoodArm ? 0 : Plant->WrapCount); ++Index)
+	for (int32 Index = 0; Index < (bWoodArm ? 0 : Look()->WrapCount); ++Index)
 	{
 		WrapStalks.Add(MakeStalk(ArmMeshes[(Index + Offset) % ArmMeshes.Num()], ArmMaterial));
 	}
@@ -490,7 +497,7 @@ void UVaelPlantArmComponent::BuildStalks()
 	// Wild stalks: where on the upper arm, at which angle around it, how long, each a little different
 	FRandomStream Random(GetOwner()->GetUniqueID() * 2 + Offset);
 	WildShapes.Reset();
-	for (int32 Index = 0; Index < (bWoodArm ? 0 : Plant->WildCount); ++Index)
+	for (int32 Index = 0; Index < (bWoodArm ? 0 : Look()->WildCount); ++Index)
 	{
 		WildShapes.Add(FVector(Random.FRandRange(0.2f, 1.0f), Random.FRandRange(0.0f, 2.0f * UE_PI), Random.FRandRange(0.6f, 1.2f)));
 		WildStalks.Add(MakeStalk(ArmMeshes[(Index + 1 + Offset) % ArmMeshes.Num()], ArmMaterial));
@@ -551,7 +558,7 @@ void UVaelPlantArmComponent::BuildStalks()
 
 	// Overgrowth while aiming: vines climbing the arm, more wild stalks and more Keimpelz, each with its own growing material
 	TArray<UStaticMesh*> VineMeshes;
-	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->VineMeshes)
+	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Look()->VineMeshes)
 	{
 		if (UStaticMesh* Loaded = VaelAssets::LoadOptional(Mesh))
 		{
@@ -563,13 +570,13 @@ void UVaelPlantArmComponent::BuildStalks()
 	OvergrowthMaterialA->SetScalarParameterValue(PhaseParameter, 0.4f + Offset);
 	OvergrowthMaterialB->SetScalarParameterValue(PhaseParameter, 1.7f + Offset);
 	// The wood arm is overgrown by its own wood only, not by vines and wild stalks of the plant
-	for (int32 Index = 0; Index < (bWoodArm ? 0 : Plant->VineCount) && !VineMeshes.IsEmpty(); ++Index)
+	for (int32 Index = 0; Index < (bWoodArm ? 0 : Look()->VineCount) && !VineMeshes.IsEmpty(); ++Index)
 	{
 		ForearmVines.Add(MakeStalk(VineMeshes[(Index + Offset) % VineMeshes.Num()], OvergrowthMaterialA));
 		UpperArmVines.Add(MakeStalk(VineMeshes[(Index + 1 + Offset) % VineMeshes.Num()], OvergrowthMaterialB));
 	}
 	OvergrowthShapes.Reset();
-	for (int32 Index = 0; Index < (bWoodArm ? 0 : Plant->OvergrowthWildCount); ++Index)
+	for (int32 Index = 0; Index < (bWoodArm ? 0 : Look()->OvergrowthWildCount); ++Index)
 	{
 		OvergrowthShapes.Add(FVector(Random.FRandRange(0.0f, 1.0f), Random.FRandRange(0.0f, 2.0f * UE_PI), Random.FRandRange(0.6f, 1.3f)));
 		OvergrowthWild.Add(MakeStalk(ArmMeshes[(Index + Offset) % ArmMeshes.Num()], OvergrowthMaterialB));
@@ -592,16 +599,16 @@ void UVaelPlantArmComponent::BuildStalks()
 	Overgrowth = 0.0f;
 
 	// Funnel leaves along the arm, from the shoulder to the wrist, each turned its own way round the arm
-	if (UStaticMesh* LeafMesh = VaelAssets::LoadOptional(Plant->LeafMesh))
+	if (UStaticMesh* LeafMesh = VaelAssets::LoadOptional(Look()->LeafMesh))
 	{
-		for (int32 Index = 0; Index < Plant->LeafCount; ++Index)
+		for (int32 Index = 0; Index < Look()->LeafCount; ++Index)
 		{
-			const float Share = (Index + 0.5f) / Plant->LeafCount;
+			const float Share = (Index + 0.5f) / Look()->LeafCount;
 			LeafShapes.Add(FVector(FMath::Clamp(Share + Random.FRandRange(-0.04f, 0.04f), 0.08f, 0.92f), Index * 2.4f + Random.FRandRange(-0.4f, 0.4f) + Offset, Random.FRandRange(0.8f, 1.15f)));
 			UStaticMeshComponent* Leaf = NewObject<UStaticMeshComponent>(GetOwner());
 			Leaf->SetMobility(EComponentMobility::Movable);
 			Leaf->SetStaticMesh(LeafMesh);
-			UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->PartMaterial);
+			UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Look()->PartMaterial);
 			Leaf->SetMaterial(0, PartMaterial != nullptr ? PartMaterial : ArmMaterial.Get());
 			Leaf->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Leaf->SetCanEverAffectNavigation(false);
@@ -612,11 +619,11 @@ void UVaelPlantArmComponent::BuildStalks()
 	}
 
 	// The rose at the hand: an inner ring of smaller petals and an outer ring of large ones, set off against each other
-	if (UStaticMesh* PetalMesh = HasRose() ? VaelAssets::LoadOptional(Plant->PetalMesh) : nullptr)
+	if (UStaticMesh* PetalMesh = HasRose() ? VaelAssets::LoadOptional(Look()->PetalMesh) : nullptr)
 	{
 		for (int32 Ring = 0; Ring < 2; ++Ring)
 		{
-			const int32 Count = Ring == 0 ? Plant->InnerPetals : Plant->OuterPetals;
+			const int32 Count = Ring == 0 ? Look()->InnerPetals : Look()->OuterPetals;
 			for (int32 Index = 0; Index < Count; ++Index)
 			{
 				const float Angle = 2.0f * UE_PI * (Index + 0.5f * Ring) / FMath::Max(Count, 1) + Random.FRandRange(-0.12f, 0.12f) + Offset * 0.4f;
@@ -624,7 +631,7 @@ void UVaelPlantArmComponent::BuildStalks()
 				UStaticMeshComponent* Petal = NewObject<UStaticMeshComponent>(GetOwner());
 				Petal->SetMobility(EComponentMobility::Movable);
 				Petal->SetStaticMesh(PetalMesh);
-				UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->PartMaterial);
+				UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Look()->PartMaterial);
 				Petal->SetMaterial(0, PartMaterial != nullptr ? PartMaterial : ArmMaterial.Get());
 				Petal->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 				Petal->SetCanEverAffectNavigation(false);
@@ -651,7 +658,7 @@ void UVaelPlantArmComponent::BuildStalks()
 	}
 
 	// The core in the rose: the sap is pumped out of it
-	if (UStaticMesh* CoreMesh = HasRose() ? VaelAssets::LoadOptional(Plant->CoreMesh) : nullptr)
+	if (UStaticMesh* CoreMesh = HasRose() ? VaelAssets::LoadOptional(Look()->CoreMesh) : nullptr)
 	{
 		SapCore = NewObject<UStaticMeshComponent>(GetOwner());
 		SapCore->SetMobility(EComponentMobility::Movable);
@@ -660,7 +667,7 @@ void UVaelPlantArmComponent::BuildStalks()
 		SapCore->SetCanEverAffectNavigation(false);
 		SapCore->SetupAttachment(GetBody());
 		SapCore->RegisterComponent();
-		UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->PartMaterial);
+		UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Look()->PartMaterial);
 		CoreMaterial = UMaterialInstanceDynamic::Create(PartMaterial != nullptr ? PartMaterial : BaseMaterial, this);
 		SapCore->SetMaterial(0, CoreMaterial);
 	}
@@ -699,12 +706,12 @@ void UVaelPlantArmComponent::BuildStalks()
 		};
 		// Both halves are the flytrap lobe of Tools/Pflanzenarm/schnappwurz_maul.py (its thorny lashes are part of it); the lower one
 		// is turned over in UpdateJawLook
-		JawUpper = MakeHalf(VaelAssets::LoadOptional(Plant->JawUpperMesh));
-		JawLower = MakeHalf(VaelAssets::LoadOptional(Plant->JawLowerMesh));
-		UStaticMesh* ToothMesh = Plant->FingerMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Plant->FingerMeshes[0]);
+		JawUpper = MakeHalf(VaelAssets::LoadOptional(Look()->JawUpperMesh));
+		JawLower = MakeHalf(VaelAssets::LoadOptional(Look()->JawLowerMesh));
+		UStaticMesh* ToothMesh = Look()->FingerMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Look()->FingerMeshes[0]);
 
 		// The vine the maw shoots out on, in world space
-		UStaticMesh* VineMesh = Plant->VineMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Plant->VineMeshes[0]);
+		UStaticMesh* VineMesh = Look()->VineMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Look()->VineMeshes[0]);
 		for (int32 Index = 0; Index < 5; ++Index)
 		{
 			USplineMeshComponent* Piece = MakeStalk(VineMesh != nullptr ? VineMesh : ToothMesh, FingerMaterials.IsEmpty() ? nullptr : FingerMaterials[0].Get());
@@ -725,7 +732,7 @@ void UVaelPlantArmComponent::BuildStalks()
 
 		BudCapsule = NewObject<UStaticMeshComponent>(GetOwner());
 		BudCapsule->SetMobility(EComponentMobility::Movable);
-		BudCapsule->SetStaticMesh(VaelAssets::LoadOptional(Plant->CapsuleMesh));
+		BudCapsule->SetStaticMesh(VaelAssets::LoadOptional(Look()->CapsuleMesh));
 		BudCapsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 		BudCapsule->SetCanEverAffectNavigation(false);
 		BudCapsule->SetupAttachment(GetBody());
@@ -784,11 +791,11 @@ void UVaelPlantArmComponent::BuildStalks()
 	else if (Plant->bLasso)
 	{
 		UStaticMesh* TendrilMesh = nullptr;
-		for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->FingerMeshes)
+		for (const TSoftObjectPtr<UStaticMesh>& Mesh : Look()->FingerMeshes)
 		{
 			TendrilMesh = VaelAssets::LoadOptional(Mesh) != nullptr ? VaelAssets::LoadOptional(Mesh) : TendrilMesh;
 		}
-		UStaticMesh* LeafMesh = VaelAssets::LoadOptional(Plant->TipMesh);
+		UStaticMesh* LeafMesh = VaelAssets::LoadOptional(Look()->TipMesh);
 		UMaterialInstanceDynamic* TendrilMaterial = FingerMaterials.IsEmpty() ? nullptr : FingerMaterials[0].Get();
 		for (int32 Tendril = 0; Tendril < Plant->TendrilCount; ++Tendril)
 		{
@@ -816,7 +823,7 @@ void UVaelPlantArmComponent::BuildStalks()
 				TendrilTips.Add(Tip);
 			}
 			// Golden bindweed trumpets along each tendril (Boris 2026-11-06: thick vines with the Schlotwinde round them)
-			if (UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Plant->LeafMesh))
+			if (UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Look()->LeafMesh))
 			{
 				for (int32 Index = 0; Index < Plant->TrumpetsPerTendril; ++Index)
 				{
@@ -889,6 +896,13 @@ void UVaelPlantArmComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		}
 	}
 
+	// The form turned and the shadow has its own model: the plant withers and grows back as the other one
+	if (!bChanging && Plant != nullptr && Look() != Plant->GetLook(IsShadowForm()))
+	{
+		NextPlant = Plant;
+		bChanging = true;
+	}
+
 	// Wither and grow: the old plant goes back into the hand, then the new one comes out
 	const float GrowSpeed = 1.0f / FMath::Max(Plant != nullptr ? Plant->GrowTime : 0.4f, 0.01f);
 	if (bChanging)
@@ -897,9 +911,12 @@ void UVaelPlantArmComponent::TickComponent(float DeltaTime, ELevelTick TickType,
 		if (Grow <= 0.0f)
 		{
 			bChanging = false;
+			// The same plant turning its form keeps the shots of its bar
+			const float KeptShots = NextPlant == Plant ? BarShots : -1.0f;
 			Plant = NextPlant;
 			NextPlant = nullptr;
 			BuildStalks();
+			BarShots = KeptShots >= 0.0f ? KeptShots : BarShots;
 		}
 	}
 	else if (Plant != nullptr)
@@ -1028,7 +1045,7 @@ void UVaelPlantArmComponent::UpdateStalks()
 
 	// The middle line of the hand, from the wrist through the middle finger
 	const FVector HandAxis = (BoneLocation(TEXT("middle_03")) - Wrist).GetSafeNormal();
-	const float FanRadians = FMath::DegreesToRadians(Plant->FanAngle) * Fan;
+	const float FanRadians = FMath::DegreesToRadians(Look()->FanAngle) * Fan;
 
 	// The barrel: the finger heads nest into each other in a line in front of the hand, towards where the player aims, each
 	// funnel's foot inside the cup of the one before; the stems behind them bend in from the forearm
@@ -1059,11 +1076,11 @@ void UVaelPlantArmComponent::UpdateStalks()
 	if (BudCapsule != nullptr)
 	{
 		const float Size = FMath::Lerp(Plant->CapsuleSize, Plant->MaxCapsuleSize, Charge) * 0.42f;
-		BudCapsule->SetRelativeLocationAndRotation(RoseBase + RoseAxis * Plant->PetalSize * 0.2f, FRotationMatrix::MakeFromZ(RoseAxis).Rotator());
+		BudCapsule->SetRelativeLocationAndRotation(RoseBase + RoseAxis * Look()->PetalSize * 0.2f, FRotationMatrix::MakeFromZ(RoseAxis).Rotator());
 		BudCapsule->SetRelativeScale3D(FVector(Size / 10.0f * Grow * (ThrowCountdown > 0.0f ? 1.0f - ThrowCountdown / FMath::Max(Plant->ThrowInterval, 0.01f) : 1.0f)));
 		if (HeartLight != nullptr)
 		{
-			HeartLight->SetRelativeLocation(RoseBase + RoseAxis * Plant->PetalSize * 0.5f);
+			HeartLight->SetRelativeLocation(RoseBase + RoseAxis * Look()->PetalSize * 0.5f);
 		}
 	}
 
@@ -1071,7 +1088,7 @@ void UVaelPlantArmComponent::UpdateStalks()
 	{
 		// It swells across when the pump wave arrives, and its resin dims as the bar runs dry
 		const float Pump = 1.0f + GetPumpSwell(1.0f) * Barrel;
-		const float Scale = Plant->CoreLength / 10.0f * Grow;
+		const float Scale = Look()->CoreLength / 10.0f * Grow;
 		SapCore->SetRelativeLocationAndRotation(RoseBase - RoseAxis * 2.0f, FRotationMatrix::MakeFromZ(RoseAxis).Rotator());
 		SapCore->SetRelativeScale3D(FVector(Scale * Pump, Scale * Pump, Scale));
 		CoreMaterial->SetScalarParameterValue(TEXT("Glut"), 4.0f * Pump * FMath::Clamp(BarShots / FMath::Max(Plant->BarSize, 1), 0.0f, 1.0f));
@@ -1112,17 +1129,17 @@ void UVaelPlantArmComponent::UpdateStalks()
 		const FVector OnArm = FMath::Lerp(Wrist, Elbow, Plant->FingerRootReach);
 		const FVector Side = Root - (Elbow + Axis * FVector::DotProduct(Root - Elbow, Axis));
 		const FVector Start = bWoodArm && Finger < 5 ? WoodStarts[Finger] : OnArm + Side.GetSafeNormal() * Radius * 0.8f;
-		FVector End = Tip + (Direction + Curl * 0.5f).GetSafeNormal() * Plant->FingerLength * LengthShare;
+		FVector End = Tip + (Direction + Curl * 0.5f).GetSafeNormal() * Look()->FingerLength * LengthShare;
 		if (bRose)
 		{
 			FVector Out = Root - RoseBase;
 			Out = (Out - RoseAxis * FVector::DotProduct(Out, RoseAxis)).GetSafeNormal();
-			End = RoseBase + Out * Plant->RoseHoleRadius * 1.6f - RoseAxis * 1.5f;
+			End = RoseBase + Out * Look()->RoseHoleRadius * 1.6f - RoseAxis * 1.5f;
 			Direction = RoseAxis;
 		}
 		else if (Barrel > 0.0f)
 		{
-			const FVector InBarrel = BarrelBase + AimLocal * Plant->BarrelSpacing * BarrelRank[Finger];
+			const FVector InBarrel = BarrelBase + AimLocal * Look()->BarrelSpacing * BarrelRank[Finger];
 			End = FMath::Lerp(End, InBarrel, Barrel);
 			Direction = FMath::Lerp(Direction, AimLocal, Barrel).GetSafeNormal();
 		}
@@ -1162,8 +1179,8 @@ void UVaelPlantArmComponent::UpdateStalks()
 		Stalk->SetStartAndEnd(StalkStart, StartWay * Span * 0.8f, End, (Direction - Curl).GetSafeNormal() * Span * 0.9f, false);
 		// Out of the wood the stalks are stout, so the heavy heads have something to sit on
 		const float Stout = bWoodArm ? 2.4f : 1.0f;
-		Stalk->SetStartScale(FVector2D(Plant->FingerThickness * 0.7f * Stout), false);
-		Stalk->SetEndScale(FVector2D(Plant->FingerThickness * Stout), false);
+		Stalk->SetStartScale(FVector2D(Look()->FingerThickness * 0.7f * Stout), false);
+		Stalk->SetEndScale(FVector2D(Look()->FingerThickness * Stout), false);
 		Stalk->SetStartRoll(Finger * 1.1f, false);
 		Stalk->SetEndRoll(Finger * 1.1f + 0.8f, false);
 		Stalk->UpdateMesh();
@@ -1174,7 +1191,7 @@ void UVaelPlantArmComponent::UpdateStalks()
 			const float Regrown = TipRegrow.IsValidIndex(Finger) ? FMath::SmoothStep(0.0f, 1.0f, TipRegrow[Finger]) : 1.0f;
 			const float Swell = TipCharges.IsValidIndex(Finger) ? 1.0f + 0.35f * TipCharges[Finger] : 1.0f;
 			FingerTips[Finger]->SetRelativeLocationAndRotation(End, FRotationMatrix::MakeFromZ(Direction).Rotator());
-			FingerTips[Finger]->SetRelativeScale3D(FVector(FMath::Max(Plant->TipSize / 10.0f * Grow * Regrown * Swell, 0.001f)));
+			FingerTips[Finger]->SetRelativeScale3D(FVector(FMath::Max(Look()->TipSize / 10.0f * Grow * Regrown * Swell, 0.001f)));
 		}
 
 		Muzzles[Finger] = BodyTransform.TransformPosition(End);
@@ -1182,8 +1199,8 @@ void UVaelPlantArmComponent::UpdateStalks()
 	}
 
 	// The water leaves at the rim of the front funnel; the pump wave swells the funnels of the barrel as it passes
-	const FVector BarrelFront = bRose ? UpdateRose(RoseBase, RoseAxis) : BarrelBase + AimLocal * (Plant->BarrelSpacing * (NumFingers - 1) + Plant->TipSize);
-	BarrelMuzzle = BodyTransform.TransformPosition(SapCore != nullptr ? RoseBase + RoseAxis * Plant->CoreLength : BarrelFront);
+	const FVector BarrelFront = bRose ? UpdateRose(RoseBase, RoseAxis) : BarrelBase + AimLocal * (Look()->BarrelSpacing * (NumFingers - 1) + Look()->TipSize);
+	BarrelMuzzle = BodyTransform.TransformPosition(SapCore != nullptr ? RoseBase + RoseAxis * Look()->CoreLength : BarrelFront);
 	BarrelDirection = BodyTransform.TransformVectorNoScale(AimLocal);
 
 	// Sucked dry, the core smokes until the bar is reloaded
@@ -1205,7 +1222,7 @@ void UVaelPlantArmComponent::UpdateStalks()
 		for (int32 Finger = 0; Finger < FingerTips.Num(); ++Finger)
 		{
 			const float Share = 1.0f + 0.04f * BarrelRank[Finger];
-			FingerTips[Finger]->SetRelativeScale3D(FVector(Plant->TipSize / 10.0f * Grow * (1.0f + GetPumpSwell(Share) * Barrel)));
+			FingerTips[Finger]->SetRelativeScale3D(FVector(Look()->TipSize / 10.0f * Grow * (1.0f + GetPumpSwell(Share) * Barrel)));
 		}
 	}
 	UpdateLeaves(Shoulder, Elbow, Wrist);
@@ -1214,7 +1231,7 @@ void UVaelPlantArmComponent::UpdateStalks()
 	// Winding stalks: half a turn around the forearm, from a little above the elbow to the wrist
 	const FVector WrapStart = FMath::Lerp(Elbow, Shoulder, 0.15f);
 	const float WrapLength = FVector::Dist(WrapStart, Wrist);
-	const float TurnRadians = Plant->WrapTurns * 2.0f * UE_PI;
+	const float TurnRadians = Look()->WrapTurns * 2.0f * UE_PI;
 	for (int32 Index = 0; Index < WrapStalks.Num(); ++Index)
 	{
 		const float A0 = Index * 2.0f * UE_PI / WrapStalks.Num() + (bLeft ? 0.6f : 0.0f) + SpinTurns * 2.0f * UE_PI * (bLeft ? -1.0f : 1.0f);
@@ -1225,11 +1242,11 @@ void UVaelPlantArmComponent::UpdateStalks()
 		const FVector Around1 = -U * FMath::Sin(A1) + V * FMath::Cos(A1);
 
 		// Tangents with 4 x radius across follow a half circle closely
-		const float Sideways = 4.0f * Radius * Plant->WrapTurns * 2.0f;
+		const float Sideways = 4.0f * Radius * Look()->WrapTurns * 2.0f;
 		USplineMeshComponent* Stalk = WrapStalks[Index];
 		Stalk->SetStartAndEnd(WrapStart + Out0 * Radius, Axis * WrapLength + Around0 * Sideways, Wrist + Out1 * Radius * 0.8f, Axis * WrapLength + Around1 * Sideways, false);
-		Stalk->SetStartScale(FVector2D(0.6f * Plant->ArmThickness), false);
-		Stalk->SetEndScale(FVector2D(0.45f * Plant->ArmThickness), false);
+		Stalk->SetStartScale(FVector2D(0.6f * Look()->ArmThickness), false);
+		Stalk->SetEndScale(FVector2D(0.45f * Look()->ArmThickness), false);
 		Stalk->SetStartRoll(A0, false);
 		Stalk->SetEndRoll(A1, false);
 		Stalk->UpdateMesh();
@@ -1249,8 +1266,8 @@ void UVaelPlantArmComponent::UpdateStalks()
 
 		USplineMeshComponent* Stalk = WildStalks[Index];
 		Stalk->SetStartAndEnd(Start, UpperAxis * Length, Start + Direction * Length, Direction * Length * 1.4f, false);
-		Stalk->SetStartScale(FVector2D(0.5f * Plant->ArmThickness), false);
-		Stalk->SetEndScale(FVector2D(0.35f * Plant->ArmThickness), false);
+		Stalk->SetStartScale(FVector2D(0.5f * Look()->ArmThickness), false);
+		Stalk->SetEndScale(FVector2D(0.35f * Look()->ArmThickness), false);
 		Stalk->SetStartRoll(Shape.Y, false);
 		Stalk->SetEndRoll(Shape.Y + 1.2f, false);
 		Stalk->UpdateMesh();
@@ -1426,7 +1443,7 @@ void UVaelPlantArmComponent::UpdateMaterials(float DeltaTime)
 	SpinRate = FMath::FInterpTo(SpinRate, TargetRate, DeltaTime, IsFiring() ? 6.0f : 2.0f);
 	SpinTurns = FMath::Fmod(SpinTurns + SpinRate * DeltaTime, 1000.0f);
 
-	const float Wind = Plant->RestWind * (1.0f + Fan);
+	const float Wind = Look()->RestWind * (1.0f + Fan);
 	for (int32 Finger = 0; Finger < FingerMaterials.Num(); ++Finger)
 	{
 		Flashes[Finger] = FMath::Max(0.0f, Flashes[Finger] - DeltaTime * 8.0f);
@@ -1457,6 +1474,12 @@ void UVaelPlantArmComponent::ApplyForm(UMaterialInstanceDynamic* Material, bool 
 {
 	if (Material == nullptr || Plant == nullptr)
 	{
+		return;
+	}
+	// Its own shadow model brings its own pictures and glow
+	if (Look() != Plant)
+	{
+		Material->SetScalarParameterValue(ShadowParameter, 0.0f);
 		return;
 	}
 	// Once per plant: does it have a shadow texture, and what does its light form show
@@ -1570,8 +1593,8 @@ void UVaelPlantArmComponent::UpdateCharge(float DeltaTime)
 			Orb->SetVisibility(Glow > 0.03f);
 			if (Glow > 0.03f)
 			{
-				Orb->SetWorldLocation(Muzzles[Finger] + MuzzleDirections[Finger] * Plant->TipSize * 0.4f);
-				Orb->SetWorldScale3D(FVector(FMath::Min(Plant->TipSize * 1.6f, 9.0f) * Glow / 100.0f));
+				Orb->SetWorldLocation(Muzzles[Finger] + MuzzleDirections[Finger] * Look()->TipSize * 0.4f);
+				Orb->SetWorldScale3D(FVector(FMath::Min(Look()->TipSize * 1.6f, 9.0f) * Glow / 100.0f));
 				VaelEffects::SetLookGlow(Orb, 4.0f * Glow);
 			}
 		}
@@ -2058,7 +2081,7 @@ void UVaelPlantArmComponent::UpdateTendrils(float DeltaTime)
 			const FVector End = PointAt(Grow);
 			TendrilTips[Tendril]->SetVisibility(!bIsLasso && Grow > 0.01f);
 			TendrilTips[Tendril]->SetWorldLocationAndRotation(End, FRotationMatrix::MakeFromZ((End - PointAt(Grow * 0.9f)).GetSafeNormal()).Rotator());
-			TendrilTips[Tendril]->SetWorldScale3D(FVector(Plant->TipSize / 10.0f * Grow * 1.3f));
+			TendrilTips[Tendril]->SetWorldScale3D(FVector(Look()->TipSize / 10.0f * Grow * 1.3f));
 
 			// Where the lash cracks, a puff of golden pollen (green for the Würgwinde), and along the way it swept
 			if (bPuff && !bIsLasso)
@@ -2146,13 +2169,13 @@ void UVaelPlantArmComponent::UpdateMortarFiring(float DeltaTime)
 	if (BudCapsuleMaterial != nullptr)
 	{
 		BudCapsuleMaterial->SetScalarParameterValue(GrowParameter, Grow);
-		BudCapsuleMaterial->SetScalarParameterValue(ShadowParameter, bShadow ? 1.0f : 0.0f);
+		BudCapsuleMaterial->SetScalarParameterValue(ShadowParameter, Plant->GetShadowTint(bShadow));
 		BudCapsuleMaterial->SetScalarParameterValue(TipFlashParameter, Heat * 0.35f);
 	}
 	if (HeartLight != nullptr)
 	{
 		HeartLight->SetLightColor(bShadow ? Plant->SleepColor : Plant->EmberColor);
-		HeartLight->SetIntensity(Grow * (0.8f + 4.0f * Heat));
+		HeartLight->SetIntensity(Grow * (0.8f + 4.0f * Heat) * Look()->HeartLightScale);
 	}
 
 	// A ring of embers on the ground shows where the capsule will land and how wide it bursts
@@ -2372,8 +2395,8 @@ void UVaelPlantArmComponent::UpdateAmmoStalks(const FVector& Shoulder, const FVe
 		const float Length = Settings->AmmoStalkLength * Shape.Z * FMath::SmoothStep(0.0f, 1.0f, Shown);
 		const FVector Start = Place + Out * Radius * 0.85f;
 		Stalk->SetStartAndEnd(Start, Out * Length * 0.9f, Start + Direction * Length, Direction * Length * 1.1f, false);
-		Stalk->SetStartScale(FVector2D(0.32f * Plant->ArmThickness * (0.6f + 0.4f * Shown)), false);
-		Stalk->SetEndScale(FVector2D(0.2f * Plant->ArmThickness * (0.6f + 0.4f * Shown)), false);
+		Stalk->SetStartScale(FVector2D(0.32f * Look()->ArmThickness * (0.6f + 0.4f * Shown)), false);
+		Stalk->SetEndScale(FVector2D(0.2f * Look()->ArmThickness * (0.6f + 0.4f * Shown)), false);
 		Stalk->SetStartRoll(Shape.Y, false);
 		Stalk->SetEndRoll(Shape.Y + 0.8f, false);
 		Stalk->UpdateMesh();
@@ -2407,14 +2430,14 @@ void UVaelPlantArmComponent::UpdateOvergrowth(const FVector& Shoulder, const FVe
 	{
 		const bool bUpper = Material == OvergrowthMaterialB;
 		Material->SetScalarParameterValue(GrowParameter, FMath::Clamp(Overgrowth * 2.0f - (bUpper ? 1.0f : 0.0f), 0.0f, 1.0f));
-		Material->SetScalarParameterValue(WindParameter, Plant->RestWind * 0.6f);
+		Material->SetScalarParameterValue(WindParameter, Look()->RestWind * 0.6f);
 		ApplyForm(Material, bShadow);
 	}
 
 	const FVector LowerAxis = (Elbow - Wrist).GetSafeNormal();
 	const FVector UpperAxis = (Shoulder - Elbow).GetSafeNormal();
 	const float Radius = Plant->WrapRadius * 1.5f;
-	const float Thickness = Plant->VineThickness;
+	const float Thickness = Look()->VineThickness;
 
 	// A vine winds a third of a turn along one bone, from one joint to the next, a little beyond
 	const auto Wind = [Radius, Thickness](USplineMeshComponent* Vine, const FVector& From, const FVector& To, const FVector& Axis, float Angle, float StartScale, float EndScale)
@@ -2456,8 +2479,8 @@ void UVaelPlantArmComponent::UpdateOvergrowth(const FVector& Shoulder, const FVe
 
 		USplineMeshComponent* Stalk = OvergrowthWild[Index];
 		Stalk->SetStartAndEnd(Start, Out * Length, Start + Direction * Length, Direction * Length * 1.3f, false);
-		Stalk->SetStartScale(FVector2D(0.6f * Plant->ArmThickness), false);
-		Stalk->SetEndScale(FVector2D(0.4f * Plant->ArmThickness), false);
+		Stalk->SetStartScale(FVector2D(0.6f * Look()->ArmThickness), false);
+		Stalk->SetEndScale(FVector2D(0.4f * Look()->ArmThickness), false);
 		Stalk->SetStartRoll(Shape.Y, false);
 		Stalk->SetEndRoll(Shape.Y + 1.5f, false);
 		Stalk->UpdateMesh();
@@ -2520,7 +2543,7 @@ FVector UVaelPlantArmComponent::GetHandLocation() const
 void UVaelPlantArmComponent::BuildVineArm()
 {
 	USkeletalMeshComponent* Body = GetBody();
-	UMaterialInterface* BaseMaterial = VaelAssets::LoadOptional(Plant->Material);
+	UMaterialInterface* BaseMaterial = VaelAssets::LoadOptional(Look()->Material);
 	ArmMaterial = UMaterialInstanceDynamic::Create(BaseMaterial, this);
 	ArmMaterial->SetScalarParameterValue(PhaseParameter, bLeft ? 1.3f : 0.0f);
 
@@ -2529,7 +2552,7 @@ void UVaelPlantArmComponent::BuildVineArm()
 	bArmHidden = true;
 
 	UStaticMesh* VineMesh = nullptr;
-	for (const TArray<TSoftObjectPtr<UStaticMesh>>* List : { &Plant->VineMeshes, &Plant->ArmMeshes, &Plant->FingerMeshes })
+	for (const TArray<TSoftObjectPtr<UStaticMesh>>* List : { &Look()->VineMeshes, &Look()->ArmMeshes, &Look()->FingerMeshes })
 	{
 		for (const TSoftObjectPtr<UStaticMesh>& Mesh : *List)
 		{
@@ -2537,9 +2560,9 @@ void UVaelPlantArmComponent::BuildVineArm()
 		}
 	}
 	FRandomStream Random(GetOwner()->GetUniqueID() * 3 + (bLeft ? 1 : 0));
-	for (int32 Index = 0; Index < Plant->ArmVineCount; ++Index)
+	for (int32 Index = 0; Index < Look()->ArmVineCount; ++Index)
 	{
-		ArmVineShapes.Add(FVector(Index * 2.0f * UE_PI / Plant->ArmVineCount + Random.FRandRange(-0.15f, 0.15f), Random.FRandRange(0.0f, 2.0f * UE_PI), Random.FRandRange(0.85f, 1.15f)));
+		ArmVineShapes.Add(FVector(Index * 2.0f * UE_PI / Look()->ArmVineCount + Random.FRandRange(-0.15f, 0.15f), Random.FRandRange(0.0f, 2.0f * UE_PI), Random.FRandRange(0.85f, 1.15f)));
 		for (int32 Segment = 0; Segment < VineArmSegments; ++Segment)
 		{
 			ArmVines.Add(MakeStalk(VineMesh, ArmMaterial));
@@ -2547,7 +2570,7 @@ void UVaelPlantArmComponent::BuildVineArm()
 	}
 
 	// The rose on the shoulder with its glowing heart
-	if (UStaticMesh* RoseMesh = VaelAssets::LoadOptional(Plant->ShoulderMesh))
+	if (UStaticMesh* RoseMesh = VaelAssets::LoadOptional(Look()->ShoulderMesh))
 	{
 		ShoulderRose = NewObject<UStaticMeshComponent>(GetOwner());
 		ShoulderRose->SetMobility(EComponentMobility::Movable);
@@ -2693,7 +2716,7 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 	for (int32 Index = 0; Index < NumVines; ++Index)
 	{
 		const FVector& Shape = ArmVineShapes[Index];
-		const float Length = Plant->ArmVineLength * Shape.Z * Shown;
+		const float Length = Look()->ArmVineLength * Shape.Z * Shown;
 		const FVector Reach = Shoulder + ArmAxis * Length;
 		const FVector Sway = (U * FMath::Sin(Time * 1.7f) + V * FMath::Cos(Time * 1.3f)) * 6.0f;
 		const bool bHolds = Index < Plant->TetherVines && Tether > 0.0f;
@@ -2743,15 +2766,15 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 			Piece->SetStartAndEnd(From, StartTangent, Next, EndTangent, false);
 			const float T0 = Segment / static_cast<float>(VineArmSegments);
 			const float T1 = (Segment + 1) / static_cast<float>(VineArmSegments);
-			Piece->SetStartScale(FVector2D(Plant->ArmVineThickness * FMath::Lerp(1.0f, 0.3f, T0)), false);
-			Piece->SetEndScale(FVector2D(Plant->ArmVineThickness * FMath::Lerp(1.0f, 0.3f, T1)), false);
+			Piece->SetStartScale(FVector2D(Look()->ArmVineThickness * FMath::Lerp(1.0f, 0.3f, T0)), false);
+			Piece->SetEndScale(FVector2D(Look()->ArmVineThickness * FMath::Lerp(1.0f, 0.3f, T1)), false);
 			Piece->SetStartRoll(Shape.Y + T0 * 4.0f, false);
 			Piece->SetEndRoll(Shape.Y + T1 * 4.0f, false);
 			Piece->UpdateMesh();
 		}
 	}
 	ArmMaterial->SetScalarParameterValue(GrowParameter, Shown);
-	ArmMaterial->SetScalarParameterValue(WindParameter, Plant->RestWind);
+	ArmMaterial->SetScalarParameterValue(WindParameter, Look()->RestWind);
 	ApplyForm(ArmMaterial, bShadow);
 	ApplyForm(ShoulderMaterial, bShadow);
 
@@ -2762,7 +2785,7 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 	Outward = Outward.IsNearlyZero() ? U : Outward.GetSafeNormal();
 	const FVector Home = Shoulder + Up * 3.0f + Outward * 1.5f;
 	FVector Place = Home;
-	float RoseScale = Plant->ShoulderRoseSize / 10.0f * Shown * FMath::SmoothStep(0.0f, 1.0f, RoseGrow);
+	float RoseScale = Look()->ShoulderRoseSize / 10.0f * Shown * FMath::SmoothStep(0.0f, 1.0f, RoseGrow);
 	if (RoseAway >= 0.0f)
 	{
 		RoseAway += DeltaTime / 0.35f;
@@ -2779,7 +2802,7 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 	}
 	if (RoseAway >= 0.0f)
 	{
-		RoseScale = Plant->ShoulderRoseSize / 10.0f;
+		RoseScale = Look()->ShoulderRoseSize / 10.0f;
 	}
 	RoseLocation = Place;
 	if (ShoulderRose != nullptr)
@@ -2796,7 +2819,7 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 	HeartLight->SetRelativeLocation(Place + Outward * 12.0f);
 	HeartLight->SetLightColor(Glow);
 	// Blutrose a little dimmer (Boris 2026-11-06): red light floods more than green
-	HeartLight->SetIntensity((bShadow ? 2.2f : 3.5f) * Beat * RoseScale / FMath::Max(Plant->ShoulderRoseSize / 10.0f, 0.01f));
+	HeartLight->SetIntensity((bShadow ? 2.2f : 3.5f) * Beat * RoseScale / FMath::Max(Look()->ShoulderRoseSize / 10.0f, 0.01f) * Look()->HeartLightScale);
 
 	// Beats run along the first holding vine: to the ally, or from the enemy back to her
 	const bool bShowPulses = Tether > 0.9f;
@@ -2812,18 +2835,18 @@ void UVaelPlantArmComponent::UpdateVineArm(float DeltaTime)
 		Along = bShadow ? 1.0f - Along : Along;
 		const FVector Point = FMath::Lerp(FMath::Lerp(TetherCurve[0], TetherCurve[1], Along), FMath::Lerp(TetherCurve[1], TetherCurve[2], Along), Along);
 		Pulse->SetRelativeLocation(Point);
-		Pulse->SetRelativeScale3D(FVector(0.09f * (1.0f + 0.3f * FMath::Sin(Time * 12.0f + Index))));
+		Pulse->SetRelativeScale3D(FVector(FMath::Lerp(0.05f, 0.09f, FMath::Clamp(Look()->HeartLightScale, 0.0f, 1.0f)) * (1.0f + 0.3f * FMath::Sin(Time * 12.0f + Index))));
 		if (UMaterialInstanceDynamic* Material = Cast<UMaterialInstanceDynamic>(Pulse->GetMaterial(0)))
 		{
 			Material->SetVectorParameterValue(TEXT("Color"), Glow);
-			Material->SetScalarParameterValue(TEXT("Glow"), 10.0f);
+			Material->SetScalarParameterValue(TEXT("Glow"), FMath::Max(10.0f * Look()->HeartLightScale, 0.8f));
 		}
 	}
 }
 
 bool UVaelPlantArmComponent::HasRose() const
 {
-	return Plant != nullptr && !Plant->PetalMesh.IsNull();
+	return Plant != nullptr && !Look()->PetalMesh.IsNull();
 }
 
 FVector UVaelPlantArmComponent::UpdateRose(const FVector& Base, const FVector& Axis)
@@ -2831,18 +2854,18 @@ FVector UVaelPlantArmComponent::UpdateRose(const FVector& Base, const FVector& A
 	const FVector U = Across(Axis);
 	const FVector V = FVector::CrossProduct(Axis, U);
 	const float Time = GetWorld()->GetTimeSeconds();
-	const float Hole = Plant->RoseHoleRadius;
+	const float Hole = Look()->RoseHoleRadius;
 
 	for (int32 Index = 0; Index < Petals.Num(); ++Index)
 	{
 		const FVector& Shape = PetalShapes[Index];
 		const bool bInner = Shape.X < 0.5f;
-		const float Size = Plant->PetalSize * (bInner ? 0.72f : 1.0f) * Shape.Z;
+		const float Size = Look()->PetalSize * (bInner ? 0.72f : 1.0f) * Shape.Z;
 
 		// Open they lean out like a blossom and breathe a little; shut they lean in, the inner ring around the hole, the outer
 		// ring wrapped over it, all of them twisted a little round the axis like the petals of a rose
-		const float Open = FMath::DegreesToRadians(Plant->RoseOpenAngle * (bInner ? 0.75f : 1.0f) + 3.0f * FMath::Sin(Time * 1.7f + Index) + 35.0f * VeilFlare);
-		const float Shut = -FMath::DegreesToRadians(Plant->RoseClosedAngle * (bInner ? 1.25f : 0.7f));
+		const float Open = FMath::DegreesToRadians(Look()->RoseOpenAngle * (bInner ? 0.75f : 1.0f) + 3.0f * FMath::Sin(Time * 1.7f + Index) + 35.0f * VeilFlare);
+		const float Shut = -FMath::DegreesToRadians(Look()->RoseClosedAngle * (bInner ? 1.25f : 0.7f));
 		const float Lean = FMath::Lerp(Open, Shut, Barrel);
 		const FVector Out = U * FMath::Cos(Shape.Y) + V * FMath::Sin(Shape.Y);
 		const FVector Round = FVector::CrossProduct(Axis, Out);
@@ -2860,7 +2883,7 @@ FVector UVaelPlantArmComponent::UpdateRose(const FVector& Base, const FVector& A
 	}
 
 	// The shots leave through the hole at the front of the rose
-	return Base + Axis * Plant->PetalSize * 0.85f;
+	return Base + Axis * Look()->PetalSize * 0.85f;
 }
 
 void UVaelPlantArmComponent::StartPump(bool bLoop)
@@ -2880,7 +2903,7 @@ void UVaelPlantArmComponent::UpdateLeaves(const FVector& Shoulder, const FVector
 	const float Upper = FVector::Dist(Shoulder, Elbow);
 	const float Lower = FVector::Dist(Elbow, Wrist);
 	const float UpperShare = Upper / FMath::Max(Upper + Lower, 1.0f);
-	const float Open = FMath::DegreesToRadians(Plant->LeafOpenAngle) * (1.0f - Stance) + FMath::DegreesToRadians(8.0f) * Stance;
+	const float Open = FMath::DegreesToRadians(Look()->LeafOpenAngle) * (1.0f - Stance) + FMath::DegreesToRadians(8.0f) * Stance;
 	const float Radius = Plant->WrapRadius * FMath::Lerp(1.3f, 0.75f, Stance);
 
 	for (int32 Index = 0; Index < Leaves.Num(); ++Index)
@@ -2898,7 +2921,7 @@ void UVaelPlantArmComponent::UpdateLeaves(const FVector& Shoulder, const FVector
 		// The cup looks towards the hand: open at rest it stands off the arm, while aiming it lies flat against it
 		const FVector Opening = (Axis * FMath::Cos(Open) + Out * FMath::Sin(Open)).GetSafeNormal();
 		const float Swell = 1.0f + GetPumpSwell(Shape.X);
-		const float Size = Plant->LeafSize / 10.0f * Shape.Z * Grow * Swell;
+		const float Size = Look()->LeafSize / 10.0f * Shape.Z * Grow * Swell;
 
 		UStaticMeshComponent* Leaf = Leaves[Index];
 		Leaf->SetRelativeLocationAndRotation(FMath::Lerp(From, To, Along) + Out * Radius, FRotationMatrix::MakeFromZX(Opening, Out).Rotator());
@@ -3000,7 +3023,7 @@ void UVaelPlantArmComponent::UpdateWaterFiring(float DeltaTime)
 	}
 	if (Jet == nullptr)
 	{
-		Jet = AVaelSapJet::StartJet(Character, Plant, BarrelMuzzle, BarrelDirection);
+		Jet = AVaelSapJet::StartJet(Character, Plant, BarrelMuzzle, BarrelDirection, IsShadowForm());
 		StartPump(true);
 	}
 	if (Jet == nullptr)
@@ -3445,7 +3468,7 @@ void UVaelPlantArmComponent::UpdateJawLook(float DeltaTime)
 	JawLower->SetWorldScale3D(FVector(Scale));
 	if (JawMaterialInstance != nullptr)
 	{
-		JawMaterialInstance->SetScalarParameterValue(ShadowParameter, IsShadowForm() ? 1.0f : 0.0f);
+		JawMaterialInstance->SetScalarParameterValue(ShadowParameter, Plant->GetShadowTint(IsShadowForm()));
 		JawMaterialInstance->SetScalarParameterValue(TEXT("Leuchten"), 0.08f + 0.9f * JawOpen);
 	}
 

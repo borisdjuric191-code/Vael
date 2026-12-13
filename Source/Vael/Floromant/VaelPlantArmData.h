@@ -54,7 +54,13 @@ enum class EVaelArmSpecial : uint8
 	/** Schweigedorn: a thorn that silences an enemy, its blows go dull and its attack breaks off (light only) */
 	Silence,
 	/** Sturmauge: a storm eye: wind keeps enemies out of the calm core and pulls them onto the ring, where lightning strikes (shadow Nidauge) */
-	StormEye
+	StormEye,
+	/** Milchstern: a drop of starlight falls on an ally, whose blows grow stronger for a while (shadow Gallstern: a curse on an enemy,
+	 *  it takes more damage, and when it dies the curse leaps on) */
+	StarDrop,
+	/** Hainschoessling: cleanses the land around her: conditions, poison and enemy ground areas go, a little corruption too (shadow
+	 *  Wundtrieb: wounds that don't close, enemies bleed and can't heal) */
+	Cleanse
 };
 
 /** One Erbanlage: its name on the plate, what it does in words, and its effect */
@@ -914,6 +920,9 @@ public:
 	int32 SpecialCount = 3;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
 	float SpecialDamage = 8.0f;
+	/** How much stronger or weaker it makes someone (0.25 = a quarter) */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Special", meta = (ClampMin = 0))
+	float SpecialShare = 0.25f;
 
 	// --- Shots
 
@@ -985,6 +994,29 @@ public:
 	/** How strongly the red of the shadow texture glows */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shadow", meta = (ClampMin = 0))
 	float ShadowGlut = 0.8f;
+
+	/** The own model of the shadow form (Boris 2026-12-13): a second plant arm asset DA_Schattenarm_<Id> of which only the look is
+	 *  used, the meshes, materials and measures; all rules stay here. Empty: the light form is recoloured as above */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shadow")
+	TObjectPtr<UVaelPlantArmData> ShadowLook;
+
+	/** On a shadow look: how bright the light in its heart is against the light form's; black plants drown in too much red */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shadow", meta = (ClampMin = 0))
+	float HeartLightScale = 1.0f;
+
+	/** Flüsterhalm: so many arrows of the shadow form in one enemy and the whisper turns it on its own people for these seconds;
+	 *  0 for plants that don't whisper */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shadow", meta = (ClampMin = 0))
+	int32 WhisperHits = 0;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Shadow", meta = (ClampMin = 0))
+	float WhisperSeconds = 5.0f;
+
+	/** The asset whose meshes, materials and measures are shown: the shadow look in the shadow form if there is one, else this */
+	const UVaelPlantArmData* GetLook(bool bShadow) const { return bShadow && ShadowLook != nullptr ? ShadowLook.Get() : this; }
+
+	/** Value of the material parameter Schatten (violet tint): none on a look of its own */
+	float GetShadowTint(bool bShadow) const { return bShadow && ShadowLook == nullptr ? 1.0f : 0.0f; }
 
 	/** The shadow texture: the set one, or T_<Id>_Schatten by name, or null */
 	UTexture* LoadShadowTexture() const;

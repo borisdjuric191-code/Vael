@@ -180,22 +180,34 @@ void AVaelHUD::DrawKeimgeflecht(const AVaelPlayerController* PlayerController)
 	DrawMenuTabs(PlayerController, OX + 1830.0f * K, 30.0f * K);
 
 	// ---------------- Herbarium: glasses on threads that sway; the chosen one swings when it is chosen and glows warm
-	const int32 NumCards = FMath::Min(Floromant->GetCatalogSize(), AVaelPlayerController::KeimCards);
+	const int32 NumCards = Floromant->GetCatalogSize();
+	const int32 FirstCard = Cursor.ShelfRow * AVaelPlayerController::KeimShelfColumns;
 	const int32 NumPlaces = Floromant->GetHandBeltSize();
-	Label(FText::Format(LOCTEXT("Found", "{0} von {1} gefunden"), NumCards, AVaelPlayerController::KeimCards), 330.0f, 194.0f, 18.0f, Dim, 0.5f);
+	Label(FText::Format(LOCTEXT("Found", "{0} von {1} gefunden"), NumCards, FMath::Max(NumCards, AVaelPlayerController::KeimCards)), 330.0f, 194.0f, 18.0f, Dim, 0.5f);
+	// Small chevrons show that the shelf goes on above or below
+	for (const int32 Way : { -1, 1 })
+	{
+		if (Way < 0 ? FirstCard > 0 : FirstCard + AVaelPlayerController::KeimCards < NumCards)
+		{
+			const FVector2D Point(330.0f, (Way < 0 ? 222.0f : 1002.0f) + 3.0f * Way * FMath::Sin(Time * 2.5f));
+			DrawSegment(AtV(Point + FVector2D(-16.0f, -8.0f * Way)), AtV(Point), Gold, 2.5f * K);
+			DrawSegment(AtV(Point), AtV(Point + FVector2D(16.0f, -8.0f * Way)), Gold, 2.5f * K);
+		}
+	}
 	const int32 Chosen = Cursor.Carried >= 0 ? Cursor.Carried : Cursor.Zone == EVaelKeimZone::Herbarium ? Cursor.Card : INDEX_NONE;
 	if (Chosen != KeimSwingCard)
 	{
 		KeimSwingCard = Chosen;
 		KeimSwingTime = Time;
 	}
-	for (int32 Index = 0; Index < AVaelPlayerController::KeimCards; ++Index)
+	for (int32 Place = 0; Place < AVaelPlayerController::KeimCards; ++Place)
 	{
+		const int32 Index = FirstCard + Place;
 		const UVaelPlantArmData* Plant = Index < NumCards ? Floromant->GetCatalogPlant(Index) : nullptr;
 		const bool bChosen = Index == Chosen;
 		// Jars a little smaller than the old glasses, so the name under each stays free of the jar below
 		const float Scale = bChosen ? 0.88f : 0.82f;
-		const FVector2D Centre = GlassCentre(Index);
+		const FVector2D Centre = GlassCentre(Place);
 		// The jar hangs on its string from the top of its cork
 		const FVector2D Knob(Centre.X, Centre.Y - 97.0f * Scale);
 		float Angle = 1.4f * FMath::Sin(Time * 0.9f + Index * 1.7f);
@@ -226,9 +238,9 @@ void AVaelHUD::DrawKeimgeflecht(const AVaelPlayerController* PlayerController)
 
 		// In the wheel: a green germ glowing at the top of the glass
 		bool bInWheel = false;
-		for (int32 Place = 0; Place < NumPlaces; ++Place)
+		for (int32 Slot = 0; Slot < NumPlaces; ++Slot)
 		{
-			bInWheel |= Floromant->GetHandBeltPlant(Place) == Plant;
+			bInWheel |= Floromant->GetHandBeltPlant(Slot) == Plant;
 		}
 		if (bInWheel)
 		{
@@ -287,7 +299,7 @@ void AVaelHUD::DrawKeimgeflecht(const AVaelPlayerController* PlayerController)
 	// A carried plant: a tendril grows from its glass towards the capsule the cursor is on (or towards the strand)
 	if (bCarrying)
 	{
-		const FVector2D From = GlassCentre(Cursor.Carried) + FVector2D(GlassRX + 6.0f, 0.0f);
+		const FVector2D From = GlassCentre(FMath::Clamp(Cursor.Carried - FirstCard, 0, AVaelPlayerController::KeimCards - 1)) + FVector2D(GlassRX + 6.0f, 0.0f);
 		const FVector2D To = Cursor.Zone == EVaelKeimZone::Wheel ? CapsuleCentre(Cursor.Capsule) + FVector2D(Cursor.Capsule % 2 == 0 ? -40.0f : 40.0f, 0.0f)
 			: FVector2D(StrandX - 150.0f, From.Y);
 		const FVector2D Bend((From.X + To.X) * 0.5f, FMath::Min(From.Y, To.Y) - 60.0f);

@@ -128,18 +128,18 @@ void AVaelPoppyCapsule::BuildLook()
 	// The capsule in the plant's own material, glowing like an ember (violet-black as Schwarzmohn)
 	Capsule = NewObject<UStaticMeshComponent>(this);
 	Capsule->SetMobility(EComponentMobility::Movable);
-	UStaticMesh* Mesh = VaelAssets::LoadOptional(Plant->CapsuleMesh);
+	UStaticMesh* Mesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->CapsuleMesh);
 	Capsule->SetStaticMesh(Mesh != nullptr ? Mesh : LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere")));
 	Capsule->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 	Capsule->SetCastShadow(false);
 	Capsule->SetupAttachment(RootComponent);
 	Capsule->RegisterComponent();
-	Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->Material), this);
+	Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->GetLook(bShadow)->Material), this);
 	if (Material != nullptr)
 	{
 		Material->SetScalarParameterValue(TEXT("Wuchs"), 1.0f);
 		Material->SetScalarParameterValue(TEXT("Wind"), 0.0f);
-		Material->SetScalarParameterValue(TEXT("Schatten"), bShadow ? 1.0f : 0.0f);
+		Material->SetScalarParameterValue(TEXT("Schatten"), Plant->GetShadowTint(bShadow));
 		Capsule->SetMaterial(0, Material);
 	}
 	const float MeshScale = Mesh != nullptr ? Spec.Size / CapsuleMeshHeight : Spec.Size / 100.0f;
@@ -405,7 +405,7 @@ bool AVaelPoppyCapsule::Burst()
 		Flames.Tongues = 12;
 		Flames.bLight = false;
 		Column->Ignite(Flames, 0.25f);
-		if (UStaticMesh* PetalMesh = VaelAssets::LoadOptional(Plant->PetalMesh))
+		if (UStaticMesh* PetalMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->PetalMesh))
 		{
 			for (int32 Index = 0; Index < WhirlPetalCount; ++Index)
 			{

@@ -38,7 +38,15 @@ enum class EVaelArmZoneKind : uint8
 	/** Glasurbluete: a glaze around one actor that bursts into shards */
 	Glaze,
 	/** Kliffsegel: she glides on the updraft (light gravity until she lands) */
-	Glide
+	Glide,
+	/** Milchstern: starlight circles an ally, its blows grow stronger (Damage: by how much) */
+	Star,
+	/** Gallstern: a curse hangs on an enemy, it takes more damage (Damage: by how much); when it dies the curse leaps on */
+	Gall,
+	/** Wundtrieb: a wound that doesn't close, it bleeds (Damage per second) and nothing heals it */
+	Wound,
+	/** Hainschoessling: a circle of clean land */
+	Grove
 };
 
 /** A lasting thing made by a Sturmzinnen arm: a cloud, an ember, a storm eye, a wall, a glaze, a glide */
@@ -58,6 +66,22 @@ public:
 	/** The glaze on this actor, if there is one */
 	static AVaelArmZone* FindGlaze(const AActor* Target);
 
+	/** The thing of this kind that hangs on the actor, if there is one */
+	static AVaelArmZone* FindOn(const AActor* Target, EVaelArmZoneKind Kind);
+
+	/** Starlight on the attacker and the curse on the target: what a blow is multiplied with */
+	static float GetDamageScale(const AActor* Target, const AActor* Attacker);
+
+	/** Lets it last its whole time again */
+	void Renew() { Age = FMath::Min(Age, 0.2f); }
+
+	/** Is it a thing of this kind, made by this caster? */
+	bool IsFrom(EVaelArmZoneKind InKind, const APawn* InCaster) const { return Kind == InKind && Caster.Get() == InCaster; }
+
+	/** How often the curse may still leap on, and how far */
+	int32 Leaps = 0;
+	float LeapReach = 600.0f;
+
 	virtual void Tick(float DeltaSeconds) override;
 	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
@@ -66,6 +90,12 @@ private:
 	void Build();
 	void TickEffect(float DeltaSeconds);
 	void Shatter();
+
+	/** Moves the little lights, gall or blood round the body they hang on */
+	void TickOnBody(float Fade);
+
+	/** The curse looks for its next victim */
+	void LeapOn();
 	UStaticMeshComponent* AddSphere(float Glow, float Rim);
 
 	UPROPERTY()

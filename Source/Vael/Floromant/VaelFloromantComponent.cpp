@@ -1729,7 +1729,7 @@ void UVaelFloromantComponent::ShootRoseHeart(UVaelPlantArmComponent* Left, UVael
 			return;
 		}
 		AVaelRoseHeart::Shoot(Gardener, Merge, WeakAlly.Get(), Aim, Data->HeartHealShare, Data->HeartReviveShare, Data->HeartSpeed,
-			bShadow ? Data->BloodColor : Data->HeartColor, VaelAssets::LoadOptional(Data->ShoulderMesh), Data->ShoulderRoseSize * 1.6f);
+			bShadow ? Data->BloodColor : Data->HeartColor, VaelAssets::LoadOptional(Data->GetLook(bShadow)->ShoulderMesh), Data->GetLook(bShadow)->ShoulderRoseSize * 1.6f);
 	}), 0.35f, false);
 	UVaelCombatTextSubsystem::PostPickup(Character, VaelSymbiosis::GetName(EVaelSymbiosis::Rosenherz), VaelSymbiosis::GetColor(EVaelSymbiosis::Rosenherz));
 }

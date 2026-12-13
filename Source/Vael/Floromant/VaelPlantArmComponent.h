@@ -240,6 +240,10 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UTexture> ShadowFormTexture;
 
+	/** What the arm was grown from (UVaelPlantArmData::GetLook) */
+	UPROPERTY(Transient)
+	TObjectPtr<const UVaelPlantArmData> ShownLook;
+
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInstanceDynamic> ShoulderMaterial;
 
@@ -373,6 +377,9 @@ private:
 
 	/** True for a plant whose hand carries a rose */
 	bool HasRose() const;
+
+	/** The asset whose meshes and measures the arm shows now: the plant, or the own model of its shadow form */
+	const UVaelPlantArmData* Look() const;
 
 	// --- Vine arm (Rußrose): the arm is hidden, thorn vines whip from the shoulder, a big rose sits on it
 

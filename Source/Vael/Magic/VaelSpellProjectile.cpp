@@ -1938,6 +1938,11 @@ void AVaelSpellProjectile::BurstWaterOrb(bool bHitSomething)
 	{
 		AVaelPoisonPuddle::Spit(GetWorld(), Location, 0.1f, GetInstigator());
 	}
+	else if (WaterSource != nullptr && WaterSource->bFoul)
+	{
+		// The Faulperle leaves its pool in one piece, not as scattered drops
+		AVaelWaterPuddle::AddSplash(GetWorld(), Location, WaterSource->FoulPoolWater, WaterSource, GetInstigator());
+	}
 	else
 	{
 		AVaelWaterPuddle::PourSplash(GetWorld(), Location, WaterAmount, WaterSource, GetInstigator());

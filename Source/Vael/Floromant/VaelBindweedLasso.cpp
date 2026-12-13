@@ -133,10 +133,10 @@ USplineMeshComponent* AVaelBindweedLasso::MakeStrand(UStaticMesh* Mesh)
 
 void AVaelBindweedLasso::Build()
 {
-	Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->Material), this);
+	Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->GetLook(bShadow)->Material), this);
 	if (Material != nullptr)
 	{
-		Material->SetScalarParameterValue(TEXT("Schatten"), bShadow ? 1.0f : 0.0f);
+		Material->SetScalarParameterValue(TEXT("Schatten"), Plant->GetShadowTint(bShadow));
 		Material->SetScalarParameterValue(TEXT("Wuchs"), 1.0f);
 		Material->SetScalarParameterValue(TEXT("Wind"), 0.1f);
 	}
@@ -144,7 +144,7 @@ void AVaelBindweedLasso::Build()
 	// The tendril with its small leaves, plain stems for the coils
 	UStaticMesh* Leafy = nullptr;
 	UStaticMesh* Plain = nullptr;
-	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->FingerMeshes)
+	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->GetLook(bShadow)->FingerMeshes)
 	{
 		if (UStaticMesh* Loaded = VaelAssets::LoadOptional(Mesh))
 		{
@@ -164,7 +164,7 @@ void AVaelBindweedLasso::Build()
 	}
 
 	// Golden trumpets along it, the mouths towards the target
-	if (UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Plant->LeafMesh))
+	if (UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->LeafMesh))
 	{
 		for (int32 Index = 0; Index < LassoTrumpets; ++Index)
 		{

@@ -112,7 +112,7 @@ void UVaelCrossBarrelComponent::Begin(const UVaelPlantArmData* A, const UVaelPla
 	// The crown: pieces of both plants in turn, whatever each grows at its tips (heads, else petals, leaves or blades)
 	for (int32 Index = 0; Index < 2 * CrownPerPlant; ++Index)
 	{
-		const UVaelPlantArmData* Plant = Index % 2 == 0 ? A : B;
+		const UVaelPlantArmData* Plant = (Index % 2 == 0 ? A : B)->GetLook(bShadow);
 		UStaticMesh* Mesh = VaelAssets::LoadOptional(Plant->TipMesh);
 		float Size = Plant->TipSize * 1.6f / 10.0f;
 		UMaterialInterface* Material = VaelAssets::LoadOptional(Plant->Material);

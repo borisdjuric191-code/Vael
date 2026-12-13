@@ -6,7 +6,9 @@
 # - M_Halm: masked, two-sided. Silvery tone over the picture of the plant with a light glow; Wind sways the stalk more towards the
 #   tip, Spin twirls the tips around the arm axis (ArmPunkt, ArmAchse, set by the game), Wuchs (0-1) shows the stalk from the
 #   base to the tip, Schatten turns it into the violet shadow form (Flüsterhalm), Aufleuchten flashes the tip when it fires.
-# - Only creates what is missing; M_Halm gets its graph rebuilt when it is older than KIT_VERSION.
+# - Only creates what is missing; M_Halm gets its graph rebuilt when it is older than KIT_VERSION. After such a rebuild run
+#   Scripts/BuildSchattenarme.py, which adds the glow mask of the shadow forms to it again (and sets the shadow looks and the new
+#   Schlotwinde).
 # - Everything lives under /Game/Vael/Characters/Floromant/Pflanzenarm.
 #
 # Run with the editor closed:

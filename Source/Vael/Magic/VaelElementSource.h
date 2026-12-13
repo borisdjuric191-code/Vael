@@ -38,6 +38,22 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Source")
 	bool bPitch = false;
 
+	/** Foul water of a plant of her side (the Faulblatt's): its puddles poison and slow enemies instead of wetting them, they are no
+	 *  water, water no plants, and seep away quickly */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Source")
+	bool bFoul = false;
+
+	/** Damage per second to enemies in foul water, the water one ball of it leaves behind (1 = one Wassergeschoss), and how much of
+	 *  it seeps away per second */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Source", meta = (ClampMin = 0, EditCondition = "bFoul"))
+	float FoulDamagePerSecond = 5.0f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Source", meta = (ClampMin = 0, EditCondition = "bFoul"))
+	float FoulPoolWater = 2.5f;
+
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Source", meta = (ClampMin = 0, EditCondition = "bFoul"))
+	float FoulDryPerSecond = 0.4f;
+
 	/** Instance of the element's master material, used on surfaces and bodies like the water orb */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Look")
 	TObjectPtr<UMaterialInterface> Material;

@@ -36,8 +36,8 @@ public:
 
 	AVaelSapJet();
 
-	/** Starts a jet of the plant's water for the Floromant */
-	static AVaelSapJet* StartJet(APawn* Gardener, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction);
+	/** Starts a jet of the plant's water for the Floromant; in shadow the water of its shadow look, which may be foul */
+	static AVaelSapJet* StartJet(APawn* Gardener, const UVaelPlantArmData* Plant, const FVector& Muzzle, const FVector& Direction, bool bShadow = false);
 
 	/** Moves the jet to the barrel; Pressure 0 to 1 swells it when a pump wave arrives */
 	void Aim(const FVector& Muzzle, const FVector& Direction, float Pressure);

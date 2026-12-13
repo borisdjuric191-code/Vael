@@ -46,6 +46,10 @@ struct FVaelSpellHit
 	/** A cage of bones grows around the one hit for as long as the stun lasts */
 	bool bBoneCage = false;
 
+	/** Arrows that whisper (Flüsterhalm): after so many hits within a few seconds the target goes for its own people for the seconds; 0 for none */
+	int32 WhisperHits = 0;
+	float WhisperSeconds = 0.0f;
+
 	/** Share of the damage dealt that heals the attacker, like the Aderzug; 0 for none */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Spell")
 	float LifeSteal = 0.0f;

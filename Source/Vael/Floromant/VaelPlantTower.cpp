@@ -222,17 +222,17 @@ USplineMeshComponent* AVaelPlantTower::MakeStalk(UStaticMesh* Mesh)
 
 void AVaelPlantTower::Build()
 {
-	Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->Material), this);
+	Material = UMaterialInstanceDynamic::Create(VaelAssets::LoadOptional(Plant->GetLook(bShadow)->Material), this);
 	if (Material != nullptr)
 	{
-		Material->SetScalarParameterValue(TEXT("Schatten"), bShadow ? 1.0f : 0.0f);
-		Material->SetScalarParameterValue(TEXT("Wind"), Plant->RestWind);
+		Material->SetScalarParameterValue(TEXT("Schatten"), Plant->GetShadowTint(bShadow));
+		Material->SetScalarParameterValue(TEXT("Wind"), Plant->GetLook(bShadow)->RestWind);
 	}
 
 	// The column: the plant's thick vines twisted round each other
 	for (int32 Index = 0; Index < TowerColumnVines; ++Index)
 	{
-		Column.Add(MakeStalk(TowerFirstMesh({ &Plant->VineMeshes, &Plant->ArmMeshes, &Plant->FingerMeshes }, Index)));
+		Column.Add(MakeStalk(TowerFirstMesh({ &Plant->GetLook(bShadow)->VineMeshes, &Plant->GetLook(bShadow)->ArmMeshes, &Plant->GetLook(bShadow)->FingerMeshes }, Index)));
 	}
 
 	// A question-mark tower: each vine goes on over the top of the curl as its hanging neck down into the crown
@@ -254,7 +254,7 @@ void AVaelPlantTower::Build()
 	}
 
 	// The crown: the big rose of the Rußrose with its heart, the open rose of the Taublatt, or the finger stalks with their heads
-	if (UStaticMesh* RoseMesh = Plant->bVineArm ? VaelAssets::LoadOptional(Plant->ShoulderMesh) : nullptr)
+	if (UStaticMesh* RoseMesh = Plant->bVineArm ? VaelAssets::LoadOptional(Plant->GetLook(bShadow)->ShoulderMesh) : nullptr)
 	{
 		UStaticMeshComponent* Rose = NewObject<UStaticMeshComponent>(this);
 		Rose->SetMobility(EComponentMobility::Movable);
@@ -265,26 +265,26 @@ void AVaelPlantTower::Build()
 		CrownPieces.Add(Rose);
 		return;
 	}
-	if (UStaticMesh* PetalMesh = VaelAssets::LoadOptional(Plant->PetalMesh))
+	if (UStaticMesh* PetalMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->PetalMesh))
 	{
-		for (int32 Index = 0; Index < Plant->InnerPetals + Plant->OuterPetals; ++Index)
+		for (int32 Index = 0; Index < Plant->GetLook(bShadow)->InnerPetals + Plant->GetLook(bShadow)->OuterPetals; ++Index)
 		{
 			UStaticMeshComponent* Petal = NewObject<UStaticMeshComponent>(this);
 			Petal->SetMobility(EComponentMobility::Movable);
 			Petal->SetStaticMesh(PetalMesh);
-			UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->PartMaterial);
+			UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->PartMaterial);
 			Petal->SetMaterial(0, PartMaterial != nullptr ? PartMaterial : Material.Get());
 			Petal->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			Petal->SetupAttachment(RootComponent);
 			Petal->RegisterComponent();
 			CrownPieces.Add(Petal);
 		}
-		if (UStaticMesh* CoreMesh = VaelAssets::LoadOptional(Plant->CoreMesh))
+		if (UStaticMesh* CoreMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->CoreMesh))
 		{
 			CrownCore = NewObject<UStaticMeshComponent>(this);
 			CrownCore->SetMobility(EComponentMobility::Movable);
 			CrownCore->SetStaticMesh(CoreMesh);
-			UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->PartMaterial);
+			UMaterialInterface* PartMaterial = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->PartMaterial);
 			CrownCore->SetMaterial(0, PartMaterial != nullptr ? PartMaterial : Material.Get());
 			CrownCore->SetCollisionEnabled(ECollisionEnabled::NoCollision);
 			CrownCore->SetupAttachment(RootComponent);
@@ -301,7 +301,7 @@ void AVaelPlantTower::Build()
 		return;
 	}
 
-	UStaticMesh* TipMesh = VaelAssets::LoadOptional(Plant->TipMesh);
+	UStaticMesh* TipMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->TipMesh);
 	StalkCharges.Init(0.0f, TowerCrownStalks);
 	StalkRegrow.Init(1.0f, TowerCrownStalks);
 	StalkKicks.Init(0.0f, TowerCrownStalks);
@@ -325,7 +325,7 @@ void AVaelPlantTower::Build()
 			Orb->SetVisibility(false);
 			ChargeOrbs.Add(Orb);
 		}
-		CrownStalks.Add(MakeStalk(TowerFirstMesh({ &Plant->FingerMeshes, &Plant->ArmMeshes }, Index)));
+		CrownStalks.Add(MakeStalk(TowerFirstMesh({ &Plant->GetLook(bShadow)->FingerMeshes, &Plant->GetLook(bShadow)->ArmMeshes }, Index)));
 		if (TipMesh != nullptr)
 		{
 			UStaticMeshComponent* Tip = NewObject<UStaticMeshComponent>(this);
@@ -1081,7 +1081,7 @@ void AVaelPlantTower::Fire(AActor* Goal, float Power)
 
 	// The shot leaves the head whose turn it is, which flies off as the shot; without stalks the crown where it looks
 	const FVector Axis = GetCrownAxis();
-	FVector Muzzle = GetCrown() + Axis * (CrownCore != nullptr ? Plant->CoreLength * 1.8f : 20.0f);
+	FVector Muzzle = GetCrown() + Axis * (CrownCore != nullptr ? Plant->GetLook(bShadow)->CoreLength * 1.8f : 20.0f);
 	if (StalkTips.IsValidIndex(NextStalk) && !CrownStalks.IsEmpty())
 	{
 		Muzzle = StalkTips[NextStalk];
@@ -1144,8 +1144,8 @@ void AVaelPlantTower::UpdateStalkShots(float DeltaSeconds)
 			Orb->SetVisibility(Glow > 0.03f);
 			if (Glow > 0.03f)
 			{
-				Orb->SetWorldLocation(StalkTips[Index] + StalkDirections[Index] * FMath::Min(Plant->TipSize, 12.0f) * 0.6f);
-				Orb->SetWorldScale3D(FVector(FMath::Min(Plant->TipSize * 1.6f, 16.0f) * Glow / 100.0f));
+				Orb->SetWorldLocation(StalkTips[Index] + StalkDirections[Index] * FMath::Min(Plant->GetLook(bShadow)->TipSize, 12.0f) * 0.6f);
+				Orb->SetWorldScale3D(FVector(FMath::Min(Plant->GetLook(bShadow)->TipSize * 1.6f, 16.0f) * Glow / 100.0f));
 				VaelEffects::SetLookGlow(Orb, 4.0f * Glow);
 			}
 		}
@@ -1421,13 +1421,16 @@ void AVaelPlantTower::UpdateLook(float DeltaSeconds)
 		const FVector Lift = bHook ? FVector::UpVector * 0.15f * (1.0f - AimBlend) : FVector::ZeroVector;
 		const FVector Direction = (Axis * 0.75f + Out * Fan + Lift + Out * 0.06f * FMath::Sin(Time * 1.3f + Index)).GetSafeNormal();
 		const float Pull = StalkCharges.IsValidIndex(Index) ? StalkKicks[Index] * 0.2f - StalkCharges[Index] * 0.15f : 0.0f;
-		const float Length = Plant->FingerLength * 1.3f * Bloom * (1.0f + Pull);
+		// Short fingers (Milchstern, Hainschoessling) still make a crown here; the stalks start down among the vines, whose thin ends
+		// would leave the crown floating
+		const float Length = FMath::Max(Plant->GetLook(bShadow)->FingerLength, 30.0f) * 1.3f * Bloom * (1.0f + Pull);
 		const FVector End = Crown + Direction * Length;
+		const FVector Foot = Crown - Axis * 24.0f * Bloom + Out * 7.0f * Bloom;
 		USplineMeshComponent* Stalk = CrownStalks[Index];
-		Stalk->SetStartAndEnd(Transform.InverseTransformPosition(Crown), Transform.InverseTransformVectorNoScale(Axis * Length),
+		Stalk->SetStartAndEnd(Transform.InverseTransformPosition(Foot), Transform.InverseTransformVectorNoScale(Axis * Length),
 			Transform.InverseTransformPosition(End), Transform.InverseTransformVectorNoScale(Direction * Length), false);
-		Stalk->SetStartScale(FVector2D(Plant->FingerThickness * 1.8f), false);
-		Stalk->SetEndScale(FVector2D(Plant->FingerThickness * 1.4f), false);
+		Stalk->SetStartScale(FVector2D(Plant->GetLook(bShadow)->FingerThickness * 1.8f), false);
+		Stalk->SetEndScale(FVector2D(Plant->GetLook(bShadow)->FingerThickness * 1.4f), false);
 		Stalk->UpdateMesh();
 		if (StalkTips.IsValidIndex(Index))
 		{
@@ -1440,21 +1443,23 @@ void AVaelPlantTower::UpdateLook(float DeltaSeconds)
 			const float Regrown = StalkRegrow.IsValidIndex(Index) ? FMath::SmoothStep(0.0f, 1.0f, StalkRegrow[Index]) : 1.0f;
 			const float Swell = StalkCharges.IsValidIndex(Index) ? 1.0f + 0.35f * StalkCharges[Index] : 1.0f;
 			CrownPieces[Index]->SetWorldLocationAndRotation(End, FRotationMatrix::MakeFromZ(Direction).Rotator());
-			CrownPieces[Index]->SetWorldScale3D(FVector(FMath::Max(Plant->TipSize * 1.6f / 10.0f * Bloom * Regrown * Swell, 0.001f)));
+			CrownPieces[Index]->SetWorldScale3D(FVector(FMath::Max(Plant->GetLook(bShadow)->TipSize * 1.6f / 10.0f * Bloom * Regrown * Swell, 0.001f)));
 		}
 	}
 
+	// The blossoms of the shadow looks have no stem of their own: they sit down on the ends of the vines
+	const float Seat = Plant->GetLook(bShadow) != Plant ? 16.0f * Bloom : 0.0f;
 	// The big rose of the Rußrose on top, beating with its heart
 	if (Plant->bVineArm && CrownPieces.Num() == 1)
 	{
 		const float Beat = 1.0f + 0.06f * FMath::Square(FMath::Sin(Time * 3.0f));
-		CrownPieces[0]->SetWorldLocationAndRotation(Crown - Axis * 6.0f, FRotationMatrix::MakeFromZ(Axis).Rotator());
-		CrownPieces[0]->SetWorldScale3D(FVector(Plant->ShoulderRoseSize * 1.6f / 10.0f * Bloom * Beat));
+		CrownPieces[0]->SetWorldLocationAndRotation(Crown - Axis * (6.0f + Seat), FRotationMatrix::MakeFromZ(Axis).Rotator());
+		CrownPieces[0]->SetWorldScale3D(FVector(Plant->GetLook(bShadow)->ShoulderRoseSize * 1.6f / 10.0f * Bloom * Beat));
 	}
 	if (CrownCore != nullptr)
 	{
 		CrownCore->SetWorldLocationAndRotation(Crown - Axis * 3.0f, FRotationMatrix::MakeFromZ(Axis).Rotator());
-		CrownCore->SetWorldScale3D(FVector(FMath::Max(Plant->CoreLength * 1.8f / 10.0f * Bloom, 0.001f)));
+		CrownCore->SetWorldScale3D(FVector(FMath::Max(Plant->GetLook(bShadow)->CoreLength * 1.8f / 10.0f * Bloom, 0.001f)));
 	}
 	// Crown of petals: the rose stands open on top, breathing, the inner ring half shut; aiming it closes round the hole it fires
 	// from like the hand; the poppy of a Mohnmörser stays a shut bud that bursts open at each throw
@@ -1463,16 +1468,16 @@ void AVaelPlantTower::UpdateLook(float DeltaSeconds)
 		const float Open = Plant->bMortar ? FMath::Lerp(0.15f, 1.0f, FMath::Sqrt(BudOpen)) : FMath::Lerp(1.0f, 0.55f, AimBlend);
 		for (int32 Index = 0; Index < CrownPieces.Num(); ++Index)
 		{
-			const bool bInner = Index < Plant->InnerPetals;
-			const int32 Count = bInner ? Plant->InnerPetals : Plant->OuterPetals;
-			const int32 InRing = bInner ? Index : Index - Plant->InnerPetals;
+			const bool bInner = Index < Plant->GetLook(bShadow)->InnerPetals;
+			const int32 Count = bInner ? Plant->GetLook(bShadow)->InnerPetals : Plant->GetLook(bShadow)->OuterPetals;
+			const int32 InRing = bInner ? Index : Index - Plant->GetLook(bShadow)->InnerPetals;
 			const float Angle = 2.0f * UE_PI * (InRing + (bInner ? 0.0f : 0.5f)) / FMath::Max(Count, 1);
-			const float Size = Plant->PetalSize * 1.8f * (bInner ? 0.72f : 1.0f);
-			const float Lean = FMath::DegreesToRadians((bInner ? 15.0f : Plant->RoseOpenAngle * 0.8f) * Open + 4.0f * FMath::Sin(Time * 1.5f + Index));
+			const float Size = Plant->GetLook(bShadow)->PetalSize * 1.8f * (bInner ? 0.72f : 1.0f);
+			const float Lean = FMath::DegreesToRadians((bInner ? 15.0f : Plant->GetLook(bShadow)->RoseOpenAngle * 0.8f) * Open + 4.0f * FMath::Sin(Time * 1.5f + Index));
 			const FVector Out = U * FMath::Cos(Angle) + V * FMath::Sin(Angle);
 			const FVector Up = (Axis * FMath::Cos(Lean) + Out * FMath::Sin(Lean)).GetSafeNormal();
 			const FVector Outside = (Out - Up * FVector::DotProduct(Out, Up)).GetSafeNormal();
-			const FVector Foot = Crown + Out * (bInner ? 6.0f : 11.0f) * Bloom;
+			const FVector Foot = Crown - Axis * Seat + Out * (bInner ? 6.0f : 11.0f) * Bloom;
 			CrownPieces[Index]->SetWorldLocationAndRotation(Foot, FRotationMatrix::MakeFromXZ(Outside, Up).Rotator());
 			CrownPieces[Index]->SetWorldScale3D(FVector(Size / 10.0f * Bloom));
 		}
@@ -1527,12 +1532,12 @@ bool AVaelPlantTower::IsBindweedTower() const
 void AVaelPlantTower::BuildBindweedTower()
 {
 	UStaticMesh* VineMesh = nullptr;
-	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->FingerMeshes)
+	for (const TSoftObjectPtr<UStaticMesh>& Mesh : Plant->GetLook(bShadow)->FingerMeshes)
 	{
 		VineMesh = VaelAssets::LoadOptional(Mesh) != nullptr ? VaelAssets::LoadOptional(Mesh) : VineMesh;
 	}
-	UStaticMesh* TipMesh = VaelAssets::LoadOptional(Plant->TipMesh);
-	UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Plant->LeafMesh);
+	UStaticMesh* TipMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->TipMesh);
+	UStaticMesh* TrumpetMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->LeafMesh);
 	const auto MakePiece = [this](UStaticMesh* Mesh)
 	{
 		UStaticMeshComponent* Piece = NewObject<UStaticMeshComponent>(this);
@@ -1887,7 +1892,7 @@ void AVaelPlantTower::UpdateBindweedTower(float DeltaSeconds, bool bActs)
 		{
 			const FVector Tip = PointAt(Shown);
 			WindTips[Vine]->SetWorldLocationAndRotation(Tip, FRotationMatrix::MakeFromZ((Tip - PointAt(Shown * 0.9f)).GetSafeNormal()).Rotator());
-			WindTips[Vine]->SetWorldScale3D(FVector(Plant->TipSize / 10.0f * 1.4f * Shown * Big));
+			WindTips[Vine]->SetWorldScale3D(FVector(Plant->GetLook(bShadow)->TipSize / 10.0f * 1.4f * Shown * Big));
 		}
 		for (int32 Index = 0; Index < TrumpetsEach; ++Index)
 		{
@@ -2078,7 +2083,7 @@ void AVaelPlantTower::BuildDragon()
 		DragonVines.Add(Piece);
 		return Piece;
 	};
-	UStaticMesh* TipMesh = VaelAssets::LoadOptional(Plant->TipMesh);
+	UStaticMesh* TipMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->TipMesh);
 	auto MakeHead = [this, TipMesh, PieceMaterial](USceneComponent* Parent)
 	{
 		UStaticMeshComponent* Head = NewObject<UStaticMeshComponent>(this);
@@ -2181,7 +2186,7 @@ void AVaelPlantTower::BuildDragon()
 				const FVector Jitter = Strand == 0 ? FVector::ZeroVector : FVector(Random.FRandRange(-3.0f, 3.0f), Random.FRandRange(-4.0f, 4.0f), Random.FRandRange(-4.0f, 4.0f));
 				const FVector Bow = Strand == 0 ? FVector::ZeroVector : Random.GetUnitVector() * 18.0f;
 				const float Thin = Strand == 0 ? 1.0f : Random.FRandRange(0.45f, 0.65f);
-				USplineMeshComponent* Piece = MakePiece(TowerFirstMesh({ &Plant->VineMeshes, &Plant->ArmMeshes, &Plant->FingerMeshes }, Pick++), Vine.bJaw ? JawFrame.Get() : HeadFrame.Get());
+				USplineMeshComponent* Piece = MakePiece(TowerFirstMesh({ &Plant->GetLook(bShadow)->VineMeshes, &Plant->GetLook(bShadow)->ArmMeshes, &Plant->GetLook(bShadow)->FingerMeshes }, Pick++), Vine.bJaw ? JawFrame.Get() : HeadFrame.Get());
 				LayPiece(Piece, Vine.A * Flip - Shift + Jitter, Vine.TA * Flip + Bow, Vine.B * Flip - Shift - Jitter, Vine.TB * Flip - Bow,
 					Vine.S0 * Thin * Slim, Vine.S1 * Thin * Slim, Random.FRandRange(0.0f, 6.0f));
 			}
@@ -2201,14 +2206,14 @@ void AVaelPlantTower::BuildDragon()
 			{
 				const FVector Root(FMath::Lerp(10.0f, 72.0f, Along), SideSign * FMath::Lerp(15.0f, 5.0f, Along), -6.0f);
 				const FVector Tip = Root + FVector(-2.0f, -SideSign * 1.5f, -Length);
-				LayPiece(MakePiece(TowerFirstMesh({ &Plant->FingerMeshes, &Plant->ArmMeshes }, Pick++), HeadFrame), Root, (Tip - Root), Tip, (Tip - Root) + FVector(-3.0f, 0.0f, 0.0f),
+				LayPiece(MakePiece(TowerFirstMesh({ &Plant->GetLook(bShadow)->FingerMeshes, &Plant->GetLook(bShadow)->ArmMeshes }, Pick++), HeadFrame), Root, (Tip - Root), Tip, (Tip - Root) + FVector(-3.0f, 0.0f, 0.0f),
 					0.75f, 0.06f, Random.FRandRange(0.0f, 6.0f));
 			}
 			// Lower (in the jaw)
 			{
 				const FVector Root(FMath::Lerp(8.0f, 62.0f, Along), SideSign * FMath::Lerp(16.0f, 6.0f, Along), -15.0f);
 				const FVector Tip = Root + FVector(1.5f, -SideSign * 1.5f, Length * 0.85f);
-				LayPiece(MakePiece(TowerFirstMesh({ &Plant->FingerMeshes, &Plant->ArmMeshes }, Pick++), JawFrame), Root - DragonJawHinge, (Tip - Root), Tip - DragonJawHinge, (Tip - Root) + FVector(3.0f, 0.0f, 0.0f),
+				LayPiece(MakePiece(TowerFirstMesh({ &Plant->GetLook(bShadow)->FingerMeshes, &Plant->GetLook(bShadow)->ArmMeshes }, Pick++), JawFrame), Root - DragonJawHinge, (Tip - Root), Tip - DragonJawHinge, (Tip - Root) + FVector(3.0f, 0.0f, 0.0f),
 					0.7f, 0.06f, Random.FRandRange(0.0f, 6.0f));
 			}
 		}
@@ -2231,7 +2236,7 @@ void AVaelPlantTower::BuildDragon()
 		const float FibreRoll = Random.FRandRange(0.0f, 6.0f);
 		if (!bWood)
 		{
-			LayPiece(MakePiece(TowerFirstMesh({ &Plant->FingerMeshes, &Plant->ArmMeshes }, Pick++), HeadFrame), Root, Way * Length, Tip, (Way + FVector(-0.4f, 0.0f, -0.3f)).GetSafeNormal() * Length,
+			LayPiece(MakePiece(TowerFirstMesh({ &Plant->GetLook(bShadow)->FingerMeshes, &Plant->GetLook(bShadow)->ArmMeshes }, Pick++), HeadFrame), Root, Way * Length, Tip, (Way + FVector(-0.4f, 0.0f, -0.3f)).GetSafeNormal() * Length,
 				Thin, 0.05f, FibreRoll);
 		}
 		FibreRoots.Add(Root + Way * 3.0f);
@@ -2244,7 +2249,7 @@ void AVaelPlantTower::BuildDragon()
 		{
 			MakeHead(HeadFrame);
 		}
-		const float HeadScale = FMath::Max(Plant->TipSize * 1.6f / 10.0f, 0.01f);
+		const float HeadScale = FMath::Max(Plant->GetLook(bShadow)->TipSize * 1.6f / 10.0f, 0.01f);
 		for (int32 Index = 0; Index < DragonSkullThistles; ++Index)
 		{
 			UStaticMeshComponent* Thistle = MakeHead(HeadFrame);
@@ -2273,7 +2278,7 @@ void AVaelPlantTower::BuildDragon()
 
 	// The steam gland: four petals of the sunk Taublatt round the throat, clamping a glowing Glutdistel (placed each frame); a
 	// few more of its petals grow out of the tangle of the skull like leaves
-	UStaticMesh* PetalMesh = DragonPartner != nullptr ? VaelAssets::LoadOptional(DragonPartner->PetalMesh) : nullptr;
+	UStaticMesh* PetalMesh = DragonPartner != nullptr ? VaelAssets::LoadOptional(DragonPartner->GetLook(bShadow)->PetalMesh) : nullptr;
 	if (bSteamDragon && PetalMesh != nullptr)
 	{
 		UMaterialInterface* PetalMaterial = PartnerMaterial != nullptr ? PartnerMaterial.Get() : PieceMaterial;
@@ -2296,7 +2301,7 @@ void AVaelPlantTower::BuildDragon()
 		// The head adorned with Taublatt as a headdress (Boris 2026-11-19): a crown of large petals fanning up and back from the
 		// back of the skull, two long petals sweeping back from the temples like horns, a ruff fanning back from each cheek, and
 		// a petal over each eye
-		const float LeafScale = DragonPartner->PetalSize / 15.0f;
+		const float LeafScale = DragonPartner->GetLook(bShadow)->PetalSize / 15.0f;
 		auto LayLeaf = [&](const FVector& Foot, const FVector& Up, const FVector& Face, float Length)
 		{
 			UStaticMeshComponent* Leaf = MakePetal();
@@ -2335,7 +2340,7 @@ void AVaelPlantTower::BuildDragon()
 	// gland of the steam dragon, Boris 2026-11-19)
 	if (bFloodDragon)
 	{
-		if (UStaticMesh* FrillMesh = VaelAssets::LoadOptional(Plant->PetalMesh))
+		if (UStaticMesh* FrillMesh = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->PetalMesh))
 		{
 			for (int32 Index = 0; Index < 16; ++Index)
 			{
@@ -2367,7 +2372,7 @@ void AVaelPlantTower::BuildDragon()
 		UMaterialInterface* BladeMaterial = PartnerMaterial != nullptr ? PartnerMaterial.Get() : PieceMaterial;
 		auto LayBlade = [&](const FVector& Foot, const FVector& Way, float Length, float Width, int32 MeshPick, bool bTip)
 		{
-			USplineMeshComponent* Blade = MakePiece(TowerFirstMesh({ &DragonPartner->FingerMeshes, &DragonPartner->ArmMeshes, &DragonPartner->VineMeshes }, MeshPick), HeadFrame);
+			USplineMeshComponent* Blade = MakePiece(TowerFirstMesh({ &DragonPartner->GetLook(bShadow)->FingerMeshes, &DragonPartner->GetLook(bShadow)->ArmMeshes, &DragonPartner->GetLook(bShadow)->VineMeshes }, MeshPick), HeadFrame);
 			Blade->SetMaterial(0, BladeMaterial);
 			const FVector Dir = Way.GetSafeNormal();
 			// Each blade curves back a little towards its tip, like grass bent by wind
@@ -2428,9 +2433,9 @@ void AVaelPlantTower::BuildDragon()
 				LensGlass->SetMaterial(0, LensMaterial);
 			}
 		}
-		UStaticMesh* Clover = VaelAssets::LoadOptional(DragonPartner->TipMesh);
+		UStaticMesh* Clover = VaelAssets::LoadOptional(DragonPartner->GetLook(bShadow)->TipMesh);
 		UMaterialInterface* CloverMaterial = PartnerMaterial != nullptr ? PartnerMaterial.Get() : PieceMaterial;
-		const float CloverScale = FMath::Max(DragonPartner->TipSize * 1.6f / 10.0f, 0.01f);
+		const float CloverScale = FMath::Max(DragonPartner->GetLook(bShadow)->TipSize * 1.6f / 10.0f, 0.01f);
 		auto MakeClover = [this, Clover, CloverMaterial]()
 		{
 			UStaticMeshComponent* Leaf = NewObject<UStaticMeshComponent>(this);
@@ -2537,7 +2542,7 @@ void AVaelPlantTower::BuildDragon()
 	// elbow, ribs of strands fanning from it, and Windhalm blades spanned between the ribs as the skin; the blades are the darts
 	if (bWingDragon)
 	{
-		UStaticMesh* StrandMesh = TowerFirstMesh({ &Plant->VineMeshes, &Plant->ArmMeshes, &Plant->FingerMeshes });
+		UStaticMesh* StrandMesh = TowerFirstMesh({ &Plant->GetLook(bShadow)->VineMeshes, &Plant->GetLook(bShadow)->ArmMeshes, &Plant->GetLook(bShadow)->FingerMeshes });
 		if (bWood && !WoodSettings->DragonStrandMeshes.IsEmpty())
 		{
 			if (UStaticMesh* WoodStrand = VaelAssets::LoadOptional(WoodSettings->DragonStrandMeshes.Last()))
@@ -2557,7 +2562,7 @@ void AVaelPlantTower::BuildDragon()
 		}
 		for (int32 Index = 0; Index < 2 * DragonWingFeathers; ++Index)
 		{
-			USplineMeshComponent* Blade = MakeStalk(TowerFirstMesh({ &Plant->FingerMeshes, &Plant->ArmMeshes, &Plant->VineMeshes }, Index));
+			USplineMeshComponent* Blade = MakeStalk(TowerFirstMesh({ &Plant->GetLook(bShadow)->FingerMeshes, &Plant->GetLook(bShadow)->ArmMeshes, &Plant->GetLook(bShadow)->VineMeshes }, Index));
 			Blade->SetVisibility(false);
 			WingBlades.Add(Blade);
 		}
@@ -2568,7 +2573,7 @@ void AVaelPlantTower::BuildDragon()
 	// Roots of the partner in its colour, winding up round the neck from the foot to the head (laid each frame)
 	if (DragonPartner != nullptr && (bSteamDragon || bThunderDragon || bSunDragon))
 	{
-		UStaticMesh* RootMesh = TowerFirstMesh({ &DragonPartner->VineMeshes, &DragonPartner->ArmMeshes, &DragonPartner->FingerMeshes });
+		UStaticMesh* RootMesh = TowerFirstMesh({ &DragonPartner->GetLook(bShadow)->VineMeshes, &DragonPartner->GetLook(bShadow)->ArmMeshes, &DragonPartner->GetLook(bShadow)->FingerMeshes });
 		for (int32 Index = 0; Index < DragonPartnerRoots * (DragonPartnerPieces + DragonPartnerSpurs); ++Index)
 		{
 			USplineMeshComponent* PartnerRoot = MakeStalk(RootMesh);
@@ -2610,7 +2615,7 @@ void AVaelPlantTower::BuildDragon()
 	bWoodTufts = FibreMesh != nullptr;
 	for (int32 Index = 0; Index < DragonNeckTufts; ++Index)
 	{
-		USplineMeshComponent* Tuft = MakeStalk(FibreMesh != nullptr ? FibreMesh : TowerFirstMesh({ &Plant->FingerMeshes, &Plant->ArmMeshes }, Index));
+		USplineMeshComponent* Tuft = MakeStalk(FibreMesh != nullptr ? FibreMesh : TowerFirstMesh({ &Plant->GetLook(bShadow)->FingerMeshes, &Plant->GetLook(bShadow)->ArmMeshes }, Index));
 		if (FibreMesh != nullptr)
 		{
 			Tuft->SetMaterial(0, WoodMaterial);
@@ -2726,7 +2731,7 @@ void AVaelPlantTower::UpdateDragon(float DeltaSeconds)
 
 	// The thistle ring in the throat, turning; the mouth is the middle between the jaws
 	const FVector MouthLocal(28.0f, 0.0f, -9.0f - Jaw * 10.0f);
-	const float HeadScale = FMath::Max(Plant->TipSize * 1.6f / 10.0f, 0.01f);
+	const float HeadScale = FMath::Max(Plant->GetLook(bShadow)->TipSize * 1.6f / 10.0f, 0.01f);
 	for (int32 Index = 0; Index < DrumRegrow.Num(); ++Index)
 	{
 		DrumRegrow[Index] = FMath::Min(1.0f, DrumRegrow[Index] + DeltaSeconds / 0.9f);
@@ -2765,7 +2770,7 @@ void AVaelPlantTower::UpdateDragon(float DeltaSeconds)
 		{
 			LensMaterial->SetScalarParameterValue(TEXT("Glow"), 0.3f + 1.0f * Squeeze + (SunLeft > 0.0f ? 1.2f : 0.0f));
 		}
-		const float CloverScale = DragonPartner != nullptr ? FMath::Max(DragonPartner->TipSize * 1.6f / 10.0f, 0.01f) : 1.0f;
+		const float CloverScale = DragonPartner != nullptr ? FMath::Max(DragonPartner->GetLook(bShadow)->TipSize * 1.6f / 10.0f, 0.01f) : 1.0f;
 		for (int32 Index = 0; Index < LensLeaves.Num(); ++Index)
 		{
 			const float Around = Index * 2.0f * UE_PI / LensLeaves.Num() + 0.2f * FMath::Sin(Time * 0.7f);
@@ -2784,7 +2789,7 @@ void AVaelPlantTower::UpdateDragon(float DeltaSeconds)
 	{
 		const bool bFlaring = IsBreathing() || (Target.IsValid() && !bWithering && FireCountdown < 0.9f);
 		FrillOpen = FMath::FInterpTo(FrillOpen, bFlaring ? 1.0f : 0.0f, DeltaSeconds, bFlaring ? 9.0f : 3.0f);
-		const float PetalScale = FMath::Max(Plant->PetalSize * 2.6f / 10.0f, 0.01f);
+		const float PetalScale = FMath::Max(Plant->GetLook(bShadow)->PetalSize * 2.6f / 10.0f, 0.01f);
 		for (int32 Index = 0; Index < FrillPetals.Num(); ++Index)
 		{
 			// From one jaw hinge over the skull to the other
@@ -2807,7 +2812,7 @@ void AVaelPlantTower::UpdateDragon(float DeltaSeconds)
 		const bool bGlandCharging = (Target.IsValid() && !bWithering && FireCountdown < 0.9f && !IsBreathing()) || (bFloodDragon && SunLeft > 0.0f);
 		Squeeze = FMath::FInterpTo(Squeeze, bGlandCharging ? 1.0f : 0.0f, DeltaSeconds, bGlandCharging ? 4.0f : 8.0f);
 		const float Spread = JetLeft > 0.0f ? 1.0f : 0.0f;
-		const float PetalScale = FMath::Max(26.0f / 10.0f * (DragonPartner != nullptr ? DragonPartner->PetalSize / 15.0f : 1.0f), 0.01f);
+		const float PetalScale = FMath::Max(26.0f / 10.0f * (DragonPartner != nullptr ? DragonPartner->GetLook(bShadow)->PetalSize / 15.0f : 1.0f), 0.01f);
 		const FVector Heart = MouthLocal - FVector(2.0f, 0.0f, 0.0f);
 		for (int32 Index = 0; Index < GlandPetals.Num(); ++Index)
 		{
@@ -4096,7 +4101,7 @@ void AVaelPlantTower::UpdateWings(float DeltaSeconds, float Height)
 					continue;
 				}
 				const FVector Way = Tip - Start;
-				Lay(Blade, Start, Way, Tip, Way, Plant->FingerThickness * 2.6f * Grown, Plant->FingerThickness * 1.2f * Grown, SideSign * 1.57f);
+				Lay(Blade, Start, Way, Tip, Way, Plant->GetLook(bShadow)->FingerThickness * 2.6f * Grown, Plant->GetLook(bShadow)->FingerThickness * 1.2f * Grown, SideSign * 1.57f);
 			}
 		}
 	}

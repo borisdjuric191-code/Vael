@@ -3053,24 +3053,28 @@ void AVaelPlayerController::NavigateKeimgeflecht(int32 Right, int32 Down)
 	{
 		return;
 	}
-	const int32 NumCards = FMath::Min(Floromant->GetCatalogSize(), KeimCards);
+	// The shelf shows KeimCards jars at a time and rolls on with the selection, row by row
+	const int32 NumCards = Floromant->GetCatalogSize();
 	FVaelKeimCursor& C = KeimCursor;
-	constexpr int32 Columns = 3;
+	constexpr int32 Columns = KeimShelfColumns;
+	constexpr int32 ShownRows = KeimCards / Columns;
+	const int32 NumRows = FMath::DivideAndRoundUp(NumCards, Columns);
 
 	switch (C.Zone)
 	{
 	case EVaelKeimZone::Herbarium:
 	{
 		const int32 Column = C.Card % Columns + Right;
-		const int32 Row = FMath::Clamp(C.Card / Columns + Down, 0, KeimCards / Columns - 1);
+		const int32 Row = FMath::Clamp(C.Card / Columns + Down, 0, FMath::Max(NumRows - 1, 0));
 		if (Column >= Columns)
 		{
 			// Out of the right column onto the strand, at the capsule beside that row
 			C.Zone = EVaelKeimZone::Wheel;
-			C.Capsule = FMath::Clamp(Row * 2, 0, KeimCapsules - 1);
+			C.Capsule = FMath::Clamp((Row - C.ShelfRow) * 2, 0, KeimCapsules - 1);
 			break;
 		}
 		C.Card = FMath::Clamp(Row * Columns + FMath::Max(Column, 0), 0, FMath::Max(NumCards - 1, 0));
+		C.ShelfRow = FMath::Clamp(C.ShelfRow, C.Card / Columns - ShownRows + 1, C.Card / Columns);
 		C.PlatePlant = C.Card;
 		break;
 	}
@@ -3078,7 +3082,7 @@ void AVaelPlayerController::NavigateKeimgeflecht(int32 Right, int32 Down)
 		if (Right < 0)
 		{
 			C.Zone = EVaelKeimZone::Herbarium;
-			C.Card = FMath::Clamp((C.Capsule / 2) * Columns + Columns - 1, 0, FMath::Max(NumCards - 1, 0));
+			C.Card = FMath::Clamp((C.ShelfRow + C.Capsule / 2) * Columns + Columns - 1, 0, FMath::Max(NumCards - 1, 0));
 			C.PlatePlant = C.Card;
 			break;
 		}

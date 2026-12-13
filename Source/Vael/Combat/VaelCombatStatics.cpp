@@ -14,6 +14,7 @@
 #include "Magic/VaelGameplayTags.h"
 #include "Magic/VaelMarkCharge.h"
 #include "Magic/VaelMagicSettings.h"
+#include "Floromant/VaelArmSpecial.h"
 #include "Nature/VaelHarvestable.h"
 #include "UI/VaelCombatTextSubsystem.h"
 #include "Vael.h"
@@ -33,6 +34,47 @@ namespace
 	{
 		UAbilitySystemComponent* SourceAbilitySystem = GetAbilitySystem(Attacker);
 		return SourceAbilitySystem != nullptr ? SourceAbilitySystem : TargetAbilitySystem;
+	}
+}
+
+namespace
+{
+	/** Whispers each enemy has heard, and when the last one was; they are forgotten after a while */
+	constexpr double WhisperMemory = 6.0;
+	struct FWhisper
+	{
+		int32 Count = 0;
+		double Time = 0.0;
+	};
+	TMap<TWeakObjectPtr<AActor>, FWhisper> Whispers;
+
+	void NoteWhisper(AActor* Attacker, AActor* Target, int32 HitsNeeded, float Seconds)
+	{
+		if (Target->GetWorld() == nullptr || UVaelCombatStatics::HasStatus(Target, EVaelStatus::Fevered))
+		{
+			return;
+		}
+		const double Now = Target->GetWorld()->GetTimeSeconds();
+		for (auto It = Whispers.CreateIterator(); It; ++It)
+		{
+			// also those of a game that has ended: its clock ran further than this one
+			if (!It->Key.IsValid() || Now - It->Value.Time > WhisperMemory || It->Value.Time > Now)
+			{
+				It.RemoveCurrent();
+			}
+		}
+		FWhisper& Whisper = Whispers.FindOrAdd(Target);
+		Whisper.Time = Now;
+		if (++Whisper.Count < HitsNeeded)
+		{
+			return;
+		}
+		Whispers.Remove(Target);
+		UVaelCombatStatics::ApplyStatus(Attacker, Target, EVaelStatus::Fevered, Seconds);
+		if (UVaelCombatStatics::HasStatus(Target, EVaelStatus::Fevered))
+		{
+			UVaelCombatTextSubsystem::PostPickup(Target, NSLOCTEXT("VaelCombat", "Whispered", "Hört Stimmen"), FLinearColor(FColor(200, 40, 70)));
+		}
 	}
 }
 
@@ -190,6 +232,10 @@ bool UVaelCombatStatics::ApplyHit(AActor* Attacker, AActor* Target, const FVaelS
 	}
 
 	ApplyStatus(Attacker, Target, Hit.Status, Hit.StatusDuration, Hit.StatusDamagePerSecond);
+	if (Hit.WhisperHits > 0)
+	{
+		NoteWhisper(Attacker, Target, Hit.WhisperHits, Hit.WhisperSeconds);
+	}
 
 	if (AVaelCharacterBase* TargetCharacter = Cast<AVaelCharacterBase>(Target))
 	{
@@ -322,6 +368,12 @@ void UVaelCombatStatics::Heal(AActor* Target, float Amount)
 	UAbilitySystemComponent* AbilitySystem = GetAbilitySystem(Target);
 	const AVaelCharacterBase* Character = Cast<AVaelCharacterBase>(Target);
 	if (AbilitySystem == nullptr || Character == nullptr || Character->IsDefeated() || Amount <= 0.0f)
+	{
+		return;
+	}
+
+	// Wounds of a Wundtrieb don't close
+	if (AVaelArmZone::FindOn(Target, EVaelArmZoneKind::Wound) != nullptr)
 	{
 		return;
 	}
