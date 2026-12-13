@@ -118,7 +118,7 @@ public:
 	bool IsBreathing() const { return bBreathing; }
 
 	/** How far the arms are raised for the flames, 0 to 1 */
-	float GetStance() const { return HeadGrow; }
+	float GetStance() const { return FMath::Min(HeadGrow * 2.2f, 1.0f); }
 
 	// --- Glutrinde
 
@@ -205,6 +205,25 @@ private:
 
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USplineMeshComponent>> Strands;
+
+	/** The knot of roots over her heart, and the nozzle of splinters in each throat (three each) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> HeartRoots;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> Nozzles;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> HeartGlow;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> Jets[2];
+
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> JetLooks[2];
+
+	/** How far each jet is out, 0 to 1 */
+	float JetGrow[2] = { 0.0f, 0.0f };
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVaelCloudCardsComponent> FireCards[2];

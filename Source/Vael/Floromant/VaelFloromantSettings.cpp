@@ -49,6 +49,9 @@ UVaelFloromantSettings::UVaelFloromantSettings()
 
 	// The sealed bark armour of the fire limb (Scripts/CreateGlutrinde.py)
 	const TCHAR* Bark = TEXT("/Game/Vael/Characters/Floromant/Glutrinde");
+	FlameJetMesh = AssetAt<UStaticMesh>(TEXT("/Game/Vael/Effects/Feuer"), TEXT("SM_Duesenstrahl"));
+	FlameJetMaterial = AssetAt<UMaterialInterface>(TEXT("/Game/Vael/Effects/Feuer"), TEXT("M_Vael_Duesenstrahl"));
+	BlackJetMaterial = AssetAt<UMaterialInterface>(TEXT("/Game/Vael/Effects/Feuer"), TEXT("M_Vael_Duesenstrahl_Schwarz"));
 	DragonFireCardMaterial = AssetAt<UMaterialInterface>(TEXT("/Game/Vael/Effects/Nebel"), TEXT("M_Vael_Drachenfeuerkarte"));
 	BlackFireCardMaterial = AssetAt<UMaterialInterface>(TEXT("/Game/Vael/Effects/Nebel"), TEXT("M_Vael_Schwarzfeuerkarte"));
 	BarkMeshes[0] = AssetAt<USkeletalMesh>(Bark, TEXT("SK_Glutrinde_Mann"));

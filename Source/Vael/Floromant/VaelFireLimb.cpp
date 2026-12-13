@@ -70,13 +70,20 @@ namespace
 
 	constexpr int32 FlameCards = 64;
 	constexpr int32 HeadStrands = 4;
-	constexpr int32 HeadStrandPieces = 2;
+	constexpr int32 HeadStrandPieces = 8;
+	constexpr int32 HeartRootCount = 8;
+
+	/** Where the knot of the wood sits: share of the way from the chest to the throat, cm before the spine; and how far the veins
+	 *  lie before the line from there to the shoulder */
+	constexpr float HeartHeight = 0.74f;
+	constexpr float HeartDepth = 18.5f;
+	constexpr float ChestDepth = 10.0f;
 
 	/** The skull of the plant dragons is made for a head of about 70 cm; on her arm it is this much of it */
-	constexpr float ArmSkullScale = 0.5f;
+	constexpr float ArmSkullScale = 0.43f;
 
 	/** Where the fire leaves the skull, the hinge of the jaw and the eyes, in the frame of the skull (full size) */
-	const FVector MouthInSkull(52.0f, 0.0f, -3.0f);
+	const FVector MouthInSkull(42.0f, 0.0f, -8.0f);
 	const FVector SkullJawHinge(-6.0f, 0.0f, -6.0f);
 	const FVector EyeInSkull(38.0f, 13.0f, 13.0f);
 
@@ -547,6 +554,24 @@ bool UVaelFireLimbComponent::StartFlames()
 			FireLooks[Arm]->SetVectorParameterValue(TEXT("Farbe"), bGold ? FLinearColor(1.0f, 0.92f, 0.5f) : FLinearColor(1.0f, 0.62f, 0.3f));
 		}
 	}
+	for (int32 Arm = 0; Arm < 2; ++Arm)
+	{
+		const bool bBlack = Path == EVaelPath::Shadow || (Path == EVaelPath::Twilight && Arm == 1);
+		const bool bGold = Path == EVaelPath::Light || (Path == EVaelPath::Twilight && Arm == 0);
+		UMaterialInterface* Look = VaelAssets::LoadOptional(bBlack ? UVaelFloromantSettings::Get()->BlackJetMaterial : UVaelFloromantSettings::Get()->FlameJetMaterial);
+		if (Jets[Arm] != nullptr && Look != nullptr)
+		{
+			if (JetLooks[Arm] == nullptr || JetLooks[Arm]->Parent != Look)
+			{
+				JetLooks[Arm] = UMaterialInstanceDynamic::Create(Look, this);
+				Jets[Arm]->SetMaterial(0, JetLooks[Arm]);
+			}
+			if (!bBlack)
+			{
+				JetLooks[Arm]->SetVectorParameterValue(TEXT("Farbe"), bGold ? FLinearColor(1.0f, 1.0f, 0.65f) : FLinearColor::White);
+			}
+		}
+	}
 	const FLinearColor Glow = Path == EVaelPath::Shadow ? LimbBlackFire : Path == EVaelPath::Light ? LimbGold : LimbEmber;
 	HeadMaterial->SetVectorParameterValue(TEXT("Leuchtfarbe"), Glow);
 	FireLight->SetLightColor(Glow);
@@ -588,6 +613,10 @@ void UVaelFireLimbComponent::BuildHeads()
 		return;
 	}
 	HeadMaterial = UMaterialInstanceDynamic::Create(Wood, this);
+	// Scorched wood: only a little, dry moss
+	HeadMaterial->SetScalarParameterValue(TEXT("Moos"), 0.5f);
+	HeadMaterial->SetVectorParameterValue(TEXT("Moosfarbe"), FLinearColor(0.15f, 0.15f, 0.055f));
+	HeadMaterial->SetVectorParameterValue(TEXT("Rindenton"), FLinearColor(0.55f, 0.45f, 0.37f));
 
 	USkeletalMeshComponent* Body = Character->GetMesh();
 	auto MakePart = [this, Body](UStaticMesh* Mesh, UMaterialInterface* Material)
@@ -605,6 +634,21 @@ void UVaelFireLimbComponent::BuildHeads()
 		Part->SetVisibility(false);
 		Part->RegisterComponent();
 		return Part;
+	};
+
+	auto MakeStrand = [this, Body, Settings](int32 Kind)
+	{
+		USplineMeshComponent* Strand = NewObject<USplineMeshComponent>(GetOwner());
+		Strand->SetMobility(EComponentMobility::Movable);
+		Strand->SetForwardAxis(ESplineMeshAxis::Z, false);
+		Strand->SetStaticMesh(VaelAssets::LoadOptional(Settings->DragonStrandMeshes[Kind % Settings->DragonStrandMeshes.Num()]));
+		Strand->SetMaterial(0, HeadMaterial);
+		Strand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		Strand->SetCanEverAffectNavigation(false);
+		Strand->SetupAttachment(Body);
+		Strand->SetVisibility(false);
+		Strand->RegisterComponent();
+		return Strand;
 	};
 
 	UMaterialInterface* Core = nullptr;
@@ -645,18 +689,29 @@ void UVaelFireLimbComponent::BuildHeads()
 		}
 		for (int32 Index = 0; Index < HeadStrands * HeadStrandPieces && !Settings->DragonStrandMeshes.IsEmpty(); ++Index)
 		{
-			USplineMeshComponent* Strand = NewObject<USplineMeshComponent>(GetOwner());
-			Strand->SetMobility(EComponentMobility::Movable);
-			Strand->SetForwardAxis(ESplineMeshAxis::Z, false);
-			Strand->SetStaticMesh(VaelAssets::LoadOptional(Settings->DragonStrandMeshes[(Index / HeadStrandPieces) % Settings->DragonStrandMeshes.Num()]));
-			Strand->SetMaterial(0, HeadMaterial);
-			Strand->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-			Strand->SetCanEverAffectNavigation(false);
-			Strand->SetupAttachment(Body);
-			Strand->SetVisibility(false);
-			Strand->RegisterComponent();
-			Strands.Add(Strand);
+			Strands.Add(MakeStrand(Index / HeadStrandPieces));
 		}
+		for (int32 Index = 0; Index < 3 && !Settings->DragonStrandMeshes.IsEmpty(); ++Index)
+		{
+			Nozzles.Add(MakeStrand(Index));
+		}
+		if (UStaticMesh* JetMesh = VaelAssets::LoadOptional(Settings->FlameJetMesh))
+		{
+			Jets[Arm] = MakePart(JetMesh, VaelAssets::LoadOptional(Settings->FlameJetMaterial));
+			Jets[Arm]->SetCastShadow(false);
+		}
+	}
+	for (int32 Index = 0; Index < HeartRootCount && !Settings->DragonStrandMeshes.IsEmpty(); ++Index)
+	{
+		HeartRoots.Add(MakeStrand(Index));
+	}
+	if (GlowMaterial != nullptr)
+	{
+		HeartGlow = VaelEffects::AddLookShape(GetOwner(), GlowMaterial, LimbEmber, 0.0f);
+		HeartGlow->SetUsingAbsoluteLocation(true);
+		HeartGlow->SetUsingAbsoluteRotation(true);
+		HeartGlow->SetUsingAbsoluteScale(true);
+		HeartGlow->SetVisibility(false);
 	}
 
 	FireLight = NewObject<UPointLightComponent>(GetOwner());
@@ -682,9 +737,9 @@ void UVaelFireLimbComponent::UpdateHeads(float DeltaTime)
 	{
 		StopFlames();
 	}
-	HeadGrow = FMath::FInterpConstantTo(HeadGrow, bBreathing ? 1.0f : 0.0f, DeltaTime, bBreathing ? 3.2f : 2.6f);
+	HeadGrow = FMath::FInterpConstantTo(HeadGrow, bBreathing ? 1.0f : 0.0f, DeltaTime, bBreathing ? 2.0f : 2.2f);
 	// The jaws snap open once the heads have grown, and shut before they wither
-	JawOpen = FMath::FInterpTo(JawOpen, bBreathing && HeadGrow > 0.85f ? 1.0f : 0.0f, DeltaTime, bBreathing ? 16.0f : 9.0f);
+	JawOpen = FMath::FInterpTo(JawOpen, bBreathing && HeadGrow > 0.95f ? 1.0f : 0.0f, DeltaTime, bBreathing ? 16.0f : 9.0f);
 	const bool bShown = HeadGrow > 0.01f;
 
 	// What grows on her hands goes into the heads
@@ -704,58 +759,153 @@ void UVaelFireLimbComponent::UpdateHeads(float DeltaTime)
 	const FTransform BodyFrame = Body->GetComponentTransform();
 	const FVector Aim = UVaelFormulaAbility::GetAimDirection(Character).GetSafeNormal2D();
 	const float Time = GetWorld()->GetTimeSeconds();
-	const float Grown = FMath::SmoothStep(0.0f, 1.0f, HeadGrow);
-	HeadMaterial->SetScalarParameterValue(TEXT("Wuchs"), FMath::Clamp(HeadGrow * 1.3f, 0.0f, 1.0f));
+
+	// The wood creeps out of her heart over the arms, then the necks shoot forward and the heads burst from their ends
+	const float Crept = HeadGrow < 0.6f ? 0.62f * FMath::SmoothStep(0.0f, 1.0f, HeadGrow / 0.6f) : 0.62f + 0.38f * (1.0f - FMath::Square(1.0f - (HeadGrow - 0.6f) / 0.4f));
+	const float Grown = FMath::SmoothStep(0.55f, 0.98f, HeadGrow);
 	HeadMaterial->SetScalarParameterValue(TEXT("Leuchten"), 0.7f + 0.9f * JawOpen);
+
+	const FVector Front = Character->GetActorForwardVector();
+	const FVector Chest = Body->GetSocketLocation(TEXT("spine_03"));
+	const FVector Throat = Body->GetSocketLocation(TEXT("neck_01"));
+	const FVector Up = (Throat - Chest).GetSafeNormal();
+	const float Skin = HasBark() ? 3.5f : 0.0f;
+	const FVector Heart = FMath::Lerp(Chest, Throat, HeartHeight) + Front * (HeartDepth + Skin);
+
+	const auto Lay = [&BodyFrame](USplineMeshComponent* Piece, const FVector& From, const FVector& FromWay, const FVector& To, const FVector& ToWay, float FromScale, float ToScale)
+	{
+		Piece->SetStartAndEnd(BodyFrame.InverseTransformPosition(From), BodyFrame.InverseTransformVector(FromWay), BodyFrame.InverseTransformPosition(To), BodyFrame.InverseTransformVector(ToWay), false);
+		Piece->SetStartScale(FVector2D(FromScale), false);
+		Piece->SetEndScale(FVector2D(ToScale), false);
+		Piece->UpdateMesh();
+	};
+
+	// The knot over her heart: roots that grip the chest all round, an ember in the middle that beats
+	const float Knot = FMath::SmoothStep(0.0f, 0.3f, HeadGrow);
+	const float Beat = FMath::Pow(0.5f + 0.5f * FMath::Sin(Time * 7.0f), 3.0f);
+	const FVector Across = FVector::CrossProduct(Up, Front).GetSafeNormal();
+	for (int32 Index = 0; Index < HeartRoots.Num(); ++Index)
+	{
+		USplineMeshComponent* Root = HeartRoots[Index];
+		Root->SetVisibility(bShown);
+		if (bShown)
+		{
+			const float Angle = (Index + 0.35f * FMath::Sin(Index * 5.1f)) * UE_TWO_PI / HeartRoots.Num();
+			const FVector Out = Across * FMath::Cos(Angle) + Up * FMath::Sin(Angle);
+			const FVector Turn = FVector::CrossProduct(Front, Out);
+			const float Long = (8.0f + 5.0f * FMath::Abs(FMath::Sin(Index * 2.3f))) * Knot;
+			Lay(Root, Heart + Front * 1.0f - Out * 1.5f, (Out + Turn * 0.9f + Front * 0.5f) * Long, Heart + Out * Long - Front * (1.5f + Long * 0.28f), (Out - Turn * 0.7f - Front * 0.6f) * Long, 0.42f * Knot, 0.07f);
+		}
+	}
+	if (HeartGlow != nullptr)
+	{
+		HeartGlow->SetVisibility(bShown);
+		HeartGlow->SetWorldLocation(Heart - Front * 0.5f);
+		HeartGlow->SetWorldScale3D(FVector(FMath::Max(0.06f * Knot, 0.001f)));
+		VaelEffects::SetLookGlow(HeartGlow, (2.0f + 5.0f * Beat) * Knot);
+	}
 
 	for (int32 Arm = 0; Arm < 2; ++Arm)
 	{
 		const TCHAR* Suffix = Arm == 0 ? TEXT("_l") : TEXT("_r");
+		const FVector Shoulder = Body->GetSocketLocation(FName(FString(TEXT("upperarm")) + Suffix));
 		const FVector Elbow = Body->GetSocketLocation(FName(FString(TEXT("lowerarm")) + Suffix));
 		const FVector Wrist = Body->GetSocketLocation(FName(FString(TEXT("hand")) + Suffix));
 		const FVector Forearm = (Wrist - Elbow).GetSafeNormal();
+		const FVector Outward = ((Shoulder - Throat) * FVector(1.0f, 1.0f, 0.0f)).GetSafeNormal();
 
 		// The head looks where she aims; it shivers with the pressure of the fire
 		const bool bLit = IsArmLit(Arm);
-		FVector Way = FMath::Lerp(Forearm, Aim.IsNearlyZero() ? Forearm : Aim, 0.85f * Grown).GetSafeNormal();
+		FVector Way = Aim.IsNearlyZero() ? Forearm : FMath::Lerp(Forearm, Aim, 0.95f).GetSafeNormal();
 		if (bLit)
 		{
 			Way = (Way + FVector(0.0f, 0.0f, 0.012f * FMath::Sin(Time * 37.0f + Arm)) + FVector::CrossProduct(FVector::UpVector, Way) * 0.012f * FMath::Sin(Time * 29.0f + Arm * 2.0f)).GetSafeNormal();
 		}
 		Ways[Arm] = Way;
+
+		// The neck: out of the hand, bowed up and outwards like a snake, the fire pushes it back a little. Walls make it shorter
+		float Neck = Settings->FlameNeckLength;
+		FHitResult Wall;
+		const FCollisionQueryParams Query(SCENE_QUERY_STAT(VaelFlameNeck), false, Character);
+		if (GetWorld()->LineTraceSingleByObjectType(Wall, Wrist, Wrist + Way * (Neck + 60.0f), FCollisionObjectQueryParams(ECC_WorldStatic), Query))
+		{
+			Neck = FMath::Max(Wall.Distance - 60.0f, 8.0f);
+		}
+		const float Sway = FMath::Sin(Time * 2.1f + Arm * 2.4f);
+		const FVector NeckEnd = Wrist + Way * (Neck - JawOpen * 5.0f) + Outward * (9.0f + 2.5f * Sway) + FVector(0.0f, 0.0f, 10.0f + 2.5f * FMath::Cos(Time * 1.7f + Arm));
+		const FVector Path[] = {
+			Heart,
+			FMath::Lerp(Heart, Shoulder, 0.5f) + Front * (ChestDepth + Skin) + Up * 3.0f,
+			Shoulder + Front * (3.0f + Skin) + Up * 2.0f,
+			FMath::Lerp(Shoulder, Elbow, 0.55f),
+			Elbow,
+			FMath::Lerp(Elbow, Wrist, 0.95f),
+			Wrist + Forearm * Neck * 0.14f + Way * Neck * 0.2f + Outward * 5.0f + FVector(0.0f, 0.0f, Neck * 0.12f),
+			Wrist + Way * Neck * 0.68f + Outward * 13.0f + FVector(0.0f, 0.0f, Neck * 0.17f + 3.0f * Sway),
+			NeckEnd
+		};
+		// How far from the middle the strands lie and how thick they are, at each of the points
+		constexpr float Wides[] = { 1.2f, 3.4f, 6.0f, 6.0f, 5.8f, 6.0f, 7.0f, 6.8f, 6.6f };
+		constexpr float Thicks[] = { 0.18f, 0.32f, 0.48f, 0.56f, 0.58f, 0.62f, 0.72f, 0.68f, 0.62f };
+		constexpr int32 Last = UE_ARRAY_COUNT(Path) - 1;
+		static_assert(UE_ARRAY_COUNT(Path) - 1 == HeadStrandPieces && UE_ARRAY_COUNT(Wides) == UE_ARRAY_COUNT(Path) && UE_ARRAY_COUNT(Thicks) == UE_ARRAY_COUNT(Path));
+		const auto Middle = [&Path](float Share)
+		{
+			const float At = FMath::Clamp(Share, 0.0f, 1.0f) * Last;
+			const int32 K = FMath::Min(FMath::FloorToInt(At), Last - 1);
+			const FVector P0 = K > 0 ? Path[K - 1] : 2.0f * Path[0] - Path[1];
+			const FVector P3 = K + 2 <= Last ? Path[K + 2] : 2.0f * Path[Last] - Path[Last - 1];
+			return FMath::CubicInterp(Path[K], (Path[K + 1] - P0) * 0.5f, Path[K + 1], (P3 - Path[K]) * 0.5f, At - K);
+		};
+		const auto Read = [](const float (&Values)[Last + 1], float Share)
+		{
+			const float At = FMath::Clamp(Share, 0.0f, 1.0f) * Last;
+			const int32 K = FMath::Min(FMath::FloorToInt(At), Last - 1);
+			return FMath::Lerp(Values[K], Values[K + 1], At - K);
+		};
+		const FVector Lean = (Front * 0.6f + FVector::UpVector * 0.8f).GetSafeNormal();
+		const auto On = [&](float Share, int32 Strand)
+		{
+			const FVector Along = (Middle(Share + 0.02f) - Middle(Share - 0.02f)).GetSafeNormal();
+			const FVector U = FVector::CrossProduct(Along, Lean).GetSafeNormal();
+			const FVector V = FVector::CrossProduct(Along, U);
+			const float Angle = Strand * UE_TWO_PI / HeadStrands + Share * 8.5f * (Strand % 2 == 0 ? 1.0f : 0.8f) * (Arm == 0 ? 1.0f : -1.0f);
+			return Middle(Share) + (U * FMath::Cos(Angle) + V * FMath::Sin(Angle)) * Read(Wides, Share) * (Strand == 0 ? 0.7f : 1.0f);
+		};
+
 		const FQuat Turn = FRotationMatrix::MakeFromXZ(Way, FVector::UpVector).ToQuat();
 		const float Scale = ArmSkullScale * FMath::Max(Grown, 0.02f);
-		const FTransform Skull(Turn, Wrist + Forearm * 3.0f - Way * 4.0f, FVector(Scale));
-		Skulls[Arm]->SetVisibility(bShown);
+		const FTransform Skull(Turn, Middle(Crept) + Way * 2.0f, FVector(Scale));
+		const bool bHead = bShown && Grown > 0.01f;
+		Skulls[Arm]->SetVisibility(bHead);
 		Skulls[Arm]->SetWorldTransform(Skull);
 		const float Open = JawOpen * (bLit ? 1.0f : 0.45f) * (27.0f + 2.0f * FMath::Sin(Time * 23.0f + Arm));
-		Jaws[Arm]->SetVisibility(bShown);
+		Jaws[Arm]->SetVisibility(bHead);
 		Jaws[Arm]->SetWorldTransform(FTransform(Turn * FRotator(-Open, 0.0f, 0.0f).Quaternion(), Skull.TransformPosition(SkullJawHinge), FVector(Scale)));
 		Mouths[Arm] = Skull.TransformPosition(MouthInSkull);
 		for (int32 Side = 0; Side < 2; ++Side)
 		{
 			if (UStaticMeshComponent* Eye = Eyes[Arm * 2 + Side])
 			{
-				Eye->SetVisibility(bShown);
+				Eye->SetVisibility(bHead);
 				Eye->SetWorldLocation(Skull.TransformPosition(EyeInSkull * FVector(1.0f, Side == 0 ? 1.0f : -1.0f, 1.0f)));
 				Eye->SetWorldScale3D(FVector(FMath::Max(0.028f * Grown, 0.001f)));
 				VaelEffects::SetLookGlow(Eye, (2.0f + 5.0f * JawOpen) * Grown);
 			}
 		}
 
-		// Strands of root wood wind from above the elbow into the neck of the skull
-		const FVector A = BodyFrame.InverseTransformPosition(Elbow - Forearm * 5.0f);
-		const FVector B = BodyFrame.InverseTransformPosition(Skull.TransformPosition(FVector(-4.0f, 0.0f, 0.0f)));
-		const FVector Axis = (B - A).GetSafeNormal();
-		FVector U, V;
-		Axis.FindBestAxisVectors(U, V);
-		const float Span = FVector::Dist(A, B);
-		const auto On = [&](float Share, int32 Strand)
+		// The nozzle: three splinters wound together to a point in the throat, the fire leaves between them
+		for (int32 Index = 0; Index < 3 && Nozzles.IsValidIndex(Arm * 3 + Index); ++Index)
 		{
-			const float Angle = Strand * UE_TWO_PI / HeadStrands + Share * 2.6f * (Strand % 2 == 0 ? 1.0f : 0.8f);
-			const float Wide = FMath::Lerp(5.2f, 7.4f, Share) * (Strand == 0 ? 0.8f : 1.0f);
-			return A + Axis * Span * Share + (U * FMath::Cos(Angle) + V * FMath::Sin(Angle)) * Wide;
-		};
+			USplineMeshComponent* Splinter = Nozzles[Arm * 3 + Index];
+			Splinter->SetVisibility(bHead && JawOpen > 0.05f);
+			const float Angle = Index * UE_TWO_PI / 3.0f;
+			const FVector Foot = Skull.TransformPosition(FVector(MouthInSkull.X - 34.0f, FMath::Cos(Angle) * 7.0f, MouthInSkull.Z + FMath::Sin(Angle) * 6.0f));
+			const FVector Tip = Skull.TransformPosition(MouthInSkull + FVector(-1.0f, FMath::Cos(Angle + 1.6f) * 1.6f, FMath::Sin(Angle + 1.6f) * 1.6f));
+			const FVector Span = Tip - Foot;
+			Lay(Splinter, Foot, Span * 1.1f + Skull.TransformVectorNoScale(FVector(0.0f, -FMath::Sin(Angle), FMath::Cos(Angle))) * 5.0f, Tip, Span * 0.8f, 0.34f * Grown, 0.07f * Grown);
+		}
+
 		for (int32 Index = 0; Index < HeadStrands * HeadStrandPieces; ++Index)
 		{
 			const int32 At = Arm * HeadStrands * HeadStrandPieces + Index;
@@ -764,21 +914,26 @@ void UVaelFireLimbComponent::UpdateHeads(float DeltaTime)
 				break;
 			}
 			USplineMeshComponent* Strand = Strands[At];
-			Strand->SetVisibility(bShown);
-			if (!bShown)
-			{
-				continue;
-			}
 			const int32 Number = Index / HeadStrandPieces;
 			constexpr float Step = 1.0f / HeadStrandPieces;
 			const float From = (Index % HeadStrandPieces) * Step;
-			const float To = From + Step;
-			const FVector StartWay = (On(From + 0.05f, Number) - On(From - 0.05f, Number)) * Step * 10.0f;
-			const FVector EndWay = (On(To + 0.05f, Number) - On(To - 0.05f, Number)) * Step * 10.0f;
-			Strand->SetStartAndEnd(On(From, Number), StartWay, On(To, Number), EndWay, false);
-			Strand->SetStartScale(FVector2D((From > 0.0f ? 0.46f : 0.3f) * Grown), false);
-			Strand->SetEndScale(FVector2D((To < 1.0f ? 0.46f : 0.62f) * Grown), false);
-			Strand->UpdateMesh();
+			// A little into the next piece, so no seam shows
+			const float To = FMath::Min(From + Step + 0.004f, Crept);
+			const bool bThere = bShown && To > From + 0.004f;
+			Strand->SetVisibility(bThere);
+			if (!bThere)
+			{
+				continue;
+			}
+			const float Part = To - From;
+			const FVector StartWay = (On(From + 0.01f, Number) - On(From - 0.01f, Number)) * Part * 50.0f;
+			const FVector EndWay = (On(To + 0.01f, Number) - On(To - 0.01f, Number)) * Part * 50.0f;
+			// Pointed where it still creeps on
+			const auto Thick = [&](float Share)
+			{
+				return Read(Thicks, Share) * FMath::Clamp((Crept * 1.12f - Share) / 0.12f, 0.08f, 1.0f) * (Number == 0 ? 1.15f : 1.0f) * FMath::Min(HeadGrow * 5.0f, 1.0f);
+			};
+			Lay(Strand, On(From, Number), StartWay, On(To, Number), EndWay, Thick(From), Thick(To));
 		}
 	}
 }
@@ -819,6 +974,20 @@ void UVaelFireLimbComponent::UpdateFire(float DeltaTime)
 			CardDebt[Arm] = 0.0f;
 		}
 
+		// The jet: a hard thin cone out of the nozzle, out in a blink, gone as fast when the pressure falls
+		JetGrow[Arm] = FMath::FInterpConstantTo(JetGrow[Arm], bLit ? 1.0f : 0.0f, DeltaTime, bLit ? 7.0f : 9.0f);
+		if (Jets[Arm] != nullptr)
+		{
+			Jets[Arm]->SetVisibility(JetGrow[Arm] > 0.01f);
+			const float Long = FMath::Max(Reach[Arm] * 0.9f * JetGrow[Arm], 1.0f) / 100.0f;
+			const float Wide = Long * Settings->FlameWiden / 0.16f * (1.0f + 0.05f * FMath::Sin(GetWorld()->GetTimeSeconds() * 43.0f + Arm));
+			Jets[Arm]->SetWorldTransform(FTransform(FRotationMatrix::MakeFromXZ(Ways[Arm], FVector::UpVector).ToQuat(), Mouths[Arm], FVector(Long, Wide, Wide)));
+			if (JetLooks[Arm] != nullptr)
+			{
+				JetLooks[Arm]->SetScalarParameterValue(TEXT("Staerke"), JetGrow[Arm] * (1.0f + 0.5f * WhiteHeat));
+			}
+		}
+
 		UVaelCloudCardsComponent* Cards = FireCards[Arm];
 		if (Cards == nullptr)
 		{
@@ -828,16 +997,16 @@ void UVaelFireLimbComponent::UpdateFire(float DeltaTime)
 		for (int32 Index = 0; Index < Flames[Arm].Num(); ++Index)
 		{
 			FFireCard& Card = Flames[Arm][Index];
-			float Step = DeltaTime;
+			float Step = FMath::Min(DeltaTime, 0.05f);
 			if (Card.Age < 0.0f && CardDebt[Arm] >= 1.0f)
 			{
 				CardDebt[Arm] -= 1.0f;
 				Card.Age = 0.0f;
 				Card.Life = FMath::FRandRange(0.42f, 0.62f);
-				const FVector Scatter = Side * FMath::FRandRange(-0.1f, 0.1f) + FVector::UpVector * FMath::FRandRange(-0.05f, 0.07f);
+				const FVector Scatter = (Side * FMath::FRandRange(-0.5f, 0.5f) + FVector::UpVector * FMath::FRandRange(-0.5f, 0.5f)) * Settings->FlameWiden;
 				Card.Velocity = (Ways[Arm] + Scatter).GetSafeNormal() * Settings->FlameReach / 0.36f * FMath::FRandRange(0.8f, 1.05f);
 				// Born somewhere on the way of this frame, out of the throat: otherwise the fire begins a step before the jaws
-				Card.Place = Mouths[Arm] - Ways[Arm] * 12.0f;
+				Card.Place = Mouths[Arm];
 				Step *= FMath::FRand();
 			}
 			if (Card.Age >= 0.0f)
@@ -851,9 +1020,9 @@ void UVaelFireLimbComponent::UpdateFire(float DeltaTime)
 				Cards->SetCard(Index, Card.Place, 1.0f, 0.0f);
 				continue;
 			}
-			// It leaves the jaws as a hard jet, slows, swells and rolls upwards
+			// High pressure: it leaves the nozzle as a thin hard jet that widens with the way, only far out it slows and rolls upwards
 			Card.Velocity *= FMath::Exp(-2.6f * Step);
-			Card.Velocity.Z += 520.0f * Step * Life;
+			Card.Velocity.Z += 620.0f * Step * FMath::Square(Life);
 			const FVector Next = Card.Place + Card.Velocity * Step;
 			if (FVector::DotProduct(Next - Mouths[Arm], Ways[Arm]) < Reach[Arm] - 15.0f)
 			{
@@ -861,12 +1030,15 @@ void UVaelFireLimbComponent::UpdateFire(float DeltaTime)
 			}
 			else
 			{
+				// Against a wall, or at the end of its reach, it spreads upwards
+				Card.Place += Ways[Arm] * FMath::Max(Reach[Arm] - 15.0f - FVector::DotProduct(Card.Place - Mouths[Arm], Ways[Arm]), 0.0f);
 				Card.Place.Z += 140.0f * Step;
 			}
-			const float Size = FMath::Lerp(22.0f, 165.0f, FMath::Pow(Life, 0.85f));
-			const float Solid = FMath::Min(0.45f + Life * 9.0f, 1.0f) * FMath::Pow(1.0f - Life, 0.8f);
+			const float Way = FMath::Max(FVector::DotProduct(Card.Place - Mouths[Arm], Ways[Arm]), 0.0f);
+			const float Size = 5.0f + Way * Settings->FlameWiden * 2.0f + 45.0f * FMath::Square(Life);
+			const float Solid = FMath::Clamp(Way / 160.0f, 0.0f, 1.0f) * FMath::Pow(1.0f - Life, 0.8f);
 			Cards->SetCard(Index, Card.Place, Size, Solid);
-			Cards->SetBrightness(Index, FMath::Lerp(1.7f, 0.6f, Life) * (1.0f + 0.9f * WhiteHeat));
+			Cards->SetBrightness(Index, FMath::Lerp(0.95f, 0.5f, Life) * (1.0f + 0.7f * WhiteHeat));
 		}
 		Cards->Commit();
 	}
@@ -929,11 +1101,12 @@ void UVaelFireLimbComponent::Burn(float DeltaTime)
 		for (TActorIterator<AVaelCharacterBase> It(GetWorld()); It; ++It)
 		{
 			// The flame starts thin and widens
+			// Who stands closer than the heads reach is in it too
 			const FVector To = It->GetActorLocation() - Mouths[Arm];
 			const float Ahead = To.X * Way.X + To.Y * Way.Y;
 			const float Body = It->GetSimpleCollisionRadius();
 			const float Aside = FMath::Abs(Way.X * To.Y - Way.Y * To.X) - Body;
-			if (*It == Character || Ahead < -20.0f || Ahead > Reach[Arm] + Body || Aside > 18.0f + Ahead * Settings->FlameWiden || FMath::Abs(To.Z) > 220.0f)
+			if (*It == Character || Ahead < -(Settings->FlameNeckLength + 40.0f) || Ahead > Reach[Arm] + Body || Aside > 18.0f + FMath::Max(Ahead, 0.0f) * Settings->FlameWiden || FMath::Abs(To.Z) > 220.0f)
 			{
 				continue;
 			}

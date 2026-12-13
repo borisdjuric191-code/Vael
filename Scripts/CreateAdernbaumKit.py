@@ -3,6 +3,8 @@
 #                                                           Vael_Quellen/Skilltree/Werkzeug/spiel_ast.html, the plants by pflanzenbilder.py
 #   /Game/Vael/Effects/Nebel/M_Vael_Drachenfeuerkarte        its fire: as M_Vael_Feuerkarte, orange rims, close to the camera too
 #   /Game/Vael/Effects/Nebel/M_Vael_Schwarzfeuerkarte        the cards of M_Vael_Feuerkarte as a dark flame with a violet edge
+#   /Game/Vael/Effects/Feuer/SM_Duesenstrahl, M_Vael_Duesenstrahl(_Schwarz)   the jet out of the nozzle in the mouth of a dragon
+#                                                           head: thin and hard at the hole, a widening cone (Tools/Feuerast/strahl_bauen.py)
 # Run with the editor closed:
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/CreateAdernbaumKit.py" -AllowCommandletRendering
 
@@ -89,4 +91,97 @@ def build_fire(name, black):
 
 build_fire("M_Vael_Drachenfeuerkarte", False)
 build_fire("M_Vael_Schwarzfeuerkarte", True)
+
+JET = "/Game/Vael/Effects/Feuer"
+
+JET_CODE = """
+float Face = abs(dot(normalize(Parameters.WorldNormal), Parameters.CameraVector));
+float Body = pow(saturate(Face), lerp(0.8, 1.7, V));
+float Noise = N1 * 0.62 + N2 * 0.55;
+// whole and hard at the hole, torn into flames further out
+float Torn = saturate((Noise - lerp(-0.3, 0.85, pow(V, 0.5))) * lerp(5.0, 2.6, V));
+float Tail = pow(saturate((1.0 - V) * 1.25), 1.6) * saturate(V * 60.0 + 0.35);
+float Amount = Body * Torn * Tail * Solid;
+float Heat = saturate(1.0 - V * 2.3 + (Noise - 0.55) * 1.1);
+// the knots of pressure just behind the hole
+float Knots = 1.0 + 0.7 * exp(-V * 7.0) * sin(V * 95.0 - T * 9.0);
+"""
+JET_FIRE = JET_CODE + """
+float3 Colour = lerp(float3(0.9, 0.13, 0.012), float3(1.0, 0.42, 0.07), saturate(Heat * 1.7));
+Colour = lerp(Colour, float3(1.0, 0.74, 0.34), saturate(Heat * Heat * 1.5 - 0.35)) * Tint;
+return float4(Colour * Amount * Knots * (0.5 + 1.0 * exp(-V * 14.0)) * Glow, Amount);
+"""
+JET_BLACK = JET_CODE + """
+float Rim = saturate(1.0 - abs(Noise - 0.45) * 5.0) + 0.6 * exp(-V * 9.0);
+float A = saturate(Amount * 1.7);
+return float4((Tint * Rim * Glow * Knots + 0.003) * A, A);
+"""
+
+
+def build_jet(name, black):
+    path = JET + "/" + name
+    if assets.does_asset_exist(path):
+        material = unreal.load_asset(path)
+        library.delete_all_material_expressions(material)
+    else:
+        material = tools.create_asset(name, JET, unreal.Material, unreal.MaterialFactoryNew())
+    material.set_editor_property("blend_mode", unreal.BlendMode.BLEND_ALPHA_COMPOSITE if black else unreal.BlendMode.BLEND_ADDITIVE)
+    material.set_editor_property("shading_model", unreal.MaterialShadingModel.MSM_UNLIT)
+    material.set_editor_property("two_sided", True)
+    g = Graph(material)
+    noise_texture = unreal.load_asset("/Game/Vael/Effects/Feuer/T_Feuer_Rauschen")
+
+    def streaks(u, v, speed):
+        uv = g.node(unreal.MaterialExpressionTextureCoordinate, 6, u_tiling=u, v_tiling=v)
+        pan = g.node(unreal.MaterialExpressionPanner, 5, speed_x=0.07, speed_y=-speed)
+        g.link(uv, pan, "Coordinate")
+        texture = g.node(unreal.MaterialExpressionTextureSample, 4, texture=noise_texture)
+        texture.set_editor_property("sampler_type", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS if not noise_texture.get_editor_property("srgb") else unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+        g.link(pan, texture, "UVs")
+        mask = g.node(unreal.MaterialExpressionComponentMask, 3, r=True, g=False, b=False, a=False)
+        g.link(texture, mask, "", "RGB")
+        return mask
+
+    along = g.node(unreal.MaterialExpressionComponentMask, 4, r=False, g=True, b=False, a=False)
+    g.link(g.node(unreal.MaterialExpressionTextureCoordinate, 6), along, "")
+    tint = g.node(unreal.MaterialExpressionComponentMask, 3, r=True, g=True, b=True, a=False)
+    g.link(g.color("Farbe", unreal.LinearColor(0.2, 0.035, 0.55, 1.0) if black else unreal.LinearColor(1.0, 1.0, 1.0, 1.0), 4), tint, "")
+    inputs = [("V", along), ("N1", streaks(2.0, 0.8, 2.6)), ("N2", streaks(3.0, 1.9, 4.4)), ("T", g.node(unreal.MaterialExpressionTime, 4)),
+              ("Solid", g.scalar("Staerke", 1.0, 4)), ("Glow", g.scalar("Leuchten", 0.3 if black else 0.55, 4)), ("Tint", tint)]
+    code = g.node(unreal.MaterialExpressionCustom, 2, code=JET_BLACK if black else JET_FIRE, output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT4, description="Duesenstrahl")
+    slots = []
+    for title, _ in inputs:
+        slot = unreal.CustomInput()
+        slot.set_editor_property("input_name", title)
+        slots.append(slot)
+    code.set_editor_property("inputs", slots)
+    for title, source in inputs:
+        g.link(source, code, title)
+    colour = g.node(unreal.MaterialExpressionComponentMask, 1, r=True, g=True, b=True, a=False)
+    g.link(code, colour, "")
+    library.connect_material_property(colour, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
+    if black:
+        solid = g.node(unreal.MaterialExpressionComponentMask, 1, r=False, g=False, b=False, a=True)
+        g.link(code, solid, "")
+        library.connect_material_property(solid, "", unreal.MaterialProperty.MP_OPACITY)
+    library.recompile_material(material)
+    assets.save_loaded_asset(material, False)
+    return material
+
+
+options = unreal.FbxImportUI()
+for key, value in (("import_mesh", True), ("import_as_skeletal", False), ("mesh_type_to_import", unreal.FBXImportType.FBXIT_STATIC_MESH), ("import_materials", False), ("import_textures", False)):
+    options.set_editor_property(key, value)
+options.static_mesh_import_data.set_editor_property("auto_generate_collision", False)
+options.static_mesh_import_data.set_editor_property("normal_import_method", unreal.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
+task = unreal.AssetImportTask()
+for key, value in (("filename", os.path.join(HERE, "Data", "Feuerast", "SM_Duesenstrahl.fbx")), ("destination_path", JET), ("destination_name", "SM_Duesenstrahl"), ("replace_existing", True), ("automated", True), ("save", False), ("options", options)):
+    task.set_editor_property(key, value)
+unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
+jet = unreal.load_asset(JET + "/SM_Duesenstrahl")
+jet.set_material(0, build_jet("M_Vael_Duesenstrahl", False))
+build_jet("M_Vael_Duesenstrahl_Schwarz", True)
+assets.save_loaded_asset(jet, False)
+box = jet.get_bounding_box()
+unreal.log_warning("[Adernbaum] jet from {} to {}".format(box.min, box.max))
 unreal.log_warning("[Adernbaum] DONE")

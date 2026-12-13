@@ -815,6 +815,20 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
 	float FlameLight = 24.0f;
 
+	/** How far the necks of wood shoot out beyond her hands, in cm */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float FlameNeckLength = 85.0f;
+
+	/** The jet out of the nozzle in the mouth: a cone 1 m long, and its looks (Scripts/CreateAdernbaumKit.py) */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames")
+	TSoftObjectPtr<UStaticMesh> FlameJetMesh;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames")
+	TSoftObjectPtr<UMaterialInterface> FlameJetMaterial;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames")
+	TSoftObjectPtr<UMaterialInterface> BlackJetMaterial;
+
 	/** Cards of the red and golden fire from the dragon heads (Scripts/CreateAdernbaumKit.py) */
 	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames")
 	TSoftObjectPtr<UMaterialInterface> DragonFireCardMaterial;

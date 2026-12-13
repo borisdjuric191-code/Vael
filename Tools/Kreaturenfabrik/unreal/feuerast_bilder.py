@@ -186,12 +186,28 @@ def schritte():
             yield 16.0
         befehl("VaelFeuerast zu")
         befehl("VaelFeuerast flammen 5")
-        stelle(230.0, 120.0, 50.0, 30.0, 30.0)
-        yield 0.28
-        yield from foto(wer + "_koepfe_wachsen")
-        stelle(170.0, 90.0, 60.0, 40.0, 25.0)
-        yield 0.6
+        yield 9.0
+        befehl("VaelFeuerast flammen 3")
+        stelle(105.0, 0.0, 120.0, 5.0, 42.0)
+        yield 0.12
+        yield from foto(wer + "_herz_waechst")
+        yield 0.7
+        yield from foto(wer + "_herz")
+        yield 14.0
+        befehl("VaelFeuerast flammen 4")
+        stelle(330.0, 230.0, 90.0, 90.0, 25.0)
+        yield 1.1
         yield from foto(wer + "_koepfe_nah")
+        stelle(225.0, 120.0, 50.0, 175.0, 48.0)
+        yield 0.2
+        yield from foto(wer + "_duese")
+        yield 14.0
+        befehl("VaelFeuerast rinde")
+        yield 2.0
+        befehl("VaelFeuerast flammen 4")
+        stelle(330.0, 230.0, 90.0, 90.0, 25.0)
+        yield 1.6
+        yield from foto(wer + "_rinde_koepfe")
     if "seite" in SZENEN:
         befehl("VaelFeuerast zu")
         unreal.SystemLibrary.execute_console_command(welt, "ShowHUD", pc)
