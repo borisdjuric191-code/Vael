@@ -514,6 +514,7 @@ public:
 	/** Plants the player can sow now (researched, seeds in the bag), in the order of the garden */
 	TArray<FName> GetSowChoices() const;
 	int32 GetSowSelection() const { return SowSelection; }
+	void SetSowSelection(int32 Index) { SowSelection = FMath::Clamp(Index, 0, FMath::Max(GetSowChoices().Num() - 1, 0)); }
 
 	/** On the seed page: the shadow form is chosen instead of the light form */
 	bool IsSowingShadow() const { return bSowShadow; }

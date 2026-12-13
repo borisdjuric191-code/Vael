@@ -207,6 +207,17 @@ public:
 	UPROPERTY()
 	TSet<FName> ResearchedPlants;
 
+	/** Plants that have bloomed in a garden once, light and shadow form: their buds in the Adernbaum are open */
+	UPROPERTY()
+	TSet<FName> BloomedLight;
+
+	UPROPERTY()
+	TSet<FName> BloomedShadow;
+
+	/** False in saves from before blooms were kept: there everything researched counts as bloomed */
+	UPROPERTY()
+	bool bBloomsKept = false;
+
 	/** What grows in the pot, none while it is empty, and the seconds it still needs */
 	UPROPERTY()
 	FName PotPlant;

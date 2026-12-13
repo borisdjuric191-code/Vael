@@ -51,7 +51,8 @@ public:
 	UFUNCTION(Exec)
 	void VaelLearnAll();
 
-	/** Seed garden: gives the player five surprise seeds; with "alles" every plant is researched and its seeds are handed out. Example: VaelSaat alles */
+	/** Seed garden: gives the player five surprise seeds; with "alles" every plant is researched and its seeds are handed out. "blueht" opens
+	 *  every bud as if the plants had bloomed, "stand" logs what is known. Example: VaelSaat alles */
 	UFUNCTION(Exec)
 	void VaelSaat(const FString& What);
 

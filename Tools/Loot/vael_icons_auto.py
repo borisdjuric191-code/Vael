@@ -149,6 +149,18 @@ def seeds(color, seed):
         blob("s%d" % k, mat, Vector((math.cos(a) * r, math.sin(a) * r, 0.12 + random.uniform(0, 0.15))), (0.12, 0.09, 0.16), rough=0.1, seed=k, subdiv=2)
 
 
+def plant_seeds(color, seed):
+    """Seeds of one plant to sow: three big ones that fill the field, dark at the tip, each a little different"""
+    random.seed(seed)
+    tall, wide = random.uniform(0.42, 0.62), random.uniform(0.27, 0.36)
+    for k, (x, y) in enumerate(((-0.34, 0.2), (0.4, 0.22), (0.08, -0.5))):
+        tone = random.uniform(0.4, 0.75)
+        mat = material("seed%d" % k, tuple(c * tone + 0.03 for c in color), rough=0.4)
+        blob("s%d" % k, mat, Vector((x, y, tall * 0.8)), (wide, wide * 0.85, tall * random.uniform(0.9, 1.1)), rough=0.16, seed=seed * 7 + k, subdiv=4)
+        tip = material("tip%d" % k, tuple(c * 0.12 + 0.015 for c in color), rough=0.8)
+        blob("t%d" % k, tip, Vector((x, y, tall * 1.7)), (wide * 0.42, wide * 0.4, tall * 0.22), rough=0.3, seed=k, subdiv=3)
+
+
 def leaves(color, count, seed, petal=False):
     random.seed(seed)
     mat = material("leaf", color, rough=0.6)
@@ -236,6 +248,8 @@ def build(entry, index):
         potion(color, entry["rarity"])
     elif "Kristall" in name or "quarz" in name.lower():
         crystal(color, index)
+    elif "DA_Material_Samen_" in entry["asset"]:
+        plant_seeds(color, index)
     elif kind == "SEED" or "Samen" in name or "saat" in name.lower():
         seeds(color, index)
     elif kind == "LEAF":

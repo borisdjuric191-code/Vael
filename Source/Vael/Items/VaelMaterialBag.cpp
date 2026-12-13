@@ -2,6 +2,7 @@
 
 #include "Items/VaelMaterialBag.h"
 #include "Save/VaelSaveSubsystem.h"
+#include "Items/VaelBrewing.h"
 #include "Items/VaelPotionEffects.h"
 #include "Nature/VaelGarden.h"
 #include "Player/VaelCharacter.h"
@@ -123,7 +124,7 @@ TArray<FVaelMaterialStack> UVaelMaterialBag::GetStacks() const
 	return Stacks;
 }
 
-void UVaelMaterialBag::GiveToGroup(const AActor* Source, const TArray<FVaelLootEntry>& Loot)
+void UVaelMaterialBag::GiveToGroup(const AActor* Source, const TArray<FVaelLootEntry>& Loot, bool bFromEnemy)
 {
 	UWorld* World = Source != nullptr ? Source->GetWorld() : nullptr;
 	if (World == nullptr)
@@ -142,17 +143,20 @@ void UVaelMaterialBag::GiveToGroup(const AActor* Source, const TArray<FVaelLootE
 
 		// Loot with a model falls to the ground, one copy per player in a small ring, and waits to be picked up
 		const bool bOnGround = Material->LiesOnGround();
+		const bool bForFloromant = !bFromEnemy || FVaelBrewing::IsForKitchen(Material);
+		bool bGiven = false;
 		int32 PlayerIndex = 0;
 		const float Turn = FMath::FRandRange(0.0f, UE_TWO_PI);
 		for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
 		{
 			const APlayerController* PlayerController = It->Get();
 			AVaelCharacter* Player = PlayerController != nullptr ? PlayerController->GetPawn<AVaelCharacter>() : nullptr;
-			if (Player == nullptr)
+			if (Player == nullptr || (!bForFloromant && Player->IsFloromant()))
 			{
 				continue;
 			}
 
+			bGiven = true;
 			if (bOnGround)
 			{
 				const float Angle = Turn + PlayerIndex++ * UE_TWO_PI / 4.0f;
@@ -165,7 +169,7 @@ void UVaelMaterialBag::GiveToGroup(const AActor* Source, const TArray<FVaelLootE
 			}
 		}
 
-		if (bOnGround)
+		if (bOnGround || !bGiven)
 		{
 			continue;
 		}

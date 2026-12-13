@@ -32,6 +32,7 @@
 #include "Items/VaelMaterial.h"
 #include "Items/VaelMaterialBag.h"
 #include "Items/VaelPickupOrb.h"
+#include "Nature/VaelGarden.h"
 #include "Magic/VaelFloatingGrimoireComponent.h"
 #include "Magic/VaelClayGolem.h"
 #include "Magic/VaelFormula.h"
@@ -747,7 +748,7 @@ void AVaelCreature::DropLoot()
 		Entries.Add(UVaelWorldSettings::Get()->MarkedLoot);
 	}
 
-	UVaelMaterialBag::GiveToGroup(this, Entries);
+	UVaelMaterialBag::GiveToGroup(this, Entries, true);
 
 	// Gear is personal: rolled for every player, lying in their color
 	int32 PlayerIndex = 0;
@@ -763,6 +764,31 @@ void AVaelCreature::DropLoot()
 		if (Player->IsEngineer())
 		{
 			Player->GetEngineer()->FindPlan(ActiveData->GuaranteedItems > 0 ? 1.0f : bElite ? 0.6f : 0.2f);
+		}
+
+		// The Floromant wears no gear and finds seeds instead, of plants that have bloomed in the garden before
+		if (Player->IsFloromant())
+		{
+			if (const UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(this))
+			{
+				const UVaelGardenSettings* GardenSettings = UVaelGardenSettings::Get();
+				const bool bBoss = ActiveData->Rank == EVaelCreatureRank::Boss || ActiveData->GuaranteedItems > 0;
+				const float SeedChance = (bElite ? GardenSettings->EliteSeedChance : GardenSettings->EnemySeedChance) * (bMarked ? 2.0f : 1.0f);
+
+				// What it resists most is what it is made of
+				TOptional<EVaelElement> Element;
+				float Least = 1.0f;
+				for (const TPair<EVaelElement, float>& Multiplier : ActiveData->ElementMultipliers)
+				{
+					if (Multiplier.Value < Least)
+					{
+						Least = Multiplier.Value;
+						Element = Multiplier.Key;
+					}
+				}
+				Garden->GiveEnemySeeds(Player, this, bBoss ? 0.0f : SeedChance, bBoss ? GardenSettings->BossSeeds : 0, Element);
+			}
+			continue;
 		}
 
 		const float ItemChance = bElite ? FMath::Max(ActiveData->ItemDropChance, UVaelWorldSettings::Get()->EliteItemDropChance) : ActiveData->ItemDropChance;

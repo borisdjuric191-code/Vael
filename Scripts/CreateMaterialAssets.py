@@ -297,6 +297,21 @@ MATERIALS = [
         ("Dracheneibluete", "Dracheneiblüte", "Wurzelforst", "Eine heiße Schuppe mit einem glühenden Riss. Wer sie ans Ohr hält, hört es klopfen.", "ff7a20"),
         ("Wetterkerze", "Wetterkerze", "Sturmzinnen", "Ein verkohlter Docht mit einem Tropfen Harz. Vor einem Gewitter fängt er an zu glimmen.", "ff8a28"),
     )],
+    # Seeds of the plants with an arm that had none yet: loot of the Floromant and sowable in the refugium (13.12.2026)
+    *[{
+        "asset": "DA_Material_Samen_" + asset,
+        "display_name": unreal.Text(name + "-Samen"),
+        "description": unreal.Text(text + " Lässt sich säen, sobald die Pflanze erforscht ist."),
+        "region": unreal.Text(region),
+        "color": color(hex_code),
+    } for asset, name, region, text, hex_code in (
+        ("Glutdistel", "Glutdistel", "Aschenmark", "Ein stachliges Korn mit einem Funken darin. Es sticht und wärmt zugleich.", "ff5a1a"),
+        ("Harzkolben", "Harzkolben", "Wurzelforst", "Ein Korn in einem Tropfen Harz. Wer es ans Feuer hält, hört es zischen.", "ff9a3a"),
+        ("Wachbeere", "Wachbeere", "Wurzelforst", "Eine kleine Beere mit einem dunklen Punkt, der einem nachsieht.", "4ad0c0"),
+        ("Schnappwurz", "Schnappwurz", "Wurzelforst", "Zwei Schalen, fest geschlossen. Sie schnappen zu, wenn man sie kitzelt.", "e86a5a"),
+        ("Feenragwurz", "Feenragwurz", "Wurzelforst", "Feiner Samenstaub in einer Hülle wie zwei gefaltete Flügel.", "d8e8b0"),
+        ("Mondtraufe", "Mondtraufe", "Wurzelforst", "Eine blasse Schote. Nachts rinnt ein Tropfen Licht an ihr herab.", "f0b8d0"),
+    )],
     {
         "asset": "DA_Material_Kelchfleisch",
         "display_name": unreal.Text("Kelchfleisch"),

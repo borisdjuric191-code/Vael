@@ -180,6 +180,28 @@ bool FVaelBrewing::Brew(AVaelCharacter* Player, const FVaelRecipe& Recipe)
 	return true;
 }
 
+bool FVaelBrewing::IsForKitchen(const UVaelMaterial* Material)
+{
+	if (Material == nullptr)
+	{
+		return false;
+	}
+	for (const int32 Tab : { 1, 2, 4 })		// potions, crystals, seeds
+	{
+		if (UVaelMaterialBag::IsInTab(Material, Tab))
+		{
+			return true;
+		}
+	}
+	const FSoftObjectPath Path(Material);
+	return (Material->IsIngredient() && Material->Kind != EVaelIngredientKind::Part)
+		|| Path == ::Material(TEXT("Ordenssiegel")).ToSoftObjectPath()
+		|| GetRecipes().ContainsByPredicate([&Path](const FVaelRecipe& Recipe)
+		{
+			return Recipe.Ingredients.ContainsByPredicate([&Path](const TSoftObjectPtr<UVaelMaterial>& Ingredient) { return Ingredient.ToSoftObjectPath() == Path; });
+		});
+}
+
 bool FVaelBrewing::IsOwnCraft(const AVaelCharacter* Player, EVaelBrewCraft Craft)
 {
 	if (Player == nullptr)

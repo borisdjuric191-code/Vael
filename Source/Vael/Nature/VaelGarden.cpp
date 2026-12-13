@@ -78,6 +78,33 @@ namespace
 		Entry.MaxCount = Count;
 		return Entry;
 	}
+
+	/** One plant by weight, null if every weight is 0 */
+	const FVaelSeedPlant* PickWeighted(const TArray<FVaelSeedPlant>& Plants, TFunctionRef<float(const FVaelSeedPlant&)> Weight)
+	{
+		float Total = 0.0f;
+		for (const FVaelSeedPlant& Plant : Plants)
+		{
+			Total += Weight(Plant);
+		}
+		const FVaelSeedPlant* Picked = nullptr;
+		float Roll = FMath::FRand() * Total;
+		for (const FVaelSeedPlant& Plant : Plants)
+		{
+			const float Share = Weight(Plant);
+			if (Share <= 0.0f)
+			{
+				continue;
+			}
+			Picked = &Plant;
+			Roll -= Share;
+			if (Roll <= 0.0f)
+			{
+				break;
+			}
+		}
+		return Picked;
+	}
 }
 
 UVaelGardenSettings::UVaelGardenSettings()
@@ -132,6 +159,53 @@ UVaelGardenSettings::UVaelGardenSettings()
 	Add(TEXT("Hainschoessling"), LOCTEXT("Hainschoessling", "Hainschössling"), TEXT("Wundtrieb"), LOCTEXT("Wundtrieb", "Wundtrieb"), EVaelPlantRarity::Legendary, 0.15f, FLinearColor(1.0f, 0.88f, 0.4f), 3200.0f,
 		{ TEXT("Hainblatt"), TEXT("Lichttropfen") }, { TEXT("Narbenholz"), TEXT("Narbensaft") });
 
+	// The plants of the other regions that have an arm of the Floromant (Boris 2026-12-13). They have no ingredients for the
+	// kitchen yet, so their harvest gives seeds.
+	struct FMore { const TCHAR* Id; FText Name; FText Shadow; const TCHAR* Region; EVaelPlantRarity Rarity; float Chance; FLinearColor Glow; };
+	const EVaelPlantRarity Common = EVaelPlantRarity::Common, Special = EVaelPlantRarity::Special, Rare = EVaelPlantRarity::Rare, Legendary = EVaelPlantRarity::Legendary;
+	const FMore More[] = {
+		{ TEXT("Glutdistel"), LOCTEXT("Glutdistel", "Glutdistel"), FText(), TEXT("Aschenmark"), Common, 1.0f, FLinearColor(1.0f, 0.35f, 0.08f) },
+		{ TEXT("Harzkolben"), LOCTEXT("Harzkolben", "Harzkolben"), LOCTEXT("Pechkolben", "Pechkolben"), TEXT("Wurzelforst"), Common, 0.9f, FLinearColor(1.0f, 0.55f, 0.15f) },
+		{ TEXT("Wachbeere"), LOCTEXT("Wachbeere", "Wachbeere"), LOCTEXT("Lauerbeere", "Lauerbeere"), TEXT("Wurzelforst"), Common, 0.9f, FLinearColor(1.0f, 0.6f, 0.45f) },
+		{ TEXT("Schnappwurz"), LOCTEXT("Schnappwurz", "Schnappwurz"), LOCTEXT("Wuergmaul", "Würgmaul"), TEXT("Wurzelforst"), Common, 0.8f, FLinearColor(1.0f, 0.5f, 0.4f) },
+		{ TEXT("Feenragwurz"), LOCTEXT("Feenragwurz", "Feenragwurz"), LOCTEXT("Stichragwurz", "Stichragwurz"), TEXT("Wurzelforst"), Special, 0.8f, FLinearColor(0.8f, 1.0f, 0.75f) },
+		{ TEXT("Mondtraufe"), LOCTEXT("Mondtraufe", "Mondtraufe"), FText(), TEXT("Wurzelforst"), Rare, 0.4f, FLinearColor(1.0f, 0.7f, 0.85f) },
+		{ TEXT("Raureifdorn"), LOCTEXT("Raureifdorn", "Raureifdorn"), LOCTEXT("Frostbiss", "Frostbiss"), TEXT("Sturmzinnen"), Common, 0.9f, FLinearColor(0.7f, 0.85f, 1.0f) },
+		{ TEXT("Blitzbart"), LOCTEXT("Blitzbart", "Blitzbart"), LOCTEXT("Aschbart", "Aschbart"), TEXT("Sturmzinnen"), Common, 0.9f, FLinearColor(0.7f, 0.9f, 1.0f) },
+		{ TEXT("Kliffsegel"), LOCTEXT("Kliffsegel", "Kliffsegel"), LOCTEXT("Sturzsegel", "Sturzsegel"), TEXT("Sturmzinnen"), Common, 0.9f, FLinearColor(1.0f, 0.85f, 0.45f) },
+		{ TEXT("Glasurbluete"), LOCTEXT("Glasurbluete", "Glasurblüte"), LOCTEXT("Scherbenbluete", "Scherbenblüte"), TEXT("Sturmzinnen"), Common, 0.8f, FLinearColor(1.0f, 0.65f, 0.7f) },
+		{ TEXT("Orgelrohr"), LOCTEXT("Orgelrohr", "Orgelrohr"), LOCTEXT("Klagerohr", "Klagerohr"), TEXT("Sturmzinnen"), Special, 0.8f, FLinearColor(1.0f, 0.55f, 0.45f) },
+		{ TEXT("Firnlilie"), LOCTEXT("Firnlilie", "Firnlilie"), LOCTEXT("Firngrab", "Firngrab"), TEXT("Sturmzinnen"), Special, 0.8f, FLinearColor(0.5f, 0.95f, 0.9f) },
+		{ TEXT("Firnglut"), LOCTEXT("Firnglut", "Firnglut"), FText(), TEXT("Sturmzinnen"), Rare, 0.4f, FLinearColor(1.0f, 0.6f, 0.3f) },
+		{ TEXT("Schweigedorn"), LOCTEXT("Schweigedorn", "Schweigedorn"), LOCTEXT("Schweigedorn", "Schweigedorn"), TEXT("Sturmzinnen"), Rare, 0.4f, FLinearColor(0.75f, 0.1f, 0.3f) },
+		{ TEXT("Sturmauge"), LOCTEXT("Sturmauge", "Sturmauge"), LOCTEXT("Nidauge", "Nidauge"), TEXT("Sturmzinnen"), Legendary, 0.15f, FLinearColor(0.9f, 0.8f, 0.4f) },
+	};
+	for (const FMore& Entry : More)
+	{
+		Add(Entry.Id, Entry.Name, Entry.Id, Entry.Shadow, Entry.Rarity, Entry.Chance, Entry.Glow, 450.0f, {}, {});
+		FVaelSeedPlant& Plant = Plants.Last();
+		Plant.Region = Entry.Region;
+		Plant.Mesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Vael/Requisiten/%s/%s/SM_%s.SM_%s"), Entry.Region, Entry.Id, Entry.Id, Entry.Id)));
+		Plant.ShadowMesh.Reset();	// the light model under the overlay until they have their own
+	}
+	Plants.FindByPredicate([](const FVaelSeedPlant& Plant) { return Plant.Id == TEXT("Schweigedorn"); })->bShadowOnly = true;
+
+	// Limb of the Adernbaum and level of every plant (Vael_Quellen/Skilltree)
+	const auto Limb = [this](EVaelElement Element, std::initializer_list<TPair<const TCHAR*, int32>> Entries)
+	{
+		for (const TPair<const TCHAR*, int32>& Entry : Entries)
+		{
+			FVaelSeedPlant* Plant = Plants.FindByPredicate([&Entry](const FVaelSeedPlant& Other) { return Other.Id == Entry.Key; });
+			check(Plant != nullptr);
+			Plant->Element = Element;
+			Plant->Level = Entry.Value;
+		}
+	};
+	Limb(EVaelElement::Fire, { { TEXT("Glutdistel"), 1 }, { TEXT("Glimmklee"), 1 }, { TEXT("Harzkolben"), 12 }, { TEXT("Funkenmohn"), 13 }, { TEXT("Firnglut"), 44 } });
+	Limb(EVaelElement::Water, { { TEXT("Taublatt"), 1 }, { TEXT("Russrose"), 7 }, { TEXT("Milchstern"), 10 }, { TEXT("Wachbeere"), 12 }, { TEXT("Raureifdorn"), 24 }, { TEXT("Mondtraufe"), 31 }, { TEXT("Firnlilie"), 38 } });
+	Limb(EVaelElement::Earth, { { TEXT("Schlotwinde"), 4 }, { TEXT("Schnappwurz"), 15 }, { TEXT("Glasurbluete"), 28 }, { TEXT("Hainschoessling"), 30 }, { TEXT("Schweigedorn"), 44 } });
+	Limb(EVaelElement::Air, { { TEXT("Windhalm"), 3 }, { TEXT("Feenragwurz"), 24 }, { TEXT("Blitzbart"), 25 }, { TEXT("Kliffsegel"), 26 }, { TEXT("Orgelrohr"), 32 }, { TEXT("Sturmauge"), 50 } });
+
 	ShadowOverlay = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Effects/M_Vael_Schattenform.M_Vael_Schattenform")));
 
 	// The green around sown plants: a decal made by Scripts/CreateGardenMaterials.py, and moss and grass of the Megascans pack
@@ -166,38 +240,99 @@ const FVaelSeedPlant* UVaelGardenSubsystem::FindPlant(FName PlantId)
 	return UVaelGardenSettings::Get()->Plants.FindByPredicate([PlantId](const FVaelSeedPlant& Plant) { return Plant.Id == PlantId; });
 }
 
-FName UVaelGardenSubsystem::PickSurprise() const
+FName UVaelGardenSubsystem::PickSurprise(const AVaelCharacter* Planter) const
 {
 	const TArray<FVaelSeedPlant>& Plants = UVaelGardenSettings::Get()->Plants;
 
-	// While something is still unknown the seed becomes one of those; after that anything
-	const bool bAllKnown = !Plants.ContainsByPredicate([this](const FVaelSeedPlant& Plant) { return !Researched.Contains(Plant.Id); });
-	const auto Counts = [this, bAllKnown](const FVaelSeedPlant& Plant) { return bAllKnown || !Researched.Contains(Plant.Id); };
+	// Only what the planter is grown enough for and may sow; while something of that is still unknown the seed becomes one of
+	// those, after that anything
+	const int32 Level = Planter != nullptr ? Planter->GetLevel() : 1;
+	const bool bLightOath = Planter != nullptr && Planter->GetPath() == EVaelPath::Light;
+	const auto Fits = [Level, bLightOath](const FVaelSeedPlant& Plant) { return Plant.Level <= Level && !(bLightOath && Plant.bShadowOnly); };
+	const bool bAllKnown = !Plants.ContainsByPredicate([this, &Fits](const FVaelSeedPlant& Plant) { return Fits(Plant) && !IsResearched(Plant.Id); });
+	const auto Counts = [this, bAllKnown, &Fits](const FVaelSeedPlant& Plant) { return Fits(Plant) && (bAllKnown || !IsResearched(Plant.Id)); };
 
-	float Total = 0.0f;
-	for (const FVaelSeedPlant& Plant : Plants)
+	const FVaelSeedPlant* Picked = PickWeighted(Plants, [&Counts](const FVaelSeedPlant& Plant) { return Counts(Plant) ? Plant.Chance : 0.0f; });
+	return Picked != nullptr ? Picked->Id : FName(NAME_None);
+}
+
+bool UVaelGardenSubsystem::HasBloomed(FName PlantId, bool bShadow) const
+{
+	return (bShadow ? BloomedShadow : BloomedLight).Contains(PlantId) || (!bShadow && UVaelGardenSettings::Get()->StartPlants.Contains(PlantId));
+}
+
+int32 UVaelGardenSubsystem::GetNumBloomed() const
+{
+	return UVaelGardenSettings::Get()->Plants.FilterByPredicate([this](const FVaelSeedPlant& Plant) { return HasBloomed(Plant.Id); }).Num();
+}
+
+void UVaelGardenSubsystem::Bloom(FName PlantId, bool bShadow, const AActor* Source, bool bQuiet)
+{
+	const FVaelSeedPlant* Plant = FindPlant(PlantId);
+	if (Plant == nullptr || HasBloomed(PlantId, bShadow))
 	{
-		Total += Counts(Plant) ? Plant.Chance : 0.0f;
+		return;
 	}
 
-	FName Picked = NAME_None;
-	float Roll = FMath::FRand() * Total;
-	for (const FVaelSeedPlant& Plant : Plants)
+	const bool bNewPlant = !HasBloomed(PlantId);
+	(bShadow ? BloomedShadow : BloomedLight).Add(PlantId);
+	UE_LOG(LogVael, Log, TEXT("Garden: %s (%s) has bloomed for the first time"), *PlantId.ToString(), bShadow ? TEXT("shadow") : TEXT("light"));
+
+	if (!bQuiet)
 	{
-		if (!Counts(Plant))
+		UVaelNoticeSubsystem::Post(Source,
+			FText::Format(LOCTEXT("FirstBloom", "{0} blüht zum ersten Mal"), bShadow ? Plant->ShadowName : Plant->DisplayName),
+			bNewPlant ? LOCTEXT("FirstBloomDetail", "Ihre Knospe im Adernbaum ist offen. Ab jetzt lassen auch Gegner ihre Samen fallen.")
+				: LOCTEXT("SecondFormDetail", "Die zweite Hälfte ihrer Knospe im Adernbaum ist offen."),
+			bShadow ? UVaelGardenSettings::Get()->ShadowGlowColor : Plant->GlowColor, 6.0f);
+		UVaelSaveSubsystem::RequestSave(Source);
+	}
+}
+
+const FVaelSeedPlant* UVaelGardenSubsystem::PickEnemySeed(TOptional<EVaelElement> Element, const FString& Region) const
+{
+	const UVaelGardenSettings* Settings = UVaelGardenSettings::Get();
+	return PickWeighted(Settings->Plants, [this, Settings, &Element, &Region](const FVaelSeedPlant& Plant)
+	{
+		return !HasBloomed(Plant.Id) ? 0.0f : Plant.Chance
+			* (Element.IsSet() && Element.GetValue() == Plant.Element ? Settings->SameElementWeight : 1.0f)
+			* (Plant.Region == Region ? Settings->SameRegionWeight : 1.0f);
+	});
+}
+
+int32 UVaelGardenSubsystem::GiveEnemySeeds(AVaelCharacter* Player, const AActor* Enemy, float Chance, int32 Sure, TOptional<EVaelElement> Element) const
+{
+	if (Player == nullptr || Player->GetMaterialBag() == nullptr || Enemy == nullptr)
+	{
+		return 0;
+	}
+
+	const AVaelRegion* Region = AVaelRegion::GetRegionAt(Enemy->GetWorld(), Enemy->GetActorLocation());
+	const FString RegionName = Region != nullptr ? Region->GetRegionName().ToString() : FString();
+	int32 NumGiven = 0;
+	for (int32 Left = Sure + (FMath::FRand() < Chance ? 1 : 0); Left > 0; --Left)
+	{
+		const FVaelSeedPlant* Plant = PickEnemySeed(Element, RegionName);
+		const UVaelMaterial* Seed = Plant != nullptr ? VaelAssets::LoadOptional(Plant->Seed) : nullptr;
+		if (Seed == nullptr)
 		{
 			continue;
 		}
-
-		Picked = Plant.Id;
-		Roll -= Plant.Chance;
-		if (Roll <= 0.0f)
-		{
-			break;
-		}
+		Player->GetMaterialBag()->AddMaterial(Seed, 1);
+		UVaelCombatTextSubsystem::PostPickup(Enemy, Seed->DisplayName, Plant->GlowColor);
+		UE_LOG(LogVael, Log, TEXT("Garden: '%s' drops a seed of %s"), *GetNameSafe(Enemy), *Plant->Id.ToString());
+		++NumGiven;
 	}
+	return NumGiven;
+}
 
-	return Picked;
+const FVaelSeedPlant* UVaelGardenSubsystem::FindUnknownSeed(const AVaelCharacter* Player) const
+{
+	const UVaelMaterialBag* Bag = Player != nullptr ? Player->GetMaterialBag() : nullptr;
+	return Bag == nullptr ? nullptr : UVaelGardenSettings::Get()->Plants.FindByPredicate([this, Bag](const FVaelSeedPlant& Plant)
+	{
+		return !IsResearched(Plant.Id) && Bag->GetCount(VaelAssets::LoadOptional(Plant.Seed)) > 0;
+	});
 }
 
 void UVaelGardenSubsystem::Research(FName PlantId, const AActor* Source)
@@ -238,7 +373,7 @@ bool UVaelGardenSubsystem::CanSow(const AVaelCharacter* Player) const
 
 	for (const FVaelSeedPlant& Plant : UVaelGardenSettings::Get()->Plants)
 	{
-		if (Researched.Contains(Plant.Id) && Bag->GetCount(Plant.Seed.LoadSynchronous()) > 0)
+		if (IsResearched(Plant.Id) && Bag->GetCount(Plant.Seed.LoadSynchronous()) > 0)
 		{
 			return true;
 		}
@@ -264,7 +399,7 @@ AVaelSownPlant* UVaelGardenSubsystem::Sow(AVaelCharacter* Player)
 	int32 MostSeeds = 0;
 	for (const FVaelSeedPlant& Plant : Settings->Plants)
 	{
-		const UVaelMaterial* Seed = Researched.Contains(Plant.Id) ? Plant.Seed.LoadSynchronous() : nullptr;
+		const UVaelMaterial* Seed = IsResearched(Plant.Id) ? Plant.Seed.LoadSynchronous() : nullptr;
 		const int32 Count = Seed != nullptr ? Bag->GetCount(Seed) : 0;
 		if (Count > MostSeeds)
 		{
@@ -313,7 +448,7 @@ AVaelSownPlant* UVaelGardenSubsystem::Sow(AVaelCharacter* Player)
 	}
 
 	// The seed takes on what is in the one who sows it
-	const bool bShadow = Picked->HasShadowForm() && RollShadowForm(Player->GetCorruption());
+	const bool bShadow = Picked->TakesShadow(RollShadowForm(Player->GetCorruption()));
 
 	const float Yaw = FMath::FRandRange(0.0f, 360.0f);
 	AVaelSownPlant* Plant = AVaelSownPlant::Plant(World, Picked->Id, Ground, Yaw, false, bShadow);
@@ -362,6 +497,7 @@ bool UVaelGardenSubsystem::CanSowForm(const AVaelCharacter* Player, const FVaelS
 	{
 		return false;
 	}
+	bShadow |= Plant.bShadowOnly;
 	if (bShadow && !Plant.HasShadowForm())
 	{
 		return Why(LOCTEXT("NoShadowForm", "Diese Pflanze hat keine Schattenform."));
@@ -403,7 +539,7 @@ bool UVaelGardenSubsystem::TurnPlant(AVaelCharacter* Player, bool bToShadow, flo
 		}
 	}
 	const FVaelSeedPlant* Kind = Nearest != nullptr ? FindPlant(Nearest->Plant) : nullptr;
-	if (Nearest == nullptr || Kind == nullptr || !Kind->HasShadowForm() || Nearest->bShadow == bToShadow)
+	if (Nearest == nullptr || Kind == nullptr || !Kind->HasShadowForm() || Kind->bShadowOnly || Nearest->bShadow == bToShadow)
 	{
 		return false;
 	}
@@ -431,14 +567,14 @@ AVaelSownPlant* UVaelGardenSubsystem::SowAt(AVaelCharacter* Player, FName PlantI
 	UVaelMaterialBag* Bag = Player != nullptr ? Player->GetMaterialBag() : nullptr;
 	const FVaelSeedPlant* Picked = FindPlant(PlantId);
 	const UVaelMaterial* Seed = Picked != nullptr ? Picked->Seed.LoadSynchronous() : nullptr;
-	if (Bag == nullptr || Seed == nullptr || !Researched.Contains(PlantId) || !Bag->RemoveMaterial(Seed, 1))
+	if (Bag == nullptr || Seed == nullptr || !IsResearched(PlantId) || !Bag->RemoveMaterial(Seed, 1))
 	{
 		return nullptr;
 	}
 
 	UWorld* World = Player->GetWorld();
 	// Die Waage: the form is the sower's choice, not chance
-	const bool bShadow = bShadowForm && Picked->HasShadowForm();
+	const bool bShadow = Picked->TakesShadow(bShadowForm);
 	const float Yaw = FMath::FRandRange(0.0f, 360.0f);
 	AVaelSownPlant* Plant = AVaelSownPlant::Plant(World, PlantId, Ground, Yaw, false, bShadow);
 	if (Plant == nullptr)
@@ -546,6 +682,11 @@ bool UVaelGardenSubsystem::Harvest(AVaelSownPlant* Plant, AVaelCharacter* Player
 	for (const TSoftObjectPtr<UVaelMaterial>& Harvest : bShadow ? Kind->ShadowHarvest : Kind->LightHarvest)
 	{
 		Loot.Add(GardenSeeds(Harvest, Count));
+	}
+
+	if (Loot.IsEmpty())
+	{
+		Loot.Add(GardenSeeds(Kind->Seed, Settings->SeedsWithoutIngredients * Count));
 	}
 
 	// Common plants often give a seed back, special ones sometimes, rarer ones never
@@ -750,6 +891,9 @@ void UVaelGardenSubsystem::WriteSave(UVaelSaveGame& Save) const
 {
 	Save.GardenClock = Clock;
 	Save.ResearchedPlants = Researched;
+	Save.BloomedLight = BloomedLight;
+	Save.BloomedShadow = BloomedShadow;
+	Save.bBloomsKept = true;
 	Save.SownPlants = Sown;
 	Save.bAschenmarkSaatBereinigt = true;
 	Save.PotPlant = PotPlant;
@@ -759,6 +903,8 @@ void UVaelGardenSubsystem::WriteSave(UVaelSaveGame& Save) const
 void UVaelGardenSubsystem::ReadSave(const UVaelSaveGame& Save)
 {
 	Researched = Save.ResearchedPlants;
+	BloomedLight = Save.bBloomsKept ? Save.BloomedLight : Save.ResearchedPlants;
+	BloomedShadow = Save.BloomedShadow;
 	Sown = Save.SownPlants;
 	if (!Save.bAschenmarkSaatBereinigt)
 	{
@@ -873,6 +1019,17 @@ void AVaelSeedPot::Interact(AVaelCharacter* Player)
 	{
 	case EVaelPotState::Empty:
 	{
+		// A seed of a wild plant nobody knows yet goes first: Albrun raises exactly that one
+		if (const FVaelSeedPlant* Unknown = Garden->FindUnknownSeed(Player))
+		{
+			Player->GetMaterialBag()->RemoveMaterial(Unknown->Seed.LoadSynchronous(), 1);
+			Garden->PotPlant = Unknown->Id;
+			Garden->PotSecondsLeft = Settings->PotSeconds;
+			UVaelNoticeSubsystem::Post(this, LOCTEXT("PotPlanted", "Eingepflanzt"), LOCTEXT("PotPlantedWild", "Albrun zieht den wilden Samen im Topf und erforscht ihn."), GardenNoticeColor, 5.0f);
+			UVaelSaveSubsystem::RequestSave(this);
+			return;
+		}
+
 		const UVaelMaterial* Seed = Settings->SurpriseSeed.LoadSynchronous();
 		if (Seed == nullptr || Player->GetMaterialBag() == nullptr || !Player->GetMaterialBag()->RemoveMaterial(Seed, 1))
 		{
@@ -881,7 +1038,7 @@ void AVaelSeedPot::Interact(AVaelCharacter* Player)
 			return;
 		}
 
-		Garden->PotPlant = Garden->PickSurprise();
+		Garden->PotPlant = Garden->PickSurprise(Player);
 		Garden->PotSecondsLeft = Settings->PotSeconds;
 		UVaelNoticeSubsystem::Post(this, LOCTEXT("PotPlanted", "Eingepflanzt"), LOCTEXT("PotPlantedDetail", "Albrun sieht nach der Saat. In ein paar Minuten zeigt sich, was daraus wird."), GardenNoticeColor, 5.0f);
 		UVaelSaveSubsystem::RequestSave(this);
@@ -1003,6 +1160,7 @@ AVaelSownPlant* AVaelSownPlant::Plant(UWorld* World, FName InPlantId, const FVec
 		Sown->BaseYaw = Yaw;
 		Sown->Age = bGrown ? UVaelGardenSettings::Get()->GrowSeconds : 0.0f;
 		Sown->bInstantGreen = bGrown;
+		Sown->bOldPlant = bGrown;
 
 		// The same plant looks the same every time: its size hangs on its place
 		FRandomStream Random(GetTypeHash(GroundLocation.GridSnap(10.0f)));
@@ -1023,6 +1181,10 @@ void AVaelSownPlant::BeginPlay()
 		UStaticMesh* ShadowMesh = bShadow ? VaelAssets::LoadOptional(Kind->ShadowMesh) : nullptr;
 		bOwnShadowModel = ShadowMesh != nullptr;
 		Model->SetStaticMesh(bOwnShadowModel ? ShadowMesh : Kind->Mesh.LoadSynchronous());
+		if (const UStaticMesh* Shown = Model->GetStaticMesh())
+		{
+			SizeScale *= FMath::Min(1.0f, UVaelGardenSettings::Get()->MaxSownHeight / FMath::Max(2.0f * Shown->GetBounds().BoxExtent.Z, 1.0f));
+		}
 		Glow->SetLightColor(Kind->GlowColor);
 		GlowStrength = Kind->GlowStrength * (bOwnShadowModel ? UVaelGardenSettings::Get()->ShadowModelGlowShare : 1.0f);
 	}
@@ -1302,6 +1464,15 @@ void AVaelSownPlant::Tick(float DeltaSeconds)
 
 	Model->SetRelativeScale3D(FVector(Size * SizeScale * SpentSize * WateredSwell));
 	Model->SetRelativeRotation(FRotator(FMath::Sin(Phase) * 2.5f, BaseYaw, FMath::Sin(Phase * 0.7f) * 2.0f));
+	if (!bBloomTold && Grown >= 1.0f)
+	{
+		bBloomTold = true;
+		if (UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(this))
+		{
+			Garden->Bloom(PlantId, bShadow, this, bOldPlant);
+		}
+	}
+
 	Glow->SetIntensity(GlowStrength * Grown * SpentGlow * (0.8f + 0.2f * FMath::Sin(Age * 2.1f)) * (1.0f + Settings->WateredGlow * Watered));
 
 	UpdateGreen(DeltaSeconds);

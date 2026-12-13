@@ -294,8 +294,12 @@ void AVaelHUD::DrawSowing(const AVaelPlayerController* PlayerController)
 	DrawBox(0.0f, 0.0f, Canvas->ClipX, Canvas->ClipY, BrewRgb(8, 5, 5, 150));
 	const float RowHeight = 52.0f * S;
 	const float Width = FMath::Min(640.0f * S, Canvas->ClipX - 32.0f * S);
-	const float Height = FMath::Min(250.0f * S + FMath::Max(Choices.Num(), 1) * RowHeight, Canvas->ClipY - 32.0f * S);
-	const bool bShadowChosen = PlayerController->IsSowingShadow();
+	// As many rows as fit; a longer list moves along with the choice
+	const int32 NumRows = FMath::Clamp(FMath::FloorToInt((Canvas->ClipY - 32.0f * S - 250.0f * S) / RowHeight), 1, FMath::Max(Choices.Num(), 1));
+	const int32 FirstRow = FMath::Clamp(Selected - NumRows / 2, 0, FMath::Max(Choices.Num() - NumRows, 0));
+	const float Height = 250.0f * S + NumRows * RowHeight;
+	const FVaelSeedPlant* Chosen = Choices.IsValidIndex(Selected) ? UVaelGardenSubsystem::FindPlant(Choices[Selected]) : nullptr;
+	const bool bShadowChosen = Chosen != nullptr ? Chosen->TakesShadow(PlayerController->IsSowingShadow()) : PlayerController->IsSowingShadow();
 	const float Left = (Canvas->ClipX - Width) * 0.5f;
 	const float Top = (Canvas->ClipY - Height) * 0.5f;
 	const float Pad = 24.0f * S;
@@ -306,7 +310,12 @@ void AVaelHUD::DrawSowing(const AVaelPlayerController* PlayerController)
 	DrawLabel(LOCTEXT("SowEyebrow", "GELEGEBEET · AUS DEM BEUTEL"), Left + Pad, Top + 20.0f * S, 12.0f * S, BrewEmber);
 	DrawLabel(LOCTEXT("SowTitle", "Was soll hier wachsen?"), Left + Pad, Top + 36.0f * S, 28.0f * S, BrewBone);
 
-	for (int32 Index = 0; Index < Choices.Num(); ++Index)
+	if (NumRows < Choices.Num())
+	{
+		DrawLabel(FText::Format(LOCTEXT("SowPosition", "{0} / {1}"), Selected + 1, Choices.Num()), Left + Width - Pad, Top + 44.0f * S, 16.0f * S, BrewGold, 1.0f);
+	}
+
+	for (int32 Index = FirstRow; Index < FMath::Min(FirstRow + NumRows, Choices.Num()); ++Index)
 	{
 		const FVaelSeedPlant* Plant = UVaelGardenSubsystem::FindPlant(Choices[Index]);
 		const UVaelMaterial* Seed = Plant != nullptr ? Plant->Seed.LoadSynchronous() : nullptr;
@@ -314,7 +323,7 @@ void AVaelHUD::DrawSowing(const AVaelPlayerController* PlayerController)
 		{
 			continue;
 		}
-		const float Y = Top + 92.0f * S + Index * RowHeight;
+		const float Y = Top + 92.0f * S + (Index - FirstRow) * RowHeight;
 		const bool bOn = Index == Selected;
 		if (bOn)
 		{
@@ -329,7 +338,7 @@ void AVaelHUD::DrawSowing(const AVaelPlayerController* PlayerController)
 		for (int32 Form = 0; Form < 2; ++Form)
 		{
 			const bool bShadowPill = Form == 1;
-			const bool bExists = !bShadowPill || Plant->HasShadowForm();
+			const bool bExists = bShadowPill ? Plant->HasShadowForm() : !Plant->bShadowOnly;
 			const bool bPicked = bOn && bShadowPill == bShadowChosen;
 			const float PillW = 82.0f * S;
 			const float PillX = Left + Width - Pad - 210.0f * S + Form * (PillW + 8.0f * S);
@@ -346,10 +355,9 @@ void AVaelHUD::DrawSowing(const AVaelPlayerController* PlayerController)
 	}
 
 	// What the chosen form does: its price on the own balance and on the region (Die Waage)
-	const FVaelSeedPlant* Chosen = Choices.IsValidIndex(Selected) ? UVaelGardenSubsystem::FindPlant(Choices[Selected]) : nullptr;
 	if (Chosen != nullptr)
 	{
-		const float InfoY = Top + 100.0f * S + Choices.Num() * RowHeight;
+		const float InfoY = Top + 100.0f * S + NumRows * RowHeight;
 		DrawSegment(FVector2D(Left + Pad, InfoY - 6.0f * S), FVector2D(Left + Width - Pad, InfoY - 6.0f * S), BrewAlpha(BrewGold, 0.4f), 1.0f);
 		FText Why;
 		const bool bAllowed = UVaelGardenSubsystem::CanSowForm(Player, *Chosen, bShadowChosen, &Why);

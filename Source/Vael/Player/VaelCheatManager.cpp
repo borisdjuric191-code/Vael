@@ -1330,6 +1330,21 @@ void UVaelCheatManager::VaelSaat(const FString& What)
 		return;
 	}
 
+	// "blueht": every bud is open; "stand": what is known so far, in the log
+	if (What == TEXT("blueht") || What == TEXT("stand"))
+	{
+		for (const FVaelSeedPlant& Plant : UVaelGardenSettings::Get()->Plants)
+		{
+			if (What == TEXT("blueht"))
+			{
+				Garden->Bloom(Plant.Id, Plant.bShadowOnly, Player, true);
+			}
+			UE_LOG(LogVael, Log, TEXT("VaelSaat: %s level %d, researched %d, bloomed light %d shadow %d, %d seeds"), *Plant.Id.ToString(), Plant.Level,
+				Garden->IsResearched(Plant.Id), Garden->HasBloomed(Plant.Id, false), Garden->HasBloomed(Plant.Id, true), Player->GetMaterialBag()->GetCount(VaelAssets::LoadOptional(Plant.Seed)));
+		}
+		return;
+	}
+
 	if (const UVaelMaterial* Seed = UVaelGardenSettings::Get()->SurpriseSeed.LoadSynchronous())
 	{
 		Player->GetMaterialBag()->AddMaterial(Seed, 5);
@@ -2871,7 +2886,19 @@ void UVaelCheatManager::VaelBeet(const FString& What)
 		UE_LOG(LogVael, Log, TEXT("VaelBeet: %s sown into %s: %s"), *Choices[0].ToString(), *Nearest->GetName(), bSown ? TEXT("yes") : TEXT("no"));
 		return;
 	}
+	// a plant: sown at once, or with a number its row of the open page chosen
+	const int32 Row = Choices.IndexOfByKey(FName(*What));
+	if (Row != INDEX_NONE && Nearest != nullptr)
+	{
+		const bool bSown = Nearest->SowFrom(Controller->GetPawn<AVaelCharacter>(), Choices[Row], false);
+		UE_LOG(LogVael, Log, TEXT("VaelBeet: %s sown into %s: %s"), *What, *Nearest->GetName(), bSown ? TEXT("yes") : TEXT("no"));
+		return;
+	}
 	Controller->OpenSowing(Nearest);
+	if (What.IsNumeric())
+	{
+		Controller->SetSowSelection(FCString::Atoi(*What));
+	}
 }
 
 void UVaelCheatManager::VaelTrinken(const FString& PotionId)

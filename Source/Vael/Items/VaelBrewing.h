@@ -85,6 +85,10 @@ public:
 	/** Brews one: takes the ingredients from the bag and puts the potion in. Returns false if it can't be brewed. */
 	static bool Brew(AVaelCharacter* Player, const FVaelRecipe& Recipe);
 
+	/** True for what the witch's kitchen and the refugium need: ingredients, crystals, potions, seeds and the seal of the order.
+	 *  All else is stuff for gear and blueprints, which a Floromant doesn't get from enemies */
+	static bool IsForKitchen(const UVaelMaterial* Material);
+
 	/** True if the class of the player has this craft (its potions work stronger) */
 	static bool IsOwnCraft(const AVaelCharacter* Player, EVaelBrewCraft Craft);
 

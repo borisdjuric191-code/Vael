@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
 #include "GameFramework/Actor.h"
+#include "Magic/VaelElementTypes.h"
 #include "Nature/VaelWaterable.h"
 #include "Player/VaelInteractable.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -60,7 +61,25 @@ struct FVaelSeedPlant
 	UPROPERTY(config, EditAnywhere, Category="Plant")
 	TArray<TSoftObjectPtr<UVaelMaterial>> ShadowHarvest;
 
+	/** Grows only in its shadow form, like the Schweigedorn: both names are the same then */
+	UPROPERTY(config, EditAnywhere, Category="Plant")
+	bool bShadowOnly = false;
+
 	bool HasShadowForm() const { return !ShadowName.IsEmpty(); }
+
+	/** The form that really grows when the sower asks for one */
+	bool TakesShadow(bool bWanted) const { return bShadowOnly || (bWanted && HasShadowForm()); }
+
+	/** Its limb of the Adernbaum; enemies of the same element rather drop its seed */
+	UPROPERTY(config, EditAnywhere, Category="Plant")
+	EVaelElement Element = EVaelElement::Earth;
+
+	/** Region it comes from, and the level from which a surprise seed can become it */
+	UPROPERTY(config, EditAnywhere, Category="Plant")
+	FString Region = TEXT("Aschenmark");
+
+	UPROPERTY(config, EditAnywhere, Category="Plant", meta = (ClampMin = 1))
+	int32 Level = 1;
 
 	/** Model of the creature factory (mode "requisite") */
 	UPROPERTY(config, EditAnywhere, Category="Plant")
@@ -233,6 +252,36 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Harvest", meta = (ClampMin = 0))
 	float MarkStingCorruption = 1.0f;
 
+	/** Tall plants are kept this low in a bed, in cm */
+	UPROPERTY(config, EditAnywhere, Category="Garden", meta = (ClampMin = 30))
+	float MaxSownHeight = 160.0f;
+
+	/** Plants without ingredients of their own give seeds instead, this many */
+	UPROPERTY(config, EditAnywhere, Category="Harvest", meta = (ClampMin = 1))
+	int32 SeedsWithoutIngredients = 2;
+
+	/** The plants the Floromant knows from the beginning: their buds are open without a bloom in the garden */
+	UPROPERTY(config, EditAnywhere, Category="Adernbaum")
+	TArray<FName> StartPlants = { TEXT("Glutdistel") };
+
+	/** Seeds are the loot of the Floromant (Boris 2026-12-13): chance that a common enemy drops one of a plant that has
+	 *  bloomed before, that an elite does, and how many a boss always drops. A marked enemy doubles the chance. */
+	UPROPERTY(config, EditAnywhere, Category="Enemy seeds", meta = (ClampMin = 0, ClampMax = 1))
+	float EnemySeedChance = 0.2f;
+
+	UPROPERTY(config, EditAnywhere, Category="Enemy seeds", meta = (ClampMin = 0, ClampMax = 1))
+	float EliteSeedChance = 0.75f;
+
+	UPROPERTY(config, EditAnywhere, Category="Enemy seeds", meta = (ClampMin = 0))
+	int32 BossSeeds = 2;
+
+	/** How much likelier a plant of the element of the enemy is, and one of the region it fell in */
+	UPROPERTY(config, EditAnywhere, Category="Enemy seeds", meta = (ClampMin = 1))
+	float SameElementWeight = 4.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Enemy seeds", meta = (ClampMin = 1))
+	float SameRegionWeight = 2.0f;
+
 	/** A harvested plant stays standing this much smaller and with this share of its light; it never carries again */
 	UPROPERTY(config, EditAnywhere, Category="Harvest", meta = (ClampMin = 0.1, ClampMax = 1))
 	float HarvestedScale = 0.7f;
@@ -308,7 +357,25 @@ public:
 	/** The plant of that name, null if there is none */
 	static const FVaelSeedPlant* FindPlant(FName PlantId);
 
-	bool IsResearched(FName PlantId) const { return Researched.Contains(PlantId); }
+	bool IsResearched(FName PlantId) const { return Researched.Contains(PlantId) || UVaelGardenSettings::Get()->StartPlants.Contains(PlantId); }
+
+	/** Its bud in the Adernbaum is open: this form has bloomed in a garden once. Without a form: either of the two */
+	bool HasBloomed(FName PlantId, bool bShadow) const;
+	bool HasBloomed(FName PlantId) const { return HasBloomed(PlantId, false) || HasBloomed(PlantId, true); }
+	int32 GetNumBloomed() const;
+
+	/** A sown plant has grown up: the first time opens its bud. Quiet for plants that already stood there when the level started */
+	void Bloom(FName PlantId, bool bShadow, const AActor* Source, bool bQuiet);
+
+	/** The seed an enemy drops for the Floromant: only of plants that have bloomed, rather of its element and region.
+	 *  Null if nothing has bloomed yet */
+	const FVaelSeedPlant* PickEnemySeed(TOptional<EVaelElement> Element, const FString& Region) const;
+
+	/** Rolls the seeds of a fallen enemy into the bag of a Floromant. Returns how many */
+	int32 GiveEnemySeeds(AVaelCharacter* Player, const AActor* Enemy, float Chance, int32 Sure, TOptional<EVaelElement> Element) const;
+
+	/** A seed in the bag of a plant nobody has researched yet (picked from a wild plant), which Albrun's pot can raise; null if none */
+	const FVaelSeedPlant* FindUnknownSeed(const AVaelCharacter* Player) const;
 	int32 GetNumResearched() const { return Researched.Num(); }
 	int32 GetNumSown() const { return Sown.Num(); }
 
@@ -318,8 +385,9 @@ public:
 	/** The same, only those inside a box of the level (a refugium inside the open world L_Vael) */
 	void CountSownIn(FName Level, const FBox& Area, int32& OutLight, int32& OutShadow) const;
 
-	/** What a surprise seed becomes: a kind nobody has researched yet while there is one, so chance never blocks for long */
-	FName PickSurprise() const;
+	/** What a surprise seed becomes for a planter: a kind nobody has researched yet while there is one of their level, so chance
+	 *  never blocks for long */
+	FName PickSurprise(const AVaelCharacter* Planter) const;
 
 	/** Albrun has looked at a grown plant: it is researched from now on and the group gets its seeds */
 	void Research(FName PlantId, const AActor* Source);
@@ -391,6 +459,11 @@ private:
 	FVaelSavedPlant* FindSown(const UWorld* World, const FVector& Location);
 
 	TSet<FName> Researched;
+
+	/** Plants that have bloomed in a garden, in their light and in their shadow form */
+	TSet<FName> BloomedLight;
+	TSet<FName> BloomedShadow;
+
 	TArray<FVaelSavedPlant> Sown;
 
 	/** Seconds the garden has been played */
@@ -564,6 +637,12 @@ private:
 
 	/** Seconds since it was sown */
 	float Age = 0.0f;
+
+	/** It has told the garden that it bloomed */
+	bool bBloomTold = false;
+
+	/** Stood here before the session, so its bloom is no news */
+	bool bOldPlant = false;
 
 	float GlowStrength = 0.0f;
 	float SizeScale = 1.0f;

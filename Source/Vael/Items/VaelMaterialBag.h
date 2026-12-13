@@ -59,8 +59,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Materials")
 	bool UseMaterial(const UVaelMaterial* Material);
 
-	/** Rolls the loot once and gives every player a copy: into their bag with a pickup label above the source, or on the ground if it has a model */
-	static void GiveToGroup(const AActor* Source, const TArray<FVaelLootEntry>& Loot);
+	/** Rolls the loot once and gives every player a copy: into their bag with a pickup label above the source, or on the ground if it has a model.
+	 *  From an enemy a Floromant only gets what the kitchen needs; seeds are the rest of their loot (UVaelGardenSubsystem::GiveEnemySeeds) */
+	static void GiveToGroup(const AActor* Source, const TArray<FVaelLootEntry>& Loot, bool bFromEnemy = false);
 
 	/** Puts the content of the bag into the save of a player */
 	void WriteSave(FVaelSavedPlayer& Saved) const;

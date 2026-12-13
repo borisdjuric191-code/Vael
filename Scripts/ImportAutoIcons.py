@@ -1,9 +1,11 @@
 # Imports the pictures rendered by Tools/Loot/vael_icons_auto.py (C:/Projekte/Vael_Quellen/Icons/auto/T_Icon_*.png) as UI
 # textures into /Game/Vael/Items/Icons/Auto and gives each material of the bag its picture, but only where it has none yet
 # (pictures made by hand in the loot kit stay). Run again after new materials or a new render.
+#   VAEL_NUR_LISTE=1   only the pictures of the last list (Scripts/ExportIconList.py), the others stay as they are
 #
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/ImportAutoIcons.py" -unattended -nosplash
 
+import json
 import os
 
 import unreal
@@ -14,9 +16,11 @@ MATERIALS = "/Game/Vael/Items/Materials"
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
 
+NUR = [e["asset"].replace("DA_Material_", "") for e in json.load(open(SOURCE + "_list.json", encoding="utf-8"))] if os.environ.get("VAEL_NUR_LISTE") else None
+
 tasks = []
 for file in sorted(os.listdir(SOURCE)):
-    if not file.endswith(".png"):
+    if not file.endswith(".png") or (NUR and file[7:-4] not in NUR):
         continue
     task = unreal.AssetImportTask()
     task.set_editor_property("filename", os.path.join(SOURCE, file))
