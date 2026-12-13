@@ -31,8 +31,8 @@ namespace
 		return FLinearColor(FColor(R, G, B, A));
 	}
 
-	const FLinearColor Bone = MageRgb(234, 220, 196);
-	const FLinearColor Dim = MageRgb(168, 151, 138);
+	const FLinearColor MageBone = MageRgb(234, 220, 196);
+	const FLinearColor MageDim = MageRgb(168, 151, 138);
 	const FLinearColor Glow = FLinearColor(0.42f, 0.82f, 1.0f);
 	const FLinearColor QuestGold = MageRgb(255, 207, 107);
 
@@ -122,7 +122,7 @@ void AVaelHUD::DrawMageFormulas(const AVaelPlayerController* PlayerController)
 
 	// The cartouche of the title, the quick slots on top, the chosen formula in the fifth square
 	const FVector2D Title = P(362.0f, 121.0f);
-	DrawTitle(LOCTEXT("Title", "Formeln"), Title.X, Title.Y - 17.0f * K, 30.0f * K, Bone, 0.5f);
+	DrawTitle(LOCTEXT("Title", "Formeln"), Title.X, Title.Y - 17.0f * K, 30.0f * K, MageBone, 0.5f);
 	static const float SlotX[] = { 795.0f, 866.0f, 937.0f, 1009.0f };
 	for (int32 SlotIndex = 0; SlotIndex < UVaelElementComponent::NumQuickSlots && SlotIndex < 4; ++SlotIndex)
 	{
@@ -137,7 +137,7 @@ void AVaelHUD::DrawMageFormulas(const AVaelPlayerController* PlayerController)
 		{
 			GlowFrame(SlotX[SlotIndex] - 27.0f, 94.0f, 54.0f, 54.0f);
 		}
-		DrawQuickSlotLabel(Glyphs, SlotIndex, P(SlotX[SlotIndex] + 17.0f, 138.0f), 11.0f * K, bChosenHere ? Glow : Bone);
+		DrawQuickSlotLabel(Glyphs, SlotIndex, P(SlotX[SlotIndex] + 17.0f, 138.0f), 11.0f * K, bChosenHere ? Glow : MageBone);
 	}
 	if (Chosen != nullptr && Grimoire->IsFormulaKnown(Chosen))
 	{
@@ -175,7 +175,7 @@ void AVaelHUD::DrawMageFormulas(const AVaelPlayerController* PlayerController)
 			else
 			{
 				const FVector2D At = P(X, Y);
-				DrawLabel(LOCTEXT("UnknownElement", "?"), At.X, At.Y - 11.0f * K, 20.0f * K, WithAlphaOf(Dim, 0.7f), 0.5f);
+				DrawLabel(LOCTEXT("UnknownElement", "?"), At.X, At.Y - 11.0f * K, 20.0f * K, WithAlphaOf(MageDim, 0.7f), 0.5f);
 			}
 		}
 
@@ -207,8 +207,8 @@ void AVaelHUD::DrawMageFormulas(const AVaelPlayerController* PlayerController)
 
 		const FVector2D TextAt = P(385.0f, Y);
 		const float TextWidth = 640.0f * K;
-		DrawLabel(Name, TextAt.X, TextAt.Y - 22.0f * K, 18.0f * K, bKnown ? Bone : MageRgb(124, 109, 97), 0.0f, TextWidth * 0.5f);
-		DrawLabel(Description, TextAt.X, TextAt.Y + 1.0f * K, 13.0f * K, Dim, 0.0f, TextWidth);
+		DrawLabel(Name, TextAt.X, TextAt.Y - 22.0f * K, 18.0f * K, bKnown ? MageBone : MageRgb(124, 109, 97), 0.0f, TextWidth * 0.5f);
+		DrawLabel(Description, TextAt.X, TextAt.Y + 1.0f * K, 13.0f * K, MageDim, 0.0f, TextWidth);
 
 		// How to cast it by hand, in the symbols of this player's device
 		if (bKnown)
@@ -246,18 +246,18 @@ void AVaelHUD::DrawMageFormulas(const AVaelPlayerController* PlayerController)
 		else
 		{
 			const FVector2D At = P(1131.0f, Y);
-			DrawLabel(LOCTEXT("UnknownResult", "?"), At.X, At.Y - 11.0f * K, 20.0f * K, WithAlphaOf(Dim, 0.6f), 0.5f);
+			DrawLabel(LOCTEXT("UnknownResult", "?"), At.X, At.Y - 11.0f * K, 20.0f * K, WithAlphaOf(MageDim, 0.6f), 0.5f);
 		}
 	}
 
 	// Below the rows, in the band of the frame: how many are known, the buttons
 	const FVector2D Count = P(232.0f, 640.0f);
-	DrawLabel(FText::Format(LOCTEXT("KnownCount", "{0} von {1} Formeln bekannt"), NumKnown, Formulas.Num()), Count.X, Count.Y, 14.0f * K, Dim);
+	DrawLabel(FText::Format(LOCTEXT("KnownCount", "{0} von {1} Formeln bekannt"), NumKnown, Formulas.Num()), Count.X, Count.Y, 14.0f * K, MageDim);
 	const FText CloseHint = Glyphs == EVaelInputGlyphs::Keyboard ? LOCTEXT("CloseKeyboard", "W / S: wählen · Z X C V: belegen · Tab / Esc: schließen")
 		: Glyphs == EVaelInputGlyphs::PlayStation ? LOCTEXT("ClosePlayStation", "Linker Stick: wählen · Steuerkreuz: belegen · ○ / Options: schließen")
 		: LOCTEXT("CloseXbox", "Linker Stick: wählen · Steuerkreuz: belegen · B / Menü: schließen");
 	const FVector2D Hint = P(1150.0f, 640.0f);
-	DrawLabel(CloseHint, Hint.X, Hint.Y, 14.0f * K, Dim, 1.0f);
+	DrawLabel(CloseHint, Hint.X, Hint.Y, 14.0f * K, MageDim, 1.0f);
 
 	DrawMenuTabs(PlayerController, P(1250.0f, 0.0f).X, FMath::Max(4.0f * UiScale, Origin.Y - 16.0f * UiScale));
 	DrawMaterialBag(Player, Origin.X, Origin.Y, PictureW * K, PictureH * K);
@@ -278,7 +278,7 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 
 	// The plate of the title and the five tabs: the pages of the menu, the open one glows
 	const FVector2D Title = P(376.0f, 159.0f);
-	DrawTitle(LOCTEXT("QuestsTitle", "Aufträge"), Title.X, Title.Y - 18.0f * K, 32.0f * K, Bone, 0.5f);
+	DrawTitle(LOCTEXT("QuestsTitle", "Aufträge"), Title.X, Title.Y - 18.0f * K, 32.0f * K, MageBone, 0.5f);
 	const TPair<EVaelMenuPage, FText> Pages[] =
 	{
 		{ EVaelMenuPage::Formulas, LOCTEXT("TabFormulas", "Formeln") },
@@ -299,13 +299,13 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 			DrawFrame(Corner.X, Corner.Y, 76.0f * K, 62.0f * K, Glow, 2.0f * K);
 			DrawFrame(Corner.X - 4.0f * K, Corner.Y - 4.0f * K, 84.0f * K, 70.0f * K, WithAlphaOf(Glow, 0.3f), 3.0f * K);
 		}
-		DrawLabel(Pages[Index].Value, At.X, At.Y - 7.0f * K, 11.5f * K, bOpen ? FLinearColor::White : Dim, 0.5f, 74.0f * K);
+		DrawLabel(Pages[Index].Value, At.X, At.Y - 7.0f * K, 11.5f * K, bOpen ? FLinearColor::White : MageDim, 0.5f, 74.0f * K);
 	}
 
 	// The ring at the top right closes, the three squares below the panel are the buttons of the menu
 	const FText Close = Glyphs == EVaelInputGlyphs::Keyboard ? LOCTEXT("CloseKeyboard", "Esc") : Glyphs == EVaelInputGlyphs::PlayStation ? LOCTEXT("ClosePlayStation", "○") : LOCTEXT("CloseXbox", "B");
 	const FVector2D CloseAt = P(1053.0f, 157.0f);
-	DrawLabel(Close, CloseAt.X, CloseAt.Y - 11.0f * K, 18.0f * K, Bone, 0.5f);
+	DrawLabel(Close, CloseAt.X, CloseAt.Y - 11.0f * K, 18.0f * K, MageBone, 0.5f);
 	const FText Previous = Glyphs == EVaelInputGlyphs::Keyboard ? LOCTEXT("PrevKeyboard", "Q") : Glyphs == EVaelInputGlyphs::PlayStation ? LOCTEXT("PrevPlayStation", "L1") : LOCTEXT("PrevXbox", "LB");
 	const FText Next = Glyphs == EVaelInputGlyphs::Keyboard ? LOCTEXT("NextKeyboard", "E") : Glyphs == EVaelInputGlyphs::PlayStation ? LOCTEXT("NextPlayStation", "R1") : LOCTEXT("NextXbox", "RB");
 	const FText Buttons[][2] = { { Previous, LOCTEXT("ButtonPrev", "zurück") }, { Next, LOCTEXT("ButtonNext", "weiter") }, { Close, LOCTEXT("ButtonClose", "schließen") } };
@@ -313,8 +313,8 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 	for (int32 Index = 0; Index < 3; ++Index)
 	{
 		const FVector2D At = P(ButtonX[Index], 631.5f);
-		DrawLabel(Buttons[Index][0], At.X, At.Y - 15.0f * K, 17.0f * K, Bone, 0.5f, 54.0f * K);
-		DrawLabel(Buttons[Index][1], At.X, At.Y + 5.0f * K, 10.0f * K, Dim, 0.5f, 56.0f * K);
+		DrawLabel(Buttons[Index][0], At.X, At.Y - 15.0f * K, 17.0f * K, MageBone, 0.5f, 54.0f * K);
+		DrawLabel(Buttons[Index][1], At.X, At.Y + 5.0f * K, 10.0f * K, MageDim, 0.5f, 56.0f * K);
 	}
 
 	if (Quests == nullptr)
@@ -340,21 +340,21 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 
 	if (Open.IsEmpty())
 	{
-		DrawLabel(LOCTEXT("QuestsNone", "Gerade wartet kein Auftrag."), Left, Y, 16.0f * K, Dim);
+		DrawLabel(LOCTEXT("QuestsNone", "Gerade wartet kein Auftrag."), Left, Y, 16.0f * K, MageDim);
 	}
 	for (const UVaelQuest* Quest : Open)
 	{
 		if (Y > Bottom - 50.0f * K)
 		{
-			DrawLabel(LOCTEXT("QuestsMore", "…"), Left, Y, 16.0f * K, Dim);
+			DrawLabel(LOCTEXT("QuestsMore", "…"), Left, Y, 16.0f * K, MageDim);
 			break;
 		}
 		const FVaelQuestProgress Progress = Quests->GetProgress(Quest);
 		const FText Kind = Quest->bMainQuest ? LOCTEXT("QuestMain", "Hauptgeschichte")
 			: Quest->bContract ? FText::Format(LOCTEXT("QuestContract", "Kontrakt, {0} Münzen"), Quest->CoinReward)
 			: LOCTEXT("QuestSide", "Nebenauftrag");
-		DrawTitle(Quest->Title, Left, Y, 21.0f * K, Quest->bMainQuest ? QuestGold : Bone, 0.0f, TextWidth * 0.6f);
-		DrawLabel(FText::Format(LOCTEXT("QuestGiver", "{0} · {1}"), Kind, Quest->GiverName), Left + TextWidth, Y + 5.0f * K, 12.0f * K, Dim, 1.0f, TextWidth * 0.4f);
+		DrawTitle(Quest->Title, Left, Y, 21.0f * K, Quest->bMainQuest ? QuestGold : MageBone, 0.0f, TextWidth * 0.6f);
+		DrawLabel(FText::Format(LOCTEXT("QuestGiver", "{0} · {1}"), Kind, Quest->GiverName), Left + TextWidth, Y + 5.0f * K, 12.0f * K, MageDim, 1.0f, TextWidth * 0.4f);
 		Y += 27.0f * K;
 		if (!Quest->Summary.IsEmpty())
 		{
@@ -365,8 +365,8 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 			const bool bCurrent = StepIndex == Progress.Step;
 			const FVaelQuestStep& Step = Quest->Steps[StepIndex];
 			const FText Line = bCurrent ? GetQuestObjectiveLine(Step, Progress) : Step.Objective;
-			DrawLabel(bCurrent ? LOCTEXT("QuestStepNow", "›") : LOCTEXT("QuestStepDone", "·"), Left + 4.0f * K, Y, 14.0f * K, bCurrent ? Glow : Dim);
-			DrawLabel(Line, Left + 20.0f * K, Y, 14.0f * K, bCurrent ? Bone : Dim, 0.0f, TextWidth - 20.0f * K);
+			DrawLabel(bCurrent ? LOCTEXT("QuestStepNow", "›") : LOCTEXT("QuestStepDone", "·"), Left + 4.0f * K, Y, 14.0f * K, bCurrent ? Glow : MageDim);
+			DrawLabel(Line, Left + 20.0f * K, Y, 14.0f * K, bCurrent ? MageBone : MageDim, 0.0f, TextWidth - 20.0f * K);
 			Y += 19.0f * K;
 		}
 		Y += 14.0f * K;
@@ -378,8 +378,8 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 	for (int32 Index = 0; Index < 3; ++Index)
 	{
 		const FVector2D At = P(1010.0f, PlateY[Index]);
-		DrawLabel(Kinds[Index].Key, At.X, At.Y - 20.0f * K, 13.0f * K, Dim, 0.5f, 170.0f * K);
-		DrawTitle(FText::AsNumber(Kinds[Index].Value), At.X, At.Y - 3.0f * K, 22.0f * K, Kinds[Index].Value > 0 ? Bone : Dim, 0.5f);
+		DrawLabel(Kinds[Index].Key, At.X, At.Y - 20.0f * K, 13.0f * K, MageDim, 0.5f, 170.0f * K);
+		DrawTitle(FText::AsNumber(Kinds[Index].Value), At.X, At.Y - 3.0f * K, 22.0f * K, Kinds[Index].Value > 0 ? MageBone : MageDim, 0.5f);
 	}
 
 	// The two rings: the coins of the player, the finished quests; the bar: how much of all quests is done
@@ -392,10 +392,10 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 	const UVaelInventory* Inventory = Player != nullptr ? Player->GetInventory() : nullptr;
 	const FVector2D Coins = P(955.0f, 604.0f);
 	DrawTitle(FText::AsNumber(Inventory != nullptr ? Inventory->GetCoins() : 0), Coins.X, Coins.Y - 20.0f * K, 24.0f * K, QuestGold, 0.5f, 80.0f * K);
-	DrawLabel(LOCTEXT("RingCoins", "Münzen"), Coins.X, Coins.Y + 8.0f * K, 11.0f * K, Dim, 0.5f, 80.0f * K);
+	DrawLabel(LOCTEXT("RingCoins", "Münzen"), Coins.X, Coins.Y + 8.0f * K, 11.0f * K, MageDim, 0.5f, 80.0f * K);
 	const FVector2D Done = P(1061.0f, 604.0f);
-	DrawTitle(FText::AsNumber(NumDone), Done.X, Done.Y - 20.0f * K, 24.0f * K, Bone, 0.5f, 80.0f * K);
-	DrawLabel(LOCTEXT("RingDone", "erledigt"), Done.X, Done.Y + 8.0f * K, 11.0f * K, Dim, 0.5f, 80.0f * K);
+	DrawTitle(FText::AsNumber(NumDone), Done.X, Done.Y - 20.0f * K, 24.0f * K, MageBone, 0.5f, 80.0f * K);
+	DrawLabel(LOCTEXT("RingDone", "erledigt"), Done.X, Done.Y + 8.0f * K, 11.0f * K, MageDim, 0.5f, 80.0f * K);
 
 	const FVector2D BarAt = P(492.0f, 621.0f);
 	const float BarWidth = 393.0f * K;
@@ -406,7 +406,7 @@ void AVaelHUD::DrawMageQuestLog(const AVaelPlayerController* PlayerController)
 		DrawBox(BarAt.X, BarAt.Y, BarWidth * Fraction, BarHeight, MageRgb(58, 96, 170, 220));
 		DrawBox(BarAt.X, BarAt.Y, BarWidth * Fraction, BarHeight * 0.4f, MageRgb(140, 180, 240, 90));
 	}
-	DrawLabel(FText::Format(LOCTEXT("BarText", "{0} von {1} Aufträgen erledigt"), NumDone, NumAll), BarAt.X + BarWidth * 0.5f, BarAt.Y + 2.0f * K, 12.0f * K, Bone, 0.5f);
+	DrawLabel(FText::Format(LOCTEXT("BarText", "{0} von {1} Aufträgen erledigt"), NumDone, NumAll), BarAt.X + BarWidth * 0.5f, BarAt.Y + 2.0f * K, 12.0f * K, MageBone, 0.5f);
 }
 
 #undef LOCTEXT_NAMESPACE

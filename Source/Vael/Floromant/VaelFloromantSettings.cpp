@@ -47,6 +47,15 @@ UVaelFloromantSettings::UVaelFloromantSettings()
 	}
 	DragonFibreMesh = AssetAt<UStaticMesh>(Wood, TEXT("SM_Wurzelholz_Faser"));
 
+	// The sealed bark armour of the fire limb (Scripts/CreateGlutrinde.py)
+	const TCHAR* Bark = TEXT("/Game/Vael/Characters/Floromant/Glutrinde");
+	DragonFireCardMaterial = AssetAt<UMaterialInterface>(TEXT("/Game/Vael/Effects/Nebel"), TEXT("M_Vael_Drachenfeuerkarte"));
+	BlackFireCardMaterial = AssetAt<UMaterialInterface>(TEXT("/Game/Vael/Effects/Nebel"), TEXT("M_Vael_Schwarzfeuerkarte"));
+	BarkMeshes[0] = AssetAt<USkeletalMesh>(Bark, TEXT("SK_Glutrinde_Mann"));
+	BarkMeshes[1] = AssetAt<USkeletalMesh>(Bark, TEXT("SK_Glutrinde_Frau"));
+	BarkPieceMeshes.Add(AssetAt<UStaticMesh>(Bark, TEXT("SM_Glutrinde_Stueck_A")));
+	BarkPieceMeshes.Add(AssetAt<UStaticMesh>(Bark, TEXT("SM_Glutrinde_Stueck_B")));
+
 	// A shooter, a healer, a wall and a helper on the belt to start with; every plant with a model can go there
 	for (const TCHAR* Id : { TEXT("Glutdistel"), TEXT("Russrose"), TEXT("Schlotwinde"), TEXT("Glimmklee") })
 	{

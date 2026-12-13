@@ -806,6 +806,12 @@ void AVaelHUD::DrawGrimoire(const AVaelPlayerController* PlayerController)
 		return;
 	}
 
+	if (PlayerController->GetMenuPage() == EVaelMenuPage::Adernbaum)
+	{
+		DrawAdernbaum(PlayerController);
+		return;
+	}
+
 	if (PlayerController->GetMenuPage() == EVaelMenuPage::Keimgeflecht)
 	{
 		DrawKeimgeflecht(PlayerController);
@@ -1907,7 +1913,7 @@ void AVaelHUD::DrawMenuTabs(const AVaelPlayerController* PlayerController, float
 	const AVaelCharacter* TabPlayer = PlayerController->GetPawn<AVaelCharacter>();
 	const bool bFloromant = TabPlayer != nullptr && TabPlayer->IsFloromant();
 	const bool bEngineer = TabPlayer != nullptr && TabPlayer->IsEngineer();
-	const TPair<EVaelMenuPage, FText> Pages[] =
+	TArray<TPair<EVaelMenuPage, FText>> Pages =
 	{
 		{ EVaelMenuPage::Hero, LOCTEXT("TabHero", "GESTALT") },
 		{ EVaelMenuPage::Quests, LOCTEXT("TabQuests", "AUFTRÄGE") },
@@ -1917,6 +1923,10 @@ void AVaelHUD::DrawMenuTabs(const AVaelPlayerController* PlayerController, float
 			: bEngineer ? TPair<EVaelMenuPage, FText>(EVaelMenuPage::Werkrolle, LOCTEXT("TabWerkrolle", "WERKROLLE"))
 			: TPair<EVaelMenuPage, FText>(EVaelMenuPage::Formulas, LOCTEXT("TabFormulas", "FORMELN")),
 	};
+	if (bFloromant)
+	{
+		Pages.Insert(TPair<EVaelMenuPage, FText>(EVaelMenuPage::Adernbaum, LOCTEXT("TabAst", "ADERNBAUM")), 4);
+	}
 
 	float X = Right;
 	for (const TPair<EVaelMenuPage, FText>& Page : Pages)

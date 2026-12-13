@@ -1,6 +1,9 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Floromant/VaelGlimmDome.h"
+#include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelFloromantComponent.h"
+#include "Player/VaelCharacter.h"
 #include "AbilitySystemComponent.h"
 #include "Combat/VaelAttributeSet.h"
 #include "Combat/VaelCharacterBase.h"
@@ -315,6 +318,11 @@ float AVaelGlimmDome::ScaleFireDamage(AVaelCharacterBase* Target, const AActor* 
 			AbilitySystem->ApplyModToAttribute(UVaelAttributeSet::GetManaAttribute(), EGameplayModOp::Additive, Damage * (1.0f - Scale) * Swallower->Shield->AbsorbSaftShare);
 		}
 		Swallower->Flash = FMath::Max(Swallower->Flash, 0.4f);
+		const AVaelCharacter* Gardener = Cast<AVaelCharacter>(Swallower->GetInstigator());
+		if (Gardener != nullptr && Gardener->IsFloromant() && Gardener->GetFloromant()->FindFireLimb() != nullptr)
+		{
+			Gardener->GetFloromant()->FindFireLimb()->SwallowInDome(Damage * (1.0f - Scale), Swallower->GetActorLocation());
+		}
 	}
 	return Damage * Scale;
 }

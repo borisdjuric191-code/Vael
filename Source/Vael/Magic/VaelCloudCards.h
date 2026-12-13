@@ -26,6 +26,9 @@ public:
 	/** Makes the cards' mesh with this material (an instance of M_Vael_Wolkenkarte) */
 	void Init(UMaterialInterface* Material);
 
+	/** Other cards from now on, like black fire instead of the red */
+	void SetLook(UMaterialInterface* Material);
+
 	/** Adds a card; place in the frame of this component, size its width in cm. Returns its index */
 	int32 AddCard(const FVector& Place, float Size, float Solid, bool bFlat = false);
 

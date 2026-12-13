@@ -783,6 +783,183 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Ammo stalks", meta = (ClampMin = 1))
 	float AmmoStalkLength = 17.0f;
 
+	// --- The fire limb of the Adernbaum (Boris 2026-12-13, Floromant/VaelFireLimb)
+
+	/** The plants of the fire limb, and how many must have bloomed in the garden for its two arts, for their two boons each, and
+	 *  for the masters of her way */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb")
+	TArray<FName> FireLimbPlants = { TEXT("Glutdistel"), TEXT("Glimmklee"), TEXT("Harzkolben"), TEXT("Funkenmohn"), TEXT("Firnglut") };
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb", meta = (ClampMin = 1))
+	int32 LimbPlantsForArt = 3;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb", meta = (ClampMin = 1))
+	int32 LimbPlantsForBoons = 4;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb", meta = (ClampMin = 1))
+	int32 LimbPlantsForMaster = 5;
+
+	/** Flammenwerfer: both heads together; reach and how fast the flame widens (cm aside per cm ahead) */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float FlameDamagePerSecond = 34.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float FlameSaftPerSecond = 16.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 100))
+	float FlameReach = 620.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float FlameWiden = 0.16f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float FlameLight = 24.0f;
+
+	/** Cards of the red and golden fire from the dragon heads (Scripts/CreateAdernbaumKit.py) */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames")
+	TSoftObjectPtr<UMaterialInterface> DragonFireCardMaterial;
+
+	/** Cards of the black fire of Schwarzbrand and Zwei Flammen (Scripts/CreateAdernbaumKit.py) */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames")
+	TSoftObjectPtr<UMaterialInterface> BlackFireCardMaterial;
+
+	/** Weissglut: seconds until the flame is hottest, and how much stronger it is then */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0.1))
+	float FlameWhiteHeatSeconds = 3.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 1))
+	float FlameWhiteHeatPower = 1.8f;
+
+	/** Brandspur: the fires left on the ground */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 10))
+	float FlameTrailRadius = 90.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0.1))
+	float FlameTrailSeconds = 3.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float FlameTrailDamage = 6.0f;
+
+	/** Drachenodem: what the golden fire heals a teammate; Schwarzbrand: how much stronger it is and what it costs her;
+	 *  Zwei Flammen: seconds each arm burns before the other takes over */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float GoldenFireHealPerSecond = 8.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 1))
+	float BlackFirePower = 1.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0))
+	float BlackFireLifePerSecond = 4.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Flames", meta = (ClampMin = 0.1))
+	float FlameTurnSeconds = 0.9f;
+
+	/** The improvements of the fire plants. Glutdistel: seconds until it fires fastest and its interval then; seeds that stick:
+	 *  seconds they wait for more, how many at most, and how much harder each further one makes the burst */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0.1))
+	float ThistleHeatSeconds = 3.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0.1, ClampMax = 1))
+	float ThistleFastestInterval = 0.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0.1))
+	float StuckSeedSeconds = 1.1f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 1))
+	int32 MaxStuckSeeds = 10;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0))
+	float StuckSeedBonus = 0.05f;
+
+	/** Glimmklee: how much larger the dome is; swallowed fire that makes a beam, and the share of it the beam deals */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 1))
+	float LargeDomeScale = 1.4f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 1))
+	float DomeBeamFire = 18.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0))
+	float DomeBeamShare = 2.0f;
+
+	/** Harzkolben: how far pitch reaches from one to the next, how fast it draws them together, what the running fire deals */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 10))
+	float PitchFireRange = 450.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0))
+	float PitchPullSpeed = 260.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0))
+	float PitchFireDamage = 12.0f;
+
+	/** Funkenmohn: share of the first burst the second one has; the giant capsule: size and radius, damage, and the longer pause */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0))
+	float SecondBurstShare = 0.7f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 1))
+	float GiantCapsuleScale = 1.55f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 1))
+	float GiantCapsuleDamage = 1.9f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 1))
+	float GiantCapsulePause = 1.8f;
+
+	/** Firnglut: Saft (or mana) everyone in its warmth gets per second */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Plants", meta = (ClampMin = 0))
+	float EmberSaftPerSecond = 5.0f;
+
+	/** Glutrinde: the armour for the two bodies (man, woman) and the loose pieces that fly off (Scripts/CreateGlutrinde.py) */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark")
+	TSoftObjectPtr<USkeletalMesh> BarkMeshes[2];
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark")
+	TArray<TSoftObjectPtr<UStaticMesh>> BarkPieceMeshes;
+
+	/** Damage it takes before it is all broken, what it costs, seconds until it can grow again, seconds it takes to close */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 1))
+	float BarkStrength = 80.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkSaftCost = 40.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkCooldown = 20.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0.1))
+	float BarkGrowSeconds = 1.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkLight = 1.1f;
+
+	/** Who strikes her from this close burns and takes this much */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkThornReach = 320.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkThornDamage = 8.0f;
+
+	/** Hitze trinken: Saft per damage of enemy fire */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkFireToSaft = 0.6f;
+
+	/** Aufplatzen: the sparks of every patch that breaks off */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkSparkDamage = 5.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 10))
+	float BarkSparkRadius = 190.0f;
+
+	/** Brandopfer: share of the swallowed blows the explosion deals; Glutwechsel: swallowed fire that makes it go back;
+	 *  Aus der Asche: seconds until she can rise again */
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float BarkSacrificeShare = 0.8f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 1))
+	float BarkFireTurn = 25.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Fire Limb|Bark", meta = (ClampMin = 0))
+	float AshRiseCooldown = 120.0f;
+
 	/** Health a plant of the Floromant gets back from one Tauperle of water (a jet gives it bit by bit); the water heals no one else */
 	UPROPERTY(config, EditAnywhere, Category="Watering", meta = (ClampMin = 0))
 	float PlantWaterHealth = 6.0f;

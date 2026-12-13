@@ -11,6 +11,7 @@
 #include "Engine/World.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFloromantSettings.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelFairyEscort.h"
 #include "Floromant/VaelPlantArmData.h"
 #include "Floromant/VaelBindweedLasso.h"
@@ -2183,7 +2184,8 @@ void UVaelPlantArmComponent::UpdateMortarFiring(float DeltaTime)
 	if (bShowRing)
 	{
 		const FVector Target = GetThrowTarget(Charge);
-		const float Radius = FMath::Lerp(Plant->CapsuleBurstRadius, Plant->MaxCapsuleBurstRadius, Charge);
+		const float Giant = UVaelFireLimbComponent::ChoiceOf(Character, Plant) == 2 ? UVaelFloromantSettings::Get()->GiantCapsuleScale : 1.0f;
+		const float Radius = FMath::Lerp(Plant->CapsuleBurstRadius, Plant->MaxCapsuleBurstRadius, Charge) * Giant;
 		const float DotSize = UVaelFloromantSettings::Get()->MortarRingDotSize;
 		const float Spin = GetWorld()->GetTimeSeconds() * 0.6f;
 		const FLinearColor Color = bShadow ? Plant->SleepColor : Plant->EmberColor;
@@ -2227,7 +2229,7 @@ bool UVaelPlantArmComponent::ThrowNow(float WithCharge)
 	Character->GetAbilitySystemComponent()->SetNumericAttributeBase(UVaelAttributeSet::GetManaAttribute(), Character->GetMana() - Cost);
 	BarShots -= 1.0f;
 	LastShotTime = GetWorld()->GetTimeSeconds();
-	ThrowCountdown = Plant->ThrowInterval;
+	ThrowCountdown = Plant->ThrowInterval * (UVaelFireLimbComponent::ChoiceOf(Character, Plant) == 2 ? UVaelFloromantSettings::Get()->GiantCapsulePause : 1.0f);
 	ThrowHold = 0.35f;
 	BudOpen = 1.0f;
 

@@ -27,6 +27,7 @@
 #include "Engine/World.h"
 #include "Floromant/VaelFairyWingsComponent.h"
 #include "Floromant/VaelFloromantComponent.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Engineer/VaelEngineerComponent.h"
 #include "Combat/VaelCravingComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -350,6 +351,10 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	// A new class: nothing queued or grown stays, the wings come or go, Saft or mana fills up
 	if (bHeroSet && HeroClass == EVaelHeroClass::Floromant)
 	{
+		if (Floromant->FindFireLimb() != nullptr)
+		{
+			Floromant->FindFireLimb()->Clear();
+		}
 		Floromant->WitherAll();
 	}
 
@@ -1198,14 +1203,20 @@ void AVaelCharacter::OnHealthChanged(float OldValue, float NewValue)
 {
 	Super::OnHealthChanged(OldValue, NewValue);
 
-	if (bDowned || NewValue >= OldValue)
+	if (bDowned || NewValue >= OldValue || (bPayingLife && NewValue > 0.0f))
 	{
 		return;
 	}
 
 	FloatingGrimoire->NoteCombat();
 
-	if (NewValue <= 0.0f)
+	if (NewValue <= 0.0f && IsFloromant() && Floromant->FindFireLimb() != nullptr && Floromant->FindFireLimb()->RiseFromAshes())
+	{
+		// Aus der Asche: she stands again with half her life
+		SetInvulnerableFor(2.0f);
+		GetAbilitySystemComponent()->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), GetMaxHealth() * 0.5f);
+	}
+	else if (NewValue <= 0.0f)
 	{
 		GoDown();
 	}
@@ -1214,6 +1225,12 @@ void AVaelCharacter::OnHealthChanged(float OldValue, float NewValue)
 		// A short moment of grace keeps volleys from hitting several times at once
 		SetInvulnerableFor(HitInvulnerability);
 	}
+}
+
+void AVaelCharacter::PayLife(float Amount)
+{
+	TGuardValue<bool> Paying(bPayingLife, true);
+	GetAbilitySystemComponent()->ApplyModToAttribute(UVaelAttributeSet::GetHealthAttribute(), EGameplayModOp::Additive, -Amount);
 }
 
 void AVaelCharacter::GoDown()
@@ -1294,6 +1311,11 @@ float AVaelCharacter::AbsorbIncoming(float Damage, AActor* From, bool bFire)
 		// and his shield, held up against what comes from ahead
 		Damage = Engineer->ScaleIncoming(Damage, From, bFire);
 		Engineer->OnHurt();
+	}
+	// The sealed bark of the Floromant
+	if (IsFloromant() && Floromant->FindFireLimb() != nullptr)
+	{
+		Damage = Floromant->FindFireLimb()->Absorb(Damage, From, bFire);
 	}
 	if (HeartShieldLeft <= 0.0f || GetWorld()->GetTimeSeconds() > HeartShieldEndTime)
 	{

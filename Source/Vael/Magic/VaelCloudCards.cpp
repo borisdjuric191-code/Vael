@@ -34,6 +34,14 @@ void UVaelCloudCardsComponent::Init(UMaterialInterface* Material)
 	Instances->SetWorldScale3D(FVector::OneVector);
 }
 
+void UVaelCloudCardsComponent::SetLook(UMaterialInterface* Material)
+{
+	if (Instances != nullptr)
+	{
+		Instances->SetMaterial(0, Material);
+	}
+}
+
 int32 UVaelCloudCardsComponent::AddCard(const FVector& Place, float Size, float Solid, bool bFlat)
 {
 	FCard& Card = Cards.AddDefaulted_GetRef();

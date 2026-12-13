@@ -15,6 +15,7 @@
 #include "Magic/VaelMarkCharge.h"
 #include "Magic/VaelMagicSettings.h"
 #include "Floromant/VaelArmSpecial.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Nature/VaelHarvestable.h"
 #include "UI/VaelCombatTextSubsystem.h"
 #include "Vael.h"
@@ -200,6 +201,7 @@ bool UVaelCombatStatics::ApplyHit(AActor* Attacker, AActor* Target, const FVaelS
 		DamageMultiplier *= MagicSettings->FireOnPitchedMultiplier;
 		Reaction = TEXT(", pitch ignited");
 		UVaelCombatTextSubsystem::PostReaction(Target, NSLOCTEXT("VaelHUD", "PitchIgnited", "Pech entflammt!"));
+		UVaelFireLimbComponent::NotifyPitchLit(Target);
 	}
 
 	if (Hit.Element == EVaelElement::Water)
@@ -223,6 +225,11 @@ bool UVaelCombatStatics::ApplyHit(AActor* Attacker, AActor* Target, const FVaelS
 	if (Hit.LifeSteal > 0.0f)
 	{
 		Heal(Attacker, Hit.Damage * DamageMultiplier * Hit.LifeSteal);
+	}
+
+	if (Hit.StickySeed > 0.0f)
+	{
+		UVaelFireLimbComponent::StickSeed(Attacker, Target, Hit.StickySeed * DamageMultiplier);
 	}
 
 	// Some Mark leaves a charge in its victims that bursts later

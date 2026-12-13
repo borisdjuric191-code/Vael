@@ -238,6 +238,12 @@ public:
 	UFUNCTION(Exec)
 	void VaelMedaillon();
 
+	/** Floromant: the fire limb of her tree. "auf" / "zu" opens all of it without plants, "rinde" grows the Glutrinde, "flammen <s>"
+	 *  breathes for the seconds, "treffer <damage>" strikes the bark as the nearest enemy would, "licht", "schatten", "zwielicht"
+	 *  set her way. Example: VaelFeuerast flammen 3 */
+	UFUNCTION(Exec)
+	void VaelFeuerast(const FString& What = TEXT("auf"), float Value = 0.0f);
+
 	/** Floromant: takes root or lets go, like Square */
 	UFUNCTION(Exec)
 	void VaelWurzeln();

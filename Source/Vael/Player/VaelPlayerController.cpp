@@ -39,6 +39,7 @@
 #include "Player/VaelCharacter.h"
 #include "Player/VaelHeroSubsystem.h"
 #include "Floromant/VaelFloromantComponent.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelPlantArmData.h"
 #include "Save/VaelSaveSubsystem.h"
@@ -213,6 +214,8 @@ void AVaelPlayerController::SetupInputComponent()
 			EnhancedInputComponent->BindAction(FlipMedallionAction, ETriggerEvent::Triggered, this, &AVaelPlayerController::OnFlipMedallion);
 			EnhancedInputComponent->BindAction(ReloadAction, ETriggerEvent::Triggered, this, &AVaelPlayerController::OnReload);
 			EnhancedInputComponent->BindAction(RootAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnRoot);
+			EnhancedInputComponent->BindAction(RootAction, ETriggerEvent::Completed, this, &AVaelPlayerController::OnRootReleased);
+			EnhancedInputComponent->BindAction(RootAction, ETriggerEvent::Canceled, this, &AVaelPlayerController::OnRootReleased);
 			EnhancedInputComponent->BindAction(HerbariumAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnHerbarium);
 			// Engineer
 			EnhancedInputComponent->BindAction(EngFireAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnEngFire, true);
@@ -1428,6 +1431,10 @@ void AVaelPlayerController::OnCrossStarted()
 
 	// The Kreuzschuss: the hands stop firing and grow together while it charges
 	UpdateFacing();
+	if (UseArtKey(EVaelArtKey::Cross, true))
+	{
+		return;
+	}
 	VaelCharacter->GetFloromant()->StartCross();
 }
 
@@ -1441,7 +1448,7 @@ void AVaelPlayerController::OnCrossEnded()
 		bCrossUses = false;
 		SowHoldStart = -1.0f;
 		AVaelCharacter* Crosser = GetPawn<AVaelCharacter>();
-		if (bWasSowTap && Crosser != nullptr && Crosser->IsFloromant())
+		if (bWasSowTap && Crosser != nullptr && Crosser->IsFloromant() && !Crosser->GetFloromant()->GetFireLimb()->GetArtOn(EVaelArtKey::Cross).IsSet())
 		{
 			UpdateFacing();
 			Crosser->GetFloromant()->StartCross();
@@ -1450,7 +1457,7 @@ void AVaelPlayerController::OnCrossEnded()
 		return;
 	}
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant())
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !UseArtKey(EVaelArtKey::Cross, false))
 	{
 		VaelCharacter->GetFloromant()->ReleaseCross();
 	}
@@ -1468,10 +1475,26 @@ void AVaelPlayerController::OnSwapHands()
 void AVaelPlayerController::OnRoot()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant())
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !UseArtKey(EVaelArtKey::Square, true))
 	{
 		VaelCharacter->GetFloromant()->ToggleRoot();
 	}
+}
+
+void AVaelPlayerController::OnRootReleased()
+{
+	UseArtKey(EVaelArtKey::Square, false);
+}
+
+bool AVaelPlayerController::UseArtKey(EVaelArtKey Key, bool bDown) const
+{
+	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
+	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant())
+	{
+		return false;
+	}
+	UVaelFireLimbComponent* Limb = VaelCharacter->GetFloromant()->GetFireLimb();
+	return bDown ? Limb->PressKey(Key) : Limb->ReleaseKey(Key);
 }
 
 void AVaelPlayerController::OnTower(bool bLeft)
@@ -1636,7 +1659,7 @@ void AVaelPlayerController::OnPageBelt(int32 Step)
 void AVaelPlayerController::OnFlipMedallion()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant())
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !UseArtKey(EVaelArtKey::Triangle, true))
 	{
 		VaelCharacter->GetFloromant()->FlipWheel();
 	}
@@ -2256,6 +2279,11 @@ void AVaelPlayerController::OnMenuNavigate(const FInputActionValue& Value)
 		NavigateKeimgeflecht(0, Step);
 		return;
 	}
+	if (MenuPage == EVaelMenuPage::Adernbaum)
+	{
+		NavigateAst(0, Step);
+		return;
+	}
 
 	if (MenuPage == EVaelMenuPage::Inventory)
 	{
@@ -2368,6 +2396,11 @@ void AVaelPlayerController::OnMenuConfirm()
 	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Keimgeflecht)
 	{
 		ConfirmKeimgeflecht();
+		return;
+	}
+	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Adernbaum)
+	{
+		ConfirmAst();
 		return;
 	}
 
@@ -2607,7 +2640,7 @@ void AVaelPlayerController::OnMenuNavigateSide(const FInputActionValue& Value)
 		BrewSelection = 0;
 		return;
 	}
-	if (!bGrimoireOpen || (MenuPage != EVaelMenuPage::Inventory && MenuPage != EVaelMenuPage::Keimgeflecht) || FMath::Abs(Direction) < 0.5f)
+	if (!bGrimoireOpen || (MenuPage != EVaelMenuPage::Inventory && MenuPage != EVaelMenuPage::Keimgeflecht && MenuPage != EVaelMenuPage::Adernbaum) || FMath::Abs(Direction) < 0.5f)
 	{
 		return;
 	}
@@ -3041,8 +3074,92 @@ TArray<EVaelMenuPage> AVaelPlayerController::GetPageRing() const
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
 	const bool bFloromant = VaelCharacter != nullptr && VaelCharacter->IsFloromant();
-	return { bFloromant ? EVaelMenuPage::Keimgeflecht : EVaelMenuPage::Formulas, EVaelMenuPage::Inventory, EVaelMenuPage::Compendium,
+	TArray<EVaelMenuPage> Ring = { bFloromant ? EVaelMenuPage::Keimgeflecht : EVaelMenuPage::Formulas, EVaelMenuPage::Inventory, EVaelMenuPage::Compendium,
 		EVaelMenuPage::Quests, EVaelMenuPage::Hero };
+	if (bFloromant)
+	{
+		Ring.Insert(EVaelMenuPage::Adernbaum, 1);
+	}
+	return Ring;
+}
+
+void AVaelPlayerController::NavigateAst(int32 Right, int32 Down)
+{
+	FVaelAstCursor& C = AstCursor;
+	const int32 NumPlants = UVaelFloromantSettings::Get()->FireLimbPlants.Num();
+	if (Down != 0)
+	{
+		// The last bud has no arm and nothing to choose yet
+		const int32 Row = FMath::Clamp(C.Row + Down, 0, 2);
+		C.Row = Row == 1 && C.Bud >= NumPlants ? (Down > 0 ? 2 : 0) : Row;
+		return;
+	}
+	if (C.Row == 0)
+	{
+		C.Bud = FMath::Clamp(C.Bud + Right, 0, NumPlants);
+	}
+	else
+	{
+		int32& Side = C.Row == 1 ? C.Option : C.Card;
+		Side = FMath::Clamp(Side + Right, 0, 1);
+	}
+}
+
+bool AVaelPlayerController::ConfirmAst()
+{
+	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
+	UVaelFireLimbComponent* Limb = VaelCharacter != nullptr && VaelCharacter->IsFloromant() ? VaelCharacter->GetFloromant()->GetFireLimb() : nullptr;
+	if (Limb == nullptr)
+	{
+		return false;
+	}
+	FVaelAstCursor& C = AstCursor;
+	const FLinearColor Grey(FColor(158, 143, 125));
+	const TArray<FName>& Plants = UVaelFloromantSettings::Get()->FireLimbPlants;
+	if (C.Row < 2)
+	{
+		if (!Plants.IsValidIndex(C.Bud))
+		{
+			return false;
+		}
+		if (!Limb->IsPlantOpen(Plants[C.Bud]))
+		{
+			UVaelNoticeSubsystem::Post(this, NSLOCTEXT("VaelAst", "BudShut", "Diese Knospe öffnet sich, wenn die Pflanze im Garten geblüht hat"), FText::GetEmpty(), Grey, 2.5f);
+			return false;
+		}
+		if (C.Row == 0)
+		{
+			C.Row = 1;
+			return true;
+		}
+		Limb->SetChoice(Plants[C.Bud], C.Option + 1);
+		UVaelSaveSubsystem::RequestSave(this);
+		return true;
+	}
+	if (!Limb->IsOpen())
+	{
+		UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelAst", "ArtShut", "Dafür müssen {0} Feuerpflanzen geblüht haben"), UVaelFloromantSettings::Get()->LimbPlantsForArt), FText::GetEmpty(), Grey, 2.5f);
+		return false;
+	}
+	// The flames are held, so they lie on Cross or Square; Triangle only knows a tap beside its reload, right for the bark
+	const EVaelFireArt Art = static_cast<EVaelFireArt>(C.Card);
+	const EVaelArtKey First = Art == EVaelFireArt::Flames ? EVaelArtKey::Cross : EVaelArtKey::Triangle;
+	const EVaelArtKey Now = Limb->GetArtKey(Art);
+	Limb->SetArtKey(Art, Now == EVaelArtKey::None ? First : Now == First ? EVaelArtKey::Square : EVaelArtKey::None);
+	UVaelSaveSubsystem::RequestSave(this);
+	return true;
+}
+
+FText AVaelPlayerController::GetArtKeyLetter(EVaelArtKey Key, EVaelInputGlyphs Glyphs)
+{
+	const bool bKeyboard = Glyphs == EVaelInputGlyphs::Keyboard;
+	switch (Key)
+	{
+	case EVaelArtKey::Cross:	return bKeyboard ? NSLOCTEXT("VaelAst", "KeySpace", "Leer") : FText::FromString(TEXT("A"));
+	case EVaelArtKey::Square:	return FText::FromString(bKeyboard ? TEXT("F") : TEXT("X"));
+	case EVaelArtKey::Triangle:	return FText::FromString(bKeyboard ? TEXT("3") : TEXT("Y"));
+	default:					return FText::GetEmpty();
+	}
 }
 
 void AVaelPlayerController::NavigateKeimgeflecht(int32 Right, int32 Down)
@@ -3261,6 +3378,11 @@ void AVaelPlayerController::OnMenuAssign(int32 SlotIndex)
 	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Inventory)
 	{
 		NavigateInventory(SlotIndex == 1 ? 1 : SlotIndex == 3 ? -1 : 0, SlotIndex == 0 ? -1 : SlotIndex == 2 ? 1 : 0);
+		return;
+	}
+	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Adernbaum)
+	{
+		NavigateAst(SlotIndex == 1 ? 1 : SlotIndex == 3 ? -1 : 0, SlotIndex == 0 ? -1 : SlotIndex == 2 ? 1 : 0);
 		return;
 	}
 	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Keimgeflecht)

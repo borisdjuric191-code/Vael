@@ -57,6 +57,14 @@ struct FVaelSavedPlayer
 	UPROPERTY()
 	TMap<FName, int32> Genes;
 
+	/** The buttons the two arts of the fire limb lie on (2026-12-13): Flammenwerfer, Glutrinde, as EVaelArtKey */
+	UPROPERTY()
+	TArray<uint8> FireArtKeys;
+
+	/** The improvement taken for each plant of the fire limb, 1 or 2 */
+	UPROPERTY()
+	TMap<FName, uint8> FirePlantChoices;
+
 	/** The four belt places of potions by asset path (an empty path is an empty place) and the one in hand */
 	UPROPERTY()
 	TArray<FSoftObjectPath> Belt;

@@ -55,6 +55,9 @@ struct FVaelPoppyThrow
 	int32 Split = 0;
 	int32 Scatter = 0;
 
+	/** Share of the burst it has a second time, after a short hop; 0 bursts only once (improvement of the fire limb) */
+	float SecondBurst = 0.0f;
+
 	/** Seconds the cloud, the whirl, the bubble or the field stays */
 	float Linger = 0.0f;
 

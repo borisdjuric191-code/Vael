@@ -38,7 +38,21 @@ enum class EVaelMenuPage : uint8
 	Craft,
 	/** The engineer's Werkrolle (goal 8.11. evening): the leather tool roll with a pocket for every kind of shot and device;
 	 *  readying them from the backpack, field crafting, laying a shot into the weapon. It takes the place of the formulas */
-	Werkrolle
+	Werkrolle,
+	/** A limb of the Adernbaum of the Floromant (2026-12-13), beside her Keimgeflecht */
+	Adernbaum
+};
+
+/** Where the selection of the Adernbaum stands: the buds, the two improvements of the chosen plant, or the two arts */
+USTRUCT()
+struct FVaelAstCursor
+{
+	GENERATED_BODY()
+
+	int32 Row = 0;
+	int32 Bud = 0;
+	int32 Option = 0;
+	int32 Card = 0;
 };
 
 /** Where the selection of the Keimgeflecht stands: herbarium cards, wheel capsules on the strand, or Erbanlagen on the plate */
@@ -92,6 +106,7 @@ struct FVaelKeimCursor
 	bool bShadowSide = false;
 };
 
+enum class EVaelArtKey : uint8;
 class AVaelSharedCamera;
 class UVaelAutoAimComponent;
 class UVaelFormula;
@@ -462,6 +477,14 @@ public:
 
 	/** The selection on the Keimgeflecht page of a Floromant */
 	const FVaelKeimCursor& GetKeimCursor() const { return KeimCursor; }
+	const FVaelAstCursor& GetAstCursor() const { return AstCursor; }
+
+	/** Moves the selection of the Adernbaum, and takes what it stands on (also for the test command VaelAst) */
+	void NavigateAst(int32 Right, int32 Down);
+	bool ConfirmAst();
+
+	/** The button of an art on a pad with letters or on the keyboard */
+	static FText GetArtKeyLetter(EVaelArtKey Key, EVaelInputGlyphs Glyphs);
 
 	/** Moves the selection of the Keimgeflecht: herbarium grid, strand, Erbanlagen; across the zones from left to right */
 	void NavigateKeimgeflecht(int32 Right, int32 Down);
@@ -705,6 +728,12 @@ protected:
 	void OnReload();
 	void OnSwapHands();
 	void OnRoot();
+	void OnRootReleased();
+
+	FVaelAstCursor AstCursor;
+
+	/** Hands a button to the art of the fire limb that lies on it; false if the button keeps its own work */
+	bool UseArtKey(EVaelArtKey Key, bool bDown) const;
 	void OnHerbarium();
 	void OnRise(bool bPressed);
 

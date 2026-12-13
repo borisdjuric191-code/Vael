@@ -11,6 +11,7 @@
 #include "UI/VaelUISettings.h"
 #include "VaelPlayerHUDWidget.generated.h"
 
+enum class EVaelArtKey : uint8;
 class AVaelCharacter;
 class AVaelPlayerController;
 class UFontFace;
@@ -166,6 +167,9 @@ private:
 		/** The wipe shows a share, not seconds (the plant bar of a hand, a reload) */
 		bool bNoSeconds = false;
 	};
+
+	/** A button with an art of the fire limb on it shows the art; false if it keeps its own work */
+	static bool ShowFireArt(const class UVaelFloromantComponent* Floromant, EVaelArtKey Key, FSlotState& State, float& Total);
 
 	struct FStripEntry
 	{

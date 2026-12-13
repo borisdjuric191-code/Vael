@@ -173,6 +173,10 @@ public:
 	/** How far each arm is stretched out to fire, 0 to 1 */
 	float GetStance(bool bLeft) const;
 
+	/** The fire limb of her tree: Flammenwerfer and Glutrinde (made when first asked for) */
+	class UVaelFireLimbComponent* GetFireLimb();
+	class UVaelFireLimbComponent* FindFireLimb() const { return FireLimb.Get(); }
+
 	/** How far a shield hand is raised before the face, 0 to 1 */
 	float GetShieldStance(bool bLeft) const;
 
@@ -301,6 +305,9 @@ private:
 
 	/** Tells the player a control has no ability behind it yet */
 	void ShowNotBuilt(const FText& Name) const;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelFireLimbComponent> FireLimb;
 
 	/** The two hands, made when first needed */
 	UPROPERTY(Transient)

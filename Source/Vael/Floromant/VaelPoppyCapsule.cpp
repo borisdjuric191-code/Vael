@@ -341,6 +341,24 @@ bool AVaelPoppyCapsule::Burst()
 	const FVector Here = Goal;
 	Capsule->SetVisibility(false);
 
+	// Bursts twice: its heart hops out of the first burst and goes off again
+	if (Spec.SecondBurst > 0.0f)
+	{
+		FVaelPoppyThrow Again = Spec;
+		Again.SecondBurst = 0.0f;
+		Again.Split = 0;
+		Again.Delay = 0.0f;
+		Again.Fuse = 0.15f;
+		Again.Size *= 0.75f;
+		Again.Damage *= Spec.SecondBurst;
+		if (AVaelPoppyCapsule* Heart = Throw(Thrower, Plant, Here + FVector(0.0f, 0.0f, 10.0f), Here, Again, bShadow))
+		{
+			Heart->FlightTime = 0.6f;
+			Heart->Apex = 150.0f;
+			Heart->Phase = EPhase::Flying;
+		}
+	}
+
 	// Schwarzmohn: the capsule breaks into a cloud of sleep pollen instead of fire
 	if (bShadow && Spec.Burst == EVaelPoppyBurst::Sparks)
 	{

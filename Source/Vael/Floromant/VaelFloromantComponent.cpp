@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Floromant/VaelFloromantSettings.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelFootRootsComponent.h"
 #include "Floromant/VaelGlimmDome.h"
 #include "Floromant/VaelRoseHeart.h"
@@ -446,7 +447,8 @@ void UVaelFloromantComponent::TickShield(float DeltaTime)
 	{
 		const float Anchored = bOtherFires || IsRooted() ? 1.0f : 0.0f;
 		Dome->SetAnchored(Anchored);
-		Dome->SetTargetRadius(Shield->ShieldRadius * FMath::Lerp(1.0f, Shield->AnchoredRadiusScale, Anchored));
+		const float Large = UVaelFireLimbComponent::ChoiceOf(Character, Shield) == 1 ? UVaelFloromantSettings::Get()->LargeDomeScale : 1.0f;
+		Dome->SetTargetRadius(Shield->ShieldRadius * Large * FMath::Lerp(1.0f, Shield->AnchoredRadiusScale, Anchored));
 	}
 }
 
@@ -1296,7 +1298,18 @@ bool UVaelFloromantComponent::IsFiring() const
 float UVaelFloromantComponent::GetStance(bool bLeft) const
 {
 	const UVaelPlantArmComponent* Hand = bLeft ? LeftHand : RightHand;
-	return Hand != nullptr ? Hand->GetStance() : 0.0f;
+	// Both arms are stretched out while the dragon heads of the fire limb breathe
+	return FMath::Max(Hand != nullptr ? Hand->GetStance() : 0.0f, FireLimb != nullptr ? FireLimb->GetStance() : 0.0f);
+}
+
+UVaelFireLimbComponent* UVaelFloromantComponent::GetFireLimb()
+{
+	if (FireLimb == nullptr && GetOwner() != nullptr)
+	{
+		FireLimb = NewObject<UVaelFireLimbComponent>(GetOwner(), TEXT("FireLimb"));
+		FireLimb->RegisterComponent();
+	}
+	return FireLimb;
 }
 
 float UVaelFloromantComponent::GetMoveSpeedScale() const
@@ -2035,7 +2048,7 @@ float UVaelFloromantComponent::GetGeneScale(const UVaelPlantArmData* Plant, EVae
 	switch (Effect)
 	{
 	case EVaelGeneEffect::Damage:		return 1.0f + Sum;
-	case EVaelGeneEffect::FireSpeed:	return 1.0f / (1.0f + Sum);
+	case EVaelGeneEffect::FireSpeed:	return (FireLimb != nullptr && Plant->GetName().EndsWith(TEXT("_Glutdistel")) ? FireLimb->GetThistleInterval() : 1.0f) / (1.0f + Sum);
 	default:							return FMath::Max(0.0f, 1.0f - Sum);
 	}
 }
@@ -2057,6 +2070,12 @@ void UVaelFloromantComponent::WriteSave(FVaelSavedPlayer& Saved) const
 	Saved.KnownPairs = KnownPairs.Array();
 	Saved.AwakePairs = AwakePairs.Array();
 	Saved.Genes = Genes;
+	Saved.FireArtKeys.Reset();
+	if (FireLimb != nullptr)
+	{
+		Saved.FirePlantChoices = FireLimb->GetChoices();
+		Saved.FireArtKeys = { static_cast<uint8>(FireLimb->GetArtKey(EVaelFireArt::Flames)), static_cast<uint8>(FireLimb->GetArtKey(EVaelFireArt::Bark)) };
+	}
 }
 
 void UVaelFloromantComponent::ReadSave(const FVaelSavedPlayer& Saved)
@@ -2076,6 +2095,12 @@ void UVaelFloromantComponent::ReadSave(const FVaelSavedPlayer& Saved)
 	KnownPairs = TSet<uint8>(Saved.KnownPairs);
 	AwakePairs = TSet<uint8>(Saved.AwakePairs);
 	Genes = Saved.Genes;
+	if (Saved.FireArtKeys.Num() == 2)
+	{
+		GetFireLimb()->SetChoices(Saved.FirePlantChoices);
+		FireLimb->SetArtKey(EVaelFireArt::Flames, static_cast<EVaelArtKey>(FMath::Min<uint8>(Saved.FireArtKeys[0], 3)));
+		FireLimb->SetArtKey(EVaelFireArt::Bark, static_cast<EVaelArtKey>(FMath::Min<uint8>(Saved.FireArtKeys[1], 3)));
+	}
 }
 
 void UVaelFloromantComponent::HoldRootYaw(float DeltaTime)

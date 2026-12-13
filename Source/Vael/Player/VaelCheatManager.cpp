@@ -93,6 +93,7 @@
 #include "UI/VaelHUD.h"
 #include "Player/VaelPlayerController.h"
 #include "Floromant/VaelFloromantComponent.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelPlantArmComponent.h"
 #include "Floromant/VaelPlantData.h"
 #include "Floromant/VaelPlantArmData.h"
@@ -2181,6 +2182,112 @@ void UVaelCheatManager::VaelKreuzen(float Seconds)
 			Held->ReleaseCross();
 		}
 	}), Seconds, false);
+}
+
+void UVaelCheatManager::VaelFeuerast(const FString& What, float Value)
+{
+	const APlayerController* PlayerController = GetOuterAPlayerController();
+	AVaelCharacter* Player = PlayerController != nullptr ? PlayerController->GetPawn<AVaelCharacter>() : nullptr;
+	if (Player == nullptr || !Player->IsFloromant())
+	{
+		return;
+	}
+	UVaelFireLimbComponent* Limb = Player->GetFloromant()->GetFireLimb();
+	if (What == TEXT("auf") || What == TEXT("zu"))
+	{
+		Limb->SetForced(What == TEXT("auf"));
+	}
+	else if (What == TEXT("rinde"))
+	{
+		Limb->GrowBark();
+	}
+	else if (What == TEXT("treffer"))
+	{
+		// From the nearest creature, so it burns for it; on a lonely field from nobody
+		AActor* Striker = nullptr;
+		for (TActorIterator<AVaelCreature> It(Player->GetWorld()); It; ++It)
+		{
+			if (!It->IsDefeated() && (Striker == nullptr || Player->GetDistanceTo(*It) < Player->GetDistanceTo(Striker)))
+			{
+				Striker = *It;
+			}
+		}
+		const float Left = Limb->Absorb(Value > 0.0f ? Value : 10.0f, Striker, false);
+		UE_LOG(LogVael, Log, TEXT("VaelFeuerast: bark at %.0f %%, %.1f damage came through"), 100.0f * Limb->GetBarkFraction(), Left);
+	}
+	else if (What == TEXT("seite"))
+	{
+		// The page of the limb; the number is row and place, like 12 for the second improvement of the chosen plant, 100 more confirms
+		if (AVaelPlayerController* Controller = Cast<AVaelPlayerController>(GetOuterAPlayerController()))
+		{
+			if (Controller->GetMenuPage() != EVaelMenuPage::Adernbaum || !Controller->IsGrimoireOpen())
+			{
+				Controller->CloseGrimoire();
+				Controller->OpenGrimoire(EVaelMenuPage::Adernbaum);
+			}
+			const int32 Number = FMath::RoundToInt(Value);
+			Controller->NavigateAst(0, -1);
+			Controller->NavigateAst(0, -1);
+			for (int32 Row = 0; Row < (Number / 10) % 10; ++Row)
+			{
+				Controller->NavigateAst(0, 1);
+			}
+			for (int32 Step = 0; Step < 6; ++Step)
+			{
+				Controller->NavigateAst(-1, 0);
+			}
+			for (int32 Step = 0; Step < Number % 10; ++Step)
+			{
+				Controller->NavigateAst(1, 0);
+			}
+			if (Number >= 100)
+			{
+				Controller->ConfirmAst();
+			}
+		}
+	}
+	else if (What.StartsWith(TEXT("wahl_")))
+	{
+		// "wahl_Glutdistel 2": takes an improvement
+		Limb->SetChoice(FName(*What.RightChop(5)), FMath::Clamp(FMath::RoundToInt(Value), 1, 2));
+		UE_LOG(LogVael, Log, TEXT("VaelFeuerast: %s now %d"), *What, Limb->GetChoice(FName(*What.RightChop(5))));
+	}
+	else if (What == TEXT("licht") || What == TEXT("schatten") || What == TEXT("zwielicht"))
+	{
+		Player->SetPath(What == TEXT("licht") ? EVaelPath::Light : What == TEXT("schatten") ? EVaelPath::Shadow : EVaelPath::Twilight);
+	}
+	else if (What == TEXT("schliessen"))
+	{
+		Cast<AVaelPlayerController>(GetOuterAPlayerController())->CloseGrimoire();
+	}
+	else if (What == TEXT("taste"))
+	{
+		// Presses the real key for as long as given: 1.5 cross, 2.5 square, 3.5 triangle
+		const FKey Keys[] = { EKeys::SpaceBar, EKeys::F, EKeys::Three };
+		const FKey Key = Keys[FMath::Clamp(FMath::FloorToInt(Value) - 1, 0, 2)];
+		AVaelPlayerController* Controller = Cast<AVaelPlayerController>(GetOuterAPlayerController());
+		Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Pressed, 1.0f));
+		FTimerHandle Timer;
+		Player->GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateWeakLambda(Controller, [Controller, Key]()
+		{
+			Controller->InputKey(FInputKeyEventArgs::CreateSimulated(Key, IE_Released, 0.0f));
+			const UVaelFireLimbComponent* Held = CastChecked<AVaelCharacter>(Controller->GetPawn())->GetFloromant()->GetFireLimb();
+			UE_LOG(LogVael, Log, TEXT("VaelFeuerast taste %s let go: breathing %d, bark %d"), *Key.ToString(), Held->IsBreathing(), Held->HasBark());
+		}), FMath::Max(FMath::Frac(Value) * 4.0f, 0.1f), false);
+	}
+	else if (What == TEXT("flammen") && Limb->StartFlames())
+	{
+		FTimerHandle Timer;
+		TWeakObjectPtr<UVaelFireLimbComponent> WeakLimb = Limb;
+		Player->GetWorldTimerManager().SetTimer(Timer, FTimerDelegate::CreateLambda([WeakLimb]()
+		{
+			if (WeakLimb.IsValid())
+			{
+				WeakLimb->StopFlames();
+			}
+		}), FMath::Max(Value, 0.5f), false);
+	}
+	UE_LOG(LogVael, Log, TEXT("VaelFeuerast %s: %d plants bloomed, open %d, boons %d, master %d"), *What, Limb->GetBloomedPlants(), Limb->IsOpen(), Limb->AreBoonsOpen(), Limb->IsMasterOpen());
 }
 
 void UVaelCheatManager::VaelWurzeln()

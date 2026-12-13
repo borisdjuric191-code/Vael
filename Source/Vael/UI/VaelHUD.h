@@ -10,6 +10,7 @@
 #include "UI/VaelUISettings.h"
 #include "VaelHUD.generated.h"
 
+enum class EVaelArtKey : uint8;
 class AVaelCharacter;
 class AVaelPlayerController;
 class UFont;
@@ -458,6 +459,10 @@ private:
 
 	/** The Floromant's Keimgeflecht page: herbarium, strand with the wheel capsules, the plate of a plant with its Erbanlagen */
 	void DrawKeimgeflecht(const AVaelPlayerController* PlayerController);
+
+	/** A limb of the Adernbaum (VaelHUDAdernbaum.cpp), and the sign of a button an art lies on */
+	void DrawAdernbaum(const AVaelPlayerController* PlayerController);
+	void DrawAstKey(EVaelInputGlyphs Glyphs, EVaelArtKey Key, const FVector2D& Center, float Radius, const FLinearColor& Color);
 
 	/** Motion of the Keimgeflecht: when the chosen glass started to swing, when the carried plant was taken, when an Erbanlage
 	 *  bloomed (by plant and tier) and which one each tier had last time */

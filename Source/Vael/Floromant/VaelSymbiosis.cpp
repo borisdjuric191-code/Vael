@@ -8,6 +8,7 @@
 #include "Magic/VaelDebrisBurst.h"
 #include "Magic/VaelLightningBolt.h"
 #include "Floromant/VaelBindweedLasso.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelGlimmDome.h"
 #include "Floromant/VaelPlant.h"
 #include "World/VaelGround.h"
@@ -1800,6 +1801,20 @@ namespace VaelSymbiosis
 		Throw.PatchSeconds = Plant->PatchSeconds;
 		Throw.PatchDamagePerSecond = Plant->PatchDamagePerSecond * Power;
 		Throw.Split = Split;
+		// Her improvement of the plant: it bursts twice, or it is one giant capsule
+		const int32 Choice = UVaelFireLimbComponent::ChoiceOf(Instigator, Plant);
+		if (Choice == 1)
+		{
+			Throw.SecondBurst = UVaelFloromantSettings::Get()->SecondBurstShare;
+		}
+		else if (Choice == 2)
+		{
+			const UVaelFloromantSettings* Settings = UVaelFloromantSettings::Get();
+			Throw.Size *= Settings->GiantCapsuleScale;
+			Throw.Radius *= Settings->GiantCapsuleScale;
+			Throw.Damage *= Settings->GiantCapsuleDamage;
+			Throw.Split = 0;
+		}
 		Throw.Drowsy = Plant->DrowsySeconds;
 		Throw.Sleep = Plant->SleepSeconds * FMath::Lerp(1.0f, 1.4f, Charge);
 		AVaelPoppyCapsule::Throw(Instigator, Plant, Muzzle, Target, Throw, bShadow);
@@ -1869,12 +1884,20 @@ namespace VaelSymbiosis
 		// A small push, so a hit is felt; the Windhalm pushes harder (SymbiosisProjectile)
 		Hit.Knockback = 60.0f;
 
+		// Her improvement of the Glutdistel: the seeds stick and burst together instead of one by one
+		const bool bSticks = Plant->GetName().EndsWith(TEXT("_Glutdistel")) && UVaelFireLimbComponent::ChoiceOf(Instigator, Plant) == 2;
+		if (bSticks)
+		{
+			Hit.StickySeed = Hit.Damage * 0.6f + Plant->BurstDamage * Power * DamageScale;
+			Hit.Damage *= 0.5f;
+			Hit.Knockback = 0.0f;
+		}
 		AVaelSpellProjectile* Shot = SymbiosisProjectile(Instigator, Plant, Muzzle, Direction, Hit, Plant->ShotRadius * SizeScale, 0, Plant->GetColor(bShadow), true, bShadow);
 		if (Shot == nullptr)
 		{
 			return false;
 		}
-		if (Plant->BurstRadius > 0.0f)
+		if (Plant->BurstRadius > 0.0f && !bSticks)
 		{
 			FVaelSpellHit Burst;
 			Burst.Damage = Plant->BurstDamage * Power * DamageScale;

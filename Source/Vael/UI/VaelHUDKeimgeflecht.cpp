@@ -98,7 +98,8 @@ UTexture2D* AVaelHUD::GetKeimPicture(FName Name)
 	{
 		return *Found;
 	}
-	const FString Path = FString::Printf(TEXT("%s/%s.%s"), KeimFolder, *Name.ToString(), *Name.ToString());
+	const TCHAR* Folder = Name.ToString().StartsWith(TEXT("T_Ast_")) ? TEXT("/Game/Vael/UI/Adernbaum") : KeimFolder;
+	const FString Path = FString::Printf(TEXT("%s/%s.%s"), Folder, *Name.ToString(), *Name.ToString());
 	UTexture2D* Picture = LoadObject<UTexture2D>(nullptr, *Path, nullptr, LOAD_NoWarn | LOAD_Quiet);
 	KeimPictures.Add(Name, Picture);
 	return Picture;

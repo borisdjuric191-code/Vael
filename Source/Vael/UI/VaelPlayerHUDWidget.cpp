@@ -12,6 +12,8 @@
 #include "Fonts/CompositeFont.h"
 #include "Fonts/FontMeasure.h"
 #include "Floromant/VaelFloromantComponent.h"
+#include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelPlantArmComponent.h"
 #include "Floromant/VaelPlantArmData.h"
 #include "Framework/Application/SlateApplication.h"
@@ -166,6 +168,31 @@ UVaelPlayerHUDWidget::UVaelPlayerHUDWidget(const FObjectInitializer& ObjectIniti
 	TextBoldFontFace = TSoftObjectPtr<UFontFace>(FSoftObjectPath(TEXT("/Game/Vael/UI/Fonts/AlegreyaSans-Bold.AlegreyaSans-Bold")));
 	GroundColor = Hex(0x15, 0x12, 0x0F);
 	TextColor = Hex(0xE9, 0xDF, 0xCC);
+}
+
+bool UVaelPlayerHUDWidget::ShowFireArt(const UVaelFloromantComponent* Floromant, EVaelArtKey Key, FSlotState& State, float& Total)
+{
+	const UVaelFireLimbComponent* Limb = Floromant != nullptr ? Floromant->FindFireLimb() : nullptr;
+	const TOptional<EVaelFireArt> Art = Limb != nullptr ? Limb->GetArtOn(Key) : TOptional<EVaelFireArt>();
+	if (!Art.IsSet())
+	{
+		return false;
+	}
+	if (Art.GetValue() == EVaelFireArt::Flames)
+	{
+		State.Name = NSLOCTEXT("VaelPlayerHUD", "FlamesSlot", "Flammenwerfer");
+		State.bLit = Limb->IsBreathing();
+	}
+	else
+	{
+		State.Name = NSLOCTEXT("VaelPlayerHUD", "BarkSlot", "Glutrinde");
+		State.bLit = Limb->HasBark();
+		// While it stands the wipe shows how much is broken off, after it the seconds until it can grow again
+		State.bNoSeconds = Limb->HasBark();
+		State.CooldownLeft = Limb->HasBark() ? 1.0f - Limb->GetBarkFraction() : Limb->GetBarkCooldown();
+		Total = Limb->HasBark() ? 1.0f : UVaelFloromantSettings::Get()->BarkCooldown;
+	}
+	return true;
 }
 
 void UVaelPlayerHUDWidget::SetPlayer(AVaelPlayerController* InPlayer)
@@ -710,6 +737,10 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		}
 		case EVaelHUDAbility::Reload:
 		{
+			if (ShowFireArt(Floromant, EVaelArtKey::Triangle, State, Total))
+			{
+				break;
+			}
 			// Lights while a hand lacks shots and the pelt can fill it; the wipe runs while the stalks draw the moss in
 			const UVaelPlantArmComponent* Hands[] = { Floromant != nullptr ? Floromant->FindHand(true) : nullptr, Floromant != nullptr ? Floromant->FindHand(false) : nullptr };
 			for (const UVaelPlantArmComponent* Hand : Hands)
@@ -728,6 +759,10 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		}
 		case EVaelHUDAbility::Cross:
 		{
+			if (ShowFireArt(Floromant, EVaelArtKey::Cross, State, Total))
+			{
+				break;
+			}
 			// The pair the two hands would grow: its name once she has grown it, else a question
 			const UVaelPlantArmComponent* Left = Floromant != nullptr ? Floromant->FindHand(true) : nullptr;
 			const UVaelPlantArmComponent* Right = Floromant != nullptr ? Floromant->FindHand(false) : nullptr;
@@ -743,7 +778,10 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			break;
 		}
 		case EVaelHUDAbility::Root:
-			State.bLit = Floromant != nullptr && Floromant->IsRooted();
+			if (!ShowFireArt(Floromant, EVaelArtKey::Square, State, Total))
+			{
+				State.bLit = Floromant != nullptr && Floromant->IsRooted();
+			}
 			break;
 		case EVaelHUDAbility::EngFire:
 		case EVaelHUDAbility::EngPlace:

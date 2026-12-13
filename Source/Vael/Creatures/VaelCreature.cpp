@@ -620,8 +620,12 @@ void AVaelCreature::OnHealthChanged(float OldValue, float NewValue)
 	}
 
 	LastHurtTime = GetWorld()->GetTimeSeconds();
-	HitFlashEndTime = GetWorld()->GetTimeSeconds() + HitFlashDuration;
-	bShowingHitFlash = true;
+	// Damage that ticks all the time, like the fire of the dragon heads, flashes now and then instead of keeping the creature white
+	if (LastHurtTime >= HitFlashEndTime + 0.45f || NewValue <= 0.0f)
+	{
+		HitFlashEndTime = LastHurtTime + HitFlashDuration;
+		bShowingHitFlash = true;
+	}
 	RefreshBodyColor();
 
 	if (NewValue <= 0.0f)

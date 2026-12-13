@@ -1,6 +1,10 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Floromant/VaelArmSpecial.h"
+#include "AbilitySystemComponent.h"
+#include "Combat/VaelAttributeSet.h"
+#include "Floromant/VaelFloromantSettings.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Combat/VaelCharacterBase.h"
 #include "Combat/VaelCombatStatics.h"
 #include "Components/StaticMeshComponent.h"
@@ -1056,6 +1060,13 @@ void AVaelArmZone::TickEffect(float DeltaSeconds)
 		}
 		return;
 	}
+	// Her improvement of the Firnglut: the ember follows her
+	const int32 EmberChoice = Kind == EVaelArmZoneKind::Ember ? UVaelFireLimbComponent::ChoiceOf(Source, FName(TEXT("Firnglut"))) : 0;
+	if (EmberChoice == 2)
+	{
+		const FVector Feet = Source->GetActorLocation() - FVector(0.0f, 0.0f, Source->GetSimpleCollisionHalfHeight());
+		SetActorLocation(FMath::VInterpTo(GetActorLocation(), Feet, DeltaSeconds, 3.0f));
+	}
 	const FVector Centre = GetActorLocation();
 	Beat -= DeltaSeconds;
 	const bool bBeat = Beat <= 0.0f;
@@ -1090,6 +1101,10 @@ void AVaelArmZone::TickEffect(float DeltaSeconds)
 				{
 					UVaelCombatStatics::RemoveStatus(*It, EVaelStatus::Frozen);
 					UVaelCombatStatics::RemoveStatus(*It, EVaelStatus::Slowed);
+					if (EmberChoice == 1)
+					{
+						It->GetAbilitySystemComponent()->ApplyModToAttribute(UVaelAttributeSet::GetManaAttribute(), EGameplayModOp::Additive, UVaelFloromantSettings::Get()->EmberSaftPerSecond * 0.5f);
+					}
 				}
 			}
 			for (AVaelCharacterBase* Enemy : FindInCone(Source, Centre, FVector::ForwardVector, Radius, 180.0f))

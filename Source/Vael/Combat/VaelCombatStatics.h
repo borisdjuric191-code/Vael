@@ -50,6 +50,9 @@ struct FVaelSpellHit
 	int32 WhisperHits = 0;
 	float WhisperSeconds = 0.0f;
 
+	/** Damage of a seed of the Glutdistel that sticks to the target and bursts later with the others; 0 for none */
+	float StickySeed = 0.0f;
+
 	/** Share of the damage dealt that heals the attacker, like the Aderzug; 0 for none */
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Spell")
 	float LifeSteal = 0.0f;

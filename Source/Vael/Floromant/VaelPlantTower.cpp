@@ -13,6 +13,7 @@
 #include "Floromant/VaelBindweedLasso.h"
 #include "Floromant/VaelFairyEscort.h"
 #include "Floromant/VaelFloromantSettings.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelGlimmDome.h"
 #include "Floromant/VaelPlantArmData.h"
 #include "Floromant/VaelPlant.h"
@@ -159,7 +160,8 @@ AVaelPlantTower* AVaelPlantTower::PlantTower(AVaelCharacter* Gardener, UVaelPlan
 	// A Glimmklee tower doesn't fire: it holds a smaller glass dome around itself
 	if (InPlant->bShield)
 	{
-		Tower->Dome = AVaelGlimmDome::Raise(Gardener, Tower, InPlant, EVaelSymbiosis::None, InPlant->TowerShieldRadius, Tower->bShadow);
+		Tower->Dome = AVaelGlimmDome::Raise(Gardener, Tower, InPlant, EVaelSymbiosis::None,
+			InPlant->TowerShieldRadius * (UVaelFireLimbComponent::ChoiceOf(Gardener, InPlant) == 1 ? UVaelFloromantSettings::Get()->LargeDomeScale : 1.0f), Tower->bShadow);
 	}
 
 	// Earth breaks open where it goes in

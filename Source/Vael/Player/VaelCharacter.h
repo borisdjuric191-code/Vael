@@ -349,6 +349,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Combat")
 	void SetInvulnerableFor(float Seconds);
 
+	/** Takes life the character gives itself, like for the black fire: no blow, so no moment of grace after it */
+	void PayLife(float Amount);
+
 	/** Raises or lowers the spyglass: while raised the player stands still, watches what is inside the focus circle and goes unnoticed by creatures */
 	void SetObserving(bool bInObserving);
 
@@ -437,6 +440,9 @@ protected:
 
 	/** Brings the player down at zero health and starts the short invulnerability after a hit */
 	virtual void OnHealthChanged(float OldValue, float NewValue) override;
+
+	/** True while PayLife takes the life */
+	bool bPayingLife = false;
 
 private:
 
