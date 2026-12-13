@@ -277,6 +277,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelPflanze(const FString& PlantId, float Metres, const FString& Form = TEXT(""));
 
+	/** Seed garden: stands a grown sown plant the given metres ahead just to look at it, never kept in the save; "schatten" for its shadow form. Example: VaelSaatbild Milchstern 3 schatten */
+	UFUNCTION(Exec)
+	void VaelSaatbild(const FString& PlantId, float Metres = 3.0f, const FString& Form = TEXT(""));
+
 	/** Floromant: uses an ability: "Ruf", "Griff", "Sprung", "Wuchern" or "Peitsche", aimed the given metres ahead. Example: VaelFaehigkeit Ruf */
 	UFUNCTION(Exec)
 	void VaelFaehigkeit(const FString& Ability, float Metres = 4.0f);

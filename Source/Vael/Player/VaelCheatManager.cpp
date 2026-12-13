@@ -2471,6 +2471,20 @@ void UVaelCheatManager::VaelPflanze(const FString& PlantId, float Metres, const 
 	Player->GetFloromant()->PlantSeed(Data, Form.StartsWith(TEXT("s"), ESearchCase::IgnoreCase), Ground, Player->GetActorRotation().Yaw);
 }
 
+void UVaelCheatManager::VaelSaatbild(const FString& PlantId, float Metres, const FString& Form)
+{
+	const APlayerController* PlayerController = GetOuterAPlayerController();
+	const APawn* Player = PlayerController != nullptr ? PlayerController->GetPawn() : nullptr;
+	if (Player == nullptr)
+	{
+		return;
+	}
+
+	FVector Ground = Player->GetActorLocation() + Player->GetActorForwardVector() * FMath::Max(Metres, 1.0f) * 100.0f;
+	AVaelCreature::FindGround(GetWorld(), Ground, Ground);
+	AVaelSownPlant::Plant(GetWorld(), FName(*PlantId), Ground, Player->GetActorRotation().Yaw + 90.0f, true, Form.StartsWith(TEXT("s"), ESearchCase::IgnoreCase));
+}
+
 void UVaelCheatManager::VaelFaehigkeit(const FString& Ability, float Metres)
 {
 	const APlayerController* PlayerController = GetOuterAPlayerController();

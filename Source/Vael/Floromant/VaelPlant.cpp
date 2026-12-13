@@ -266,8 +266,15 @@ void AVaelPlant::BeginPlay()
 
 void AVaelPlant::BuildLook()
 {
-	UStaticMesh* PlantMesh = VaelAssets::LoadOptional(Data->Mesh);
-	if (PlantMesh == nullptr)
+	UStaticMesh* PlantMesh = bShadow ? VaelAssets::LoadOptional(Data->ShadowMesh) : nullptr;
+	const bool bOwnShadowModel = PlantMesh != nullptr;
+	if (!bOwnShadowModel)
+	{
+		PlantMesh = VaelAssets::LoadOptional(Data->Mesh);
+	}
+
+	const bool bPlaceholder = PlantMesh == nullptr;
+	if (bPlaceholder)
 	{
 		// Placeholder while the model is missing: a stretched sphere
 		PlantMesh = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Sphere.Sphere"));
@@ -276,23 +283,25 @@ void AVaelPlant::BuildLook()
 	Body->SetStaticMesh(PlantMesh);
 	GrowingPart = Body;
 
-	// Scaled to its height with a little variation, standing with its lowest point on the ground, turned at random
+	// Scaled to its height with a little variation, turned at random. It stands with its lowest point on the ground; a model that
+	// reaches a little below its origin has roots there, which go into the earth
 	const FBox Bounds = PlantMesh != nullptr ? PlantMesh->GetBoundingBox() : FBox(FVector(-50.0f), FVector(50.0f));
-	const float Scale = Data->Height / FMath::Max(Bounds.GetSize().Z, 1.0f) * FMath::FRandRange(0.92f, 1.08f);
+	const float Foot = bPlaceholder ? Bounds.Min.Z : FMath::Max(Bounds.Min.Z, 0.0f);
+	const float Scale = Data->Height / FMath::Max(Bounds.Max.Z - Foot, 1.0f) * FMath::FRandRange(0.92f, 1.08f);
 	GrownScale = FVector(Scale);
 
 	const FVector Center = Bounds.GetCenter();
-	Body->SetRelativeLocation(FVector(-Center.X * Scale, -Center.Y * Scale, GroundZ - GetActorLocation().Z - Bounds.Min.Z * Scale));
+	Body->SetRelativeLocation(FVector(-Center.X * Scale, -Center.Y * Scale, GroundZ - GetActorLocation().Z - Foot * Scale));
 	Body->SetRelativeRotation(FRotator(FMath::FRandRange(-4.0f, 4.0f), FMath::FRandRange(0.0f, 360.0f), FMath::FRandRange(-4.0f, 4.0f)));
 
-	if (UMaterialInterface* Material = VaelAssets::LoadOptional(Data->Material))
+	if (UMaterialInterface* Material = VaelAssets::LoadOptional(bOwnShadowModel ? Data->ShadowMaterial : Data->Material))
 	{
 		UMaterialInstanceDynamic* Instance = UMaterialInstanceDynamic::Create(Material, this);
 		Instance->SetScalarParameterValue(GroundZParameter, GroundZ);
 		Instance->SetScalarParameterValue(PlantHeightParameter, Data->Height);
 		Instance->SetVectorParameterValue(GrowColorParameter, GetColor());
 		Instance->SetVectorParameterValue(FlashColorParameter, GetColor());
-		if (bShadow)
+		if (bShadow && !bOwnShadowModel)
 		{
 			// The shadow form: the same plant, darkened and drained towards violet
 			Instance->SetVectorParameterValue(TintParameter, FLinearColor(0.45f, 0.32f, 0.55f));
@@ -305,7 +314,7 @@ void AVaelPlant::BuildLook()
 	}
 
 	// The shadow overlay of the garden on top, like on the shadow forms growing there
-	if (bShadow)
+	if (bShadow && !bOwnShadowModel)
 	{
 		if (UMaterialInterface* Overlay = VaelAssets::LoadOptional(UVaelGardenSettings::Get()->ShadowOverlay))
 		{

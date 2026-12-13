@@ -89,7 +89,7 @@ UVaelGardenSettings::UVaelGardenSettings()
 		return TSoftObjectPtr<UVaelMaterial>(FSoftObjectPath(FString::Printf(TEXT("/Game/Vael/Items/Materials/DA_Material_%s.DA_Material_%s"), Name, Name)));
 	};
 
-	const auto Add = [this, &Ingredient](const TCHAR* Id, const FText& Name, const FText& ShadowName, EVaelPlantRarity Rarity, float Chance, const FLinearColor& Glow, float Strength,
+	const auto Add = [this, &Ingredient](const TCHAR* Id, const FText& Name, const TCHAR* ShadowId, const FText& ShadowName, EVaelPlantRarity Rarity, float Chance, const FLinearColor& Glow, float Strength,
 		std::initializer_list<const TCHAR*> LightHarvest, std::initializer_list<const TCHAR*> ShadowHarvest)
 	{
 		FVaelSeedPlant& Plant = Plants.AddDefaulted_GetRef();
@@ -98,6 +98,7 @@ UVaelGardenSettings::UVaelGardenSettings()
 		Plant.ShadowName = ShadowName;
 		Plant.Rarity = Rarity;
 		Plant.Mesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Vael/Requisiten/Aschenmark/%s/SM_%s.SM_%s"), Id, Id, Id)));
+		Plant.ShadowMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(FString::Printf(TEXT("/Game/Vael/Requisiten/Aschenmark/%s/SM_%s.SM_%s"), Id, ShadowId, ShadowId)));
 		Plant.Seed = TSoftObjectPtr<UVaelMaterial>(FSoftObjectPath(FString::Printf(TEXT("/Game/Vael/Items/Materials/DA_Material_Samen_%s.DA_Material_Samen_%s"), Id, Id)));
 		Plant.Chance = Chance;
 		Plant.GlowColor = Glow;
@@ -114,21 +115,21 @@ UVaelGardenSettings::UVaelGardenSettings()
 	};
 
 	// The common ones first; the grove sapling is the rare prize. Shadow forms and harvest as in the Herbarium of the Lore-Bibel.
-	Add(TEXT("Glimmklee"), LOCTEXT("Glimmklee", "Glimmklee"), LOCTEXT("Schwelklee", "Schwelklee"), EVaelPlantRarity::Common, 1.0f, FLinearColor(1.0f, 0.62f, 0.15f), 1800.0f,
+	Add(TEXT("Glimmklee"), LOCTEXT("Glimmklee", "Glimmklee"), TEXT("Schwelklee"), LOCTEXT("Schwelklee", "Schwelklee"), EVaelPlantRarity::Common, 1.0f, FLinearColor(1.0f, 0.62f, 0.15f), 1800.0f,
 		{ TEXT("Glimmblatt"), TEXT("Glimmstaub") }, { TEXT("Schwelblatt"), TEXT("Schwelstaub") });
-	Add(TEXT("Russrose"), LOCTEXT("Russrose", "Rußrose"), LOCTEXT("Blutrose", "Blutrose"), EVaelPlantRarity::Special, 0.8f, FLinearColor(0.2f, 1.0f, 0.5f), 1700.0f,
+	Add(TEXT("Russrose"), LOCTEXT("Russrose", "Rußrose"), TEXT("Blutrose"), LOCTEXT("Blutrose", "Blutrose"), EVaelPlantRarity::Special, 0.8f, FLinearColor(0.2f, 1.0f, 0.5f), 1700.0f,
 		{ TEXT("Russbluetenblatt"), TEXT("RosenherzNektar") }, { TEXT("Blutblatt"), TEXT("Blutnektar") });
-	Add(TEXT("Taublatt"), LOCTEXT("Taublatt", "Taublatt"), LOCTEXT("Faulblatt", "Faulblatt"), EVaelPlantRarity::Common, 0.9f, FLinearColor(0.3f, 0.85f, 1.0f), 1800.0f,
+	Add(TEXT("Taublatt"), LOCTEXT("Taublatt", "Taublatt"), TEXT("Faulblatt"), LOCTEXT("Faulblatt", "Faulblatt"), EVaelPlantRarity::Common, 0.9f, FLinearColor(0.3f, 0.85f, 1.0f), 1800.0f,
 		{ TEXT("Blatttau") }, { TEXT("Faultau") });
-	Add(TEXT("Milchstern"), LOCTEXT("Milchstern", "Milchstern"), LOCTEXT("Gallstern", "Gallstern"), EVaelPlantRarity::Special, 0.8f, FLinearColor(0.85f, 0.8f, 1.0f), 2000.0f,
+	Add(TEXT("Milchstern"), LOCTEXT("Milchstern", "Milchstern"), TEXT("Gallstern"), LOCTEXT("Gallstern", "Gallstern"), EVaelPlantRarity::Special, 0.8f, FLinearColor(0.85f, 0.8f, 1.0f), 2000.0f,
 		{ TEXT("Sternmilch"), TEXT("Sternpollen") }, { TEXT("Gallmilch"), TEXT("Gallpollen") });
-	Add(TEXT("Funkenmohn"), LOCTEXT("Funkenmohn", "Funkenmohn"), LOCTEXT("Schwarzmohn", "Schwarzmohn"), EVaelPlantRarity::Special, 0.8f, FLinearColor(1.0f, 0.4f, 0.1f), 2000.0f,
+	Add(TEXT("Funkenmohn"), LOCTEXT("Funkenmohn", "Funkenmohn"), TEXT("Schwarzmohn"), LOCTEXT("Schwarzmohn", "Schwarzmohn"), EVaelPlantRarity::Special, 0.8f, FLinearColor(1.0f, 0.4f, 0.1f), 2000.0f,
 		{ TEXT("Knistersamen"), TEXT("Mohnbluetenblatt") }, { TEXT("Schwarzfunken"), TEXT("Schwarzmohnblatt") });
-	Add(TEXT("Windhalm"), LOCTEXT("Windhalm", "Windhalm"), LOCTEXT("Fluesterhalm", "Flüsterhalm"), EVaelPlantRarity::Common, 0.8f, FLinearColor(0.4f, 0.95f, 1.0f), 1700.0f,
+	Add(TEXT("Windhalm"), LOCTEXT("Windhalm", "Windhalm"), TEXT("Fluesterhalm"), LOCTEXT("Fluesterhalm", "Flüsterhalm"), EVaelPlantRarity::Common, 0.8f, FLinearColor(0.4f, 0.95f, 1.0f), 1700.0f,
 		{ TEXT("Silberhalm"), TEXT("Halmsamen") }, { TEXT("Fluesterfaser"), TEXT("Raunsamen") });
-	Add(TEXT("Schlotwinde"), LOCTEXT("Schlotwinde", "Schlotwinde"), LOCTEXT("Wuergwinde", "Würgwinde"), EVaelPlantRarity::Common, 0.7f, FLinearColor(1.0f, 0.8f, 0.2f), 1900.0f,
+	Add(TEXT("Schlotwinde"), LOCTEXT("Schlotwinde", "Schlotwinde"), TEXT("Wuergwinde"), LOCTEXT("Wuergwinde", "Würgwinde"), EVaelPlantRarity::Common, 0.7f, FLinearColor(1.0f, 0.8f, 0.2f), 350.0f,
 		{ TEXT("Trichterpollen"), TEXT("Rankenfaser") }, { TEXT("Wuergranke"), TEXT("Dornpollen") });
-	Add(TEXT("Hainschoessling"), LOCTEXT("Hainschoessling", "Hainschössling"), LOCTEXT("Narbentrieb", "Narbentrieb"), EVaelPlantRarity::Legendary, 0.15f, FLinearColor(1.0f, 0.88f, 0.4f), 3200.0f,
+	Add(TEXT("Hainschoessling"), LOCTEXT("Hainschoessling", "Hainschössling"), TEXT("Wundtrieb"), LOCTEXT("Wundtrieb", "Wundtrieb"), EVaelPlantRarity::Legendary, 0.15f, FLinearColor(1.0f, 0.88f, 0.4f), 3200.0f,
 		{ TEXT("Hainblatt"), TEXT("Lichttropfen") }, { TEXT("Narbenholz"), TEXT("Narbensaft") });
 
 	ShadowOverlay = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Effects/M_Vael_Schattenform.M_Vael_Schattenform")));
@@ -1019,9 +1020,11 @@ void AVaelSownPlant::BeginPlay()
 
 	if (const FVaelSeedPlant* Kind = UVaelGardenSubsystem::FindPlant(PlantId))
 	{
-		Model->SetStaticMesh(Kind->Mesh.LoadSynchronous());
+		UStaticMesh* ShadowMesh = bShadow ? VaelAssets::LoadOptional(Kind->ShadowMesh) : nullptr;
+		bOwnShadowModel = ShadowMesh != nullptr;
+		Model->SetStaticMesh(bOwnShadowModel ? ShadowMesh : Kind->Mesh.LoadSynchronous());
 		Glow->SetLightColor(Kind->GlowColor);
-		GlowStrength = Kind->GlowStrength;
+		GlowStrength = Kind->GlowStrength * (bOwnShadowModel ? UVaelGardenSettings::Get()->ShadowModelGlowShare : 1.0f);
 	}
 
 	Model->SetRelativeScale3D(FVector(0.01f));
@@ -1029,11 +1032,11 @@ void AVaelSownPlant::BeginPlay()
 
 	const UVaelGardenSettings* Settings = UVaelGardenSettings::Get();
 
-	// The shadow form: violet with deep red edges, a violet light, and marked land instead of green
+	// The shadow form: its own model, or the light one under a violet overlay; a violet light, and marked land instead of green
 	UMaterialInterface* ShadowOverlay = bShadow ? VaelAssets::LoadOptional(Settings->ShadowOverlay) : nullptr;
 	if (bShadow)
 	{
-		Model->SetOverlayMaterial(ShadowOverlay);
+		Model->SetOverlayMaterial(bOwnShadowModel ? nullptr : ShadowOverlay);
 		Glow->SetLightColor(Settings->ShadowGlowColor);
 	}
 

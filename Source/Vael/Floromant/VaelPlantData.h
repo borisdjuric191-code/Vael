@@ -80,13 +80,20 @@ public:
 	UPROPERTY(EditAnywhere, Category="Plant")
 	EVaelPlantEffect ShadowEffect = EVaelPlantEffect::None;
 
-	/** Model of the plant; the shadow form shows the same model under the shadow overlay. Empty: a placeholder shape */
+	/** Model of the plant, also of the shadow form (under the shadow overlay) while that has no own one. Empty: a placeholder shape */
 	UPROPERTY(EditAnywhere, Category="Look")
 	TSoftObjectPtr<UStaticMesh> Mesh;
 
 	/** Material, an instance of M_Floromant_Pflanze, so it grows in, sways and flashes */
 	UPROPERTY(EditAnywhere, Category="Look")
 	TSoftObjectPtr<UMaterialInterface> Material;
+
+	/** Own model and material of the shadow form (Boris 2026-12-13); they come in their own colours, so neither tint nor overlay go on them */
+	UPROPERTY(EditAnywhere, Category="Look")
+	TSoftObjectPtr<UStaticMesh> ShadowMesh;
+
+	UPROPERTY(EditAnywhere, Category="Look")
+	TSoftObjectPtr<UMaterialInterface> ShadowMaterial;
 
 	/** Height of the grown plant in cm */
 	UPROPERTY(EditAnywhere, Category="Look", meta = (ClampMin = 10))

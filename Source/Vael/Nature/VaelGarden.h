@@ -66,6 +66,10 @@ struct FVaelSeedPlant
 	UPROPERTY(config, EditAnywhere, Category="Plant")
 	TSoftObjectPtr<UStaticMesh> Mesh;
 
+	/** Own model of the shadow form (Boris 2026-12-13), with its own colours and glow; empty or missing: the light model under the overlay */
+	UPROPERTY(config, EditAnywhere, Category="Plant")
+	TSoftObjectPtr<UStaticMesh> ShadowMesh;
+
 	/** Its own seed, which players get once Albrun has researched the plant */
 	UPROPERTY(config, EditAnywhere, Category="Plant")
 	TSoftObjectPtr<UVaelMaterial> Seed;
@@ -199,13 +203,17 @@ public:
 
 	/** The marked land around a shadow form: near black at the ground, violet above, and the light of the plant */
 	UPROPERTY(config, EditAnywhere, Category="Forms")
-	FLinearColor ShadowGreenColor = FLinearColor(0.02f, 0.004f, 0.03f);
+	FLinearColor ShadowGreenColor = FLinearColor(0.010f, 0.004f, 0.014f);
 
 	UPROPERTY(config, EditAnywhere, Category="Forms")
-	FLinearColor ShadowGreenColorLight = FLinearColor(0.16f, 0.02f, 0.10f);
+	FLinearColor ShadowGreenColorLight = FLinearColor(0.035f, 0.010f, 0.032f);
 
 	UPROPERTY(config, EditAnywhere, Category="Forms")
 	FLinearColor ShadowGlowColor = FLinearColor(0.6f, 0.08f, 0.85f);
+
+	/** Share of the light a shadow form with its own model keeps: that one glows by itself, and the violet must not drown its colours */
+	UPROPERTY(config, EditAnywhere, Category="Forms", meta = (ClampMin = 0, ClampMax = 1))
+	float ShadowModelGlowShare = 0.06f;
 
 	/** Chance that a harvest gives a seed back, for common and for special plants (rarer ones never do) */
 	UPROPERTY(config, EditAnywhere, Category="Harvest", meta = (ClampMin = 0, ClampMax = 1))
@@ -544,6 +552,9 @@ private:
 	FName PlantId = NAME_None;
 	bool bShadow = false;
 	bool bHarvested = false;
+
+	/** The shadow form stands in its own model, so it needs no overlay */
+	bool bOwnShadowModel = false;
 
 	/** How far it has settled into its harvested look, 0 to 1 */
 	float SpentShare = 0.0f;
