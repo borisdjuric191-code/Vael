@@ -253,6 +253,8 @@ void UVaelSaveSubsystem::CapturePlayer(const AVaelCharacter* Player, int32 Playe
 		Saved.QuickSlots.Add(FSoftObjectPath(Player->GetElementComponent()->GetQuickSlotFormula(SlotIndex)));
 	}
 
+	Saved.Level = Player->GetLevel();
+	Saved.Experience = Player->GetExperience();
 	Saved.Corruption = Player->GetAbilitySystemComponent()->GetNumericAttributeBase(UVaelAttributeSet::GetCorruptionAttribute());
 	if (const UVaelFloromantComponent* Floromant = Player->GetFloromant())
 	{
@@ -272,6 +274,7 @@ bool UVaelSaveSubsystem::RestorePlayer(AVaelCharacter* Player, int32 PlayerSlot)
 		return false;
 	}
 
+	Player->RestoreLevel(Saved->Level, Saved->Experience);
 	Player->GetInventory()->ReadSave(*Saved);
 	Player->GetMaterialBag()->ReadSave(*Saved);
 
@@ -334,9 +337,10 @@ FString UVaelSaveSubsystem::TestRoundTrip(AVaelCharacter* Player, int32 PlayerSl
 
 	const auto Describe = [&]()
 	{
-		return FString::Printf(TEXT("%s | %s | %d formulas, Mark %d | %d coins, %d potions, %d in the backpack, quick slot %s, corruption %.0f"), *Quests->Describe(), *Compendium->Describe(),
+		return FString::Printf(TEXT("%s | %s | %d formulas, Mark %d | %d coins, %d potions, %d in the backpack, quick slot %s, corruption %.0f, level %d with %.0f"), *Quests->Describe(), *Compendium->Describe(),
 			Grimoire->GetKnownFormulas().Num(), Grimoire->IsMarkAwakened() ? 1 : 0, Player->GetInventory()->GetCoins(), Player->GetPotionCount(), Player->GetInventory()->GetBackpack().Num(),
-			*GetNameSafe(Player->GetElementComponent()->GetQuickSlotFormula(0)), Player->GetAbilitySystemComponent()->GetNumericAttributeBase(UVaelAttributeSet::GetCorruptionAttribute()));
+			*GetNameSafe(Player->GetElementComponent()->GetQuickSlotFormula(0)), Player->GetAbilitySystemComponent()->GetNumericAttributeBase(UVaelAttributeSet::GetCorruptionAttribute()),
+			Player->GetLevel(), Player->GetExperience());
 	};
 
 	Collect();

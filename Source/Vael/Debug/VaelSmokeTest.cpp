@@ -844,7 +844,7 @@ void AVaelSmokeTest::BeginPlay()
 				}
 			}
 			// Every pair from the Feenreigen on (the list grew from 38 with the Schnappwurz pairs): the last one in the enum counts
-			const int32 Expected = static_cast<int32>(EVaelSymbiosis::Tauschlund) - static_cast<int32>(EVaelSymbiosis::Feenreigen) + 1;
+			const int32 Expected = static_cast<int32>(EVaelSymbiosis::Wolkenschlot) - static_cast<int32>(EVaelSymbiosis::Feenreigen) + 1;
 			const bool bOk = Fired.Num() == Expected;
 			return FString::Printf(TEXT("%s%s, %d of %d new pairs crossed"), bOk ? TEXT("") : TEXT("FAILED: "), *Arena, Fired.Num(), Expected);
 		}, 3.0f });

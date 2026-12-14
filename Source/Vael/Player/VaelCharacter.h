@@ -282,6 +282,10 @@ public:
 
 	/** Gives experience; enough of it raises the level */
 	void AddExperience(float Amount);
+	float GetExperience() const { return Experience; }
+
+	/** Level and experience out of the save, without a word about it */
+	void RestoreLevel(int32 InLevel, float InExperience);
 
 	/** The way the player has sworn to, none before the oath */
 	EVaelPath GetPath() const { return Path; }

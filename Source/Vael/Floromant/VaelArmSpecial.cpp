@@ -15,6 +15,7 @@
 #include "EngineUtils.h"
 #include "Floromant/VaelPlantArmData.h"
 #include "Floromant/VaelSymbiosis.h"
+#include "Floromant/VaelWildGrowth.h"
 #include "GameFramework/Character.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Magic/VaelGroundArea.h"
@@ -587,6 +588,10 @@ bool VaelArmSpecial::Fire(APawn* Instigator, const UVaelPlantArmData* Plant, con
 	case EVaelArmSpecial::StormEye: return StormEye(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
 	case EVaelArmSpecial::StarDrop: return StarDrop(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
 	case EVaelArmSpecial::Cleanse: return Cleanse(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
+	case EVaelArmSpecial::Bubbles:
+	case EVaelArmSpecial::Honey:
+	case EVaelArmSpecial::Smoke:
+	case EVaelArmSpecial::WeatherCandle: return AVaelWildGrowth::Grow(Instigator, Plant, Muzzle, Flat, Power, bShadow, Range);
 	default: return false;
 	}
 }

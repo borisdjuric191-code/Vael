@@ -15,6 +15,7 @@
 #include "Floromant/VaelRoseHeart.h"
 #include "Floromant/VaelPoppyCapsule.h"
 #include "Floromant/VaelMoonVeil.h"
+#include "Floromant/VaelSteamCrossing.h"
 #include "Floromant/VaelFairyEscort.h"
 #include "Floromant/VaelEyeBerry.h"
 #include "GameFramework/PlayerController.h"
@@ -507,6 +508,10 @@ namespace VaelSymbiosis
 		{
 			return EVaelSymbiosis::Tauschlund;
 		}
+		if (Is(TEXT("Firnglut"), TEXT("Raureifdorn")))
+		{
+			return EVaelSymbiosis::Wolkenschlot;
+		}
 		return EVaelSymbiosis::None;
 	}
 
@@ -628,6 +633,7 @@ namespace VaelSymbiosis
 		case EVaelSymbiosis::Glutbiss:		return NSLOCTEXT("VaelSymbiosis", "Glutbiss", "Glutbiss");
 		case EVaelSymbiosis::Rankenschlund:	return NSLOCTEXT("VaelSymbiosis", "Rankenschlund", "Rankenschlund");
 		case EVaelSymbiosis::Tauschlund:	return NSLOCTEXT("VaelSymbiosis", "Tauschlund", "Tauschlund");
+		case EVaelSymbiosis::Wolkenschlot:	return NSLOCTEXT("VaelSymbiosis", "Wolkenschlot", "Wolkenschlot");
 		default:							return FText::GetEmpty();
 		}
 	}
@@ -705,6 +711,7 @@ namespace VaelSymbiosis
 		case EVaelSymbiosis::Glutbiss:		return FLinearColor(1.0f, 0.4f, 0.1f);
 		case EVaelSymbiosis::Rankenschlund:	return FLinearColor(0.75f, 0.85f, 0.25f);
 		case EVaelSymbiosis::Tauschlund:	return FLinearColor(0.35f, 0.75f, 1.0f);
+		case EVaelSymbiosis::Wolkenschlot:	return FLinearColor(0.85f, 0.92f, 1.0f);
 		default:							return FLinearColor::White;
 		}
 	}
@@ -781,6 +788,7 @@ namespace VaelSymbiosis
 		case EVaelSymbiosis::Glutbusch:		return 2.2f;
 		case EVaelSymbiosis::Quellrose:		return 2.0f;
 		case EVaelSymbiosis::Dampfstoss:	return 3.0f;
+		case EVaelSymbiosis::Wolkenschlot:	return 24.0f;
 		case EVaelSymbiosis::Mohnfeuerwerk:	return 2.4f;
 		case EVaelSymbiosis::Zuendschnur:	return 2.6f;
 		case EVaelSymbiosis::Funkenwirbel:	return 4.0f;
@@ -852,6 +860,15 @@ namespace VaelSymbiosis
 		if (Ahead.IsNearlyZero())
 		{
 			Ahead = Instigator->GetActorForwardVector();
+		}
+
+		// The Dampf family (Boris 2026-12-14): crossed at the hands the plants themselves grow as a scene; towers keep their own way,
+		// except the Wolkenschlot, which only has the one
+		const EVaelSteamScene SteamScene = AVaelSteamCrossing::FindScene(Kind);
+		if (SteamScene != EVaelSteamScene::None && (Reach <= 0.0f || SteamScene == EVaelSteamScene::CloudVent))
+		{
+			AVaelSteamCrossing::Raise(Instigator, SteamScene, A, B, Origin, Ahead, Power, Charge, bShadow, Reach);
+			return;
 		}
 
 		switch (Kind)

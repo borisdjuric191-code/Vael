@@ -17,6 +17,7 @@
 #include "Floromant/VaelPlant.h"
 #include "Floromant/VaelPlantTower.h"
 #include "Floromant/VaelRootRunner.h"
+#include "Floromant/VaelSteamCrossing.h"
 #include "Floromant/VaelSymbiosis.h"
 #include "Floromant/VaelSymbiosisKnotComponent.h"
 #include "Floromant/VaelCrossBarrelComponent.h"
@@ -275,7 +276,7 @@ void UVaelFloromantComponent::StartCross()
 	SetComponentTickInterval(0.0f);
 
 	// Two shooting plants: the arms grow into the Wurzelrohr instead of the knot (the Rußrosen keep their heart)
-	bBarrelCross = Kind != EVaelSymbiosis::Rosenherz && VaelSymbiosis::IsShotPair(Left->GetPlant(), Right->GetPlant());
+	bBarrelCross = Kind != EVaelSymbiosis::Rosenherz && AVaelSteamCrossing::FindScene(Kind) == EVaelSteamScene::None && VaelSymbiosis::IsShotPair(Left->GetPlant(), Right->GetPlant());
 	if (bBarrelCross)
 	{
 		CrossKnot->Clear();
@@ -1702,7 +1703,8 @@ void UVaelFloromantComponent::CrossHands(float Charge)
 	CrossKnot->Flash();
 	CrossShowLeft = Settings->CrossShowTime;
 	CrossAim = Aim;
-	UVaelCombatTextSubsystem::PostPickup(Character, VaelSymbiosis::GetName(Kind), VaelSymbiosis::GetColor(Kind));
+	const EVaelSteamScene SteamScene = AVaelSteamCrossing::FindScene(Kind);
+	UVaelCombatTextSubsystem::PostPickup(Character, SteamScene != EVaelSteamScene::None ? AVaelSteamCrossing::GetSceneName(SteamScene) : VaelSymbiosis::GetName(Kind), VaelSymbiosis::GetColor(Kind));
 }
 
 void UVaelFloromantComponent::ShootRoseHeart(UVaelPlantArmComponent* Left, UVaelPlantArmComponent* Right)

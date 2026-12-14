@@ -123,7 +123,10 @@ enum class EVaelSymbiosis : uint8
 	/** Schnappwurz + Schlotwinde: the vine yanks the enemy straight into the maw */
 	Rankenschlund,
 	/** Schnappwurz + Taublatt: a dripping bite that soaks (lightning leaps further) */
-	Tauschlund
+	Tauschlund,
+	// Dampf (2026-12-14), the wonder of the family
+	/** Firnglut + Raureifdorn: a chimney of roots shoots steam into the sky until it rains */
+	Wolkenschlot
 };
 
 namespace VaelSymbiosis

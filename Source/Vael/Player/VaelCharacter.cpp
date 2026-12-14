@@ -1504,7 +1504,14 @@ void AVaelCharacter::AddExperience(float Amount)
 		Experience -= GetExperienceForNextLevel();
 		++Level;
 		UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelPlayers", "LevelUp", "Spieler {0} erreicht Stufe {1}"), GetPlayerNumber(), Level), FText::GetEmpty(), FLinearColor(FColor(232, 205, 140)), 3.0f);
+		UVaelSaveSubsystem::RequestSave(this);
 	}
+}
+
+void AVaelCharacter::RestoreLevel(int32 InLevel, float InExperience)
+{
+	Level = FMath::Max(InLevel, 1);
+	Experience = FMath::Max(InExperience, 0.0f);
 }
 
 float AVaelCharacter::GetDodgeCooldownFraction() const

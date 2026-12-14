@@ -179,6 +179,11 @@ UVaelGardenSettings::UVaelGardenSettings()
 		{ TEXT("Firnglut"), LOCTEXT("Firnglut", "Firnglut"), FText(), TEXT("Sturmzinnen"), Rare, 0.4f, FLinearColor(1.0f, 0.6f, 0.3f) },
 		{ TEXT("Schweigedorn"), LOCTEXT("Schweigedorn", "Schweigedorn"), LOCTEXT("Schweigedorn", "Schweigedorn"), TEXT("Sturmzinnen"), Rare, 0.4f, FLinearColor(0.75f, 0.1f, 0.3f) },
 		{ TEXT("Sturmauge"), LOCTEXT("Sturmauge", "Sturmauge"), LOCTEXT("Nidauge", "Nidauge"), TEXT("Sturmzinnen"), Legendary, 0.15f, FLinearColor(0.9f, 0.8f, 0.4f) },
+		// the four whose arms leave something in the world (2026-12-14); the shadow of the Aschblase has no name of its own yet
+		{ TEXT("Blasenfarn"), LOCTEXT("Blasenfarn", "Blasenfarn"), LOCTEXT("Faulgasfarn", "Faulgasfarn"), TEXT("Wurzelforst"), Common, 0.9f, FLinearColor(0.9f, 0.85f, 0.65f) },
+		{ TEXT("Honigkanne"), LOCTEXT("Honigkanne", "Honigkanne"), LOCTEXT("Schlundkanne", "Schlundkanne"), TEXT("Wurzelforst"), Special, 0.8f, FLinearColor(1.0f, 0.6f, 0.15f) },
+		{ TEXT("Aschblase"), LOCTEXT("Aschblase", "Aschblase"), FText(), TEXT("Aschenmark"), Common, 0.9f, FLinearColor(0.75f, 0.78f, 0.82f) },
+		{ TEXT("Wetterkerze"), LOCTEXT("Wetterkerze", "Wetterkerze"), LOCTEXT("Irrkerze", "Irrkerze"), TEXT("Sturmzinnen"), Special, 0.8f, FLinearColor(1.0f, 0.52f, 0.14f) },
 	};
 	for (const FMore& Entry : More)
 	{
@@ -201,10 +206,10 @@ UVaelGardenSettings::UVaelGardenSettings()
 			Plant->Level = Entry.Value;
 		}
 	};
-	Limb(EVaelElement::Fire, { { TEXT("Glutdistel"), 1 }, { TEXT("Glimmklee"), 1 }, { TEXT("Harzkolben"), 12 }, { TEXT("Funkenmohn"), 13 }, { TEXT("Firnglut"), 44 } });
-	Limb(EVaelElement::Water, { { TEXT("Taublatt"), 1 }, { TEXT("Russrose"), 7 }, { TEXT("Milchstern"), 10 }, { TEXT("Wachbeere"), 12 }, { TEXT("Raureifdorn"), 24 }, { TEXT("Mondtraufe"), 31 }, { TEXT("Firnlilie"), 38 } });
+	Limb(EVaelElement::Fire, { { TEXT("Glutdistel"), 1 }, { TEXT("Glimmklee"), 1 }, { TEXT("Harzkolben"), 12 }, { TEXT("Funkenmohn"), 13 }, { TEXT("Wetterkerze"), 35 }, { TEXT("Firnglut"), 44 } });
+	Limb(EVaelElement::Water, { { TEXT("Taublatt"), 1 }, { TEXT("Russrose"), 7 }, { TEXT("Milchstern"), 10 }, { TEXT("Wachbeere"), 12 }, { TEXT("Honigkanne"), 18 }, { TEXT("Raureifdorn"), 24 }, { TEXT("Mondtraufe"), 31 }, { TEXT("Firnlilie"), 38 } });
 	Limb(EVaelElement::Earth, { { TEXT("Schlotwinde"), 4 }, { TEXT("Schnappwurz"), 15 }, { TEXT("Glasurbluete"), 28 }, { TEXT("Hainschoessling"), 30 }, { TEXT("Schweigedorn"), 44 } });
-	Limb(EVaelElement::Air, { { TEXT("Windhalm"), 3 }, { TEXT("Feenragwurz"), 24 }, { TEXT("Blitzbart"), 25 }, { TEXT("Kliffsegel"), 26 }, { TEXT("Orgelrohr"), 32 }, { TEXT("Sturmauge"), 50 } });
+	Limb(EVaelElement::Air, { { TEXT("Windhalm"), 3 }, { TEXT("Aschblase"), 10 }, { TEXT("Blasenfarn"), 14 }, { TEXT("Feenragwurz"), 24 }, { TEXT("Blitzbart"), 25 }, { TEXT("Kliffsegel"), 26 }, { TEXT("Orgelrohr"), 32 }, { TEXT("Sturmauge"), 50 } });
 
 	ShadowOverlay = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Effects/M_Vael_Schattenform.M_Vael_Schattenform")));
 

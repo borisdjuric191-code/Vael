@@ -5,6 +5,7 @@
 #include "Items/VaelPotionEffects.h"
 #include "Combat/VaelCharacterBase.h"
 #include "Floromant/VaelArmSpecial.h"
+#include "Floromant/VaelWildGrowth.h"
 #include "Floromant/VaelGlimmDome.h"
 #include "Floromant/VaelMoonVeil.h"
 #include "Floromant/VaelFairyEscort.h"
@@ -79,6 +80,12 @@ void UVaelAttributeSet::PostGameplayEffectExecute(const FGameplayEffectModCallba
 
 		// Starlight of a Milchstern on the striker, the curse of a Gallstern on the struck
 		Damage *= AVaelArmZone::GetDamageScale(Target, Data.EffectSpec.GetContext().GetInstigator());
+
+		// The bubbles of a Blasenfarn swallow a whole blow, a Wetterkerze near notes who struck
+		if (Target != nullptr && Target->IsA<AVaelCharacter>())
+		{
+			Damage = AVaelWildGrowth::OnBlow(Target, Data.EffectSpec.GetContext().GetInstigator(), Damage, Data.EffectSpec.GetPeriod() > 0.0f);
+		}
 
 		// The heart shield of a Rußrose swallows it first
 		if (AVaelCharacter* Player = Cast<AVaelCharacter>(Target))

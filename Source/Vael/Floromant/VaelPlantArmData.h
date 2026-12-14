@@ -60,7 +60,16 @@ enum class EVaelArmSpecial : uint8
 	StarDrop,
 	/** Hainschoessling: cleanses the land around her: conditions, poison and enemy ground areas go, a little corruption too (shadow
 	 *  Wundtrieb: wounds that don't close, enemies bleed and can't heal) */
-	Cleanse
+	Cleanse,
+	/** Blasenfarn: three bubbles round an ally, each swallows a blow and throws back (shadow Faulgasfarn: gas bubbles that fire
+	 *  makes explode). This one and the three after it live in VaelWildGrowth */
+	Bubbles,
+	/** Honigkanne: a pitcher lures enemies, they stick in its honey (shadow Schlundkanne: acid) */
+	Honey,
+	/** Aschblase: a bladder bursts into smoke that blinds (shadow: the smoke burns) */
+	Smoke,
+	/** Wetterkerze: shows enemies to all, lightning strikes whoever hurts a friend near it (shadow Irrkerze: it calls them) */
+	WeatherCandle
 };
 
 /** One Erbanlage: its name on the plate, what it does in words, and its effect */

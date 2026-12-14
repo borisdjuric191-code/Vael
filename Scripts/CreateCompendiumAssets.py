@@ -453,7 +453,7 @@ ENTRIES += [
 
 
 # The last seed plants (13.12.2026): four of the Wurzelforst, one of the Sturmzinnen. Abilities and shadow names after the
-# Herbarium and the Adernbaum draft; their arms are not built yet
+# Herbarium and the Adernbaum draft; their arms came on 2026-12-14 (Scripts/BuildWildwuchsArme.py)
 ENTRIES += [
     nature("DA_Compendium_Blasenfarn", "Blasenfarn", Book.HERBARIUM, 130, "Blasenfarn", "Wurzelforst, Ufer im Pfuhlmoor",
            "Ein petrolblauer Farn mit eingerollten Spitzen. An den Wedeln hängen geäderte Luftblasen, und in jeder schimmert etwas Helles.",

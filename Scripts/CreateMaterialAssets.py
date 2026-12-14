@@ -311,6 +311,7 @@ MATERIALS = [
         ("Schnappwurz", "Schnappwurz", "Wurzelforst", "Zwei Schalen, fest geschlossen. Sie schnappen zu, wenn man sie kitzelt.", "e86a5a"),
         ("Feenragwurz", "Feenragwurz", "Wurzelforst", "Feiner Samenstaub in einer Hülle wie zwei gefaltete Flügel.", "d8e8b0"),
         ("Mondtraufe", "Mondtraufe", "Wurzelforst", "Eine blasse Schote. Nachts rinnt ein Tropfen Licht an ihr herab.", "f0b8d0"),
+        ("Aschblase", "Aschblase", "Aschenmark", "Ein graues Glaskügelchen, in dem ein Faden Rauch kreist. Nicht schütteln.", "a8b2bc"),
     )],
     {
         "asset": "DA_Material_Kelchfleisch",

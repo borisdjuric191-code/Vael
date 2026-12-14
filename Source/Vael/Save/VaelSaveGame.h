@@ -40,6 +40,13 @@ struct FVaelSavedPlayer
 	UPROPERTY()
 	float Corruption = 0.0f;
 
+	/** Level and the experience gathered towards the next one (2026-12-14); older saves start at level 1 */
+	UPROPERTY()
+	int32 Level = 1;
+
+	UPROPERTY()
+	float Experience = 0.0f;
+
 	/** Floromant (2026-11-04): the plants on her wheel by asset path, the medallion sides, the pairs she has grown, her Erbanlagen */
 	UPROPERTY()
 	TArray<FSoftObjectPath> WheelPlants;
