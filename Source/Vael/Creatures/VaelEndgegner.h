@@ -47,8 +47,27 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
 	TSoftObjectPtr<UAnimSequence> CoverAnimation;
 
+	/** Crouch, the tail rises over the back and stabs forward between the horns like a spear */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
 	TSoftObjectPtr<UAnimSequence> TailStrikeAnimation;
+	/** Claws its own face and screams (fear: freezes the players for a moment) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> ScreamAnimation;
+	/** Wrenches its own horns down twice, then flings the arms out (Nid burst at ~0.78) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> HornTearAnimation;
+	/** Strangles itself with its tail to gather Nid from its own agony */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> StrangleAnimation;
+	/** The tail coils round a victim (socket tail_22), lifts it overhead and flings it aside (release at 0.75) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> GrabAnimation;
+	/** Idle: stretches one wing to full span, folds it, then the other */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> WingStretchAnimation;
+	/** Kneads a ball of Nid between the palms and fires it with both arms (release at ~0.58) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Look")
+	TSoftObjectPtr<UAnimSequence> NidBoltAnimation;
 
 
 	/** Speed (cm/s) at which the walk clip's feet glide; the clip runs faster or slower to match MoveSpeed */
@@ -69,7 +88,7 @@ public:
 
 	/** Reach of the tail strike from the body's centre (cm) */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
-	float TailStrikeRange = 480.0f;
+	float TailStrikeRange = 450.0f;
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
 	float TailStrikeDamage = 30.0f;
@@ -79,7 +98,7 @@ public:
 
 	/** Share of the strike clip at which the tail lands */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
-	float TailStrikeHitAt = 0.48f;
+	float TailStrikeHitAt = 0.5f;
 
 	/** Health shares at which it falls into agony once each (only a look for now: the fight is not designed yet) */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
@@ -112,7 +131,7 @@ public:
 
 	virtual void BeginPlay() override;
 
-	/** Plays one clip in a loop for a while to look at it: Lauern, Gang, Flug, Qual, Verhuellen or Schwanzhieb */
+	/** Plays one clip in a loop for a while to look at it: any A_Endgegner_<Name> (Lauern, Gang, Flug, Qual, Verhuellen, Schweifspeer, Schrei, Hoernerreissen, Wuergen, Packen, Fluegelstrecken, Nidgeschoss) */
 	bool ShowClip(const FString& Name, float Seconds = 10.0f);
 
 protected:

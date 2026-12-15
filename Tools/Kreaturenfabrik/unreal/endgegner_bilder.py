@@ -10,7 +10,7 @@ import unreal
 
 STUNDE = float(os.environ.get("VAEL_STUNDE", "15"))
 ORT = os.environ.get("VAEL_ORT", "1040,1077")
-CLIPS = os.environ.get("VAEL_CLIPS", "Lauern,Gang,Flug,Qual,Verhuellen,Schwanzhieb").split(",")
+CLIPS = os.environ.get("VAEL_CLIPS", "Lauern,Gang,Flug,Qual,Verhuellen,Schweifspeer,Schrei,Hoernerreissen,Wuergen,Packen,Fluegelstrecken,Nidgeschoss").split(",")
 AUS = "C:/Projekte/Vael_Quellen/Endgegner/05_unreal"
 level = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
 ues = unreal.get_editor_subsystem(unreal.UnrealEditorSubsystem)
@@ -77,7 +77,7 @@ def schritte():
 
     for clip in CLIPS:
         befehl("VaelEndgegnerClip " + clip)
-        weit = 900.0 if clip in ("Flug", "Schwanzhieb", "Gang") else 750.0
+        weit = 900.0 if clip in ("Flug", "Schweifspeer", "Gang", "Packen", "Fluegelstrecken") else 750.0
         for k, warte in enumerate((1.2, 0.7)):
             yield warte
             stelle(weit, 330.0 if k == 0 else -330.0, 90.0, 10.0)

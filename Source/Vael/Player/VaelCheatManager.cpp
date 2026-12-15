@@ -6479,6 +6479,6 @@ void UVaelCheatManager::VaelEndgegnerClip(const FString& Clip)
 	}
 	if (!Nearest->ShowClip(Clip))
 	{
-		UE_LOG(LogVael, Warning, TEXT("VaelEndgegnerClip: unknown clip '%s'. Use Lauern, Gang, Flug, Qual, Verhuellen or Schwanzhieb"), *Clip);
+		UE_LOG(LogVael, Warning, TEXT("VaelEndgegnerClip: unknown clip '%s'. Use Lauern, Gang, Flug, Qual, Verhuellen, Schweifspeer, Schrei, Hoernerreissen, Wuergen, Packen, Fluegelstrecken or Nidgeschoss"), *Clip);
 	}
 }

@@ -29,7 +29,13 @@ UVaelEndgegnerData::UVaelEndgegnerData()
 	FlyAnimation = Clip(TEXT("Flug"));
 	AgonyAnimation = Clip(TEXT("Qual"));
 	CoverAnimation = Clip(TEXT("Verhuellen"));
-	TailStrikeAnimation = Clip(TEXT("Schwanzhieb"));
+	TailStrikeAnimation = Clip(TEXT("Schweifspeer"));
+	ScreamAnimation = Clip(TEXT("Schrei"));
+	HornTearAnimation = Clip(TEXT("Hoernerreissen"));
+	StrangleAnimation = Clip(TEXT("Wuergen"));
+	GrabAnimation = Clip(TEXT("Packen"));
+	WingStretchAnimation = Clip(TEXT("Fluegelstrecken"));
+	NidBoltAnimation = Clip(TEXT("Nidgeschoss"));
 
 	// Placeholder numbers until the fight is designed: a slow, heavy giant (3 m) that is hard to stagger
 	MaxHealth = 4000.0f;
@@ -152,7 +158,13 @@ bool AVaelEndgegner::ShowClip(const FString& Name, float Seconds)
 		: N.StartsWith(TEXT("flu")) ? FlySequence.Get()
 		: N.StartsWith(TEXT("qua")) ? AgonySequence.Get()
 		: N.StartsWith(TEXT("ver")) ? CoverSequence.Get()
-		: N.StartsWith(TEXT("sch")) ? TailStrikeSequence.Get() : nullptr;
+		: N.StartsWith(TEXT("schw")) ? TailStrikeSequence.Get() : nullptr;
+	if (Sequence == nullptr)
+	{
+		// every other clip by its asset name, e.g. Schrei, Wuergen, Packen
+		const FString Path = FString::Printf(TEXT("/Game/Vael/Kreaturen/Herz/Endgegner/A_Endgegner_%s.A_Endgegner_%s"), *Name, *Name);
+		Sequence = LoadObject<UAnimSequence>(nullptr, *Path, nullptr, LOAD_Quiet | LOAD_NoWarn);
+	}
 	if (Sequence == nullptr)
 	{
 		return false;

@@ -170,7 +170,7 @@ def arme_pendel(phase, amp=1.0):
     for s, ph in (("l", 0.0), ("r", math.pi)):
         drehe(f"upperarm_{s}", X, -6 * amp * math.sin(phase + ph))
         drehe(f"lowerarm_{s}", X, -(8 + 5 * amp * math.sin(phase + ph - 0.7)))
-        drehe(f"fingers_{s}", X, -15)
+        finger_zucken(s, (phase / TAU) % 1.0, -15, 12)
 
 
 def taste(rahmen, knochen=None):
@@ -304,6 +304,110 @@ def fluegel_spreiz(s, menge):
         drehe(f"wing_finger{g}_01_{s}", Z, zurueck * menge, s)
 
 
+
+
+def glatt(stuetz, n=20):
+    """Catmull-Rom through the support points (without the first): n points per span, no kinks"""
+    q = [stuetz[0] * 2 - stuetz[1]] + list(stuetz) + [stuetz[-1] * 2 - stuetz[-2]]
+    out = []
+    for i in range(1, len(q) - 2):
+        p0, p1, p2, p3 = q[i - 1], q[i], q[i + 1], q[i + 2]
+        for k in range(1, n + 1):
+            s = k / n
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s * s + (-p0 + 3 * p1 - 3 * p2 + p3) * s ** 3))
+    return out
+
+
+def kette_kurve(knochen, punkte, start=None):
+    """aim a bone chain along a polyline from the posed head of its first bone (equal arc steps = bone lengths)"""
+    pts = [start if start is not None else kopf(knochen[0])] + [Vector(p) for p in punkte]
+    seg, pos = 0, pts[0]
+    for n in knochen:
+        rest = P[n].bone.length
+        ziel = None
+        while ziel is None:
+            if seg + 1 >= len(pts):
+                ziel = pos + (pts[-1] - pts[-2]).normalized() * rest
+                break
+            a, b = pos, pts[seg + 1]
+            l = (b - a).length
+            if l >= rest:
+                ziel = a + (b - a).normalized() * rest
+            else:
+                rest -= l
+                pos = b
+                seg += 1
+        pos = ziel
+        ziele(n, ziel)
+
+
+FINGER = {g: [f"wing_finger{g}_0{k}" for k in (1, 2, 3)] for g in range(1, 5)}
+
+
+def finger_laenge(g, s="l"):
+    return sum(P[f"{n}_{s}"].bone.length for n in FINGER[g])
+
+
+def ellipse(mitte, rx, ry, s, theta, z, dicke=0.0):
+    """point on an upright elliptic cylinder round the body; theta 0 = straight ahead (-Y), positive = toward side s"""
+    sg = 1 if s == "l" else -1
+    return Vector((mitte.x + sg * (rx + dicke) * math.sin(theta), mitte.y - (ry + dicke) * math.cos(theta), z))
+
+
+def fluegel_huelle(s, mitte, rx, ry, handgelenk, theta_hand, enden, dicke=0.0, zucken=0.0, boden=14.0):
+    """Close a wing round the body like a cloak (Qual, Verhuellen, Knaeuel): the forearm runs from the shoulder past the
+    head to the wrist in front of the face (two-bone IK), the four finger rays hang from the wrist down round the body on
+    an elliptic cylinder (mitte, rx, ry, plus 'dicke' for the outer wing), each ending at its angle in 'enden' (radians,
+    finger 1..4); each ray goes down as far as its length allows after that sweep (never below .boden.). The membrane between the rays then lies on the
+    cylinder instead of cutting through the body or the other wing."""
+    sg = 1 if s == "l" else -1
+    schulter = kopf(f"wing_01_{s}")
+    pol = schulter + Vector((sg * 80, 30, 60))
+    zwei_glieder(f"wing_01_{s}", f"wing_02_{s}", handgelenk, pol)
+    ziele(f"wing_03_{s}", handgelenk + Vector((0, -20, 30)))
+    wurzel = spitze(f"wing_02_{s}")
+    for g in range(1, 5):
+        L = finger_laenge(g, s)
+        te = enden[g - 1] + zucken * 0.04 * ((g % 2) * 2 - 1)
+        ring = [ellipse(mitte, rx, ry, s, theta_hand + (te - theta_hand) * (k / 60) ** 0.8, 0.0, dicke) for k in range(61)]
+        bogen = sum((ring[k + 1] - ring[k]).length for k in range(60)) + (ring[0] - Vector((wurzel.x, wurzel.y, 0))).length
+        fall = min(math.sqrt(max(0.0, L * L - bogen * bogen)), wurzel.z - boden)
+        pts = []
+        for k in range(1, 61):
+            u = k / 60
+            th = theta_hand + (te - theta_hand) * u ** 0.8
+            z = wurzel.z - fall * u
+            p = ellipse(mitte, rx, ry, s, th, z, dicke + 6 * math.sin(math.pi * u) * (g == 4))
+            pts.append(wurzel.lerp(p, min(1.0, u * 6)) if u < 1 / 6 else p)
+        pts.append(pts[-1] + (pts[-1] - pts[-2]) * 50)
+        kette_kurve([f"{n}_{s}" for n in FINGER[g]], pts, start=wurzel)
+
+
+def pose_studie(t, f):
+    """not a game clip: wing range study, one still pose per 10 frames"""
+    k = int(f // 10)
+    if k == 1:
+        for s in "lr":
+            fluegel_halb(s)
+    elif k in (2, 3):
+        for s in "lr":
+            fluegel_spreiz(s, 0.5 * (k - 1))
+    elif k == 4:
+        for s in "lr":
+            fluegel_spreiz(s, 1.0)
+            drehe(f"wing_01_{s}", Y, -30, s)
+    elif k == 5:   # tighter than rest: rays pressed back along the body
+        for s in "lr":
+            for g in range(1, 5):
+                drehe(f"wing_finger{g}_01_{s}", Z, 10 + 3 * g, s)
+            drehe(f"wing_01_{s}", Z, 14, s)
+    elif k == 6:   # one wing stretched out forward
+        fluegel_spreiz("l", 1.1)
+        drehe("wing_01_l", Z, -35, "l")
+        drehe("wing_01_l", Y, -10, "l")
+        fluegel_halb("r")
+    elif k >= 7:
+        pose_qual(0.0, 0)
 FLUG_AB = 0.42      # share of the cycle for the downstroke
 
 
@@ -347,104 +451,407 @@ def pose_flug(t, f):
     schwanz_kurve(kurve(c, 540))
 
 
+def schwanz_spirale(t, mitte, rx, ry_vorn, ry_hinten, z0, z1, windung, zittern=0.0, start_winkel=math.pi):
+    """tail from the root down behind and then wound round the outside of the closed wings (theta 0 = front, counter-
+    clockwise seen from above), rising from z0 to z1 over 'windung' turns; the last 20 % lift off and tremble"""
+    wurzel = kopf(TAIL[0])
+    hinten = Vector((0, mitte.y + ry_hinten, z0))
+
+    def c(s):
+        if s < 60:
+            k = s / 60
+            return wurzel.lerp(hinten, k) + Vector((0, 0, 10 * math.sin(math.pi * k)))
+        u = (s - 60) / 480
+        th = start_winkel + u * windung * TAU
+        ry = ry_vorn if math.cos(th) > 0 else ry_hinten
+        frei = max(0.0, u - 0.8) / 0.2
+        r_zu = 1 + 0.25 * frei
+        j = zittern * (rauschen((t * 3 + u) % 1, 8) * u)
+        return Vector((mitte.x + (rx * r_zu + j) * math.sin(th), mitte.y - (ry * r_zu + j) * math.cos(th),
+                       z0 + (z1 - z0) * u + frei * frei * (40 + 15 * zittern * rauschen(t, 9))))
+    schwanz_kurve(kurve(c, 540))
+
+
+QUAL_ENDEN = (1.95, 1.25, 0.6, -0.15)
+
+
+def kokon(t, zit, tief=0.0, dicht=0.0):
+    """the wings closed round body and face like a cocoon; the horns stay out on top (Qual, Verhuellen, Knaeuel)"""
+    kinn = spitze("jaw")
+    oben = kopf("head").z
+    mitte = Vector((0, kopf("spine_03").y - 18, 0))
+    for s, dicke in (("l", 0.0), ("r", 13.0)):           # the right wing closes outside the left one
+        sg = 1 if s == "l" else -1
+        hand = Vector((sg * (12 - 8 * dicht), kinn.y - 34 - dicke, oben + 9 - tief))
+        fluegel_huelle(s, mitte, 82 - 6 * dicht, mitte.y - kinn.y + 36,
+                       hand, 0.12, QUAL_ENDEN, dicke=dicke, zucken=zit)
+    return mitte
+
+
 def pose_qual(t, f):
-    w = TAU * t
+    """Agony: hunched deep, hugging itself (hands on the opposite shoulders), the wings closed round body and face so only
+    the horns stick out above, the tail wound round the outside of the wings, trembling and twitching"""
     zit = rauschen(t, 1)
     schiebe("pelvis", (0, 0, -16 + 2 * zit))
-    buckel(1.15, nicken=14 + 6 * rauschen(t, 2))
+    buckel(1.1, nicken=8 + 5 * rauschen(t, 2))
     drehe("spine_04", Z, 4 * rauschen(t, 6))
+    drehe("head", Y, 7 * rauschen(t, 3))
     for s in "lr":
         zwei_glieder(f"thigh_{s}", f"calf_{s}", REST[f"foot_{s}"][0] + Vector((0, 4, 0)), kopf(f"thigh_{s}") + Vector((0, -100, 0)))
         fuss_flach(f"foot_{s}")
-    # self-embrace: each hand on the opposite shoulder, elbows down in front
+    for s in "lr":
+        drehe(f"clavicle_{s}", Z, -20, s)     # shoulders pulled forward: room for the crossed arms
+        drehe(f"clavicle_{s}", Y, -6, s)
     for s, o in (("l", "r"), ("r", "l")):
-        sch = kopf(f"upperarm_{o}") + Vector((0, -10, 4))
-        zwei_glieder(f"upperarm_{s}", f"lowerarm_{s}", sch, kopf(f"spine_03") + Vector((0, -80, -40)))
-        ziele(f"hand_{s}", kopf(f"upperarm_{o}") + Vector((0, 8, 10)))
-        drehe(f"fingers_{s}", X, -35 - 10 * zit)
-    # wings wrap around the body
-    for s, aussen in (("l", 0.0), ("r", 1.0)):        # the right wing wraps outside the left one
-        for g in range(1, 5):
-            drehe(f"wing_finger{g}_01_{s}", Y, -22 - 12 * aussen, s)
-            drehe(f"wing_finger{g}_01_{s}", Z, -10 - 2 * g + 3 * rauschen(t, 10 + g), s)
-        drehe(f"wing_02_{s}", Z, -16 - 4 * aussen, s)
-        drehe(f"wing_01_{s}", Y, 14 - 4 * aussen, s)
-        drehe(f"wing_01_{s}", Z, -50 - 6 * aussen, s)
-    drehe("head", Y, 7 * rauschen(t, 3))
+        aus = 1 if o == "l" else -1
+        sch = kopf(f"upperarm_{o}") + Vector((aus * 3, -25, 13))
+        zwei_glieder(f"upperarm_{s}", f"lowerarm_{s}", sch, kopf("spine_03") + Vector((0, -110, -30)))
+        ziele(f"hand_{s}", kopf(f"upperarm_{o}") + Vector((aus * 8, 4, 30)))
+        finger_zucken(s, t, -35 - 10 * zit, 14)
+    mitte = kokon(t, zit)
+    schwanz_spirale(t, mitte, 102, mitte.y - spitze("jaw").y + 56, 56, 35, 175, 1.0, zittern=1.0)
 
-    # tail wound around the legs, trembling and twitching
-    def c(s):
-        u = s / 540
-        ang = math.radians(150) + u * math.radians(820)
-        r = 34 + 22 * u
-        z = max(8, 120 * (1 - u) ** 1.4) + 4 * rauschen((t + u) % 1, 7) * u
-        j = 6 * rauschen((t * 3 + u) % 1, 8) * u
-        return Vector(((r + j) * math.sin(ang), kopf("pelvis").y + (r + j) * math.cos(ang), z))
-    schwanz_kurve(kurve(c, 540))
+
+def finger_zucken(s, t, grund, staerke=10.0):
+    """claws: a resting curl plus sudden twitches (sharp spikes, not a smooth wave)"""
+    r = rauschen((t * 2.3 + (0.37 if s == "r" else 0)) % 1, 21 if s == "l" else 22)
+    spitze_ = max(0.0, abs(r) - 0.55) / 0.45
+    drehe(f"fingers_{s}", X, grund - staerke * spitze_ * (1 if r > 0 else -0.6))
+
+
+def umarmung(zit, t, tief=0.0):
+    """hands on the opposite shoulders, shoulders pulled forward to make room for the crossed arms"""
+    for s in "lr":
+        drehe(f"clavicle_{s}", Z, -20, s)
+        drehe(f"clavicle_{s}", Y, -6, s)
+    for s, o in (("l", "r"), ("r", "l")):
+        aus = 1 if o == "l" else -1
+        sch = kopf(f"upperarm_{o}") + Vector((aus * 3, -25, 13))
+        zwei_glieder(f"upperarm_{s}", f"lowerarm_{s}", sch, kopf("spine_03") + Vector((0, -110, -30)))
+        ziele(f"hand_{s}", kopf(f"upperarm_{o}") + Vector((aus * 8, 4, 30)))
+        finger_zucken(s, t, -35 - 10 * zit, 14)
+
+
+def hocke(tiefe, vor=0.0, breit=0.0):
+    """crouch with the feet where they stand: pelvis down, knees forward and a little apart"""
+    schiebe("pelvis", (0, -vor, -tiefe))
+    for s in "lr":
+        sg = 1 if s == "l" else -1
+        fuss = REST[f"foot_{s}"][0] + Vector((sg * breit, 0, 0))
+        zwei_glieder(f"thigh_{s}", f"calf_{s}", fuss, kopf(f"thigh_{s}") + Vector((sg * 25, -100, 0)))
+        fuss_flach(f"foot_{s}")
 
 
 def pose_verhuellen(t, f):
+    """The cocoon before a teleport (Boris 16.12., 'like Nightcrawler'): it sinks into a deep crouch, hugs itself, the
+    wings close completely round it with only the horns showing, the tail winds tight round the wings. Tense and still,
+    only a held tremor - the next moment it is gone."""
+    zit = 0.5 * rauschen(t, 11)
+    hocke(48 + 2 * zit, vor=6, breit=6)
+    buckel(1.1, nicken=2)
+    umarmung(zit, t)
+    mitte = kokon(t, zit, tief=0.0, dicht=0.0)
+    schwanz_spirale(t, mitte, 106, mitte.y - spitze("jaw").y + 60, 58, 25, 150, 1.0, zittern=0.4)
+
+
+def pose_schweifspeer(t, f):
+    """Attack (Boris 16.12.): it drops into a crouch and lowers its head, the tail rises over the back and curls above the
+    skull like a scorpion's, then shoots forward between the horns like a spear and is drawn back.
+    0..0.42 wind-up, 0.42..0.55 thrust (the tip lands at ~0.52), 0.55..1 hold and pull back."""
+    auf = ease(t / 0.42) if t < 0.42 else 1.0
+    zurueck = ease((t - 0.62) / 0.38) if t > 0.62 else 0.0
+    hocke(36 * auf * (1 - 0.6 * zurueck), vor=10 * auf)
+    buckel(0.6 + 0.5 * auf - 0.3 * zurueck, nicken=26 * auf * (1 - zurueck))
+    for s in "lr":
+        fluegel_halb(s, atem=-6 * auf, zucken=6 * auf)
+        drehe(f"upperarm_{s}", X, -34 * auf)
+        drehe(f"upperarm_{s}", Y, 30 * auf, s)
+        drehe(f"lowerarm_{s}", X, -30 * auf)
+        finger_zucken(s, t, -10 - 25 * auf, 18)
+    stoss = 0.0 if t < 0.42 else ease((t - 0.42) / 0.13) * (1 - zurueck)
+    wurzel = kopf(TAIL[0])
+    scheitel = spitze("head")
+    ueber = Vector((0, scheitel.y + 10, scheitel.z + 38))       # the point above the skull between the horns
+    ruecken = Vector((0, kopf("spine_05").y + 70, kopf("spine_05").z + 55))
+    richtung = Vector((0, -1, -0.32)).normalized()
+
+    # arc root -> up behind the back -> over the skull, then coiled above the head (wind-up) or a straight spear (thrust)
+    stuetz = [wurzel, wurzel + Vector((0, 55, 25)), ruecken + Vector((0, 15, -40)), ruecken, ueber + Vector((0, 45, 22)), ueber]
+    oben = glatt(stuetz, 20)
+    L = sum((oben[i + 1] - oben[i]).length for i in range(len(oben) - 1)) + (oben[0] - wurzel).length
+    rest = max(60.0, 540 - L)
+    for k in range(1, 101):
+        u = k / 100
+        d = rest * u
+        r = 42 - 18 * u
+        a = d / 34.0
+        mitte = ueber + Vector((0, 0, 42))
+        spirale = mitte + Vector((0, -r * math.sin(a), -r * math.cos(a)))
+        speer = ueber + richtung * d
+        w = min(1.0, stoss * (1.3 - 0.3 * u))          # the root straightens first, the tip follows like a whip
+        oben.append(spirale.lerp(speer, ease(w)))
+    # before the wind-up the tail trails behind on the ground; it rises root first
+    unten = []
+    for k in range(1, len(oben) + 1):
+        d = 540 * k / len(oben)
+        unten.append(wurzel + Vector((10 * math.sin(d / 90), 40 + d * 0.8, -min(125, d * 1.2))))
+    punkte = [unten[i].lerp(oben[i], ease(min(1.0, auf * 1.6 - 0.6 * i / len(oben)))) for i in range(len(oben))]
+    schwanz_kurve(punkte)
+
+
+
+# ---------------------------------------------------------------- new moves (Boris 16.12.): fear made flesh
+def kopf_punkt(lokal):
+    """a point fixed to the skull (given in rest space) where it is now"""
+    pb = P["head"]
+    rest = arm.data.bones["head"].matrix_local
+    return pb.matrix @ rest.inverted() @ Vector(lokal)
+
+
+HORN = {"l": (40, -50, 288), "r": (-40, -50, 288)}        # grip on the horn root, rest space
+WANGE = {"l": (31, -78, 252), "r": (-31, -78, 252)}       # beside the jaw
+
+
+def stand(tief=4.0):
+    schiebe("pelvis", (0, 0, -tief))
+    for s in "lr":
+        zwei_glieder(f"thigh_{s}", f"calf_{s}", REST[f"foot_{s}"][0], kopf(f"thigh_{s}") + Vector((0, -100, 0)))
+        fuss_flach(f"foot_{s}")
+
+
+def lauer_schwanz(t, hub=0.0):
     w = TAU * t
-    zit = rauschen(t, 11)
-    schiebe("pelvis", (0, 0, -10))
-    buckel(0.9, nicken=20)
-    for s in "lr":
-        zwei_glieder(f"thigh_{s}", f"calf_{s}", REST[f"foot_{s}"][0], kopf(f"thigh_{s}") + Vector((0, -100, 0)))
-        fuss_flach(f"foot_{s}")
-        drehe(f"upperarm_{s}", X, -8)
-        drehe(f"lowerarm_{s}", X, -14)
-        drehe(f"fingers_{s}", X, -40)
-    # wings lifted out, then forward and up like a cloak before the face; the right one closes outside the left
-    for s, aussen in (("l", 0.0), ("r", 1.0)):
-        for g in range(1, 5):
-            drehe(f"wing_finger{g}_01_{s}", Y, -26 - 12 * aussen, s)
-            drehe(f"wing_finger{g}_01_{s}", Z, -12 - 2 * g + 2 * zit, s)
-        drehe(f"wing_02_{s}", Z, -18 - 4 * aussen, s)
-        drehe(f"wing_01_{s}", Y, -6 - 4 * aussen, s)
-        drehe(f"wing_01_{s}", Z, -62 - 6 * aussen, s)
-        drehe(f"wing_01_{s}", X, 10)
 
     def c(s):
-        if s < 70:
-            k = s / 70
-            return kopf(TAIL[0]) + Vector((0, 40 * k, -130 * k * k))
-        u = (s - 70) / 470
-        ang = math.radians(10) + u * math.radians(340)
-        r = 75
-        z = 7 + (max(0, u - 0.8) / 0.2) ** 2 * (45 + 25 * math.sin(w * 4) + 10 * zit)
-        return Vector((r * math.sin(ang), kopf("pelvis").y + r * math.cos(ang), z))
+        if s < 90:
+            k = s / 90
+            return kopf(TAIL[0]) + Vector((8 * math.sin(w) * k, 55 * k, -130 * k * k + hub * k))
+        u = (s - 90) / 430
+        ang = math.radians(-60) + u * math.radians(300) + 0.25 * math.sin(w + u * 6)
+        r = 85 - 25 * u + 8 * math.sin(w * 2 + u * 9)
+        z = 7 + (max(0, u - 0.85) / 0.15) ** 2 * (35 + 20 * math.sin(w * 3))
+        return Vector((r * math.sin(ang), -12 + r * math.cos(ang) * 0.9 + 40 * (1 - u) ** 3, z))
     schwanz_kurve(kurve(c, 540))
 
 
-def pose_schwanzhieb(t, f):
-    # 0..0.35 wind-up to the right, 0.35..0.6 lash across the front, then settle
-    pose_lauern(0.0, 0) if False else None
-    schiebe("pelvis", (0, 0, -6))
-    buckel(0.6)
-    drehe("spine_02", Z, 18 * math.sin(math.pi * min(1, t / 0.6)) - 10)
+def hand_an(s, ziel, ellbogen, blick=None):
+    zwei_glieder(f"upperarm_{s}", f"lowerarm_{s}", ziel, ellbogen)
+    if blick is not None:
+        ziele(f"hand_{s}", blick)
+
+
+def pose_schrei(t, f):
+    """Fear scream (stuns the players for a moment): it straightens up, claws its own face with both hands beside the jaw,
+    the jaw tears open, the wings snap half open in shock and quiver; then it sinks back.
+    0..0.3 hands rise, 0.3..0.75 scream, 0.75..1 back"""
+    auf = ease(t / 0.3) if t < 0.3 else (1.0 if t < 0.75 else 1 - ease((t - 0.75) / 0.25))
+    schrei = 0.0 if t < 0.25 else (ease((t - 0.25) / 0.1) if t < 0.75 else 1 - ease((t - 0.75) / 0.2))
+    zit = rauschen(t, 31) * schrei
+    stand(4 + 6 * auf)
+    buckel(0.6 - 0.45 * schrei, nicken=-14 * schrei + 3 * zit)
+    drehe("head", X, -8 * schrei)
+    drehe("jaw", X, 34 * schrei + 3 * zit)
     for s in "lr":
-        zwei_glieder(f"thigh_{s}", f"calf_{s}", REST[f"foot_{s}"][0], kopf(f"thigh_{s}") + Vector((0, -100, 0)))
-        fuss_flach(f"foot_{s}")
-        fluegel_halb(s)
-    arme_pendel(0, 0.5)
-    if t < 0.35:
-        a = -100 * (t / 0.35)
-    elif t < 0.6:
-        a = -100 + 330 * ((t - 0.35) / 0.25)
+        sg = 1 if s == "l" else -1
+        wange = kopf_punkt(WANGE[s]) + Vector((sg * 9, -6, -4))
+        unten = kopf(f"upperarm_{s}") + Vector((sg * 13, -27, -92))
+        ziel = unten.lerp(wange, auf)
+        hand_an(s, ziel, kopf(f"upperarm_{s}") + Vector((sg * 90, -20, -60)), kopf_punkt((sg * 22, -70, 285)) if auf > 0.2 else None)
+        finger_zucken(s, t * 3, -20 - 25 * auf, 20 * schrei + 6)
+        fluegel_spreiz(s, 0.55 * schrei + 0.05 * zit)
+        drehe(f"wing_01_{s}", Y, -8 * schrei, s)
+    lauer_schwanz(t, hub=40 * schrei)
+
+
+def pose_hoernerreissen(t, f):
+    """It grips its own horns and wrenches its head down twice as if to tear it off, the body convulsing; then it flings
+    the arms out and releases what it pressed out of itself (a Nid burst in the game at ~0.78).
+    0..0.2 grip, 0.2..0.7 two wrenches, 0.7..0.8 fling, 0.8..1 back"""
+    griff = ease(t / 0.2) if t < 0.7 else 0.0
+    reiss = 0.0
+    for m in (0.33, 0.55):
+        reiss = max(reiss, math.exp(-((t - m) / 0.05) ** 2))
+    los = ease((t - 0.7) / 0.1) * (1 - ease((t - 0.82) / 0.18)) if t >= 0.7 else 0.0
+    zit = rauschen(t, 41)
+    stand(8 + 14 * reiss)
+    buckel(0.8 + 0.5 * reiss - 0.5 * los, nicken=30 * reiss + 6 * griff - 25 * los)
+    drehe("spine_03", Z, 8 * reiss * zit)
+    drehe("jaw", X, 20 * reiss + 28 * los)
+    for s in "lr":
+        sg = 1 if s == "l" else -1
+        horn = kopf_punkt(HORN[s]) + Vector((sg * 8, 0, 4))
+        weg = kopf(f"upperarm_{s}") + Vector((sg * 150, -60, 40))
+        haengen = kopf(f"upperarm_{s}") + Vector((sg * 13, -27, -92))
+        if t < 0.7:
+            ziel = haengen.lerp(horn, griff)
+        else:
+            ziel = horn.lerp(weg, los) if t < 0.82 else weg.lerp(haengen, ease((t - 0.82) / 0.18))
+        hand_an(s, ziel, kopf(f"upperarm_{s}") + Vector((sg * 100, 0, 20)), horn + Vector((sg * -10, 0, 20)) if t < 0.7 else None)
+        finger_zucken(s, t * 3, -55 * griff - 5, 12)
+        # the wings lift out and back so the raised arms pass in front of them
+        fluegel_spreiz(s, 0.3 * griff + 0.7 * los + 0.05 * reiss * zit)
+        drehe(f"wing_01_{s}", Z, 26 * griff, s)
+        drehe(f"wing_01_{s}", Y, -10 * griff, s)
+    lauer_schwanz(t, hub=30 * reiss + 50 * los)
+
+
+def pose_wuergen(t, f):
+    """It strangles itself with its own tail (in the game it gathers Nid from its own agony): the tail rises up the back,
+    winds round the neck, pulls tight, the head is wrenched back, the claws scrabble at the coils; then it lets go.
+    0..0.3 wind on, 0.3..0.75 tight (two jerks), 0.75..1 unwind"""
+    an = ease(t / 0.3) if t < 0.75 else 1 - ease((t - 0.75) / 0.25)
+    zug = 0.0 if t < 0.3 else max(math.exp(-((t - 0.42) / 0.06) ** 2), math.exp(-((t - 0.62) / 0.06) ** 2), 0.4 * an)
+    zit = rauschen(t, 51) * an
+    stand(6 + 6 * zug)
+    buckel(0.7 - 0.5 * zug * an, nicken=-22 * zug + 4 * zit)
+    drehe("jaw", X, 22 * zug)
+    hals_unten, hals_oben = kopf("neck_01"), spitze("neck_02")
+    achse = (hals_oben - hals_unten).normalized()
+    quer1 = achse.cross(Vector((1, 0, 0))).normalized()
+    quer2 = achse.cross(quer1).normalized()
+    for s in "lr":
+        sg = 1 if s == "l" else -1
+        ring = hals_unten.lerp(hals_oben, 0.6) + quer2 * (sg * -44) + quer1 * 30
+        haengen = kopf(f"upperarm_{s}") + Vector((sg * 13, -27, -92))
+        hand_an(s, haengen.lerp(ring, an), kopf(f"upperarm_{s}") + Vector((sg * 90, -10, -70)))
+        finger_zucken(s, t * 4, -40 * an - 10, 25 * an + 5)
+        fluegel_halb(s, atem=-8 * zug, zucken=8 * zug)
+    # tail: root -> up the back -> round the neck (up to 1.4 turns) -> the rest hangs off the coil, outside, twitching.
+    # It first rises up the back, then the coil grows round the neck tip-first, so no link ever cuts through the body.
+    wurzel = kopf(TAIL[0])
+    ruecken = kopf("spine_05") + Vector((0, 82, 4))
+    r = 30 - 4 * zug
+    steig = ease(min(1.0, an * 2.2))
+    wickel = ease(max(0.0, (an - 0.35) / 0.65))
+    windung = []
+    n_w = max(2, int(80 * max(wickel, 0.03)))
+    for k in range(0, n_w + 1):
+        a = math.pi + k / 80 * 1.4 * TAU
+        h = hals_unten.lerp(hals_oben, 0.45 + 0.6 * k / 80)
+        windung.append(h + (quer1 * math.cos(a) + quer2 * math.sin(a)) * -r)
+    oben = glatt([wurzel, wurzel + Vector((0, 50, 20)), ruecken + Vector((0, 22, -55)), ruecken, windung[0] + Vector((0, 46, 30))], 16) + windung
+    L = sum((oben[i + 1] - oben[i]).length for i in range(len(oben) - 1))
+    rest = max(40.0, 540 - L)
+    ende, vor = windung[-1], (windung[-1] - windung[-2]).normalized()
+    raus = (ende - hals_unten.lerp(hals_oben, 0.7))
+    raus = (raus - achse * raus.dot(achse)).normalized()
+    for k in range(1, 41):
+        d = rest * k / 40
+        oben.append(ende + vor * min(d, 25) * 0.6 + raus * min(d, 60) * 0.7 + Vector((8 * math.sin(d / 25 + TAU * t * 3), 0, -max(0.0, d - 20) * 0.9)))
+    unten = []
+    for k in range(1, len(oben) + 1):
+        d = 540 * k / len(oben)
+        unten.append(wurzel + Vector((10 * math.sin(d / 90), 40 + d * 0.8, -min(125, d * 1.2))))
+    schwanz_kurve([unten[i].lerp(oben[i], ease(min(1.0, steig * 1.5 - 0.5 * i / len(oben)))) for i in range(len(oben))])
+
+
+
+GREIF = [Vector((-60, -330, 70)), Vector((-60, -330, 80)), Vector((-20, -190, 360)), Vector((230, -120, 260)), Vector((420, -60, 140))]
+
+
+def pose_packen(t, f):
+    """Grab and fling (in the game a player is held at the tail tip, socket tail_22): the tail lashes forward low,
+    coils round the victim, lifts it high over the head and flings it far to the side, then swings back.
+    0..0.25 strike out, 0.25..0.4 coil and hold, 0.4..0.75 lift and swing, 0.75 release, then back"""
+    stand(10)
+    buckel(0.7, nicken=6)
+    drehe("spine_02", Z, -16 * math.sin(math.pi * min(1.0, t / 0.8)))
+    arme_pendel(TAU * t, 0.5)
+    for s in "lr":
+        finger_zucken(s, t * 3, -20, 15)
+        fluegel_halb(s, atem=-4, zucken=4)
+    if t < 0.25:
+        g, halt = GREIF[0], ease(t / 0.25)
+    elif t < 0.4:
+        g, halt = GREIF[0].lerp(GREIF[1], (t - 0.25) / 0.15), 1.0
+    elif t < 0.75:
+        k = ease((t - 0.4) / 0.35)
+        pts = glatt(GREIF[1:], 20)
+        g, halt = pts[min(len(pts) - 1, int(k * (len(pts) - 1)))], 1.0
     else:
-        a = 230 - 230 * ((t - 0.6) / 0.4) ** 0.7
+        g, halt = GREIF[-1], 1 - ease((t - 0.75) / 0.25)
+    wurzel = kopf(TAIL[0])
+    coil = 1.0 if 0.25 <= t < 0.76 else (ease(t / 0.25) * 0.3 if t < 0.25 else 0.0)
+    hin = g - wurzel
+    seite = hin.cross(Vector((0, 0, 1))).normalized()
+    # body of the tail: a sagging arc from the root to just before the victim
+    # round the right hip, never between the legs (Boris 16.12.)
+    flanke = Vector((-125, 30, 150)) if g.y < 40 else wurzel + Vector((0, 60, 40))
+    stuetz = [wurzel, wurzel + Vector((-30, 45, 15)), flanke, flanke.lerp(g, 0.5) + Vector((0, 0, 50)), g - hin.normalized() * 45]
+    bahn = glatt(stuetz, 24)
+    # the last part coils round the victim (a standing cylinder, radius 34)
+    for k in range(1, 61):
+        a = k / 60 * 1.6 * TAU * coil
+        rr = 34
+        p = g + (seite * math.cos(a) * -rr + hin.normalized() * math.sin(a) * rr) + Vector((0, 0, 12 * k / 60 * coil))
+        bahn.append(p if coil > 0.05 else g + hin.normalized() * (k * 4))
+    ruhe = []
+    for k in range(1, len(bahn) + 1):
+        d = 540 * k / len(bahn)
+        ruhe.append(wurzel + Vector((10 * math.sin(d / 90), 40 + d * 0.8, -min(125, d * 1.2))))
+    schwanz_kurve([ruhe[i].lerp(bahn[i], ease(min(1.0, halt * 1.4 - 0.4 * i / len(bahn)))) for i in range(len(bahn))])
 
-    def c(s):
-        u = s / 540
-        lag = a - 120 * u * (1 if 0.35 <= t < 0.7 else 0.3)          # the tip trails the root: a whip wave
-        ang = math.radians(180 + lag * (0.4 + 0.6 * u))
-        r = 30 + 300 * u
-        return Vector((r * math.sin(ang), kopf("pelvis").y + r * math.cos(ang) * -1 * -1, 120 * (1 - u) + 25 * math.sin(math.pi * u)))
-    schwanz_kurve(kurve(c, 540))
+
+def pose_fluegelstrecken(t, f):
+    """Idle (Boris 16.12.): stretches one wing slowly to its full span, the membrane quivering, folds it back; then the
+    other. Fingers twitch, the tail coils."""
+    pose_lauern_koerper(t)
+    for s, mitte in (("l", 0.25), ("r", 0.75)):
+        k = max(0.0, 1 - abs(t - mitte) / 0.22)
+        k = ease(k)
+        zit = rauschen(t, 61 if s == "l" else 62) * k
+        fluegel_spreiz(s, 1.1 * k + 0.04 * zit)
+        drehe(f"wing_01_{s}", Y, -22 * k, s)
+        drehe(f"wing_01_{s}", Z, -18 * k, s)
+        if k < 0.02:
+            fluegel_halb(s, atem=3 * math.sin(TAU * t * 2))
+    lauer_schwanz(t)
+
+
+def pose_lauern_koerper(t):
+    atem = math.sin(TAU * t * 2)
+    stand(3 + 1.5 * atem)
+    buckel(0.55 + 0.05 * atem, nicken=4 * math.sin(TAU * t))
+    arme_pendel(TAU * t, 0.6)
+    for s in "lr":
+        finger_zucken(s, t * 2, -15, 14)
+
+
+def pose_nidgeschoss(t, f):
+    """Nid bolt: hunched, both hands come together before the chest and knead a ball of Nid (in the game the light
+    grows between the palms), then both arms thrust forward and fire at ~0.58; recoil, back.
+    0..0.5 gather, 0.5..0.6 thrust, 0.6..1 recoil and back"""
+    sammeln = ease(t / 0.35) if t < 0.5 else 0.0
+    stoss = 0.0 if t < 0.5 else (ease((t - 0.5) / 0.08) if t < 0.62 else 1 - ease((t - 0.62) / 0.38))
+    zit = rauschen(t, 71)
+    stand(10 + 6 * sammeln)
+    buckel(0.9 - 0.3 * stoss, nicken=8 * sammeln - 6 * stoss)
+    drehe("spine_03", X, -10 * stoss)
+    drehe("jaw", X, 10 * sammeln + 18 * stoss)
+    brust = kopf("spine_04") + Vector((0, -55, -10))
+    for s in "lr":
+        sg = 1 if s == "l" else -1
+        haengen = kopf(f"upperarm_{s}") + Vector((sg * 13, -27, -92))
+        ball = brust + Vector((sg * (16 + 3 * zit), -6 * math.sin(TAU * t * 3), 4 * math.sin(TAU * t * 3 + sg)))
+        vorn = kopf(f"upperarm_{s}") + Vector((-sg * 12, -105, -15))
+        if t < 0.5:
+            ziel = haengen.lerp(ball, sammeln)
+        else:
+            ziel = ball.lerp(vorn, stoss) if t < 0.62 else haengen.lerp(vorn, stoss)
+        hand_an(s, ziel, kopf(f"upperarm_{s}") + Vector((sg * 80, 10, -50)), ziel + Vector((-sg * 20, -10, 0)) if sammeln > 0.3 else None)
+        finger_zucken(s, t * 3, -30 + 25 * stoss, 18)
+        fluegel_halb(s, atem=-6 * stoss)
+        fluegel_spreiz(s, 0.35 * stoss)
+    lauer_schwanz(t, hub=25 * stoss)
 
 
 CLIPS = [("Lauern", 120, pose_lauern, 3), ("Gang", 108, pose_gang, 2), ("Flug", 60, pose_flug, 2),
-         ("Qual", 90, pose_qual, 2), ("Verhuellen", 90, pose_verhuellen, 3), ("Schwanzhieb", 40, pose_schwanzhieb, 1)]
+         ("Qual", 90, pose_qual, 2), ("Verhuellen", 60, pose_verhuellen, 3), ("Schweifspeer", 50, pose_schweifspeer, 1),
+         ("Schrei", 75, pose_schrei, 2), ("Hoernerreissen", 90, pose_hoernerreissen, 2), ("Wuergen", 90, pose_wuergen, 2),
+         ("Packen", 70, pose_packen, 2), ("Fluegelstrecken", 150, pose_fluegelstrecken, 3), ("Nidgeschoss", 60, pose_nidgeschoss, 2),
+         ("Studie", 80, pose_studie, 10)]
+NUR = next((a[4:].split(",") for a in args[1:] if a.startswith("nur=")), None)
+CLIPS = [c for c in CLIPS if (c[0] in NUR if NUR else c[0] != "Studie")]
 acts = []
 for name, n, fn, st in CLIPS:
     acts.append(clip(name, n, fn, st))
@@ -454,7 +861,7 @@ for o in meshes:
     for m in o.modifiers:
         if m.type == "ARMATURE":
             m.show_viewport = True
-bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ORDNER, "03_blender", "Endgegner_anim.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ORDNER, "03_blender", "Endgegner_anim_test.blend" if NUR else "Endgegner_anim.blend"))
 log("saved")
 
 # ---------------------------------------------------------------- preview sheets: 4 frames per clip side by side

@@ -4,7 +4,7 @@ Vael – Kreaturenfabrik: Endgegner nach Unreal (ohne offenen Editor)
 
 Importiert C:\\Projekte\\Vael_Quellen\\Endgegner\\04_export (SK_Endgegner.fbx mit allen Clips, Texturen/T_Endgegner_*) nach
 /Game/Vael/Kreaturen/Herz/Endgegner:
-  SK_Endgegner (+ Skelett, Physik-Asset), A_Endgegner_<Clip> (Lauern, Gang, Flug, Qual, Verhuellen, Schwanzhieb),
+  SK_Endgegner (+ Skelett, Physik-Asset), A_Endgegner_<Clip> (Lauern, Gang, Flug, Qual, Verhuellen, Schweifspeer, Schrei, Hoernerreissen, Wuergen, Packen, Fluegelstrecken, Nidgeschoss),
   M_Endgegner_Haut + MI_Endgegner_Haut (eigenes Hautmaterial: Glanz gedämpft, Haut ohne Metall), M_Endgegner_Kette (rostiges Eisen).
 Boris 15.12.: der Glanz der Haut soll nah am Tripo-Original bleiben, nicht nass glänzen. Tripos Rauheit liegt um 0,3 (zu glatt):
 das Material legt sie zwischen RauhMin und RauhMax (Standard 0,45..0,8, also um 0,66 = seidenmatt).
@@ -18,7 +18,8 @@ import unreal
 QUELLE = r"C:\Projekte\Vael_Quellen\Endgegner\04_export"
 ZIEL = "/Game/Vael/Kreaturen/Herz/Endgegner"
 NAME = "Endgegner"
-CLIPS = ("Lauern", "Gang", "Flug", "Qual", "Verhuellen", "Schwanzhieb")
+CLIPS = ("Lauern", "Gang", "Flug", "Qual", "Verhuellen", "Schweifspeer", "Schrei", "Hoernerreissen", "Wuergen", "Packen",
+         "Fluegelstrecken", "Nidgeschoss")
 
 eal = unreal.EditorAssetLibrary
 mel = unreal.MaterialEditingLibrary
