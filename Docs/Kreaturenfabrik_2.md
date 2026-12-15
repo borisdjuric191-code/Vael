@@ -141,13 +141,13 @@ Neue Körperfamilie in `vael_kreatur_aufbereiten.py`: aufrecht, Arme hängend, e
 - **Messung:** `vael_fee_probe.py probe` legt die Clips „Flattern“ (Flügel ±35°) und „Gehen“ an. Dann folgt `vael_kreatur_gewichte.py … 8 0.5 "" nah=1`. Danach exportiert `vael_fee_probe.py export` in Ruhehaltung.
   - Mit `nah=2` blieben die Brücken zwischen Arm und Flügelfedern stehen.
 - Die Netze bleiben bei rund 100.000 Dreiecken (`budget_dreiecke` 120000). Reduzieren ohne neu gebackene Normal-Map gibt Flecken im Gesicht.
-- Region `Schatzfeen` → `/Game/Vael/Kreaturen/Schatzfeen/<Name>`. Die Größen (100–135 cm) habe ich vorgeschlagen; sie sind noch nicht bestätigt.
+- Region `Schatzfeen` → `/Game/Vael/Kreaturen/Schatzfeen/<Name>`. Größen aus der Lore-Bibel: Elster 1,2 m, Häher 1,1 m, Hummel 1 m, Köcher 1,3 m, Würger 1,4 m, Laube 1,3 m.
 
 | Fee | Flattern vorher → nachher | Gehen vorher → nachher | Anmerkung |
 |---|---|---|---|
 | Hummelfee | 0,46 → 0,41 % | 2,72 → 0,94 % | eigener Kopf aufgesetzt, Spielversion 110k |
 | Elsterfee | 2,15 → 1,53 % | 3,80 → 1,25 % | Punkte von Hand; zwei Federspitzen bleiben beim Flattern stehen |
 | Häherfee | 1,08 → 0,74 % | 3,20 → 1,14 % | |
-| Köcherfee | 0,63 → 1,38 % | 4,04 → 2,21 % | Mittel besser, Flattern etwas schlechter |
-| Würgerfee | 1,05 → 0,83 % | 2,93 → 1,47 % | Punkte von Hand; Waffen bleiben am Körper |
-| Laubenfee | 0,97 → 0,57 % | 4,00 → 1,84 % | Punkte von Hand |
+| Köcherfee | 0,63 → 1,38 % | 4,05 → 2,21 % | Mittel besser, Flattern etwas schlechter |
+| Würgerfee | 1,05 → 0,84 % | 2,89 → 1,45 % | Punkte von Hand; Waffen bleiben am Körper |
+| Laubenfee | 0,97 → 0,56 % | 4,00 → 1,83 % | Punkte von Hand |
