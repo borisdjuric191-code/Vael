@@ -46,6 +46,7 @@
 #include "Creatures/VaelEncounterDirector.h"
 #include "Creatures/VaelKelchreisser.h"
 #include "Creatures/VaelRankenluchs.h"
+#include "Creatures/VaelEndgegner.h"
 #include "Creatures/VaelNightCreature.h"
 #include "Creatures/VaelPfuhlnatter.h"
 #include "Creatures/VaelPfuhlnatterPopulation.h"
@@ -492,6 +493,10 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 	else if (Name.StartsWith(TEXT("grossluchs")) || Name.StartsWith(TEXT("großluchs")) || Name.StartsWith(TEXT("luchsgross")))
 	{
 		Data = GetMutableDefault<UVaelRankenluchsGrossData>();
+	}
+	else if (Name.StartsWith(TEXT("endg")) || Name.StartsWith(TEXT("boss")))
+	{
+		Data = GetMutableDefault<UVaelEndgegnerData>();
 	}
 	else if (Name.StartsWith(TEXT("ranken")) || Name.StartsWith(TEXT("luchs")) || Name.StartsWith(TEXT("lynx")))
 	{
@@ -6450,5 +6455,30 @@ void UVaelCheatManager::VaelBogen(int32 Choice)
 	if (Choice >= 0 && Controller->GetRootChoiceFrom() == Nearest)
 	{
 		Controller->ConfirmRootChoice(Choice);
+	}
+}
+
+void UVaelCheatManager::VaelEndgegnerClip(const FString& Clip)
+{
+	const APawn* PlayerPawn = GetOuterAPlayerController() != nullptr ? GetOuterAPlayerController()->GetPawn() : nullptr;
+	AVaelEndgegner* Nearest = nullptr;
+	float Best = TNumericLimits<float>::Max();
+	for (TActorIterator<AVaelEndgegner> It(GetWorld()); It; ++It)
+	{
+		const float D = PlayerPawn != nullptr ? FVector::Dist(It->GetActorLocation(), PlayerPawn->GetActorLocation()) : 0.0f;
+		if (D < Best)
+		{
+			Best = D;
+			Nearest = *It;
+		}
+	}
+	if (Nearest == nullptr)
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelEndgegnerClip: no Endgegner in the level (VaelSpawn Endgegner)"));
+		return;
+	}
+	if (!Nearest->ShowClip(Clip))
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelEndgegnerClip: unknown clip '%s'. Use Lauern, Gang, Flug, Qual, Verhuellen or Schwanzhieb"), *Clip);
 	}
 }

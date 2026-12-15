@@ -345,6 +345,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelSpawn(const FString& Kind, int32 Count = 1);
 
+	/** Lets the nearest Endgegner play one clip in a loop for 10 s: Lauern, Gang, Flug, Qual, Verhuellen or Schwanzhieb. Example: VaelEndgegnerClip Qual */
+	UFUNCTION(Exec)
+	void VaelEndgegnerClip(const FString& Clip);
+
 	/** Spawns one of every creature kind in a row far ahead and after a few seconds logs every visible engine
 	 *  placeholder shape (/Engine/BasicShapes) on them, then removes them: "Platzhalter: <name>: <component> <mesh>" */
 	UFUNCTION(Exec)
