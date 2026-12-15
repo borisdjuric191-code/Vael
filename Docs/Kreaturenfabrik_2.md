@@ -124,3 +124,30 @@ Sie bekamen in einer Kopie (`03_blender/<Name>_fabrik2.blend`, Original unverän
 | Harpyien-Älteste | 0,33 % | 0,26 % | ersetzt |
 | Aschenroller | 3,22 % | 3,20 % | nur Kopie, kaum Gewinn |
 | Aschharpyie, Erzmutter, Glutkönigin, Glutkriecher, Nosferalter, Sichelpuppe, Spannhornkäfer, Taufalter, Tauraupe | | | schlechter, unverändert |
+
+## Familie „Fee“: die sechs Schatzfeen (15.12.2026)
+
+Neue Körperfamilie in `vael_kreatur_aufbereiten.py`: aufrecht, Arme hängend, ein Flügelpaar hinter dem Rücken, Blick nach −Y.
+15 Knochen: root, body, head, je Seite `arm_*`, `leg_*` und `wing_*` mit `_upper` und `_lower`.
+
+- **Skelett** (`passe_fee_an`): sucht Hals (schmalste Stelle), Hände (äußerste Punkte vorne neben der Hüfte), Füße (ohne Schwanz) und die Flügel (Band durch die Flügelspitzen wie `vael_feen_takt.py`).
+  - Haltungen, die die Suche nicht versteht, stehen im Steckbrief unter `fee_punkte`: je Kette drei Punkte `[x, z]` in Metern aus der Vorderansicht, dazu `hals_z`.
+  - Betroffen sind Elster (auf einem Bein, Münze erhoben), Würger und Laube (Federn hängen bis neben die Hände).
+- **Gewichte** (`fee_gewichtung`) teilen nach Lage im Raum:
+  - Flügel: hinter dem Rücken oder weiter außen, als Arme und Beine reichen.
+  - Körper: über der Flügeloberkante (Rucksack, Waffen), zwischen den Beinen oder weit hinten (Schwanz).
+  - Arme und Beine: was eng an ihnen liegt.
+  - Danach werden Flächen getrennt, wo Tripo hängende Federn tief unter dem Flügelansatz mit Körper oder Schwanz verschweißt hat.
+- **Messung:** `vael_fee_probe.py probe` legt die Clips „Flattern“ (Flügel ±35°) und „Gehen“ an. Dann folgt `vael_kreatur_gewichte.py … 8 0.5 "" nah=1`. Danach exportiert `vael_fee_probe.py export` in Ruhehaltung.
+  - Mit `nah=2` blieben die Brücken zwischen Arm und Flügelfedern stehen.
+- Die Netze bleiben bei rund 100.000 Dreiecken (`budget_dreiecke` 120000). Reduzieren ohne neu gebackene Normal-Map gibt Flecken im Gesicht.
+- Region `Schatzfeen` → `/Game/Vael/Kreaturen/Schatzfeen/<Name>`. Die Größen (100–135 cm) habe ich vorgeschlagen; sie sind noch nicht bestätigt.
+
+| Fee | Flattern vorher → nachher | Gehen vorher → nachher | Anmerkung |
+|---|---|---|---|
+| Hummelfee | 0,46 → 0,41 % | 2,72 → 0,94 % | eigener Kopf aufgesetzt, Spielversion 110k |
+| Elsterfee | 2,15 → 1,53 % | 3,80 → 1,25 % | Punkte von Hand; zwei Federspitzen bleiben beim Flattern stehen |
+| Häherfee | 1,08 → 0,74 % | 3,20 → 1,14 % | |
+| Köcherfee | 0,63 → 1,38 % | 4,04 → 2,21 % | Mittel besser, Flattern etwas schlechter |
+| Würgerfee | 1,05 → 0,83 % | 2,93 → 1,47 % | Punkte von Hand; Waffen bleiben am Körper |
+| Laubenfee | 0,97 → 0,57 % | 4,00 → 1,84 % | Punkte von Hand |

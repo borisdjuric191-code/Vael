@@ -109,7 +109,20 @@ SPINNE = {
     "head": [(0, .20, .30), (0, .02, .25)],
     "legs": {},
 }
-FAMILIEN_SKELETT = {"Spinne": SPINNE, "Vielbeiner": VIELBEINER, "Puppe": PUPPE, "Starr": STARR, "Zweibeiner": ZWEIBEINER, "Fluegler": FLUEGLER, "Falter": FALTER, "Raupe": RAUPE}
+# Vorlage-Skelett Fee (Schatzfeen, 15.12.2026): steht aufrecht, Arme hängen neben dem Körper, ein Flügelpaar hinter dem
+# Rücken zur Seite gebreitet, Blick nach -Y. Je Arm, Bein und Flügel zwei Knochen. passe_fee_an liest alles aus dem Mesh;
+# die Vorlage gilt nur, wenn das nicht gelingt.
+FEE = {
+    "body": [(0, .5, .48), (0, .5, .78)],
+    "head": [(0, .5, .80), (0, .5, .97)],
+    "ketten": {
+        "arm":  [(.10, .5, .78), (.12, .52, .62), (.14, .5, .46)],
+        "leg":  [(.05, .5, .48), (.06, .45, .25), (.07, .5, .03)],
+        "wing": [(.04, .7, .72), (.5, .8, .78), (1.0, .85, .80)],
+    },
+}
+FEE_PUNKTE = None
+FAMILIEN_SKELETT = {"Spinne": SPINNE, "Vielbeiner": VIELBEINER, "Puppe": PUPPE, "Starr": STARR, "Zweibeiner": ZWEIBEINER, "Fluegler": FLUEGLER, "Falter": FALTER, "Raupe": RAUPE, "Fee": FEE}
 
 # ---------------------------------------------------------------- Hilfen
 def log(*a): print("[Vael]", *a)
@@ -246,7 +259,8 @@ def vorbereiten(ordner):
         log("Tripo-Rig wird behalten – Knochen bitte in Blender auf die Familiennamen prüfen.")
     else:
         familie = sb["familie"]
-        global BEINSEITE, FUSS_ABSTAND
+        global BEINSEITE, FUSS_ABSTAND, FEE_PUNKTE
+        FEE_PUNKTE = sb.get("fee_punkte")
         BEINSEITE = sb.get("beine_seite", "+x")
         FUSS_ABSTAND = sb.get("fuss_abstand", .15)
         if familie not in FAMILIEN_SKELETT:
@@ -544,6 +558,196 @@ def passe_fluegler_an(obj, tpl):
         f"{wing['L'][2].x:.2f}/{wing['R'][2].x:.2f} m, Füße bei {leg['L'][2].x:.2f}/{leg['R'][2].x:.2f} m, Schnabel {(schnabel.y - lo.y) / L:.2f}).")
     return t
 
+def fee_flaechen(V):
+    """Feen (Blick nach -Y, Flügel hinter dem Rücken): welche Punkte zum Flügel gehören, wie bei vael_feen_takt.py.
+    Die äußeren Flügelspitzen liegen weit neben dem Körper; durch sie wird ein flaches Band y = a + k|x| gelegt, und jeder
+    Punkt nahe diesem Band außerhalb der Schulterblätter ist Flügel. Gibt Maske und Kennwerte zurück."""
+    x, y, z = V[:, 0], V[:, 1], V[:, 2]
+    H = float(z.max() - z.min())
+    aussen = np.abs(x)
+    breite = float(aussen.max())
+    spitzen = aussen > .72 * breite
+    k, a = np.polyfit(aussen[spitzen], y[spitzen], 1)
+    dicke = .035 * H
+    woelbung = np.clip(aussen / breite, 0, 1) * .05 * H
+    auf_band = np.abs(y - (a + k * aussen)) < dicke + woelbung
+    zs = z[auf_band & (aussen > .4 * breite)]
+    z_unten, z_oben = float(np.percentile(zs, .5)) - .02 * H, float(np.percentile(zs, 99.5)) + .03 * H
+    brust = (z > z_unten) & (z < z_oben) & (y < a - dicke)
+    innen = float(np.percentile(aussen[brust], 60)) * .45 if brust.any() else .08 * breite
+    fluegel = auf_band & (aussen > innen) & (z > z_unten) & (z < z_oben)
+    return fluegel, dict(a=float(a), k=float(k), innen=innen, breite=breite, H=H)
+
+
+def passe_fee_an(obj, tpl):
+    """Sucht Flügel, Hände, Füße, Hals und Hüfte im Mesh einer Fee (Blick nach -Y, Arme hängend, Flügel hinten).
+    Jede Seite für sich. Die Punkte kommen als Weltkoordinaten zurück."""
+    import copy
+    V = np.array([obj.matrix_world @ v.co for v in obj.data.vertices])
+    x, y, z = V[:, 0], V[:, 1], V[:, 2]
+    z0 = float(z.min()); H = float(z.max()) - z0
+    fl, w = fee_flaechen(V)
+    kern = ~fl
+    rumpf = kern & (np.abs(x) < .05 * H) & (z > z0 + .45 * H) & (z < z0 + .7 * H)
+    if rumpf.sum() < 20 or fl.sum() < 50:
+        log("Rumpf oder Flügel nicht sicher gefunden – nehme die Vorlage."); return tpl
+    cy = float(np.median(y[rumpf]))
+    nah = kern & (np.abs(y - cy) < .15 * H)
+
+    def breite_bei(h, dh=.012):
+        s = nah & (np.abs(z - (z0 + h * H)) < dh * H)
+        return float(np.percentile(np.abs(x[s]), 97)) if s.sum() > 10 else 9.0
+
+    # Hals: die schmalste Stelle zwischen Schultern und Kopf
+    stufen = np.arange(.66, .92, .01)
+    hals_h = float(stufen[int(np.argmin([breite_bei(h) for h in stufen]))])
+    schulter_h = hals_h - .035
+    schulter_x = .78 * breite_bei(hals_h - .06, .02)
+    huefte_h = .58 * hals_h
+    huefte_x = max(.45 * breite_bei(huefte_h, .02), .035 * H)
+    kopf_oben = float(np.percentile(z[kern & (np.abs(x) < .08 * H) & (z > z0 + hals_h * H)], 98))
+    kopf_y = float(np.median(y[kern & (z > z0 + (hals_h + .05) * H) & (np.abs(x) < .06 * H)]))
+
+    arm, leg, wing = {}, {}, {}
+    for seite, s in (("L", 1), ("R", -1)):
+        sx = s * x
+        # Hand: die äußersten Punkte neben der Hüfte (die Arme hängen), davon die tiefsten
+        # nur vorne am Körper (die Federn hängender Flügel liegen dahinter) und nicht weiter außen als ein Arm reicht
+        band = (kern & (sx > 0) & (sx < .3 * H) & (z > z0 + .28 * H) & (z < z0 + (schulter_h - .12) * H)
+                & (y > cy - .1 * H) & (y < cy + .04 * H))
+        if band.sum() < 20:
+            log(f"Arm {seite} nicht sicher gefunden – nehme die Vorlage."); return tpl
+        rand = float(np.percentile(sx[band], 99.5))
+        hp = V[band & (sx > rand - .035 * H)]
+        hp = hp[np.argsort(hp[:, 2])][:max(5, len(hp) // 3)]
+        hand = Vector(hp.mean(0))
+        schulter = Vector((s * schulter_x, cy, z0 + schulter_h * H))
+        ellbogen = (schulter + hand) / 2; ellbogen.y += .015 * H
+        arm[seite] = [schulter, ellbogen, hand]
+        # Fuß: die tiefsten Punkte dieser Seite
+        fp = V[kern & (sx > .005 * H) & (sx < .2 * H) & (np.abs(y - cy) < .12 * H) & (z < z0 + .03 * H)]   # ohne Schwanz am Boden
+        if len(fp) < 5:
+            log(f"Fuß {seite} nicht sicher gefunden – nehme die Vorlage."); return tpl
+        fuss = Vector((fp[:, 0].mean(), fp[:, 1].mean(), z0 + .045 * H))
+        huefte = Vector((s * huefte_x, cy, z0 + huefte_h * H))
+        knie_z = (huefte.z + fuss.z) / 2
+        kp = V[kern & (sx > 0) & (np.abs(z - knie_z) < .02 * H) & (np.abs(y - cy) < .12 * H) & (sx < huefte_x * 2.5)]
+        knie = Vector(kp.mean(0)) if len(kp) > 5 else (huefte + fuss) / 2
+        knie.y -= .01 * H
+        leg[seite] = [huefte, knie, fuss]
+        # Flügel: Ansatz am Rücken, Spitze ganz außen, Mitte dazwischen
+        f = fl & (sx > 0)
+        if f.sum() < 20:
+            log(f"Flügel {seite} nicht sicher gefunden – nehme die Vorlage."); return tpl
+        spitze = Vector(V[f & (sx > np.percentile(sx[f], 98))].mean(0))
+        ansatz_p = V[f & (sx < w["innen"] + .05 * H)]
+        ansatz = Vector(ansatz_p.mean(0)) if len(ansatz_p) > 5 else Vector((s * w["innen"], w["a"] + w["k"] * w["innen"], spitze.z))
+        ansatz.x = s * w["innen"] * .5
+        mitte_x = (abs(ansatz.x) + abs(spitze.x)) / 2
+        mp = V[f & (np.abs(sx - mitte_x) < .03 * H)]
+        mitte = Vector(mp.mean(0)) if len(mp) > 5 else (ansatz + spitze) / 2
+        wing[seite] = [ansatz, mitte, spitze]
+
+    # Steckbrief "fee_punkte": Gelenke von Hand, aus der Vorderansicht abgelesen, für Haltungen, die die Suche nicht
+    # versteht (Elster auf einem Bein mit erhobener Münze). Je Kette drei Punkte [x, z] in Metern (Ursprung unten mittig);
+    # die Tiefe y kommt aus dem Mesh an dieser Stelle. Dazu "hals_z" in Metern.
+    vp = FEE_PUNKTE or {}
+    def mit_tiefe(xz, maske):
+        px, pz = xz
+        nah_p = maske & ((x - px) ** 2 + (z - z0 - pz) ** 2 < .03 ** 2)
+        return Vector((px, float(np.median(y[nah_p])) if nah_p.sum() > 3 else cy, z0 + pz))
+    for kette, ziel in (("arm", arm), ("leg", leg), ("wing", wing)):
+        for seite in ("L", "R"):
+            if f"{kette}_{seite}" in vp:
+                ziel[seite] = [mit_tiefe(q, fl if kette == "wing" else kern) for q in vp[f"{kette}_{seite}"]]
+    if "hals_z" in vp:
+        hals_h = vp["hals_z"] / H
+    if vp:
+        huefte_h = ((leg["L"][0].z + leg["R"][0].z) / 2 - z0) / H
+        schulter_h = ((arm["L"][0].z + arm["R"][0].z) / 2 - z0) / H
+        log(f"Gelenke aus dem Steckbrief: {sorted(vp)}")
+
+    t = copy.deepcopy(tpl)
+    t["body"] = [Vector((0, cy, z0 + huefte_h * H)), Vector((0, cy, z0 + schulter_h * H))]
+    t["head"] = [Vector((0, cy, z0 + hals_h * H)), Vector((0, kopf_y, kopf_oben))]
+    t["ketten"] = {"arm": arm, "leg": leg, "wing": wing}
+    log(f"Skelett an die Fee angepasst: Hals {hals_h:.2f}, Schulter {schulter_x / H:.3f}, Hände "
+        f"{arm['L'][2].x:.2f}/{arm['R'][2].x:.2f} m auf {(arm['L'][2].z - z0) / H:.2f}, Füße {leg['L'][2].x:.2f}/{leg['R'][2].x:.2f} m, "
+        f"Flügelspitzen {wing['L'][2].x:.2f}/{wing['R'][2].x:.2f} m, {int(fl.sum())} Flügelpunkte.")
+    return t
+
+
+def fee_gewichtung(obj, arm):
+    """Gewichte einer Fee: Flügelpunkte nur an die Flügelknochen ihrer Seite (und den Körper), alle anderen nie an einen
+    Flügel. Sonst wie abstands_gewichtung: die nächsten Knochen, weich überblendet. vael_kreatur_gewichte.py glättet danach."""
+    mw, owm = arm.matrix_world, obj.matrix_world
+    segs = [(b.name, np.array(mw @ b.head_local), np.array(mw @ b.tail_local)) for b in arm.data.bones if b.name != "root"]
+    P = np.array([owm @ v.co for v in obj.data.vertices])
+    D = np.empty((len(P), len(segs)))
+    for j, (_, a, b) in enumerate(segs):
+        ab = b - a
+        t = np.clip(((P - a) @ ab) / max(ab @ ab, 1e-12), 0, 1)
+        D[:, j] = np.linalg.norm(P - (a + t[:, None] * ab), axis=1)
+    # Das flache Band allein reicht nicht (15.12.2026, Elster/Würger/Laube): lange Federn hängen bis zum Boden, Waffen
+    # stecken im Rucksack zwischen den Flügeln, der Elsterschwanz liegt zwischen den Beinen. Darum nach Lage im Raum:
+    x, y, z = P[:, 0], P[:, 1], P[:, 2]
+    z0 = float(z.min()); H = float(z.max()) - z0
+    ax = np.abs(x)
+    k = {n: (a, b) for n, a, b in segs}
+    glied = [j for j, (n, _, _) in enumerate(segs) if n.startswith(("arm_", "leg_"))]
+    am_glied = D[:, glied].min(1) < .04 * H                       # eng an Arm oder Bein: bleibt dort
+    kern = (ax < .05 * H) & (z > z0 + .45 * H) & (z < z0 + .7 * H)
+    ruecken = float(np.percentile(y[kern], 90)) if kern.sum() > 20 else float(np.median(y))
+    hinten = y > ruecken + .01 * H
+    huefte_z = k["body"][0][2]
+    reichweite = max(abs(p[0]) for j in glied for p in k[segs[j][0]]) + .05 * H
+    # zwischen den Beinen oder weit hinten (Elsterschwanz am Boden): hängt am Becken
+    schwanz = hinten & (z < huefte_z) & ((ax < .15 * H) | (y > ruecken + .12 * H)) & ~am_glied
+    fl = np.zeros(len(P), bool)
+    ueber = np.zeros(len(P), bool)
+    for s in (1, -1):
+        seite = x * s > 0
+        wurzel, gelenk = k["wing_L_upper" if s > 0 else "wing_R_upper"]
+        rx, rz, wx, wz = abs(wurzel[0]), wurzel[2], abs(gelenk[0]), gelenk[2]
+        linie = rz + (np.clip(ax, rx, wx) - rx) / max(wx - rx, 1e-6) * (wz - rz)
+        ueber |= seite & hinten & (z > linie + .02 * H) & (ax < wx)     # über der Flügeloberkante: Rucksack, Waffen
+        fl |= seite & ~am_glied & ((hinten & (ax > max(.08 * H, rx + .03 * H))) | (ax > reichweite))
+    fl &= ~ueber & ~schwanz
+    nur_koerper = (ueber | schwanz) & ~fl
+    # Tripo verschweißt herabhängende Flügelfedern mit Schwanz, Rock und Armen; beim Schlagen zögen sie die Haut zu langen
+    # Bahnen. Flächen zwischen Flügel und Körper werden darum getrennt, wo sie tief unter dem Flügelansatz liegen.
+    ansatz_z = min(k["wing_L_upper"][0][2], k["wing_R_upper"][0][2]) - .12 * H
+    bm = bmesh.new(); bm.from_mesh(obj.data); bm.verts.ensure_lookup_table()
+    weg = [f for f in bm.faces if len({bool(fl[v.index]) for v in f.verts}) > 1
+           and sum(P[v.index][2] for v in f.verts) / len(f.verts) < ansatz_z]
+    if weg:
+        bmesh.ops.delete(bm, geom=weg, context="FACES_ONLY")
+        bm.to_mesh(obj.data); obj.data.update()
+    bm.free()
+    for j, (n, _, _) in enumerate(segs):
+        if n.startswith("wing_"):
+            seite = 1 if "_L_" in n else -1
+            D[~fl | (x * seite <= 0), j] = np.inf
+        elif n != "body":
+            D[fl, j] = np.inf
+            if n != "head":
+                D[nur_koerper, j] = np.inf
+    obj.vertex_groups.clear()
+    gruppen = [obj.vertex_groups.new(name=n) for n, _, _ in segs]
+    obj.vertex_groups.new(name="root")
+    ordnung = np.argsort(D, axis=1)[:, :3]
+    dn = np.take_along_axis(D, ordnung, 1)
+    gilt = dn <= dn[:, :1] * 1.4 + 1e-4
+    ws = np.where(gilt, 1.0 / (dn * dn + 1e-6), 0.0)
+    ws /= ws.sum(1, keepdims=True)
+    for i in range(len(P)):
+        for j in range(3):
+            if ws[i, j] > 1e-3:
+                gruppen[ordnung[i, j]].add([i], float(ws[i, j]), "REPLACE")
+    log(f"Fee-Gewichtung fertig: {len(P)} Punkte, davon {int(fl.sum())} Flügel, auf {len(segs)} Knochen; "
+        f"{len(weg)} Flächen zwischen Flügel und Körper getrennt.")
+
+
 def passe_falter_an(obj, tpl):
     """Legt Körper und Flügelknochen in die Ebene der Flügel (Blick nach -Y)."""
     import copy
@@ -605,6 +809,9 @@ def baue_vorlage_skelett(obj, name, tpl, hoerner=True):
         hoerner = False
     if tpl is PUPPE:
         tpl = passe_puppe_an(obj, tpl)
+        hoerner = False
+    if tpl is FEE:
+        tpl = passe_fee_an(obj, tpl)
         hoerner = False
     if tpl is STARR:
         hoerner = False
@@ -817,6 +1024,11 @@ def binden(ordner):
     bpy.ops.wm.open_mainfile(filepath=os.path.join(ordner, "03_blender", f"{name}.blend"))
     obj = bpy.data.objects[f"SK_{name}"]
     arm = armaturen()[0]
+    if sb.get("familie") == "Fee" and not any(m.type == "ARMATURE" for m in obj.modifiers):
+        # Wärme-Gewichtung dauert an 100k-Feen ewig und verschmiert Flügel mit Armen: eigene Gewichtung
+        aktiv(arm, (obj,))
+        bpy.ops.object.parent_set(type="ARMATURE_NAME")
+        fee_gewichtung(obj, arm)
     if not any(m.type == "ARMATURE" for m in obj.modifiers):
         aktiv(arm, (obj,))
         bpy.ops.object.parent_set(type="ARMATURE_AUTO")
