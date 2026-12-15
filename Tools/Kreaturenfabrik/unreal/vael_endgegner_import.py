@@ -75,6 +75,25 @@ task = aufgabe(os.path.join(QUELLE, "SK_Endgegner.fbx"), f"SK_{NAME}", ui)
 tools.import_asset_tasks([task])
 log(f"imported: {list(task.get_editor_property('imported_object_paths'))}")
 
+# a re-import onto an existing mesh skips the takes: import the clips once more on their own, against the skeleton,
+# into a side folder, and move them over the old clips
+if not any(eal.load_asset(p).get_class().get_name() == "AnimSequence" and not p.split(".")[-1].startswith("A_")
+           for p in eal.list_assets(ZIEL, recursive=False)):
+    au = unreal.FbxImportUI()
+    au.set_editor_property("import_mesh", False)
+    au.set_editor_property("import_as_skeletal", True)
+    au.set_editor_property("import_animations", True)
+    au.set_editor_property("import_materials", False)
+    au.set_editor_property("import_textures", False)
+    au.set_editor_property("mesh_type_to_import", unreal.FBXImportType.FBXIT_ANIMATION)
+    au.set_editor_property("skeleton", eal.load_asset(f"{ZIEL}/SK_{NAME}_Skeleton"))
+    au.anim_sequence_import_data.set_editor_property("convert_scene", True)
+    au.anim_sequence_import_data.set_editor_property("import_bone_tracks", True)
+    at = aufgabe(os.path.join(QUELLE, "SK_Endgegner.fbx"), f"Neu_{NAME}", au)
+    at.set_editor_property("destination_path", ZIEL + "/_Neu")
+    tools.import_asset_tasks([at])
+    log(f"clips imported alone: {list(at.get_editor_property('imported_object_paths'))}")
+
 for p in eal.list_assets(ZIEL, recursive=True):
     a = eal.load_asset(p)
     kurz = p.split(".")[-1]
@@ -84,7 +103,7 @@ for p in eal.list_assets(ZIEL, recursive=True):
             ziel = f"{ZIEL}/A_{NAME}_{clip}"
             if eal.does_asset_exist(ziel):
                 eal.delete_asset(ziel)
-            eal.rename_asset(p, ziel)
+            eal.rename_asset(p.split(".")[0], ziel)
             log(f"clip {kurz} -> A_{NAME}_{clip}")
     elif isinstance(a, (unreal.Material, unreal.MaterialInstance)) and not kurz.startswith(("M_Endgegner", "MI_Endgegner")):
         log("material made by the import: " + p)

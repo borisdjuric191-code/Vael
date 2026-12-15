@@ -157,12 +157,13 @@ def buckel(staerke=1.0, nicken=0.0):
 
 
 def fluegel_halb(seite, atem=0.0, zucken=0.0):
+    """Wings at rest like the drawing (hanging like a cape at the sides), only a little back, breathing; the finger rays
+    lifted a little outward so the tips stay off the ground and out of the tail's way (Boris 16.12.: no passing through)"""
     s = seite
-    drehe(f"wing_01_{s}", Z, 28, s)          # fold back behind the shoulders
-    drehe(f"wing_01_{s}", Y, 10 + atem, s)   # wrists sink
-    drehe(f"wing_02_{s}", Y, 18, s)
     for f in range(1, 5):
-        drehe(f"wing_finger{f}_01_{s}", Z, 10 + 4 * f + zucken * (f % 2), s)
+        drehe(f"wing_finger{f}_01_{s}", Y, -10 - 3 * f + zucken * (f % 2), s)
+    drehe(f"wing_01_{s}", Z, 6, s)
+    drehe(f"wing_01_{s}", Y, 4 + atem, s)
 
 
 def arme_pendel(phase, amp=1.0):
@@ -236,73 +237,113 @@ def pose_lauern(t, f):
     schwanz_kurve(kurve(c, 540))
 
 
+def ease(k):
+    k = max(0.0, min(1.0, k))
+    return 0.5 - 0.5 * math.cos(math.pi * k)
+
+
+GANG_SCHUB = 110.0          # cm a planted foot glides back while it carries (stance)
+GANG_STAND = 0.72           # share of the cycle a foot stands: long double support = the heavy pause between steps
+
+
 def pose_gang(t, f):
-    # two heavy steps per cycle; contact at t=0 (left) and t=0.5 (right)
-    S = 46.0                                     # step length cm
-    hub = 9.0
+    """Boris 16.12.: few, big, heavy steps; one step, then the other foot is dragged after it. Cycle 3.6 s, two steps.
+    A foot stands 72 % of the cycle (sliding back GANG_SCHUB), then is dragged forward low over the ground, toes down,
+    and set down far ahead. The body drops hard on every impact and recovers slowly."""
+    D = GANG_SCHUB
     for s, ph in (("l", 0.0), ("r", 0.5)):
-        u = (t - ph) % 1.0
+        u = (t - ph) % 1.0                        # u = 0: this foot lands
         base = REST[f"foot_{s}"][0].copy()
-        if u < 0.62:                              # stance: foot slides back under the body
-            k = u / 0.62
-            y = -S / 2 + S * k
-            z = 0
-            kipp = 0
-        else:                                     # swing: low, dragging lift
-            k = (u - 0.62) / 0.38
-            y = S / 2 - S * (0.5 - 0.5 * math.cos(math.pi * k))
-            z = hub * math.sin(math.pi * k) ** 1.5
-            kipp = 18 * math.sin(math.pi * k)
+        if u < GANG_STAND:
+            y = -D / 2 + D * (u / GANG_STAND)
+            z, kipp = 0.0, 0.0
+        else:
+            k = (u - GANG_STAND) / (1 - GANG_STAND)
+            y = D / 2 - D * ease(k)
+            z = 1.5 + 9.0 * math.sin(math.pi * k) ** 3     # dragged: barely off the ground, a little lift to set it down
+            kipp = 28.0 * math.sin(math.pi * min(1.0, k * 1.2))   # toes scrape the ground
         globals()[f"_fuss_{s}"] = (base + Vector((0, y, z)), kipp)
-    sink = -7 * (0.5 + 0.5 * math.cos(TAU * 2 * t)) - 4           # sink on each contact
-    seit = 5 * math.sin(TAU * t)                                   # sway over the standing leg
-    schiebe("pelvis", (seit, 0, sink))
-    drehe("pelvis", Y, 4 * math.sin(TAU * t))                      # hip roll
-    drehe("pelvis", Z, 5 * math.sin(TAU * t))                      # hip yaw
-    buckel(0.7, nicken=6 * math.cos(TAU * 2 * t + 0.6))
-    drehe("spine_03", Y, -4 * math.sin(TAU * t))
+    s2 = (2 * t) % 1.0                            # 0 = impact of either foot
+    drop = 13.0 * (s2 / 0.1) if s2 < 0.1 else 13.0 * (1 - (s2 - 0.1) / 0.9) ** 2.2
+    seit = 8 * math.sin(TAU * t)                  # weight over the standing leg
+    schiebe("pelvis", (seit, 0, -6 - drop))
+    drehe("pelvis", Y, 5 * math.sin(TAU * t))
+    drehe("pelvis", Z, 6 * math.sin(TAU * t))
+    buckel(0.75, nicken=4 * drop / 13.0)
+    drehe("spine_02", X, 4 * drop / 13.0)        # the torso lurches forward on each impact
+    drehe("spine_03", Y, -5 * math.sin(TAU * t))
     for s in "lr":
         ziel, kipp = globals()[f"_fuss_{s}"]
         zwei_glieder(f"thigh_{s}", f"calf_{s}", ziel, kopf(f"thigh_{s}") + Vector((0, -100, -20)))
         fuss_flach(f"foot_{s}", kipp)
-    arme_pendel(TAU * t + 0.9, 1.4)
+    arme_pendel(TAU * t + 1.1, 1.3)
     for s in "lr":
-        fluegel_halb(s, atem=4 * math.cos(TAU * 2 * t), zucken=3 * rauschen(t, 5))
-    w = TAU * t
+        drehe(f"lowerarm_{s}", X, -6 * drop / 13.0)   # hanging arms swing on with the jolt
+        fluegel_halb(s, atem=2 * drop / 13.0, zucken=5 * drop / 13.0)
+    w = TAU * t * 2                                # the tail keeps its slithering pace
 
     def c(s):
         if s < 80:
             k = s / 80
             return kopf(TAIL[0]) + Vector((0, 60 * k, -125 * k * k))
         u = (s - 80) / 440
-        return Vector((70 * math.sin(w * 1 - u * 9.5) * (0.4 + 0.6 * u), kopf(TAIL[0]).y + 60 + u * 400, 7))
+        return Vector((70 * math.sin(w - u * 9.5) * (0.4 + 0.6 * u), kopf(TAIL[0]).y + 60 + u * 400, 7))
     schwanz_kurve(kurve(c, 540))
 
 
+# Rest pose: the wing hangs like a cape (wrist up at the horns, finger rays hanging down to the ground). To fly it must
+# first be SPREAD: forearm lowered to the side, the finger rays swung out and fanned back. Children first, in the rest
+# frame; the body pose and the beat on wing_01 then carry the spread wing along.
+SPREIZ = [(-100, 8), (-80, 24), (-58, 40), (-36, 56)]     # per finger ray: swing out (about Y), fan back (about Z)
+
+
+def fluegel_spreiz(s, menge):
+    drehe(f"wing_02_{s}", Y, 48 * menge, s)
+    for g, (aus, zurueck) in enumerate(SPREIZ, 1):
+        drehe(f"wing_finger{g}_01_{s}", Y, aus * menge, s)
+        drehe(f"wing_finger{g}_01_{s}", Z, zurueck * menge, s)
+
+
+FLUG_AB = 0.42      # share of the cycle for the downstroke
+
+
+def schlag_werte(t):
+    """(elevation, forward sweep, spread) of the beat: heavy downstroke forward and down, wing half folded on the way up"""
+    if t < FLUG_AB:
+        k = ease(t / FLUG_AB)
+        return 32 - 68 * k, 14 - 34 * k, 1.0
+    k = (t - FLUG_AB) / (1 - FLUG_AB)
+    return -36 + 68 * ease(k), -20 + 34 * ease(k), 1.0 - 0.45 * math.sin(math.pi * k) ** 1.2
+
+
 def pose_flug(t, f):
-    w = TAU * t
-    # downstroke fast (0..0.4), upstroke slower
-    phase = t / 0.4 if t < 0.4 else 1 - (t - 0.4) / 0.6
-    schlag = 55 * (math.cos(math.pi * phase))       # +55 up .. -55 down
-    schiebe("pelvis", (0, 0, 25 - 14 * math.sin(w)))
-    buckel(0.5, nicken=-5 * math.sin(w))
-    drehe("spine_01", X, 12)
+    """Forward flight, cycle 2 s: slow, heavy wing beats with a wide sweep; body tipped forward with the hump, legs
+    trailing, arms pulled in against the chest (out of the wings' way), the tail streams and whips behind"""
+    hoch, vor, menge = schlag_werte(t)
     for s in "lr":
-        zwei_glieder(f"thigh_{s}", f"calf_{s}", kopf(f"thigh_{s}") + Vector((0, 22, -105)), kopf(f"thigh_{s}") + Vector((0, -80, -40)))
-        fuss_flach(f"foot_{s}", 45)
-        drehe(f"upperarm_{s}", X, -12)
-        drehe(f"lowerarm_{s}", X, -30)
-        drehe(f"fingers_{s}", X, -30)
-        drehe(f"wing_01_{s}", Y, -schlag, s)
-        drehe(f"wing_02_{s}", Y, -0.35 * 55 * math.cos(math.pi * phase + 0.5), s)
-        fold = 18 * (1 - math.cos(math.pi * phase)) / 2 if t >= 0.4 else 0
-        for g in range(1, 5):
-            drehe(f"wing_finger{g}_01_{s}", Z, fold * (0.5 + g * 0.25), s)
-            drehe(f"wing_finger{g}_02_{s}", Y, -10 * math.cos(math.pi * phase + 0.9), s)
+        fluegel_spreiz(s, menge)
+    unten = t < FLUG_AB
+    hub = 16 * math.sin(math.pi * t / FLUG_AB) if unten else -9 * math.sin(math.pi * (t - FLUG_AB) / (1 - FLUG_AB))
+    schiebe("pelvis", (0, 0, 30 + hub))
+    drehe("pelvis", X, 30)
+    buckel(0.5, nicken=-6 * math.sin(TAU * t))
+    drehe("neck_01", X, -16)
+    drehe("head", X, -14)
+    for s in "lr":
+        hueft = kopf(f"thigh_{s}")
+        zwei_glieder(f"thigh_{s}", f"calf_{s}", hueft + Vector((0, 95, -75)), hueft + Vector((0, -80, -30)))
+        fuss_flach(f"foot_{s}", 55)
+        sch = kopf(f"upperarm_{s}")
+        innen = -14 if s == "l" else 14
+        zwei_glieder(f"upperarm_{s}", f"lowerarm_{s}", sch + Vector((innen, -35, -45)), sch + Vector((-2 * innen, 20, -40)))
+        drehe(f"fingers_{s}", X, -40)
+        drehe(f"wing_01_{s}", Y, -hoch, s)
+        drehe(f"wing_01_{s}", Z, vor, s)
+    w = TAU * t
 
     def c(s):
         u = s / 540
-        return kopf(TAIL[0]) + Vector((60 * math.sin(w - u * 8) * u, 40 + u * 260, -60 - 200 * u + 50 * math.sin(w * 1 - u * 7) * u))
+        return kopf(TAIL[0]) + Vector((55 * math.sin(w - u * 7) * u, 30 + u * 420, -40 - 90 * u + 35 * math.sin(w - u * 6) * u))
     schwanz_kurve(kurve(c, 540))
 
 
@@ -322,13 +363,13 @@ def pose_qual(t, f):
         ziele(f"hand_{s}", kopf(f"upperarm_{o}") + Vector((0, 8, 10)))
         drehe(f"fingers_{s}", X, -35 - 10 * zit)
     # wings wrap around the body
-    for s in "lr":
-        drehe(f"wing_01_{s}", Z, -62, s)
-        drehe(f"wing_01_{s}", Y, 22, s)
-        drehe(f"wing_02_{s}", Z, -30, s)
+    for s, aussen in (("l", 0.0), ("r", 1.0)):        # the right wing wraps outside the left one
         for g in range(1, 5):
-            drehe(f"wing_finger{g}_01_{s}", Z, -20 - 3 * g + 3 * rauschen(t, 10 + g), s)
-            drehe(f"wing_finger{g}_02_{s}", Z, -15, s)
+            drehe(f"wing_finger{g}_01_{s}", Y, -22 - 12 * aussen, s)
+            drehe(f"wing_finger{g}_01_{s}", Z, -10 - 2 * g + 3 * rauschen(t, 10 + g), s)
+        drehe(f"wing_02_{s}", Z, -16 - 4 * aussen, s)
+        drehe(f"wing_01_{s}", Y, 14 - 4 * aussen, s)
+        drehe(f"wing_01_{s}", Z, -50 - 6 * aussen, s)
     drehe("head", Y, 7 * rauschen(t, 3))
 
     # tail wound around the legs, trembling and twitching
@@ -350,15 +391,18 @@ def pose_verhuellen(t, f):
     for s in "lr":
         zwei_glieder(f"thigh_{s}", f"calf_{s}", REST[f"foot_{s}"][0], kopf(f"thigh_{s}") + Vector((0, -100, 0)))
         fuss_flach(f"foot_{s}")
-        drehe(f"upperarm_{s}", X, -25)
-        drehe(f"lowerarm_{s}", X, -55)
+        drehe(f"upperarm_{s}", X, -8)
+        drehe(f"lowerarm_{s}", X, -14)
         drehe(f"fingers_{s}", X, -40)
-        # wings forward and up like a cloak in front of the face
-        drehe(f"wing_01_{s}", Z, -82, s)
-        drehe(f"wing_01_{s}", X, 18)
-        drehe(f"wing_02_{s}", Z, -35, s)
+    # wings lifted out, then forward and up like a cloak before the face; the right one closes outside the left
+    for s, aussen in (("l", 0.0), ("r", 1.0)):
         for g in range(1, 5):
-            drehe(f"wing_finger{g}_01_{s}", Z, -25 - 2 * g + 2 * zit, s)
+            drehe(f"wing_finger{g}_01_{s}", Y, -26 - 12 * aussen, s)
+            drehe(f"wing_finger{g}_01_{s}", Z, -12 - 2 * g + 2 * zit, s)
+        drehe(f"wing_02_{s}", Z, -18 - 4 * aussen, s)
+        drehe(f"wing_01_{s}", Y, -6 - 4 * aussen, s)
+        drehe(f"wing_01_{s}", Z, -62 - 6 * aussen, s)
+        drehe(f"wing_01_{s}", X, 10)
 
     def c(s):
         if s < 70:
@@ -399,7 +443,7 @@ def pose_schwanzhieb(t, f):
     schwanz_kurve(kurve(c, 540))
 
 
-CLIPS = [("Lauern", 120, pose_lauern, 3), ("Gang", 48, pose_gang, 2), ("Flug", 36, pose_flug, 2),
+CLIPS = [("Lauern", 120, pose_lauern, 3), ("Gang", 108, pose_gang, 2), ("Flug", 60, pose_flug, 2),
          ("Qual", 90, pose_qual, 2), ("Verhuellen", 90, pose_verhuellen, 3), ("Schwanzhieb", 40, pose_schwanzhieb, 1)]
 acts = []
 for name, n, fn, st in CLIPS:

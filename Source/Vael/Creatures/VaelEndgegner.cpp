@@ -33,7 +33,7 @@ UVaelEndgegnerData::UVaelEndgegnerData()
 
 	// Placeholder numbers until the fight is designed: a slow, heavy giant (3 m) that is hard to stagger
 	MaxHealth = 4000.0f;
-	MoveSpeed = 95.0f;
+	MoveSpeed = 42.0f;   // on foot: few, heavy steps
 	CollisionRadius = 70.0f;
 	CollisionHalfHeight = 150.0f;
 	KnockbackMultiplier = 0.0f;
@@ -126,6 +126,9 @@ void AVaelEndgegner::Enter(EVaelEndgegnerState NewState)
 		break;
 	case EVaelEndgegnerState::Walk:
 		Play(WalkSequence, true, 0.35f, Data->MoveSpeed / FMath::Max(1.0f, Data->WalkClipSpeed));
+		break;
+	case EVaelEndgegnerState::Fly:
+		Play(FlySequence, true, 0.6f);
 		break;
 	case EVaelEndgegnerState::TailStrike:
 		bStrikeLanded = false;
@@ -224,6 +227,7 @@ void AVaelEndgegner::TickBehavior(float DeltaSeconds)
 
 	case EVaelEndgegnerState::Lurk:
 	case EVaelEndgegnerState::Walk:
+	case EVaelEndgegnerState::Fly:
 		break;
 	}
 
@@ -242,11 +246,18 @@ void AVaelEndgegner::TickBehavior(float DeltaSeconds)
 	}
 	if (Distance > Data->TailStrikeRange * 0.7f)
 	{
-		if (State != EVaelEndgegnerState::Walk)
+		// mostly flies to the target; now and then it comes on foot, heavy and slow, and takes off again after a while
+		if (State == EVaelEndgegnerState::Lurk)
 		{
-			Enter(EVaelEndgegnerState::Walk);
+			const bool bWalk = Distance < Data->AlwaysFlyBeyond && FMath::FRand() < Data->WalkChance;
+			Enter(bWalk ? EVaelEndgegnerState::Walk : EVaelEndgegnerState::Fly);
 		}
-		MoveInDirection(Target->GetActorLocation() - GetActorLocation(), Data->MoveSpeed);
+		else if (State == EVaelEndgegnerState::Walk && (StateTime > Data->MaxWalkTime || Distance > Data->AlwaysFlyBeyond))
+		{
+			Enter(EVaelEndgegnerState::Fly);
+		}
+		const float Speed = State == EVaelEndgegnerState::Fly ? Data->FlySpeed : Data->MoveSpeed;
+		MoveInDirection(Target->GetActorLocation() - GetActorLocation(), Speed);
 	}
 	else
 	{

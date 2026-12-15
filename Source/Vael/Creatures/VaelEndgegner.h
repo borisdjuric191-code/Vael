@@ -53,7 +53,19 @@ public:
 
 	/** Speed (cm/s) at which the walk clip's feet glide; the clip runs faster or slower to match MoveSpeed */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
-	float WalkClipSpeed = 58.0f;
+	float WalkClipSpeed = 42.0f;
+	/** Flight speed (cm/s): it mostly flies to its target and walks only now and then (Boris 16.12.) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
+	float FlySpeed = 230.0f;
+	/** Chance (0..1) that an approach is made on foot instead of in flight */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
+	float WalkChance = 0.25f;
+	/** Beyond this distance (cm) it always flies */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
+	float AlwaysFlyBeyond = 1300.0f;
+	/** A walk lasts at most this long (s), then it takes to the air */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
+	float MaxWalkTime = 9.0f;
 
 	/** Reach of the tail strike from the body's centre (cm) */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
@@ -82,6 +94,7 @@ enum class EVaelEndgegnerState : uint8
 {
 	Lurk,
 	Walk,
+	Fly,
 	TailStrike,
 	Agony,
 	/** A clip shown by the cheat VaelEndgegnerClip */
