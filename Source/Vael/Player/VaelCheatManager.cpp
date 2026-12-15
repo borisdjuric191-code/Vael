@@ -6482,3 +6482,25 @@ void UVaelCheatManager::VaelEndgegnerClip(const FString& Clip)
 		UE_LOG(LogVael, Warning, TEXT("VaelEndgegnerClip: unknown clip '%s'. Use Lauern, Gang, Flug, Qual, Verhuellen, Schweifspeer, Schrei, Hoernerreissen, Wuergen, Packen, Fluegelstrecken or Nidgeschoss"), *Clip);
 	}
 }
+
+void UVaelCheatManager::VaelEndgegnerPhase(int32 Phase)
+{
+	const APawn* PlayerPawn = GetOuterAPlayerController() != nullptr ? GetOuterAPlayerController()->GetPawn() : nullptr;
+	AVaelEndgegner* Nearest = nullptr;
+	float Best = TNumericLimits<float>::Max();
+	for (TActorIterator<AVaelEndgegner> It(GetWorld()); It; ++It)
+	{
+		const float D = PlayerPawn != nullptr ? FVector::Dist(It->GetActorLocation(), PlayerPawn->GetActorLocation()) : 0.0f;
+		if (D < Best)
+		{
+			Best = D;
+			Nearest = *It;
+		}
+	}
+	if (Nearest == nullptr)
+	{
+		UE_LOG(LogVael, Warning, TEXT("VaelEndgegnerPhase: no Endgegner in the level (VaelSpawn Endgegner)"));
+		return;
+	}
+	Nearest->JumpToPhase(FMath::Clamp(Phase, 1, 3));
+}

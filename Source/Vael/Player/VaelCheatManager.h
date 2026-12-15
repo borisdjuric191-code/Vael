@@ -349,6 +349,10 @@ public:
 	UFUNCTION(Exec)
 	void VaelEndgegnerClip(const FString& Clip);
 
+	/** Starts the fight of the nearest Endgegner and jumps to a phase (1..3). Example: VaelEndgegnerPhase 2 */
+	UFUNCTION(Exec)
+	void VaelEndgegnerPhase(int32 Phase);
+
 	/** Spawns one of every creature kind in a row far ahead and after a few seconds logs every visible engine
 	 *  placeholder shape (/Engine/BasicShapes) on them, then removes them: "Platzhalter: <name>: <component> <mesh>" */
 	UFUNCTION(Exec)

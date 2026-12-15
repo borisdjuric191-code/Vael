@@ -57,6 +57,7 @@
 #include "TimerManager.h"
 #include "Creatures/VaelTropfseuche.h"
 #include "Creatures/VaelMaden.h"
+#include "Creatures/VaelAngst.h"
 #include "Vael.h"
 #include "VaelGameMode.h"
 
@@ -718,7 +719,7 @@ void AVaelPlayerController::OnEngFire(bool bHeld)
 void AVaelPlayerController::UpdateEngineerFire()
 {
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (!bEngFireHeld || VaelCharacter == nullptr || !VaelCharacter->IsEngineer() || VaelCharacter->IsDodging() || VaelCharacter->IsDowned()
+	if (!bEngFireHeld || VaelCharacter == nullptr || !VaelCharacter->IsEngineer() || VaelCharacter->IsDodging() || VaelCharacter->IsHelpless()
 		|| bGrimoireOpen || UGameplayStatics::IsGamePaused(this))
 	{
 		return;
@@ -741,7 +742,7 @@ void AVaelPlayerController::OnEngPlace()
 	}
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
 	// the Glutkrone has no L2 (Boris 11.12.)
-	if (VaelCharacter != nullptr && VaelCharacter->IsEngineer() && !VaelCharacter->IsDowned() && !VaelCharacter->GetEngineer()->IsColossus())
+	if (VaelCharacter != nullptr && VaelCharacter->IsEngineer() && !VaelCharacter->IsHelpless() && !VaelCharacter->GetEngineer()->IsColossus())
 	{
 		UpdateFacing();
 		VaelCharacter->GetEngineer()->PlaceDevice(GetFloromantAim());
@@ -757,13 +758,13 @@ void AVaelPlayerController::OnEngShield(bool bHeld)
 		return;
 	}
 	// the Tripo sets of stage II have their own L2 (26.11.): the Drehtanz, the clutch of the Brutbuechse
-	if (Engineer->HandleL2(bHeld && !VaelCharacter->IsDowned(), GetFloromantAim()))
+	if (Engineer->HandleL2(bHeld && !VaelCharacter->IsHelpless(), GetFloromantAim()))
 	{
 		return;
 	}
 	if (Engineer->HasShield())
 	{
-		Engineer->SetShieldRaised(bHeld && !VaelCharacter->IsDowned());
+		Engineer->SetShieldRaised(bHeld && !VaelCharacter->IsHelpless());
 		return;
 	}
 	// Without a shield a long press lays the device as a tap does
@@ -812,7 +813,7 @@ void AVaelPlayerController::OnEngWeapon()
 void AVaelPlayerController::OnEngField()
 {
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter == nullptr || !VaelCharacter->IsEngineer() || VaelCharacter->IsDowned() || bGrimoireOpen)
+	if (VaelCharacter == nullptr || !VaelCharacter->IsEngineer() || VaelCharacter->IsHelpless() || bGrimoireOpen)
 	{
 		return;
 	}
@@ -1123,7 +1124,7 @@ void AVaelPlayerController::OnDodge()
 		const FVector Direction = MoveDirection.IsNearlyZero() ? PreviousMoveDirection : MoveDirection;
 
 		// Rooted, the Floromant dives through the roots to the tower that way; with none in reach the dodge tears the roots out
-		if (VaelCharacter->IsFloromant() && VaelCharacter->GetFloromant()->IsRooted() && !VaelCharacter->IsDowned())
+		if (VaelCharacter->IsFloromant() && VaelCharacter->GetFloromant()->IsRooted() && !VaelCharacter->IsHelpless())
 		{
 			UVaelFloromantComponent* Floromant = VaelCharacter->GetFloromant();
 			const FVector Toward = VaelCharacter->GetActorLocation() + Direction.GetSafeNormal2D() * UVaelFloromantSettings::Get()->LeapRange * 0.5f;
@@ -1173,7 +1174,7 @@ void AVaelPlayerController::OnLeave()
 void AVaelPlayerController::OnElement(EVaelElement Element)
 {
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter == nullptr || VaelCharacter->IsDodging() || VaelCharacter->IsDowned())
+	if (VaelCharacter == nullptr || VaelCharacter->IsDodging() || VaelCharacter->IsHelpless())
 	{
 		return;
 	}
@@ -1281,7 +1282,7 @@ void AVaelPlayerController::OnCast()
 		return;
 	}
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && !VaelCharacter->IsDodging() && !VaelCharacter->IsDowned())
+	if (VaelCharacter != nullptr && !VaelCharacter->IsDodging() && !VaelCharacter->IsHelpless())
 	{
 		// Bring the aim up to date so the spell flies where the player points right now
 		UpdateFacing();
@@ -1306,7 +1307,7 @@ void AVaelPlayerController::UpdateHeldCast()
 	// A held Böe jumps again a moment after the last jump ends, towards where the player aims then
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
 	UVaelElementComponent* Elements = VaelCharacter != nullptr ? VaelCharacter->GetElementComponent() : nullptr;
-	if (!bCastHeld || Elements == nullptr || !Elements->CanCastHeld() || VaelCharacter->IsDowned() || UGameplayStatics::IsGamePaused(this))
+	if (!bCastHeld || Elements == nullptr || !Elements->CanCastHeld() || VaelCharacter->IsHelpless() || UGameplayStatics::IsGamePaused(this))
 	{
 		return;
 	}
@@ -1403,7 +1404,7 @@ void AVaelPlayerController::OnCrossStarted()
 {
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
 	bCrossUses = false;
-	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant() || VaelCharacter->IsDodging() || VaelCharacter->IsDowned())
+	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant() || VaelCharacter->IsDodging() || VaelCharacter->IsHelpless())
 	{
 		return;
 	}
@@ -1466,7 +1467,7 @@ void AVaelPlayerController::OnCrossEnded()
 void AVaelPlayerController::OnSwapHands()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !VaelCharacter->IsDowned())
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !VaelCharacter->IsHelpless())
 	{
 		VaelCharacter->GetFloromant()->SwapHands();
 	}
@@ -1528,7 +1529,7 @@ void AVaelPlayerController::OnTowerReleased(bool bLeft)
 	}
 	bTowerDown[Side] = false;
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	UVaelFloromantComponent* Floromant = VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !VaelCharacter->IsDowned() ? VaelCharacter->GetFloromant() : nullptr;
+	UVaelFloromantComponent* Floromant = VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !VaelCharacter->IsHelpless() ? VaelCharacter->GetFloromant() : nullptr;
 	const float Now = GetWorld()->GetTimeSeconds();
 	const float Hold = UVaelFloromantSettings::Get()->TowerAimHold;
 
@@ -1586,7 +1587,7 @@ void AVaelPlayerController::UpdateTowerChord()
 	}
 
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant() || VaelCharacter->IsDowned())
+	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant() || VaelCharacter->IsHelpless())
 	{
 		TowerPressTime[0] = TowerPressTime[1] = -1.0f;
 		bTowerDown[0] = bTowerDown[1] = false;
@@ -1766,7 +1767,7 @@ bool AVaelPlayerController::CanStartSowing() const
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
 	const UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(this);
-	if (VaelCharacter == nullptr || Garden == nullptr || VaelCharacter->IsDowned() || !Garden->CanSow(VaelCharacter))
+	if (VaelCharacter == nullptr || Garden == nullptr || VaelCharacter->IsHelpless() || !Garden->CanSow(VaelCharacter))
 	{
 		return false;
 	}
@@ -1808,7 +1809,7 @@ void AVaelPlayerController::OnSowHoldEnd()
 void AVaelPlayerController::ApplyMoveInput(const FVector2D& Input)
 {
 	AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter == nullptr || VaelCharacter->IsDodging() || VaelCharacter->IsDowned())
+	if (VaelCharacter == nullptr || VaelCharacter->IsDodging() || VaelCharacter->IsHelpless() || UVaelAngst::IsBound(VaelCharacter))
 	{
 		return;
 	}
@@ -1998,7 +1999,7 @@ void AVaelPlayerController::OnQuickSlot(int32 SlotIndex)
 		return;
 	}
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && !VaelCharacter->IsDodging() && !VaelCharacter->IsDowned() && !UGameplayStatics::IsGamePaused(this))
+	if (VaelCharacter != nullptr && !VaelCharacter->IsDodging() && !VaelCharacter->IsHelpless() && !UGameplayStatics::IsGamePaused(this))
 	{
 		// Bring the aim up to date so the spell flies where the player points right now
 		UpdateFacing();

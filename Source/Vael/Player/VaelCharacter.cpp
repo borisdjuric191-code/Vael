@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Player/VaelCharacter.h"
+#include "Creatures/VaelAngst.h"
 #include "World/VaelCave.h"
 #include "World/VaelPositionGuard.h"
 #include "World/VaelFireSpot.h"
@@ -555,7 +556,7 @@ void AVaelCharacter::Tick(float DeltaSeconds)
 	const UVaelWorldSettings* ColdSettings = UVaelWorldSettings::Get();
 	const float ColdSpeed = FMath::Lerp(1.0f, ColdSettings->ColdSlowest,
 		FMath::Clamp((Cold - ColdSettings->ColdSlowFrom) / FMath::Max(100.0f - ColdSettings->ColdSlowFrom, 1.0f), 0.0f, 1.0f));
-	GetCharacterMovement()->MaxWalkSpeed = bObserving || IsExhausted() ? 0.0f : DefaultWalkSpeed * (bChanneling ? UVaelMagicSettings::Get()->ChannelMoveSpeedMultiplier : 1.0f) * Burden * Bracing * PotionSpeed * ColdSpeed;
+	GetCharacterMovement()->MaxWalkSpeed = bObserving || IsExhausted() ? 0.0f : DefaultWalkSpeed * (bChanneling ? UVaelMagicSettings::Get()->ChannelMoveSpeedMultiplier : 1.0f) * Burden * Bracing * PotionSpeed * ColdSpeed * UVaelAngst::GetMoveScale(this);
 
 	if (bObserving)
 	{
@@ -1602,4 +1603,15 @@ void AVaelCharacter::SetBurden(float SpeedMultiplier, float Duration)
 {
 	BurdenMultiplier = FMath::Clamp(SpeedMultiplier, 0.0f, 1.0f);
 	BurdenEndTime = GetWorld()->GetTimeSeconds() + Duration;
+}
+
+bool AVaelCharacter::IsHelpless() const
+{
+	return bDowned || UVaelAngst::IsFrozen(this);
+}
+
+float AVaelCharacter::GetOutgoingDamageMultiplier() const
+{
+	// the panic of the Endgegner's fear makes the hands shake
+	return Super::GetOutgoingDamageMultiplier() * UVaelAngst::GetDamageScale(this);
 }

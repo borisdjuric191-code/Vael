@@ -60,6 +60,9 @@ public:
 	/** True while the effect of this potion lasts */
 	bool IsActive(FName PotionId) const;
 
+	/** The Endgegner's Bann (Hörnerreißen): every lasting effect, the weapon oil and the frenzy end at once; how many went */
+	int32 Dispel();
+
 	/** Effects that last, with the seconds left, for the HUD and tests */
 	TArray<TPair<FName, float>> GetActive() const;
 

@@ -2,6 +2,7 @@
 
 #include "Combat/VaelCombatStatics.h"
 #include "Creatures/VaelMaden.h"
+#include "Creatures/VaelAngst.h"
 #include "AbilitySystemComponent.h"
 #include "AbilitySystemGlobals.h"
 #include "Combat/VaelAttributeSet.h"
@@ -387,5 +388,7 @@ void UVaelCombatStatics::Heal(AActor* Target, float Amount)
 
 	// Maggots on the body make healing work worse
 	Amount *= UVaelMaden::GetHealShare(Target);
+	// the Nid rot of the Endgegner as well
+	Amount *= UVaelAngst::GetHealShare(Target);
 	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), FMath::Min(Character->GetHealth() + Amount, Character->GetMaxHealth()));
 }

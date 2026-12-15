@@ -10,6 +10,7 @@
 class UAnimSequence;
 class USkeletalMesh;
 class UVaelSequenceAnimInstance;
+class UStaticMeshComponent;
 
 /**
  *  The final boss of the region Herz (name still open, Boris 15.12.2026): the Urdrachin's own fear made flesh, a gaunt
@@ -100,12 +101,82 @@ public:
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
 	float TailStrikeHitAt = 0.5f;
 
-	/** Health shares at which it falls into agony once each (only a look for now: the fight is not designed yet) */
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
+	/** Health shares at which the next phase begins: 2 "Der Himmel stürzt", 3 "Was sie nicht sehen will" */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Phases")
 	TArray<float> AgonyAtHealth;
 
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Behavior")
+	/** Seconds of agony (Qual) at a phase change; it takes no damage meanwhile */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Phases")
 	float AgonyDuration = 3.5f;
+
+	/** Extra health per player beyond the first (co-op) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Phases")
+	float HealthPerExtraPlayer = 0.6f;
+
+	/** Raise its arena (four chain pillars round where it stands) when the fight starts */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	bool bRaiseArena = true;
+
+	/** Distance of the pillars from the middle, and its leash while chained (plus LeashPerBrokenPillar for each broken one) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	float PillarDistance = 900.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	float Leash = 320.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	float LeashPerBrokenPillar = 230.0f;
+
+	/** Share of its maximum health a broken pillar costs it */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	float PillarBreakDamage = 0.06f;
+
+	/** Radius of the shadow storm in phase 2 and 3 */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	float StormRadiusPhase2 = 1700.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Arena")
+	float StormRadiusPhase3 = 1200.0f;
+
+	// ---- the attacks (damage before the Nid charge)
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float GrabRange = 400.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float GrabDamage = 25.0f;
+
+	/** Damage on it that tears a held player free (share of its maximum health) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float GrabBreakShare = 0.025f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float BoltDamage = 18.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float BoltSpeed = 1300.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float ScreamRange = 1800.0f;
+
+	/** Seconds frozen for a player who looks at it while it screams (times their susceptibility) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float ScreamFreeze = 1.3f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float BurstRadius = 550.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float BurstDamage = 22.0f;
+
+	/** Damage on it during the strangling that breaks it off (share of its maximum health) */
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float StrangleBreakShare = 0.03f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float ChainSwingRadius = 420.0f;
+
+	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category="Combat")
+	float ChainSwingDamage = 24.0f;
 };
 
 UENUM()
@@ -115,11 +186,50 @@ enum class EVaelEndgegnerState : uint8
 	Walk,
 	Fly,
 	TailStrike,
+	Grab,
+	NidBolt,
+	Scream,
+	HornTear,
+	Strangle,
+	ChainSwing,
+	/** Curls into its wings and vanishes */
+	CocoonVanish,
+	/** Gone; reappears where the smoke gathered */
+	Hidden,
+	/** Back for a moment, curled up, before the next jump or the strike */
+	CocoonAppear,
 	Agony,
 	/** A clip shown by the cheat VaelEndgegnerClip */
 	Show,
 };
 
+UENUM()
+enum class EVaelEndgegnerAttack : uint8
+{
+	TailStrike,
+	Grab,
+	NidBolt,
+	Scream,
+	HornTear,
+	Strangle,
+	Cocoon,
+	ChainSwing,
+	Fessel,
+	Count UMETA(Hidden)
+};
+
+/**
+ *  The fight (Boris 16.12.2026), in the Urdrachin's memory world:
+ *  Phase 1 "Die Gefangene" (100..66 %): chained to four Kettenpfeiler on a short leash, on foot. Tail spear, grab and fling,
+ *    single Nid bolts, the scream, the horn tearing (Nid burst + Bann), shadow chains from the pillars. Broken pillars hurt
+ *    it and lengthen the leash; their loose chains it swings round itself.
+ *  Phase 2 "Der Himmel stürzt" (66..33 %): it tears the last chains loose and takes to the air; the shadow storm rises
+ *    round the arena. Cocoon teleports (2 jumps, then a strike), volleys of three bolts, the strangling (Nid shield and a
+ *    charged next attack unless the players break it).
+ *  Phase 3 "Was sie nicht sehen will" (33..0 %): the storm draws in; it is unseen unless it attacks, is struck or stands
+ *    in light; three jumps per cocoon, screams more often.
+ *  It always goes for the player who fears it least - the one who hurt it most lately.
+ */
 UCLASS()
 class AVaelEndgegner : public AVaelCreature
 {
@@ -130,21 +240,67 @@ public:
 	AVaelEndgegner();
 
 	virtual void BeginPlay() override;
+	virtual void Tick(float DeltaSeconds) override;
 
 	/** Plays one clip in a loop for a while to look at it: any A_Endgegner_<Name> (Lauern, Gang, Flug, Qual, Verhuellen, Schweifspeer, Schrei, Hoernerreissen, Wuergen, Packen, Fluegelstrecken, Nidgeschoss) */
 	bool ShowClip(const FString& Name, float Seconds = 10.0f);
+
+	/** Test: jumps to a phase (1..3) by setting its health just below the threshold */
+	void JumpToPhase(int32 NewPhase);
+
+	int32 GetPhase() const { return Phase; }
+	bool IsChainedPhase() const { return Phase == 1 && bFightStarted; }
+
+	/** A pillar broke (bByPlayers) or was torn out by itself */
+	void OnPillarBroken(class AVaelKettenpfeiler* Pillar, bool bByPlayers);
+
+	virtual bool IsBossFightActive() const override { return bFightStarted && !IsDead(); }
+	virtual bool IsHiddenFromAim() const override;
+	virtual float GetIncomingDamageMultiplier(const FGameplayTagContainer& DamageTags) const override;
 
 protected:
 
 	virtual TSubclassOf<UVaelCreatureData> GetDefaultDataClass() const override;
 	virtual void TickBehavior(float DeltaSeconds) override;
 	virtual void OnHealthChanged(float OldValue, float NewValue) override;
+	virtual void OnDamageTaken(float Damage, const FGameplayTagContainer& DamageTags) override;
+	virtual void NoteDamageSource(const AActor* Source) override;
+	virtual void Die() override;
 
 private:
 
 	void Enter(EVaelEndgegnerState NewState);
 	void Play(UAnimSequence* Sequence, bool bLoop, float BlendTime = 0.3f, float Rate = 1.0f);
 	void FaceTowards(const FVector& Point, float DeltaSeconds, float DegreesPerSecond);
+	float Now() const;
+	float ClipLength(const UAnimSequence* Sequence, float Fallback) const;
+
+	void StartFight();
+	void EnterPhase(int32 NewPhase);
+	AActor* ChooseTarget(float& OutDistance) const;
+	bool ChooseAttack(AActor* Target, float Distance);
+	bool Ready(EVaelEndgegnerAttack Attack) const;
+	void Cooldown(EVaelEndgegnerAttack Attack, float Seconds);
+	void Approach(AActor* Target, float Distance, float DeltaSeconds);
+	float Charged(float Damage) const;
+
+	/** Every living player, with a function */
+	TArray<AActor*> Players() const;
+
+	// the moments of each attack
+	void LandTailStrike();
+	void TryGrab();
+	void ReleaseGrab(bool bFling);
+	void FireBolts(AActor* Target);
+	void Scream();
+	void Burst();
+	void FinishStrangle(bool bBroken);
+	void SwingChains();
+	void ThrowFessel();
+	void Vanish();
+	void Reappear();
+	void SetShown(bool bShown);
+	void Smoke(const FVector& Location, float Radius, float Seconds) const;
 
 	UPROPERTY(Transient)
 	TObjectPtr<UVaelSequenceAnimInstance> Animator;
@@ -167,10 +323,70 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UAnimSequence> TailStrikeSequence;
 
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> ScreamSequence;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> HornTearSequence;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> StrangleSequence;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> GrabSequence;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> WingStretchSequence;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UAnimSequence> NidBoltSequence;
+
+	/** Its Nid shimmer: the only thing to see of it when it is unseen */
+	UPROPERTY(Transient)
+	TObjectPtr<class UPointLightComponent> Shimmer;
+
+	UPROPERTY(Transient)
+	TObjectPtr<class AVaelSchattensturm> Storm;
+
+	TArray<TWeakObjectPtr<class AVaelKettenpfeiler>> Pillars;
+
 	EVaelEndgegnerState State = EVaelEndgegnerState::Lurk;
 	float StateTime = 0.0f;
 	float StateDuration = 0.0f;
-	float StrikeReadyTime = 0.0f;
-	bool bStrikeLanded = false;
+	bool bMomentDone = false;
+	bool bSecondMomentDone = false;
+
+	bool bFightStarted = false;
+	int32 Phase = 1;
+	int32 PendingPhase = 0;
+	FVector ArenaCenter = FVector::ZeroVector;
+	int32 BrokenPillars = 0;
+
+	float ReadyAt[(int32)EVaelEndgegnerAttack::Count] = {};
+	float NextThought = 0.0f;
+	float LurkSince = 0.0f;
+
+	/** Who hurt it how much lately; the most hurt is the least afraid */
+	TMap<TWeakObjectPtr<AActor>, float> Threat;
+	TWeakObjectPtr<const AActor> LastHurtBy;
+	TWeakObjectPtr<AActor> CurrentTarget;
+
+	/** The next attack hits harder (gathered by strangling itself) */
+	bool bNidCharge = false;
+	float ShieldUntil = -1.0f;
+	float VulnerableUntil = -1.0f;
+	float DamageInMove = 0.0f;
+
+	TWeakObjectPtr<AActor> Held;
+	int32 JumpsLeft = 0;
+	FVector NextAppear = FVector::ZeroVector;
+	bool bShown = true;
+	float LastStruck = -100.0f;
+	float SpinYaw = 0.0f;
+	float LightCheck = 0.0f;
+	bool bInLight = false;
 	TArray<bool> AgonyDone;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> LooseChains;
 };

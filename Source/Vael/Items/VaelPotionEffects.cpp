@@ -621,3 +621,13 @@ void UVaelPotionEffects::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 }
 
 #undef LOCTEXT_NAMESPACE
+
+int32 UVaelPotionEffects::Dispel()
+{
+	const int32 Count = Lasting.Num() + (WeaponOil.IsNone() ? 0 : 1);
+	Lasting.Empty();
+	WeaponOil = NAME_None;
+	WeaponOilEnd = 0.0f;
+	FrenzyStacks = 0;
+	return Count;
+}
