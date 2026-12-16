@@ -39,6 +39,23 @@ PIECES = {
     "SM_HZ_Lichtkegel": (["M_HZ_Licht"], False, False),
 }
 
+# The Tripo models (16.12.2026, prepared by Tools/Herz/herz_tripo.py): Nanite, own textures, slot 1 = flame or the mirror glass,
+# complex collision where one walks or bumps into them
+TRIPO = {
+    "Kerze_Hoch": ("M_HZ_Flamme", False),
+    "Kerze_Halb": ("M_HZ_Flamme", False),
+    "Kerze_Stumpf": ("M_HZ_Flamme", False),
+    "Kerzengruppe_Klein": ("M_HZ_Flamme", False),
+    "Kerzengruppe_Gross": ("M_HZ_Flamme", False),
+    "Kerzenaltar": ("M_HZ_Flamme", True),
+    "Kerzenstaender": ("M_HZ_Flamme", True),
+    "Wachskante": ("M_HZ_Flamme", False),
+    "Spiegel_mit_Stufen": ("M_HZ_Spiegel", True),
+    "Verhuellte_Liegend": ("M_HZ_Flamme", False),
+}
+TEX = TEILE + "/Tripo"
+KARTEN = ("basecolor", "normal", "roughness", "metallic")
+
 library = unreal.MaterialEditingLibrary
 assets = unreal.EditorAssetLibrary
 tools = unreal.AssetToolsHelpers.get_asset_tools()
@@ -51,8 +68,8 @@ def log(message):
 
 # ---------------------------------------------------------------- Import
 
-def import_pieces():
-    for name, (_, nanite, _) in PIECES.items():
+def import_pieces(pieces=None):
+    for name, (_, nanite, _) in (pieces or PIECES).items():
         fbx = os.path.join(SOURCE, name + ".fbx")
         if not os.path.exists(fbx):
             raise FileNotFoundError(fbx + " fehlt - zuerst Tools/Herz/herz_teile.py in Blender laufen lassen")
@@ -82,6 +99,76 @@ def import_pieces():
         box = mesh.get_bounding_box()
         log("{}: {:.0f} x {:.0f} x {:.0f} cm".format(name, box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z))
     log("Teile importiert")
+
+
+def import_tripo():
+    for name in TRIPO:
+        tasks = []
+        for karte in KARTEN:
+            task = unreal.AssetImportTask()
+            task.set_editor_property("filename", os.path.join(SOURCE, "Tripo", "T_HZ_{}_{}.jpg".format(name, karte)))
+            task.set_editor_property("destination_path", TEX)
+            task.set_editor_property("destination_name", "T_HZ_{}_{}".format(name, karte))
+            task.set_editor_property("replace_existing", True)
+            task.set_editor_property("automated", True)
+            task.set_editor_property("save", True)
+            tasks.append(task)
+        tools.import_asset_tasks(tasks)
+        for karte in KARTEN:
+            tex = unreal.load_asset("{}/T_HZ_{}_{}".format(TEX, name, karte))
+            if tex is None:
+                raise RuntimeError("Textur fehlt: {} {}".format(name, karte))
+            if karte != "basecolor":
+                tex.set_editor_property("srgb", False)
+            if karte == "normal":
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_NORMALMAP)
+            elif karte != "basecolor":
+                tex.set_editor_property("compression_settings", unreal.TextureCompressionSettings.TC_MASKS)
+            assets.save_loaded_asset(tex, False)
+        PIECES["SM_HZ_" + name] = ([None, TRIPO[name][0]], True, TRIPO[name][1])
+    # the meshes go the same way as the others (Nanite on)
+    global_pieces = dict(PIECES)
+    for key in [k for k in global_pieces if k[6:] not in TRIPO]:
+        del global_pieces[key]
+    import_pieces(global_pieces)
+    log("Tripo-Teile importiert")
+
+
+def material_tripo():
+    """One PBR material for all Tripo pieces, the maps as parameters (MI_HZ_<Name>)"""
+    m = new_material("M_HZ_Tripo")
+    first = next(iter(TRIPO))
+    nodes = {}
+    for k, (karte, sampler) in enumerate((("basecolor", unreal.MaterialSamplerType.SAMPLERTYPE_COLOR),
+                                          ("normal", unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL),
+                                          ("roughness", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS),
+                                          ("metallic", unreal.MaterialSamplerType.SAMPLERTYPE_MASKS))):
+        t = library.create_material_expression(m, unreal.MaterialExpressionTextureSampleParameter2D, -900, k * 300)
+        t.set_editor_property("parameter_name", karte)
+        t.set_editor_property("texture", unreal.load_asset("{}/T_HZ_{}_{}".format(TEX, first, karte)))
+        t.set_editor_property("sampler_type", sampler)
+        nodes[karte] = t
+    hell = library.create_material_expression(m, unreal.MaterialExpressionMultiply, -500, 0)
+    k = library.create_material_expression(m, unreal.MaterialExpressionScalarParameter, -700, -150)
+    k.set_editor_property("parameter_name", "Helligkeit")
+    k.set_editor_property("default_value", 1.0)
+    library.connect_material_expressions(nodes["basecolor"], "RGB", hell, "A")
+    library.connect_material_expressions(k, "", hell, "B")
+    library.connect_material_property(hell, "", unreal.MaterialProperty.MP_BASE_COLOR)
+    library.connect_material_property(nodes["normal"], "RGB", unreal.MaterialProperty.MP_NORMAL)
+    library.connect_material_property(nodes["roughness"], "R", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(nodes["metallic"], "R", unreal.MaterialProperty.MP_METALLIC)
+    finish(m)
+    for name in TRIPO:
+        path = "{}/MI_HZ_{}".format(MATS, name)
+        mi = unreal.load_asset(path) if assets.does_asset_exist(path) else \
+            tools.create_asset("MI_HZ_" + name, MATS, unreal.MaterialInstanceConstant, unreal.MaterialInstanceConstantFactoryNew())
+        mi.set_editor_property("parent", m)
+        for karte in KARTEN:
+            library.set_material_instance_texture_parameter_value(mi, karte, unreal.load_asset("{}/T_HZ_{}_{}".format(TEX, name, karte)))
+        assets.save_loaded_asset(mi, False)
+        PIECES["SM_HZ_" + name][0][0] = "MI_HZ_" + name
+    return m
 
 
 # ---------------------------------------------------------------- Materials
@@ -435,6 +522,11 @@ def build_materials():
     material_plain("M_HZ_Stufe", (0.05, 0.02, 0.022), 0.6)
     material_spiegel()
     material_licht()
+    material_tripo()
+    for name in ("M_HZ_Tripo", "M_HZ_Flamme", "M_HZ_Spiegel"):       # on the Nanite Tripo pieces
+        m = unreal.load_asset("{}/{}".format(MATS, name))
+        m.set_editor_property("used_with_nanite", True)
+        finish(m)
     log("Materialien gebaut")
 
 
@@ -455,8 +547,16 @@ def assign():
     log("Materialien zugewiesen")
 
 
-if not os.environ.get("VAEL_NUR_MATERIAL"):
+if os.environ.get("VAEL_NUR_TRIPO"):
+    import_tripo()
+    for key in [k for k in PIECES if k[6:] not in TRIPO]:
+        del PIECES[key]
+elif not os.environ.get("VAEL_NUR_MATERIAL"):
     import_pieces()
+    import_tripo()
+else:
+    for name in TRIPO:
+        PIECES["SM_HZ_" + name] = ([None, TRIPO[name][0]], True, TRIPO[name][1])
 build_materials()
 assign()
 for n in notes:

@@ -31,6 +31,9 @@ BILDER = [
     ("Spiel_Aorta_Oben", tuple(AORTA[9]), ("spiel", 28.0)),
     ("Weit_Kammer", (8.0, 8.0, 8.0), ("frei", (-62.0, -58.0, 20.0), 75.0)),
     ("Nah_Seele", (0.0, 0.0, -1.0), ("frei", (-17.0, -8.0, 2.2), 55.0)),
+    ("Oben_Teich", (0.0, 0.0, -2.0), ("frei", (-0.5, -0.5, 30.0), 80.0)),
+    ("Nah_Verhuellte", (0.0, 0.0, -1.7), ("frei", (-5.0, -5.0, 0.5), 55.0)),
+    ("Ganz_Nah_Verhuellte", (0.0, 0.0, -1.8), ("frei", (-2.6, -2.6, -1.3), 60.0)),
     ("Spiegel", (30.0, 30.0, 5.0), ("frei", (16.0, 13.0, 3.0), 60.0)),
     ("Aorta_Blick", tuple(AORTA[60]), ("frei", tuple(a + b for a, b in zip(AORTA[30], (0.0, 0.0, 6.0))), 70.0)),
 ]
@@ -73,8 +76,12 @@ def schritte():
     for name, ziel, wie in BILDER:
         if NUR and name not in NUR:
             continue
-        figur.set_actor_location(W((ziel[0], ziel[1], ziel[2] + 1.0)), False, True)
-        yield 5.0
+        # float there: the cell under the target may not be streamed in yet, a falling figure would land back up the Aorta
+        figur.character_movement.set_movement_mode(unreal.MovementMode.MOVE_FLYING)
+        figur.character_movement.stop_movement_immediately()
+        # in the free pictures the figure waits out of sight below (it still streams the cells in)
+        figur.set_actor_location(W((ziel[0], ziel[1], ziel[2] + (1.0 if wie[0] == "spiel" else -12.0))), False, True)
+        yield 12.0
         t = W(ziel)
         if wie[0] == "spiel":
             d = wie[1] * 100.0

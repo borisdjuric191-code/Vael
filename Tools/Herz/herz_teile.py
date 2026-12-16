@@ -43,6 +43,7 @@ os.makedirs(OUT, exist_ok=True)
 RX, RY = 75.0, 65.0            # chamber ellipse half axes (m)
 BECKEN_R = 24.0                # outer radius of the stepped hollow
 POOL_R = 9.5
+STUFEN = [(BECKEN_R + 0.5, 0.0), (21.0, -0.45), (18.0, -0.9), (15.0, -1.35), (12.0, -1.8)]   # step edges (radius, height)
 MUND = math.radians(225.0)     # the Aorta comes in from the south-west
 MUND_BREITE = math.radians(13.0)
 KAMERA = Vector((-1.0, -1.0, 0.0)).normalized()     # where the camera stands, seen from what it looks at
@@ -303,14 +304,21 @@ def build_kammerwand():
     return obj
 
 
+def pool_r(a):
+    """The rim of the Nid pool at angle a (Boris + partner 16.12.: not a perfect circle, gently irregular): two soft lobes,
+    a bay, small wobbles; between 7 and 10.5 m so the lip never reaches the lowest step (12 m)"""
+    r = POOL_R - 0.4 + 1.0 * math.sin(2 * a + 0.7) + 0.6 * math.sin(3 * a + 2.1) + 0.35 * math.sin(5 * a + 4.0) \
+        + 0.45 * noise.noise(Vector((math.cos(a) * 1.3, math.sin(a) * 1.3, 7.7)))
+    return max(7.0, min(10.5, r))
+
+
 def build_becken():
     """Rings of uneven steps down to the hollow, the hollow itself under the Nid"""
     obj = new_object("SM_HZ_Becken", ["Fleisch"])
     b = Builder()
     na = 220
-    stufen = [(BECKEN_R + 0.5, 0.0), (21.0, -0.45), (18.0, -0.9), (15.0, -1.35), (12.0, -1.8)]
     rows = []
-    for (r0, z0), (r1, z1) in zip(stufen, stufen[1:]):
+    for (r0, z0), (r1, z1) in zip(STUFEN, STUFEN[1:]):
         for (rr, zz) in ((r0, z0), (r0 - 0.15, z1 + 0.04), (r1 + 0.3, z1)):
             row = []
             for i in range(na):
@@ -322,11 +330,14 @@ def build_becken():
                 row.append(p)
             rows.append(row)
     # the lip of the hollow and its bowl down to 1.6 m under the surface
-    for rr, zz in ((12.0, -1.8), (POOL_R + 1.2, -1.95), (POOL_R + 0.4, -2.1), (POOL_R - 0.5, -3.2), (6.0, -3.9), (2.5, -4.2), (0.3, -4.25)):
+    # the lip follows the irregular rim of the pool (pool_r); deeper down the bowl becomes rounder again
+    for key, zz, am_rand in ((12.0, -1.8, False), (1.2, -1.95, True), (0.4, -2.1, True), (-0.5, -3.2, True), (6.0, -3.9, False),
+                             (2.5, -4.2, False), (0.3, -4.25, False)):
         row = []
         for i in range(na):
             a = 2 * math.pi * i / na
-            wob = 0.4 * noise.noise(Vector((math.cos(a) * 3.0, math.sin(a) * 3.0, rr * 0.5)))
+            rr = pool_r(a) + key if am_rand else key
+            wob = (0.4 if key == 12.0 else 0.15) * noise.noise(Vector((math.cos(a) * 3.0, math.sin(a) * 3.0, zz * 0.5)))
             row.append(Vector((math.cos(a) * (rr + wob), math.sin(a) * (rr + wob), zz)))
         rows.append(row)
     mask = lambda j, i: (ridge(rows[j][i], 0.12, 3.0) * 0.7, 0.0)
@@ -341,10 +352,10 @@ def build_nidspiegel():
     na, nr = 128, 24
     rows = []
     for j in range(nr + 1):
-        r = (POOL_R + 1.0) * (1.0 - j / nr) + 0.01
         row = []
         for i in range(na):
             a = 2 * math.pi * i / na
+            r = (pool_r(a) + 1.0) * (1.0 - j / nr) + 0.01
             row.append(Vector((math.cos(a) * r, math.sin(a) * r, -2.0 + 0.04 * noise.noise(Vector((math.cos(a) * r * 0.3, math.sin(a) * r * 0.3, 0))))))
         rows.append(row)
     b.grid(rows, 0, uv_of=lambda j, i: (rows[j][i % na].x / 10.0, rows[j][i % na].y / 10.0),
@@ -942,6 +953,12 @@ def plan():
     data = {"rx": RX, "ry": RY, "becken_r": BECKEN_R, "pool_r": POOL_R, "mund_grad": math.degrees(MUND), "wand_hoch": WAND_HOCH,
             "wand_niedrig": WAND_NIEDRIG, "aorta": [[round(p.x, 2), round(p.y, 2), round(p.z, 2)] for p in path],
             "wand": [[round(math.degrees(a), 1), round(wand_hoehe(a), 1)] for a in [i * math.pi / 36 for i in range(72)]],
+            "teich": [round(pool_r(i * math.pi / 36), 2) for i in range(72)],      # rim of the pool every 5 degrees
+            # the step edges of the hollow (as build_becken): per step its upper and lower height and the edge radius every 5 degrees
+            "stufen": [{"oben": z0, "unten": z1, "r": [round(r0 + 0.6 * noise.noise(Vector((math.cos(i * math.pi / 36) * 2.0,
+                                                                                         math.sin(i * math.pi / 36) * 2.0, r0 * 0.3))), 2)
+                                                         for i in range(72)]}
+                       for (r0, z0), (r1, z1) in zip(STUFEN, STUFEN[1:])],
             # the chamber floor's height (m) on a 2 m grid from -84 to 84, row = x, column = y (the layout sets things on it)
             "boden": {"von": -84.0, "schritt": 2.0, "n": 85,
                       "z": [[round(boden_hoehe(-84.0 + 2.0 * i, -84.0 + 2.0 * j), 2) for j in range(85)] for i in range(85)]}}

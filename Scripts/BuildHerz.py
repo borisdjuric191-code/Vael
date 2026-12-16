@@ -85,7 +85,8 @@ def teil(name, x, y, z, folder, yaw=0.0, scale=(1.0, 1.0, 1.0), pitch=0.0, colli
     if not collision:
         c.set_collision_profile_name("NoCollision")
         c.set_collision_enabled(unreal.CollisionEnabled.NO_COLLISION)
-    c.set_editor_property("cast_shadow", collision or name in ("Papillarmuskel", "Verhuellte_A", "Verhuellte_B", "Spiegel", "Tuchbahn"))
+    c.set_editor_property("cast_shadow", collision or name in ("Papillarmuskel", "Verhuellte_A", "Verhuellte_B", "Spiegel", "Tuchbahn",
+                                                                            "Verhuellte_Liegend", "Kerzenstaender", "Kerzenaltar"))
     return actor
 
 
@@ -100,6 +101,17 @@ def boden_hoehe(x, y):
     i, j = int(fx), int(fy)
     tx, ty = fx - i, fy - j
     return (g[i][j] * (1 - tx) * (1 - ty) + g[i + 1][j] * tx * (1 - ty) + g[i][j + 1] * (1 - tx) * ty + g[i + 1][j + 1] * tx * ty)
+
+
+TEICH = plan["teich"]
+
+
+def teich_r(a):
+    """Rim of the Nid pool at angle a (radians), from the plan (every 5 degrees, linear between)"""
+    g = (math.degrees(a) % 360.0) / 5.0
+    i = int(g)
+    t = g - i
+    return TEICH[i % 72] * (1 - t) + TEICH[(i + 1) % 72] * t
 
 
 def unsichtbar(actor):
@@ -161,12 +173,24 @@ def kerzenlicht(x, y, z, folder, staerke=1.0):
     return actor
 
 
+# the Tripo candles (16.12.2026) in place of the old built ones: the old size names choose among them; height = model height (m)
+KERZEN_WAHL = {
+    "Kerzen_A": ("Kerzengruppe_Klein", "Kerze_Halb", "Kerze_Stumpf"),
+    "Kerzen_B": ("Kerzengruppe_Klein", "Kerzengruppe_Klein", "Kerze_Halb"),
+    "Kerzen_C": ("Kerzengruppe_Gross",),
+}
+KERZEN_HOEHE = {"Kerzengruppe_Klein": 1.3, "Kerzengruppe_Gross": 2.25, "Kerze_Halb": 0.75, "Kerze_Stumpf": 0.35, "Kerze_Hoch": 1.8}
+KERZEN_LICHT = {"Kerzengruppe_Klein": 1.0, "Kerzengruppe_Gross": 1.5, "Kerze_Halb": 0.6, "Kerze_Stumpf": 0.45, "Kerze_Hoch": 0.7}
+
+
 def kerzen(x, y, z, folder, groesse=None, licht=True, staerke=1.0):
-    name = groesse or rng.choice(("Kerzen_A", "Kerzen_A", "Kerzen_B", "Kerzen_B", "Kerzen_C"))
-    s = rng.uniform(0.85, 1.25)
-    teil(name, x, y, z, folder, yaw=rng.uniform(0, 360), scale=(s, s, s * rng.uniform(0.9, 1.15)))
+    alt = groesse or rng.choice(("Kerzen_A", "Kerzen_A", "Kerzen_B", "Kerzen_B", "Kerzen_C"))
+    name = rng.choice(KERZEN_WAHL.get(alt, (alt,)))
+    s = rng.uniform(0.85, 1.2)
+    teil(name, x, y, z, folder, yaw=rng.uniform(0, 360), scale=(s, s, s * rng.uniform(0.92, 1.1)))
     if licht:
-        kerzenlicht(x, y, z + 1.3, folder, staerke * {"Kerzen_A": 0.7, "Kerzen_B": 1.0, "Kerzen_C": 1.5, "Kerze": 0.6}.get(name, 1.0))
+        kerzenlicht(x, y, z + (KERZEN_HOEHE[name] + 0.3) * s, folder, staerke * KERZEN_LICHT[name])
+    return name
 
 
 def faden_spanne(a, b, folder, dicke=18.0):
@@ -205,12 +229,14 @@ def baue_schalen():
     for name in ("Kammerboden", "Kammerwand", "Becken", "Aorta"):
         teil(name, 0, 0, 0, f, collision=True)
     teil("Nidspiegel", 0, 0, 0, f)
-    # nobody wades into the Nid where she lies: an invisible ring at the lip of the hollow
-    sperre = spawn(unreal.StaticMeshActor, P(0, 0, -4.0), f, "Nid (Sperre)")
-    sperre.static_mesh_component.set_static_mesh(CYLINDER)
-    d = (POOL_R + 0.6) * 2.0
-    sperre.set_actor_scale3d(unreal.Vector(d, d, 7.0))
-    unsichtbar(sperre)
+    # nobody wades into the Nid where she lies: invisible posts along its irregular rim (the lip of the hollow)
+    for i in range(0, 72):
+        a = math.radians(i * 5.0)
+        r = teich_r(a) + 0.5
+        sperre = spawn(unreal.StaticMeshActor, P(math.cos(a) * r, math.sin(a) * r, -4.0), f, "Nid (Sperre)")
+        sperre.static_mesh_component.set_static_mesh(CYLINDER)
+        sperre.set_actor_scale3d(unreal.Vector(1.6, 1.6, 7.0))
+        unsichtbar(sperre)
     # below and around everything a dark floor of flesh, so past the low walls one looks into red dark, not the world's sky
     tiefe = spawn(unreal.StaticMeshActor, P(-100.0, -100.0, -9.0), f, "Tiefe")
     tiefe.static_mesh_component.set_static_mesh(CUBE)
@@ -304,12 +330,13 @@ def baue_kerzen_kammer():
     # tall candles round the lip of the hollow, a crown about her
     for i in range(16):
         a = 2 * math.pi * i / 16
-        x, y = math.cos(a) * (POOL_R + 1.6), math.sin(a) * (POOL_R + 1.6)
+        rr = min(teich_r(a) + 1.6, 11.6)
+        x, y = math.cos(a) * rr, math.sin(a) * rr
         s = rng.uniform(0.8, 1.3)
         z = ground(x, y, -1.9)
-        teil("Kerze", x, y, z, f, yaw=rng.uniform(0, 360), scale=(s, s, s))
+        teil("Kerze_Hoch", x, y, z, f, yaw=rng.uniform(0, 360), scale=(s, s, s))
         if i % 2 == 0:
-            kerzenlicht(x, y, z + 2.4 * s, f, 0.8)
+            kerzenlicht(x, y, z + 2.1 * s, f, 0.8)
     # the floor of the chamber: clusters everywhere, more towards the walls; and at the foot of the wall a band of them
     placed = []
     for k in range(90):
@@ -327,6 +354,45 @@ def baue_kerzen_kammer():
             continue
         x, y = math.cos(a) * RX * 0.93, math.sin(a) * RY * 0.93
         kerzen(x, y, ground(x, y, boden_hoehe(x, y)), f, groesse=rng.choice(("Kerzen_B", "Kerzen_C")), licht=(i % 2 == 0), staerke=1.2)
+    baue_wachskanten(f)
+    baue_altaere(f)
+
+
+def baue_wachskanten(f):
+    """Tripo wax edges on the edges of the steps (front with the runs of wax turned to the pool): the stone kerb sits in the upper
+    step, its wax runs down the riser onto the lower one"""
+    for k, stufe in enumerate(plan["stufen"]):
+        rs = stufe["r"]
+        n = 7 + 2 * k
+        for i in range(n):
+            a = 2 * math.pi * (i + rng.uniform(-0.3, 0.3)) / n + k * 0.4
+            g = (math.degrees(a) % 360.0) / 5.0
+            j = int(g)
+            t = g - j
+            r = rs[j % 72] * (1 - t) + rs[(j + 1) % 72] * t
+            r += 0.66 - 0.12           # the front 12 cm proud of the edge
+            x, y = math.cos(a) * r, math.sin(a) * r
+            teil("Wachskante", x, y, stufe["oben"] - 0.55, f, yaw=math.degrees(a) + 180.0 + rng.uniform(-3, 3),
+                 scale=(1.0, rng.uniform(0.85, 1.15), 1.0))
+            if i % 2 == 0:
+                kerzenlicht(x - math.cos(a) * 0.4, y - math.sin(a) * 0.4, stufe["oben"] + 0.6, f, 0.5)
+
+
+def baue_altaere(f):
+    """Tripo candle altars against the walls and bone candelabra at the way in and here and there"""
+    for grad in (75, 150, 255, 330):
+        a = math.radians(grad + rng.uniform(-8, 8))
+        x, y = math.cos(a) * RX * 0.8, math.sin(a) * RY * 0.8
+        z = ground(x, y, boden_hoehe(x, y))
+        teil("Kerzenaltar", x, y, z - 0.05, f, yaw=math.degrees(a) + 180.0, scale=(1.3, 1.3, 1.3), collision=True)
+        kerzenlicht(x, y, z + 2.4, f, 1.6)
+    stellen = [MUND + math.radians(d) for d in (-21, 21)] + [math.radians(d) for d in (100, 200, 300, 20)]
+    for a in stellen:
+        e = 0.84 if a in stellen[:2] else 0.75
+        x, y = math.cos(a) * RX * e, math.sin(a) * RY * e
+        z = ground(x, y, boden_hoehe(x, y))
+        teil("Kerzenstaender", x, y, z - 0.03, f, yaw=rng.uniform(0, 360), scale=(1.25, 1.25, 1.25), collision=True)
+        kerzenlicht(x, y, z + 3.6, f, 1.3)
 
 
 def baue_licht():
@@ -345,6 +411,10 @@ def baue_licht():
     light(0, 0, -1.0, f, "Nidglut im Teich", (0.85, 0.05, 0.5), 500.0, 18.0, puls=True)
     teil("Lichtkegel", 0, 0, 38.0, f, scale=(0.75, 0.75, 1.0))
     seele = spawn(unreal.VaelSeelenplatz, P(0, 0, -2.0), "Herz/Seele", "Seelenplatz")
+    # the veiled one as she is found (Boris 16.12.): curled up on her side under the red cloth, half sunk in the Nid, her side
+    # turned to the camera
+    teil("Verhuellte_Liegend", 0.0, 0.0, -2.3, "Herz/Seele", yaw=math.degrees(math.atan2(KAMERA[1], KAMERA[0])),
+         scale=(1.15, 1.15, 1.15), label="Die Verhüllte")
     herz = spawn(unreal.VaelHerzschlag, P(0, 0, 10.0), "Herz/Seele", "Herzschlag")
     herz.set_editor_property("is_spatially_loaded", False)
     for kind, count, radius, height, z, bright in ((unreal.VaelCaveMote.DUST, 220, 650.0, 3600.0, -2.0, 1.4),
@@ -489,8 +559,8 @@ def spiegel(world, versatz):
     z = ground(x, y, boden_hoehe(x, y), versatz)
     loc = unreal.Vector(x * M + versatz.x, y * M + versatz.y, z * M + versatz.z - 10.0)
     actor = editor.spawn_actor_from_class(unreal.StaticMeshActor, loc, unreal.Rotator(0, 0, 225.0))
-    actor.static_mesh_component.set_static_mesh(mesh("Spiegel"))
-    actor.set_actor_scale3d(unreal.Vector(1.3, 1.3, 1.3))
+    actor.static_mesh_component.set_static_mesh(mesh("Spiegel_mit_Stufen"))
+    actor.set_actor_scale3d(unreal.Vector(1.2, 1.2, 1.2))
     actor.set_actor_label("Spiegel (Tor in ihre Erinnerung)")
     actor.set_folder_path(ORDNER + "/" + f)
     actor.set_editor_property("tags", [unreal.Name(TAG), unreal.Name("VaelHerzPortal")])
@@ -512,7 +582,7 @@ def spiegel(world, versatz):
         r = rng.uniform(26.0, 31.0) if k < 8 else rng.uniform(34.0, 38.0)
         cx, cy = math.cos(b) * r, math.sin(b) * r
         cz = ground(cx, cy, boden_hoehe(cx, cy), versatz)
-        name = rng.choice(("Kerzen_B", "Kerzen_C"))
+        name = rng.choice(KERZEN_WAHL[rng.choice(("Kerzen_B", "Kerzen_C"))])
         c = editor.spawn_actor_from_class(unreal.StaticMeshActor, unreal.Vector(cx * M + versatz.x, cy * M + versatz.y, cz * M + versatz.z),
                                           unreal.Rotator(0, 0, rng.uniform(0, 360)))
         c.static_mesh_component.set_static_mesh(mesh(name))
@@ -521,7 +591,8 @@ def spiegel(world, versatz):
         c.set_folder_path(ORDNER + "/" + f)
         c.set_editor_property("tags", [unreal.Name(TAG)])
         if k % 2 == 0:
-            l = editor.spawn_actor_from_class(unreal.VaelFireLight, unreal.Vector(cx * M + versatz.x, cy * M + versatz.y, cz * M + versatz.z + 140.0),
+            l = editor.spawn_actor_from_class(unreal.VaelFireLight, unreal.Vector(cx * M + versatz.x, cy * M + versatz.y,
+                                                                                cz * M + versatz.z + (KERZEN_HOEHE[name] + 0.3) * M),
                                               unreal.Rotator(0, 0, 0))
             l.set_editor_property("base_intensity", 110.0)
             pl = l.get_component_by_class(unreal.PointLightComponent)
