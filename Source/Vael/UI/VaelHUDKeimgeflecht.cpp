@@ -10,6 +10,8 @@
 #include "UI/VaelHUD.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
+#include "Floromant/VaelAdernbaum.h"
+#include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelPlantArmData.h"
@@ -72,17 +74,6 @@ namespace
 	{
 		const float Phase = T * 4.4f * UE_PI + Spin;
 		return FVector2D(StrandX + StrandAmp * FMath::Sin(Phase) + 3.0f * FMath::Sin(T * 37.0f), StrandTop + (StrandBottom - StrandTop) * T);
-	}
-
-	const TCHAR* GeneSign(EVaelGeneEffect Effect)
-	{
-		switch (Effect)
-		{
-		case EVaelGeneEffect::FireSpeed:	return TEXT("T_Keim_Zeichen_Wirbel");
-		case EVaelGeneEffect::SaftCost:		return TEXT("T_Keim_Zeichen_Tropfen");
-		case EVaelGeneEffect::NidPrice:		return TEXT("T_Keim_Zeichen_Nid");
-		default:							return TEXT("T_Keim_Zeichen_Dorn");
-		}
 	}
 
 	/** Small hash for the fireflies: a stable number from 0 to 1 per index and salt */
@@ -407,60 +398,41 @@ void AVaelHUD::DrawKeimgeflecht(const AVaelPlayerController* PlayerController)
 			}
 		}
 
-		// Erbgut: the tree, per tier two seeds on the branches; the taken one has bloomed
-		const TArray<FVaelGeneTier>& Tiers = Plant->GetGeneTiers();
-		const TArray<int32>& TierLevels = UVaelFloromantSettings::Get()->GeneTierLevels;
+		// Its knot in the Adernbaum (Boris 2026-12-17, in place of the Erbanlagen): taken or why not, the passive and the choice
 		const float TreeX = SheetX + 690.0f;
-		const float TreeY = SheetY + 50.0f;
-		for (int32 Tier = 0; Tier < FMath::Min(Tiers.Num(), 3); ++Tier)
 		{
-			const float ForkY = TreeY + 170.0f + Tier * 168.0f;
-			const bool bOpen = Floromant->IsGeneTierOpen(Tier);
-			if (!bOpen)
+			const UVaelAdernbaumComponent* Tree = Floromant->GetAdernbaum();
+			const int32 Knot = UVaelAdernbaumComponent::FindPlant(FName(*PlantId(Plant)));
+			float Y = SheetY + 120.0f;
+			Title(LOCTEXT("InTree", "Im Adernbaum"), TreeX, Y, 26.0f, Ink, 0.5f, 320.0f);
+			Y += 46.0f;
+			if (Knot == INDEX_NONE)
 			{
-				Label(FText::Format(LOCTEXT("TierFrom", "ab Stufe {0}"), TierLevels.IsValidIndex(Tier) ? TierLevels[Tier] : 99), TreeX - 118.0f, ForkY - 52.0f, 15.0f, InkDim);
+				Label(LOCTEXT("NoKnot", "hat dort noch keinen Knoten"), TreeX, Y, 18.0f, InkDim, 0.5f, 320.0f);
 			}
-			const int32 Taken = Floromant->GetGene(Plant, Tier);
-			const FString BloomKey = FString::Printf(TEXT("%s_%d"), *PlantId(Plant), Tier);
-			const int32* Seen = KeimSeenGenes.Find(BloomKey);
-			if (Seen == nullptr || *Seen != Taken)
+			else
 			{
-				// A new pick blooms; the first look at a plate shows its blossoms open already
-				KeimBloomTimes.Add(BloomKey, Seen != nullptr && Taken >= 0 ? Time : -10.0f);
-				KeimSeenGenes.Add(BloomKey, Taken);
+				const FVaelAderNodeDef& Def = UVaelAdernbaumComponent::Node(Knot);
+				const bool bTaken = Tree->IsTaken(Knot);
+				const FText Reason = Tree->GetLockReason(Knot);
+				Label(bTaken ? LOCTEXT("KnotTaken", "genommen") : !Reason.IsEmpty() ? Reason : LOCTEXT("KnotFree", "kann genommen werden"),
+					TreeX, Y, 18.0f, bTaken ? KeimRgb(40, 110, 30) : InkDim, 0.5f, 320.0f);
+				Y += 54.0f;
+				if (Def.Text != nullptr)
+				{
+					Title(LOCTEXT("Passive", "Passiv"), TreeX, Y, 20.0f, Ink, 0.5f, 320.0f);
+					DrawWrappedLabel(FText::FromString(Def.Text), OX + (TreeX - 160.0f) * K, (Y + 30.0f) * K, 17.0f * K, Ink, 320.0f * K);
+					Y += 130.0f;
+				}
+				if (Def.ChoiceA != nullptr && Def.ChoiceB != nullptr)
+				{
+					Title(LOCTEXT("Choice", "Wahl"), TreeX, Y, 20.0f, Ink, 0.5f, 320.0f);
+					const int32 Picked = UVaelFireLimbComponent::ChoiceOf(Floromant->GetOwner(), Plant);
+					Label(FText::FromString(Def.ChoiceA), TreeX, Y + 34.0f, 17.0f, Picked == 1 ? KeimRgb(40, 110, 30) : Ink, 0.5f, 320.0f);
+					Label(LOCTEXT("Or", "oder"), TreeX, Y + 60.0f, 15.0f, InkDim, 0.5f, 320.0f);
+					Label(FText::FromString(Def.ChoiceB), TreeX, Y + 86.0f, 17.0f, Picked == 2 ? KeimRgb(40, 110, 30) : Ink, 0.5f, 320.0f);
+				}
 			}
-			const float Bloom = FMath::Clamp((Time - KeimBloomTimes.FindRef(BloomKey)) / 0.6f, 0.0f, 1.0f);
-			const float BloomScale = 1.0f + 2.7f * FMath::Pow(Bloom - 1.0f, 3.0f) + 1.7f * FMath::Pow(Bloom - 1.0f, 2.0f);
-			for (int32 Option = 0; Option < FMath::Min(Tiers[Tier].Options.Num(), 2); ++Option)
-			{
-				const FVaelGene& Gene = Tiers[Tier].Options[Option];
-				const FVector2D Node(TreeX + (Option == 0 ? -92.0f : 92.0f), ForkY + 6.0f);
-				UTexture2D* Sign = GetKeimPicture(GeneSign(Gene.Effect));
-				if (Taken == Option)
-				{
-					Light(Node, 70.0f * BloomScale, KeimRgb(150, 255, 150) * (0.55f + 0.15f * FMath::Sin(Time * 2.0f)));
-					Centred(GetKeimPicture(TEXT("T_Keim_Bluete")), Node, 90.0f * BloomScale, 90.0f * BloomScale, FLinearColor::White);
-					Centred(Sign, Node, 30.0f * BloomScale, 30.0f * BloomScale, KeimRgb(255, 250, 230));
-				}
-				else
-				{
-					Centred(GetKeimPicture(bOpen ? TEXT("T_Keim_Same") : TEXT("T_Keim_Same_Zu")), Node, 80.0f, 80.0f, FLinearColor::White);
-					Centred(Sign, Node, 26.0f, 26.0f, bOpen ? KeimRgb(225, 235, 200, 220) : KeimRgb(150, 140, 120, 160));
-				}
-				if (Cursor.Zone == EVaelKeimZone::Genes && Cursor.Tier == Tier && Cursor.Option == Option)
-				{
-					DrawRing(AtV(Node), 38.0f * K, Gold * (0.7f + 0.3f * Pulse), 2.4f * K);
-				}
-				Label(Gene.Name, Node.X, Node.Y + 38.0f, 17.0f, bOpen ? Ink : InkDim, 0.5f, 170.0f);
-			}
-		}
-
-		// The chosen Erbanlage in words under the tree
-		if (Cursor.Zone == EVaelKeimZone::Genes && Tiers.IsValidIndex(Cursor.Tier) && Tiers[Cursor.Tier].Options.IsValidIndex(Cursor.Option))
-		{
-			const FVaelGene& Gene = Tiers[Cursor.Tier].Options[Cursor.Option];
-			Title(Gene.Name, TreeX, SheetY + 738.0f, 22.0f, Ink, 0.5f, 300.0f);
-			Label(Gene.Description, TreeX, SheetY + 770.0f, 18.0f, KeimRgb(12, 40, 10), 0.5f, 320.0f);
 		}
 
 		// Crosses as double medallions: known ones with both pictures, the others as silhouettes; the pair with itself comes first.
@@ -531,10 +503,9 @@ void AVaelHUD::DrawKeimgeflecht(const AVaelPlayerController* PlayerController)
 			}
 			else
 			{
-				const int32 Level = UVaelFloromantSettings::Get()->HeritageLevel;
 				const FText State = Floromant->IsHeritageAwake(Kind) ? LOCTEXT("GestaltAwake", "erblüht")
 					: !bKnown ? LOCTEXT("GestaltNeedsPair", "erst die Kreuzung wachsen lassen")
-					: !Floromant->IsHeritageLevelReached() ? FText::Format(LOCTEXT("GestaltNeedsLevel", "erblüht ab Stufe {0}"), Level)
+					: !Floromant->IsHeritageLevelReached() ? LOCTEXT("GestaltNeedsKnot", "braucht den Knoten Drachenerbe im Adernbaum")
 					: LOCTEXT("GestaltReady", "bereit zu erblühen");
 				Title(FText::Format(LOCTEXT("GestaltTitle", "Drachenerbe: {0}"), VaelSymbiosis::GetHeritageName(Kind)), TreeX, SheetY + 738.0f, 22.0f, Ink, 0.5f, 320.0f);
 				// Only the state fits under the tree; what the Gestalt does is told when it wakes
@@ -555,7 +526,6 @@ void AVaelHUD::DrawKeimgeflecht(const AVaelPlayerController* PlayerController)
 	{
 	case EVaelKeimZone::Herbarium:	Action = LOCTEXT("TakePlant", "Pflanze nehmen"); break;
 	case EVaelKeimZone::Wheel:		Action = Cursor.Carried >= 0 ? LOCTEXT("SetPlant", "hier einsetzen") : LOCTEXT("PickFirst", "erst eine Pflanze im Herbarium nehmen"); break;
-	case EVaelKeimZone::Genes:		Action = LOCTEXT("TakeGene", "Erbanlage aufnehmen"); break;
 	case EVaelKeimZone::Crosses:	Action = LOCTEXT("WakeGestalt", "Drachenerbe erblühen / ruhen lassen"); break;
 	}
 	// Each hint: the button drawn as its sign (the pad's shapes, Xbox letters, keyboard keys), then what it does

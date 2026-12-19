@@ -26,6 +26,9 @@ public:
 	/** Lays the pool around this component; a lifetime of 0 lasts until the owner goes. False without the material. */
 	bool Spread(UMaterialInterface* Material, float InRadius, float InLifetime);
 
+	/** The liquid's own material, to tune it after Spread */
+	UMaterialInstanceDynamic* GetLiquid() const { return Liquid; }
+
 	//~Begin UActorComponent
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 	//~End UActorComponent

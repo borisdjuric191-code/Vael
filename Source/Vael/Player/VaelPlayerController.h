@@ -43,16 +43,14 @@ enum class EVaelMenuPage : uint8
 	Adernbaum
 };
 
-/** Where the selection of the Adernbaum stands: the buds, the two improvements of the chosen plant, or the two arts */
+/** Where the selection of the Adernbaum stands: the knot (index into UVaelAdernbaumComponent's net), and whether the whole net shows */
 USTRUCT()
 struct FVaelAstCursor
 {
 	GENERATED_BODY()
 
-	int32 Row = 0;
-	int32 Bud = 0;
-	int32 Option = 0;
-	int32 Card = 0;
+	int32 Knot = 0;
+	bool bOverview = false;
 };
 
 /** Where the selection of the Keimgeflecht stands: herbarium cards, wheel capsules on the strand, or Erbanlagen on the plate */
@@ -312,6 +310,13 @@ protected:
 	UPROPERTY(Transient)
 	TObjectPtr<UInputAction> RiseAction;
 
+	/** Floromant (2026-12-17): Triangle, the third free button of the Adernbaum, and the spyglass held on L3 (tapped, L3 turns the medallion) */
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> SlotTriangleAction;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UInputAction> FloSpyglassAction;
+
 	// --- Engineer (IMC_Ingenieur): fire, lay a device, turn shot, device and weapon, ignite the mines
 	UPROPERTY(Transient)
 	TObjectPtr<UInputMappingContext> EngineerMappingContext;
@@ -479,9 +484,20 @@ public:
 	const FVaelKeimCursor& GetKeimCursor() const { return KeimCursor; }
 	const FVaelAstCursor& GetAstCursor() const { return AstCursor; }
 
-	/** Moves the selection of the Adernbaum, and takes what it stands on (also for the test command VaelAst) */
+	/** Moves the selection of the Adernbaum to the nearest knot that way (also for the test command VaelAdernbaum) */
 	void NavigateAst(int32 Right, int32 Down);
+
+	/** Takes the chosen knot; on a taken plant it turns its choice, on a taken art the button it lies on */
 	bool ConfirmAst();
+
+	/** Gives the chosen knot back */
+	bool ReleaseAst();
+
+	/** Puts the selection on a knot by id */
+	void SelectAst(FName Knot);
+
+	/** The whole net or close round the selection */
+	void ToggleAstOverview() { AstCursor.bOverview = !AstCursor.bOverview; }
 
 	/** The button of an art on a pad with letters or on the keyboard */
 	static FText GetArtKeyLetter(EVaelArtKey Key, EVaelInputGlyphs Glyphs);
@@ -725,6 +741,10 @@ protected:
 	void OnPageBelt(int32 Step);
 	void OnPutOnHand(bool bLeft);
 	void OnFlipMedallion();
+	void OnSlotTriangle(bool bDown);
+
+	/** Cross, Square or Triangle of the Floromant goes down or up: whatever knot of the Adernbaum lies on it acts. False if none does */
+	bool PressSlot(EVaelArtKey Key, bool bDown);
 	void OnReload();
 	void OnSwapHands();
 	void OnRoot();

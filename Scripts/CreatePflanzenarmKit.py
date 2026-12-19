@@ -419,6 +419,8 @@ def build_stalk_material():
     material.set_editor_property("two_sided", True)
     material.set_editor_property("opacity_mask_clip_value", 0.5)
     material.set_editor_property("used_with_spline_meshes", True)
+    # Stalks bent every frame write no motion vectors: TSR would drag smears behind them (Boris 2026-12-18)
+    material.set_editor_property("has_pixel_animation", True)
 
     g = Graph(material)
     g.scalar("KitVersion", KIT_VERSION, 12)

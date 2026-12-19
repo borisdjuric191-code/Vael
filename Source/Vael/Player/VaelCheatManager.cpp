@@ -95,6 +95,7 @@
 #include "Player/VaelPlayerController.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "Floromant/VaelRoseHeart.h"
 #include "Nature/VaelRainBloom.h"
 #include "Floromant/VaelPlantArmComponent.h"
@@ -546,10 +547,16 @@ void UVaelCheatManager::VaelSpawn(const FString& Kind, int32 Count)
 		return;
 	}
 
-	const FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 800.0f;
-	const int32 NumSpawned = GameMode->SpawnCreatureGroup(Data, Center, FMath::Max(Count, 1), 150.0f + Data->CollisionRadius);
+	// Ahead of the player; where there is no ground ahead (an edge), turn round until there is
+	FVector Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D() * 800.0f;
+	int32 NumSpawned = 0;
+	for (int32 Turn = 0; Turn < 8 && NumSpawned == 0; ++Turn)
+	{
+		Center = PlayerPawn->GetActorLocation() + PlayerPawn->GetActorForwardVector().GetSafeNormal2D().RotateAngleAxis(45.0f * Turn, FVector::UpVector) * 800.0f;
+		NumSpawned = GameMode->SpawnCreatureGroup(Data, Center, FMath::Max(Count, 1), 150.0f + Data->CollisionRadius);
+	}
 
-	UE_LOG(LogVael, Log, TEXT("VaelSpawn: %d x %s"), NumSpawned, *Data->DisplayName.ToString());
+	UE_LOG(LogVael, Log, TEXT("VaelSpawn: %d x %s at %s"), NumSpawned, *Data->DisplayName.ToString(), *Center.ToCompactString());
 
 	// "LuchsWach" brings them awake, hunting at once, to watch them run (the plain kind lies in ambush)
 	if (Name.EndsWith(TEXT("wach")))
@@ -2277,33 +2284,11 @@ void UVaelCheatManager::VaelFeuerast(const FString& What, float Value)
 	}
 	else if (What == TEXT("seite"))
 	{
-		// The page of the limb; the number is row and place, like 12 for the second improvement of the chosen plant, 100 more confirms
+		// The page of the tree (VaelAdernbaum has the rest)
 		if (AVaelPlayerController* Controller = Cast<AVaelPlayerController>(GetOuterAPlayerController()))
 		{
-			if (Controller->GetMenuPage() != EVaelMenuPage::Adernbaum || !Controller->IsGrimoireOpen())
-			{
-				Controller->CloseGrimoire();
-				Controller->OpenGrimoire(EVaelMenuPage::Adernbaum);
-			}
-			const int32 Number = FMath::RoundToInt(Value);
-			Controller->NavigateAst(0, -1);
-			Controller->NavigateAst(0, -1);
-			for (int32 Row = 0; Row < (Number / 10) % 10; ++Row)
-			{
-				Controller->NavigateAst(0, 1);
-			}
-			for (int32 Step = 0; Step < 6; ++Step)
-			{
-				Controller->NavigateAst(-1, 0);
-			}
-			for (int32 Step = 0; Step < Number % 10; ++Step)
-			{
-				Controller->NavigateAst(1, 0);
-			}
-			if (Number >= 100)
-			{
-				Controller->ConfirmAst();
-			}
+			Controller->CloseGrimoire();
+			Controller->OpenGrimoire(EVaelMenuPage::Adernbaum);
 		}
 	}
 	else if (What.StartsWith(TEXT("wahl_")))
@@ -2347,7 +2332,110 @@ void UVaelCheatManager::VaelFeuerast(const FString& What, float Value)
 			}
 		}), FMath::Max(Value, 0.5f), false);
 	}
-	UE_LOG(LogVael, Log, TEXT("VaelFeuerast %s: %d plants bloomed, open %d, boons %d, master %d"), *What, Limb->GetBloomedPlants(), Limb->IsOpen(), Limb->AreBoonsOpen(), Limb->IsMasterOpen());
+	UE_LOG(LogVael, Log, TEXT("VaelFeuerast %s: %d plants bloomed, flames %d, bark %d, Weissglut %d, master %d"), *What, Limb->GetBloomedPlants(), Limb->IsArtOpen(EVaelFireArt::Flames), Limb->IsArtOpen(EVaelFireArt::Bark), Limb->HasKnot(TEXT("F_A7")), Limb->HasKnot(TEXT("F_A11")));
+}
+
+void UVaelCheatManager::VaelAdernbaum(const FString& What, const FString& InArg)
+{
+	AVaelPlayerController* Controller = Cast<AVaelPlayerController>(GetOuterAPlayerController());
+	AVaelCharacter* Player = Controller != nullptr ? Controller->GetPawn<AVaelCharacter>() : nullptr;
+	if (Player == nullptr || !Player->IsFloromant())
+	{
+		return;
+	}
+	UVaelAdernbaumComponent* Tree = Player->GetFloromant()->GetAdernbaum();
+	// Knot ids hold underscores, which the showcase turns into spaces: there they may be written with dots (F.A3)
+	const FString Arg = InArg.Replace(TEXT("."), TEXT("_"));
+	if (What == TEXT("seite"))
+	{
+		Controller->CloseGrimoire();
+		Controller->OpenGrimoire(EVaelMenuPage::Adernbaum);
+		if (!Arg.IsEmpty())
+		{
+			Controller->SelectAst(FName(*Arg));
+		}
+	}
+	else if (What == TEXT("knoten"))
+	{
+		Controller->SelectAst(FName(*Arg));
+	}
+	else if (What == TEXT("nehmen"))
+	{
+		// Takes the knot and every knot on the shortest way to it from what she has
+		TArray<FString> Ids;
+		Arg.ParseIntoArray(Ids, TEXT(","));
+		for (const FString& Id : Ids)
+		{
+			const int32 Target = UVaelAdernbaumComponent::Find(FName(*Id));
+			if (Target == INDEX_NONE)
+			{
+				continue;
+			}
+			TMap<int32, int32> Previous;
+			TArray<int32> Queue;
+			for (int32 Index = 0; Index < UVaelAdernbaumComponent::Num(); ++Index)
+			{
+				if (Tree->IsTaken(Index) && UVaelAdernbaumComponent::Node(Index).Type != EVaelAderType::Cup)
+				{
+					Queue.Add(Index);
+					Previous.Add(Index, INDEX_NONE);
+				}
+			}
+			for (int32 Head = 0; Head < Queue.Num() && !Previous.Contains(Target); ++Head)
+			{
+				for (const int32 Next : UVaelAdernbaumComponent::Neighbours(Queue[Head]))
+				{
+					if (!Previous.Contains(Next))
+					{
+						Previous.Add(Next, Queue[Head]);
+						Queue.Add(Next);
+					}
+				}
+			}
+			TArray<int32> Path;
+			for (int32 Step = Target; Step != INDEX_NONE && Previous.Contains(Step) && !Tree->IsTaken(Step); Step = Previous[Step])
+			{
+				Path.Insert(Step, 0);
+			}
+			for (const int32 Step : Path)
+			{
+				FText Reason;
+				if (!Tree->Take(Step, &Reason))
+				{
+					UE_LOG(LogVael, Warning, TEXT("VaelAdernbaum: %s not taken: %s"), UVaelAdernbaumComponent::Node(Step).Id, *Reason.ToString());
+					break;
+				}
+			}
+		}
+	}
+	else if (What == TEXT("zurueck"))
+	{
+		Tree->ReleaseAll();
+	}
+	else if (What == TEXT("uebersicht"))
+	{
+		Controller->ToggleAstOverview();
+	}
+	else if (What == TEXT("offen") || What == TEXT("zu"))
+	{
+		Tree->SetForced(What == TEXT("offen"));
+	}
+	else if (What == TEXT("punkte"))
+	{
+		Tree->AddDeedPoints(FCString::Atoi(*Arg));
+	}
+	else if (What == TEXT("stufe"))
+	{
+		Player->RestoreLevel(FCString::Atoi(*Arg), 0.0f);
+	}
+	UVaelSaveSubsystem::RequestSave(Player);
+	UE_LOG(LogVael, Log, TEXT("VaelAdernbaum %s %s: level %d, points %d of %d, knot %s"), *What, *Arg, Player->GetLevel(), Tree->GetPointsUsed(), Tree->GetPointsTotal(),
+		UVaelAdernbaumComponent::Node(Controller->GetAstCursor().Knot).Id);
+	const TArray<FName> Slots = Tree->GetSlotIds();
+	UE_LOG(LogVael, Log, TEXT("VaelAdernbaum: life %.0f/%.0f, Saft %.0f/%.0f, growth +%.0f %%, fire +%.0f %%, healing +%.0f %%, shots +%.0f %%, buttons %s %s %s"),
+		Player->GetHealth(), Player->GetMaxHealth(), Player->GetMana(), Player->GetMaxMana(), Tree->GetStat(EVaelAderStat::Growth) * 100.0f,
+		Tree->GetStat(EVaelAderStat::FireDamage) * 100.0f, Tree->GetStat(EVaelAderStat::Healing) * 100.0f, Tree->GetStat(EVaelAderStat::ShotRate) * 100.0f,
+		*Slots[0].ToString(), *Slots[1].ToString(), *Slots[2].ToString());
 }
 
 void UVaelCheatManager::VaelWurzeln()

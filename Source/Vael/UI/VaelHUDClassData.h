@@ -62,7 +62,10 @@ enum class EVaelHUDAbility : uint8
 	EngIgnite,
 	EngAmmo,
 	EngWeapon,
-	EngDevice
+	EngDevice,
+
+	/** Floromant (2026-12-17): Flügelschlag of the Adernbaum, a wide leap that strews pollen */
+	WingLeap
 };
 
 /** What the small strip above the abilities shows */

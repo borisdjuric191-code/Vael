@@ -245,6 +245,11 @@ public:
 	UFUNCTION(Exec)
 	void VaelFeuerast(const FString& What = TEXT("auf"), float Value = 0.0f);
 
+	/** Floromant: her Adernbaum. "seite <id>" opens the page on a knot, "knoten <id>" selects one, "nehmen F_A3,t_E2" takes knots with
+	 *  the way to them, "zurueck" gives all back, "uebersicht" shows the whole net, "offen" / "zu" opens every knot, "punkte <n>" adds deed points, "stufe <n>" sets her level */
+	UFUNCTION(Exec)
+	void VaelAdernbaum(const FString& What = TEXT("seite"), const FString& InArg = TEXT(""));
+
 	/** Floromant: takes root or lets go, like Square */
 	UFUNCTION(Exec)
 	void VaelWurzeln();

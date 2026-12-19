@@ -11,6 +11,9 @@
 #include "EngineUtils.h"
 #include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
+#include "Components/PointLightComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Floromant/VaelFootRootsComponent.h"
 #include "Floromant/VaelGlimmDome.h"
 #include "Floromant/VaelRoseHeart.h"
@@ -70,10 +73,73 @@ void UVaelFloromantComponent::BeginPlay()
 	Keimpelz = UVaelFloromantSettings::Get()->KeimpelzMax;
 }
 
+void UVaelFloromantComponent::UpdateGateGlow(float DeltaTime)
+{
+	struct FGateGlow
+	{
+		const TCHAR* Gate;
+		const TCHAR* Bone;
+		FLinearColor Color;
+		float Speed;
+	};
+	static const FGateGlow Glows[] =
+	{
+		{ TEXT("F_gate"), TEXT("hand_l"), FLinearColor(1.0f, 0.42f, 0.1f), 11.0f },
+		{ TEXT("F_gate"), TEXT("hand_r"), FLinearColor(1.0f, 0.42f, 0.1f), 13.0f },
+		{ TEXT("W_gate"), TEXT("spine_04"), FLinearColor(0.3f, 0.62f, 1.0f), 1.6f },
+		{ TEXT("E_gate"), TEXT("foot_l"), FLinearColor(0.42f, 0.85f, 0.25f), 0.9f },
+		{ TEXT("E_gate"), TEXT("foot_r"), FLinearColor(0.42f, 0.85f, 0.25f), 1.1f },
+		{ TEXT("L_gate"), TEXT("clavicle_l"), FLinearColor(0.7f, 0.92f, 0.95f), 2.3f },
+		{ TEXT("L_gate"), TEXT("clavicle_r"), FLinearColor(0.7f, 0.92f, 0.95f), 2.7f },
+	};
+	AVaelCharacter* Character = GetCharacter();
+	USkeletalMeshComponent* Body = Character != nullptr ? Character->GetMesh() : nullptr;
+	const bool bShow = Body != nullptr && Character->IsFloromant() && !Character->IsDowned();
+	if (!bShow && GateLights.IsEmpty())
+	{
+		return;
+	}
+	if (bShow && GateLights.IsEmpty())
+	{
+		for (const FGateGlow& Glow : Glows)
+		{
+			UPointLightComponent* Light = NewObject<UPointLightComponent>(Character);
+			Light->SetupAttachment(Body, FName(Glow.Bone));
+			Light->SetLightColor(Glow.Color);
+			Light->SetAttenuationRadius(70.0f);
+			Light->SetCastShadows(false);
+			Light->SetIntensityUnits(ELightUnits::Candelas);
+			Light->SetIntensity(0.0f);
+			Light->SetVisibility(false);
+			Light->RegisterComponent();
+			GateLights.Add(Light);
+		}
+	}
+	GateGlowAge += DeltaTime;
+	const UVaelAdernbaumComponent* Tree = GetAdernbaum();
+	for (int32 Index = 0; Index < GateLights.Num() && Index < UE_ARRAY_COUNT(Glows); ++Index)
+	{
+		UPointLightComponent* Light = GateLights[Index];
+		if (Light == nullptr)
+		{
+			continue;
+		}
+		const bool bOn = bShow && Tree->IsTaken(FName(Glows[Index].Gate));
+		Light->SetVisibility(bOn);
+		if (bOn)
+		{
+			// Embers flicker fast, water and roots breathe slowly
+			const float Wave = 0.5f + 0.5f * FMath::Sin(GateGlowAge * Glows[Index].Speed + Index * 1.7f);
+			Light->SetIntensity(FMath::Lerp(2.0f, 6.0f, Wave));
+		}
+	}
+}
+
 void UVaelFloromantComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
 	WheelFlipAge += DeltaTime;
+	UpdateGateGlow(DeltaTime);
 	UpdateSeed(DeltaTime);
 
 	// Once the path is chosen it decides the form of each hand, also of the plants laid on before
@@ -652,6 +718,58 @@ FLinearColor UVaelFloromantComponent::GetBeltColor(int32 Index) const
 
 // ---------------------------------------------------------------- Helpers
 
+bool UVaelFloromantComponent::WingLeap(const FVector& AimLocation)
+{
+	AVaelCharacter* Character = GetCharacter();
+	if (Character == nullptr || Character->IsHelpless() || !Use(EVaelHUDAbility::WingLeap, 12.0f))
+	{
+		return false;
+	}
+	FVector Way = (AimLocation - Character->GetActorLocation()).GetSafeNormal2D();
+	if (Way.IsNearlyZero())
+	{
+		Way = Character->GetActorForwardVector().GetSafeNormal2D();
+	}
+	Character->SetActorRotation(Way.Rotation());
+	Character->LaunchCharacter(Way * 1500.0f + FVector(0.0f, 0.0f, 320.0f), true, true);
+
+	// Pollen where the wings beat, and again where she comes down
+	const auto Pollen = [](AVaelCharacter* Leaper, const FVector& At)
+	{
+		FVaelDebris Puff;
+		Puff.Count = 40;
+		Puff.Spread = 60.0f;
+		Puff.Speed = 260.0f;
+		Puff.Lift = 120.0f;
+		Puff.Gravity = 40.0f;
+		Puff.Drag = 2.0f;
+		Puff.Lifetime = 1.4f;
+		Puff.MinSize = 2.0f;
+		Puff.MaxSize = 5.0f;
+		Puff.Color = FLinearColor(1.0f, 0.86f, 0.35f);
+		Puff.Glow = 4.0f;
+		Puff.bLandOnGround = false;
+		AVaelDebrisBurst::Spawn(Leaper, At, Puff);
+		FVaelSpellHit Dust;
+		Dust.Damage = 4.0f;
+		Dust.Element = EVaelElement::Air;
+		Dust.Status = EVaelStatus::Slowed;
+		Dust.StatusDuration = 2.5f;
+		UVaelCombatStatics::ApplySpellHitInRadius(Leaper, At, 320.0f, Dust);
+	};
+	Pollen(Character, GetFeet());
+	FTimerHandle Landing;
+	TWeakObjectPtr<AVaelCharacter> WeakLeaper(Character);
+	GetWorld()->GetTimerManager().SetTimer(Landing, [WeakLeaper, Pollen]()
+	{
+		if (AVaelCharacter* Leaper = WeakLeaper.Get())
+		{
+			Pollen(Leaper, Leaper->GetActorLocation());
+		}
+	}, 0.55f, false);
+	return true;
+}
+
 bool UVaelFloromantComponent::Use(EVaelHUDAbility Ability, float Cost)
 {
 	AVaelCharacter* Character = GetCharacter();
@@ -712,6 +830,7 @@ float UVaelFloromantComponent::GetCooldownDuration(EVaelHUDAbility Ability) cons
 	case EVaelHUDAbility::GardenCall:	return Settings->CallCooldown;
 	case EVaelHUDAbility::RootGrip:		return Settings->GripCooldown;
 	case EVaelHUDAbility::RootLeap:		return Settings->LeapCooldown;
+	case EVaelHUDAbility::WingLeap:		return 5.0f;
 	case EVaelHUDAbility::Overgrowth:	return Settings->OvergrowthCooldown;
 	case EVaelHUDAbility::ThornWhip:	return Settings->WhipCooldown;
 	case EVaelHUDAbility::HandLeft:
@@ -1303,6 +1422,15 @@ float UVaelFloromantComponent::GetStance(bool bLeft) const
 	return FMath::Max(Hand != nullptr ? Hand->GetStance() : 0.0f, FireLimb != nullptr ? FireLimb->GetStance() : 0.0f);
 }
 
+UVaelAdernbaumComponent* UVaelFloromantComponent::GetAdernbaum() const
+{
+	if (Adernbaum == nullptr && GetOwner() != nullptr)
+	{
+		Adernbaum = NewObject<UVaelAdernbaumComponent>(GetOwner(), TEXT("Adernbaum"));
+	}
+	return Adernbaum;
+}
+
 UVaelFireLimbComponent* UVaelFloromantComponent::GetFireLimb()
 {
 	if (FireLimb == nullptr && GetOwner() != nullptr)
@@ -1372,6 +1500,21 @@ void UVaelFloromantComponent::RootTower(bool bLeft, const FVector* At, bool bPai
 	const FVector Ahead = Character->GetActorForwardVector().GetSafeNormal2D();
 	const FVector Side = FVector::CrossProduct(FVector::UpVector, Ahead) * (bLeft ? -35.0f : 35.0f);
 	const FVector Ground = At != nullptr ? *At : GroundTarget(Character->GetActorLocation() + Ahead * Settings->TowerPlantDistance + Side, Settings->TowerPlantDistance + 60.0f);
+	// Vielköpfig (option A, Boris 2026-12-18): rooted by a tower of hers that may carry another neck, the plant grows on it as that neck
+	for (const TWeakObjectPtr<AVaelPlantTower>& Standing : Towers)
+	{
+		if (Standing.IsValid() && Standing->IsStanding() && FVector::Dist2D(Standing->GetActorLocation(), Ground) <= Settings->FistGraftRange && Standing->CanGraftNeck(Plant))
+		{
+			Standing->GraftNeck(Plant, Hand->IsShadowForm());
+			Hand->PlantAway(Settings->TowerRegrowTime);
+			if (Hand->IsShadowForm())
+			{
+				PayNid(Plant->NidPerTower);
+			}
+			UE_LOG(LogVael, Log, TEXT("'%s' grows %s as a new neck"), *GetNameSafe(Character), *GetNameSafe(Plant));
+			return;
+		}
+	}
 	AVaelPlantTower* Tower = AVaelPlantTower::PlantTower(Character, Plant, Ground, Hand != nullptr && Hand->IsShadowForm());
 	if (Tower == nullptr)
 	{
@@ -1386,7 +1529,13 @@ void UVaelFloromantComponent::RootTower(bool bLeft, const FVector* At, bool bPai
 	// Only so many stand at once: the oldest withers
 	Towers.RemoveAll([](const TWeakObjectPtr<AVaelPlantTower>& Standing) { return !Standing.IsValid() || !Standing->IsStanding(); });
 	Towers.Add(Tower);
-	while (Towers.Num() > Settings->MaxTowers)
+	// Vielköpfig from "Zweiter Kopf" on: the two towers are united in one (Boris 2026-12-18)
+	int32 MaxTowers = Settings->MaxTowers;
+	if (!Settings->FistNeckNodes.IsEmpty() && GetAdernbaum() != nullptr && GetAdernbaum()->IsTaken(Settings->FistNeckNodes[0]))
+	{
+		MaxTowers = 1;
+	}
+	while (Towers.Num() > MaxTowers)
 	{
 		Towers[0]->Wither();
 		Towers.RemoveAt(0);
@@ -1509,6 +1658,12 @@ void UVaelFloromantComponent::SowSymbiosis(const FVector& At)
 	if (Left->IsRegrowing() || Right->IsRegrowing())
 	{
 		UVaelCombatTextSubsystem::PostPickup(Character, NSLOCTEXT("VaelFloromant", "Regrowing", "Der Arm wächst noch nach"), FLinearColor(FColor(158, 143, 125)));
+		return;
+	}
+	// Two plants grow into one tower only with the knot Kreuzen of her Adernbaum (2026-12-17)
+	if (!GetAdernbaum()->IsTaken(FName(TEXT("W_st0"))))
+	{
+		UVaelCombatTextSubsystem::PostPickup(Character, NSLOCTEXT("VaelFloromant", "NeedsKreuzen", "Braucht den Knoten Kreuzen im Adernbaum"), FLinearColor(FColor(158, 143, 125)));
 		return;
 	}
 	const EVaelSymbiosis Kind = VaelSymbiosis::Find(Left->GetPlant(), Right->GetPlant());
@@ -1949,36 +2104,10 @@ void UVaelFloromantComponent::PayNid(float Points)
 	}
 }
 
-int32 UVaelFloromantComponent::GetGene(const UVaelPlantArmData* Plant, int32 Tier) const
-{
-	const int32* Packed = Plant != nullptr && Tier >= 0 && Tier < 8 ? Genes.Find(Plant->GetFName()) : nullptr;
-	return Packed != nullptr ? ((*Packed >> (Tier * 4)) & 0xF) - 1 : -1;
-}
-
-bool UVaelFloromantComponent::SetGene(const UVaelPlantArmData* Plant, int32 Tier, int32 Choice)
-{
-	if (Plant == nullptr || !IsGeneTierOpen(Tier) || !Plant->GetGeneTiers().IsValidIndex(Tier)
-		|| (Choice >= 0 && !Plant->GetGeneTiers()[Tier].Options.IsValidIndex(Choice)))
-	{
-		return false;
-	}
-	int32& Packed = Genes.FindOrAdd(Plant->GetFName());
-	Packed = (Packed & ~(0xF << (Tier * 4))) | (FMath::Clamp(Choice + 1, 0, 15) << (Tier * 4));
-	UE_LOG(LogVael, Log, TEXT("'%s' takes Erbanlage %d of tier %d of %s"), *GetNameSafe(GetOwner()), Choice, Tier + 1, *Plant->GetName());
-	return true;
-}
-
-bool UVaelFloromantComponent::IsGeneTierOpen(int32 Tier) const
-{
-	const TArray<int32>& Levels = UVaelFloromantSettings::Get()->GeneTierLevels;
-	const AVaelCharacter* Character = GetCharacter();
-	return Levels.IsValidIndex(Tier) && Character != nullptr && Character->GetLevel() >= Levels[Tier];
-}
-
 bool UVaelFloromantComponent::IsHeritageLevelReached() const
 {
-	const AVaelCharacter* Character = GetCharacter();
-	return Character != nullptr && Character->GetLevel() >= UVaelFloromantSettings::Get()->HeritageLevel;
+	// Drachenerbe is the fourth knot of the Drachenweg now (Boris 2026-12-18)
+	return GetAdernbaum() != nullptr && GetAdernbaum()->IsTaken(FName(TEXT("t_E4b")));
 }
 
 bool UVaelFloromantComponent::SetHeritageAwake(EVaelSymbiosis Kind, bool bAwake, bool bForce)
@@ -2037,22 +2166,25 @@ float UVaelFloromantComponent::GetGeneScale(const UVaelPlantArmData* Plant, EVae
 	{
 		return 1.0f;
 	}
-	float Sum = 0.0f;
-	const TArray<FVaelGeneTier>& Tiers = Plant->GetGeneTiers();
-	for (int32 Tier = 0; Tier < Tiers.Num(); ++Tier)
+	// Knots of the Adernbaum: the gate Funke (fire damage), the gate Hauch (shots per second)
+	const UVaelAdernbaumComponent* Tree = GetAdernbaum();
+	if (Effect == EVaelGeneEffect::Damage)
 	{
-		const int32 Choice = GetGene(Plant, Tier);
-		if (Tiers[Tier].Options.IsValidIndex(Choice) && Tiers[Tier].Options[Choice].Effect == Effect)
+		switch (Plant->ShotElement)
 		{
-			Sum += Tiers[Tier].Options[Choice].Amount;
+		case EVaelElement::Fire:	return 1.0f + Tree->GetStat(EVaelAderStat::FireDamage);
+		case EVaelElement::Water:	return 1.0f + Tree->GetStat(EVaelAderStat::WaterDamage);
+		case EVaelElement::Air:		return 1.0f + Tree->GetStat(EVaelAderStat::AirDamage);
+		case EVaelElement::Earth:	return 1.0f + Tree->GetStat(EVaelAderStat::EarthDamage);
+		default:					return 1.0f;
 		}
 	}
-	switch (Effect)
+	if (Effect == EVaelGeneEffect::FireSpeed)
 	{
-	case EVaelGeneEffect::Damage:		return 1.0f + Sum;
-	case EVaelGeneEffect::FireSpeed:	return (FireLimb != nullptr && Plant->GetName().EndsWith(TEXT("_Glutdistel")) ? FireLimb->GetThistleInterval() : 1.0f) / (1.0f + Sum);
-	default:							return FMath::Max(0.0f, 1.0f - Sum);
+		const float Thistle = FireLimb != nullptr && Plant->GetName().EndsWith(TEXT("_Glutdistel")) ? FireLimb->GetThistleInterval() : 1.0f;
+		return Thistle / (1.0f + Tree->GetStat(EVaelAderStat::ShotRate));
 	}
+	return 1.0f;
 }
 
 float UVaelFloromantComponent::GetPlantPower(const UVaelPlantArmData* Plant) const
@@ -2071,7 +2203,9 @@ void UVaelFloromantComponent::WriteSave(FVaelSavedPlayer& Saved) const
 	Saved.WheelShadowSides = WheelShadowSides;
 	Saved.KnownPairs = KnownPairs.Array();
 	Saved.AwakePairs = AwakePairs.Array();
-	Saved.Genes = Genes;
+	Saved.AderTaken = GetAdernbaum()->GetTakenIds();
+	Saved.AderDeedPoints = GetAdernbaum()->GetDeedPoints();
+	Saved.AderSlots = GetAdernbaum()->GetSlotIds();
 	Saved.FireArtKeys.Reset();
 	if (FireLimb != nullptr)
 	{
@@ -2096,12 +2230,21 @@ void UVaelFloromantComponent::ReadSave(const FVaelSavedPlayer& Saved)
 	}
 	KnownPairs = TSet<uint8>(Saved.KnownPairs);
 	AwakePairs = TSet<uint8>(Saved.AwakePairs);
-	Genes = Saved.Genes;
+	GetAdernbaum()->SetTakenIds(Saved.AderTaken);
+	GetAdernbaum()->AddDeedPoints(Saved.AderDeedPoints - GetAdernbaum()->GetDeedPoints());
 	if (Saved.FireArtKeys.Num() == 2)
 	{
 		GetFireLimb()->SetChoices(Saved.FirePlantChoices);
-		FireLimb->SetArtKey(EVaelFireArt::Flames, static_cast<EVaelArtKey>(FMath::Min<uint8>(Saved.FireArtKeys[0], 3)));
-		FireLimb->SetArtKey(EVaelFireArt::Bark, static_cast<EVaelArtKey>(FMath::Min<uint8>(Saved.FireArtKeys[1], 3)));
+		// Saves from before the free buttons only know the two arts
+		if (Saved.AderSlots.Num() != 3)
+		{
+			FireLimb->SetArtKey(EVaelFireArt::Flames, static_cast<EVaelArtKey>(FMath::Min<uint8>(Saved.FireArtKeys[0], 3)));
+			FireLimb->SetArtKey(EVaelFireArt::Bark, static_cast<EVaelArtKey>(FMath::Min<uint8>(Saved.FireArtKeys[1], 3)));
+		}
+	}
+	if (Saved.AderSlots.Num() == 3)
+	{
+		GetAdernbaum()->SetSlotIds(Saved.AderSlots);
 	}
 }
 

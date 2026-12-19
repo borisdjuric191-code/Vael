@@ -64,11 +64,13 @@ PLANTS = {
         "vectors": {"DurchscheinFarbe": lin("ffffff")}, "sound": ("HUM", 12.0, 0.3)},
     "Dracheneibluete": {
         "region": "Wurzelforst", "folder": "Wurzelforst/Pflanzen",
-        "a": ((0.5, 1.0, -2.0), 0.45, 0.15), "glow_a": ("ff6a14", 1.0),
-        "scalars": {"Schwanken": 0.7, "SchwankTempo": 0.2, "PulsTempo": 0.14, "PulsAnteil": 0.45, "Flackern": 0.2,
+        # Neues Modell 16.12.2026 (Lava-Frost-Baum mit rosa Schuppeneiern): die Maske sucht Rosa (Rot über Grün),
+        # trifft die Eier und den rosa Hauch der Blütenblätter an ihrem Ansatz (gemessen: r-g > 0.25 = 5 % der Textur)
+        "a": ((1.0, -1.0, 0.0), 0.25, 0.1), "glow_a": ("ff9a8a", 0.35),
+        "scalars": {"Schwanken": 0.7, "SchwankTempo": 0.2, "PulsTempo": 0.14, "PulsAnteil": 0.45, "Flackern": 0.1,
                     "DurchscheinBasis": 0.12},
-        "vectors": {"DurchscheinFarbe": lin("ffe0d0"), "Toenung": lin("d6ccc8")},
-        "motes": ("SPARKS", "ff7a2a", 7.0, 1.6, 1.5, 0.5), "shadow": "Narbenei"},
+        "vectors": {"DurchscheinFarbe": lin("ffe8e4"), "Toenung": lin("d8d4d6")},
+        "motes": ("SPARKS", "ffc8b8", 7.0, 1.6, 1.5, 0.5), "shadow": "Narbenei"},
     "Wetterkerze": {
         "region": "Sturmzinnen", "folder": "Sturmzinnen/Pflanzen",
         "a": ((0.5, 1.0, -2.0), 0.36, 0.15), "glow_a": ("ff6a14", 0.5),

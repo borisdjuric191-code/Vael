@@ -60,6 +60,10 @@ public:
 	/** Triangle: leaps to the own plant nearest to the aim point */
 	bool RootLeap(const FVector& AimLocation);
 
+	/** Flügelschlag (knot E_st0 of the Adernbaum): her wings throw her far towards the aim; pollen bursts where she starts
+	 *  and where she lands and slows the enemies there */
+	bool WingLeap(const FVector& AimLocation);
+
 	/** L2 + R2, Turmruf: her towers around grow into their giant form and fire faster (rooted: through the root net, farther),
 	 *  and her own plants around act */
 	int32 Overgrow();
@@ -110,12 +114,13 @@ public:
 	void LearnPair(EVaelSymbiosis Kind) { if (Kind != EVaelSymbiosis::None) { KnownPairs.Add(static_cast<uint8>(Kind)); } }
 
 	// --- Drachenerbe (dragon heritage, Boris 2026-11-19; first called Gestalt): a pair she has grown can be awakened in the Keimgeflecht into its stronger form (the plant
-	// dragon); she may let it sleep again any time. Opens at her level UVaelFloromantSettings::HeritageLevel
+	// dragon); she may let it sleep again any time. Opens with the knot Drachenerbe (t_E2) of her Adernbaum
 
 	/** True if the pair's Gestalt is awake: fused towers of the pair grow into it */
-	bool IsHeritageAwake(EVaelSymbiosis Kind) const { return AwakePairs.Contains(static_cast<uint8>(Kind)); }
+	/** Drachenerbe in the Adernbaum wakes every dragon pair (Boris 2026-12-18: the Drachenweg crosses the elements; no single waking any more) */
+	bool IsHeritageAwake(EVaelSymbiosis Kind) const { return IsHeritageLevelReached(); }
 
-	/** True once she has grown far enough to awaken a Gestalt */
+	/** True once she has taken the knot Drachenerbe (t_E2) in her Adernbaum */
 	bool IsHeritageLevelReached() const;
 
 	/** Wakes the Gestalt of a pair or lets it sleep; false if the pair has none, is not grown yet or her level is too low.
@@ -126,24 +131,14 @@ public:
 	 *  ones first and among them those with a Gestalt */
 	void GetPlateCrosses(const UVaelPlantArmData* Plant, TArray<TPair<EVaelSymbiosis, const UVaelPlantArmData*>>& Out) const;
 
-	// --- Keimgeflecht (Boris 2026-11-04): per plant and tier she takes one of its Erbanlagen into her
-
-	/** The option taken in a tier of a plant, -1 if none yet */
-	int32 GetGene(const UVaelPlantArmData* Plant, int32 Tier) const;
-
-	/** Takes an option of a tier (she may change it any time, like the Book of the Dead); -1 lets the tier go. False if the tier is not open */
-	bool SetGene(const UVaelPlantArmData* Plant, int32 Tier, int32 Choice);
-
-	/** True once she has grown far enough for a tier (her level, UVaelFloromantSettings::GeneTierLevels) */
-	bool IsGeneTierOpen(int32 Tier) const;
-
-	/** What her Erbanlagen of a plant do together for one effect: 1 = unchanged (damage 1.15, Saft cost 0.8, time between shots 0.87 …) */
+	/** What her tree does to a plant for one effect: 1 = unchanged. The Erbanlagen of the Keimgeflecht are gone (Boris 2026-12-17:
+	 *  the Adernbaum replaces it); so far only the Glutdistel's "feuert immer schneller" acts here */
 	float GetGeneScale(const UVaelPlantArmData* Plant, EVaelGeneEffect Effect) const;
 
-	/** Her hand power for this plant: the rooted power times its Erbanlagen for damage */
+	/** Her hand power for this plant */
 	float GetPlantPower(const UVaelPlantArmData* Plant) const;
 
-	/** The plants of the wheel, known pairs and Erbanlagen into the save of her player slot and back */
+	/** The plants of the wheel, known pairs and her Adernbaum into the save of her player slot and back */
 	void WriteSave(struct FVaelSavedPlayer& Saved) const;
 	void ReadSave(const struct FVaelSavedPlayer& Saved);
 
@@ -176,6 +171,9 @@ public:
 	/** The fire limb of her tree: Flammenwerfer and Glutrinde (made when first asked for) */
 	class UVaelFireLimbComponent* GetFireLimb();
 	class UVaelFireLimbComponent* FindFireLimb() const { return FireLimb.Get(); }
+
+	/** Her Adernbaum: the knots she has taken (made when first asked for) */
+	class UVaelAdernbaumComponent* GetAdernbaum() const;
 
 	/** How far a shield hand is raised before the face, 0 to 1 */
 	float GetShieldStance(bool bLeft) const;
@@ -309,6 +307,17 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<class UVaelFireLimbComponent> FireLimb;
 
+	UPROPERTY(Transient)
+	mutable TObjectPtr<class UVaelAdernbaumComponent> Adernbaum;
+
+	/** Small lights on her body for the gates of the Adernbaum she has woken (2026-12-17): Funke the hands, Quelle the chest,
+	 *  Wurzelgrund the feet, Hauch the shoulders */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UPointLightComponent>> GateLights;
+
+	void UpdateGateGlow(float DeltaTime);
+	float GateGlowAge = 0.0f;
+
 	/** The two hands, made when first needed */
 	UPROPERTY(Transient)
 	TObjectPtr<UVaelPlantArmComponent> LeftHand;
@@ -332,9 +341,6 @@ private:
 
 	/** Pairs whose Gestalt she has awakened */
 	TSet<uint8> AwakePairs;
-
-	/** Erbanlagen by plant asset name: the option of each tier in 4 bits (tier 0 lowest), stored as option + 1, 0 = none */
-	TMap<FName, int32> Genes;
 
 	/** Fills the wheel up to the unlocked places */
 	void EnsureWheel() const;

@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Floromant/VaelPlant.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "AbilitySystemComponent.h"
 #include "Combat/VaelAttributeSet.h"
 #include "Combat/VaelCombatStatics.h"
@@ -191,7 +192,8 @@ AVaelPlant* AVaelPlant::GrowPlant(UVaelPlantData* InData, AVaelCharacter* InGard
 	Plant->Gardener = InGardener;
 	Plant->bShadow = bInShadow;
 	Plant->GroundZ = GroundLocation.Z;
-	Plant->StartingHealth = InData->Health;
+	// The Taublatt of her Adernbaum gives her plants more life
+	Plant->StartingHealth = InData->Health * (1.0f + UVaelAdernbaumComponent::StatOf(InGardener, EVaelAderStat::PlantLife));
 	Plant->FinishSpawning(SpawnTransform);
 
 	UE_LOG(LogVael, Log, TEXT("'%s' grows %s"), *GetNameSafe(InGardener), *InData->GetName(bInShadow).ToString());

@@ -1919,7 +1919,7 @@ void AVaelHUD::DrawMenuTabs(const AVaelPlayerController* PlayerController, float
 		{ EVaelMenuPage::Quests, LOCTEXT("TabQuests", "AUFTRÄGE") },
 		{ EVaelMenuPage::Compendium, LOCTEXT("TabCompendium", "KOMPENDIUM") },
 		{ EVaelMenuPage::Inventory, LOCTEXT("TabInventory", "INVENTAR") },
-		bFloromant ? TPair<EVaelMenuPage, FText>(EVaelMenuPage::Keimgeflecht, LOCTEXT("TabKeim", "KEIMGEFLECHT"))
+		bFloromant ? TPair<EVaelMenuPage, FText>(EVaelMenuPage::Keimgeflecht, LOCTEXT("TabKeim", "HERBARIUM"))
 			: bEngineer ? TPair<EVaelMenuPage, FText>(EVaelMenuPage::Werkrolle, LOCTEXT("TabWerkrolle", "WERKROLLE"))
 			: TPair<EVaelMenuPage, FText>(EVaelMenuPage::Formulas, LOCTEXT("TabFormulas", "FORMELN")),
 	};

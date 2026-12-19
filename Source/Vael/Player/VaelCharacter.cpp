@@ -29,6 +29,7 @@
 #include "Floromant/VaelFairyWingsComponent.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "Engineer/VaelEngineerComponent.h"
 #include "Combat/VaelCravingComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -374,6 +375,7 @@ void AVaelCharacter::SetHero(EVaelHeroClass InClass, bool bFemale)
 	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetMaxManaAttribute(), MaxMana);
 	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetManaAttribute(), MaxMana);
 	SetManaRegen(bFloromant ? FloromantSettings->SaftPerSecond : MageManaRegen);
+	ApplyAderStats();
 
 	UE_LOG(LogVael, Log, TEXT("'%s' plays the %s"), *GetNameSafe(this), bFloromant ? TEXT("Floromant") : bMage ? TEXT("mage") : TEXT("engineer"));
 	ApplyFigure(FigureHeight, FigureBuild);
@@ -1359,6 +1361,26 @@ int32 AVaelCharacter::GetPlayerNumber() const
 	return VaelController != nullptr ? VaelController->GetPlayerSlot() + 1 : 1;
 }
 
+void AVaelCharacter::ApplyAderStats()
+{
+	UAbilitySystemComponent* AbilitySystem = GetAbilitySystemComponent();
+	if (AbilitySystem == nullptr)
+	{
+		return;
+	}
+	const UVaelAdernbaumComponent* Tree = IsFloromant() && Floromant != nullptr ? Floromant->GetAdernbaum() : nullptr;
+	const float NewHealth = StartingHealth + (Tree != nullptr ? Tree->GetStat(EVaelAderStat::Health) : 0.0f);
+	const float NewMana = (IsFloromant() ? UVaelFloromantSettings::Get()->MaxSaft : StartingMana) + (Tree != nullptr ? Tree->GetStat(EVaelAderStat::Saft) : 0.0f);
+
+	// What was gained comes at once, what was lost only cuts off the top
+	const float OldHealth = GetMaxHealth();
+	const float OldMana = GetMaxMana();
+	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetMaxHealthAttribute(), NewHealth);
+	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetHealthAttribute(), GetHealth() <= 0.0f ? 0.0f : FMath::Clamp(GetHealth() + FMath::Max(NewHealth - OldHealth, 0.0f), 0.0f, NewHealth));
+	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetMaxManaAttribute(), NewMana);
+	AbilitySystem->SetNumericAttributeBase(UVaelAttributeSet::GetManaAttribute(), FMath::Clamp(GetMana() + FMath::Max(NewMana - OldMana, 0.0f), 0.0f, NewMana));
+}
+
 void AVaelCharacter::SetObserving(bool bInObserving)
 {
 	bObserving = bInObserving && !bDowned;
@@ -1500,18 +1522,22 @@ float AVaelCharacter::GetExperienceFraction() const
 void AVaelCharacter::AddExperience(float Amount)
 {
 	Experience += FMath::Max(Amount, 0.0f);
-	while (Experience >= GetExperienceForNextLevel())
+	while (Level < MaxLevel && Experience >= GetExperienceForNextLevel())
 	{
 		Experience -= GetExperienceForNextLevel();
 		++Level;
 		UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelPlayers", "LevelUp", "Spieler {0} erreicht Stufe {1}"), GetPlayerNumber(), Level), FText::GetEmpty(), FLinearColor(FColor(232, 205, 140)), 3.0f);
 		UVaelSaveSubsystem::RequestSave(this);
 	}
+	if (Level >= MaxLevel)
+	{
+		Experience = 0.0f;
+	}
 }
 
 void AVaelCharacter::RestoreLevel(int32 InLevel, float InExperience)
 {
-	Level = FMath::Max(InLevel, 1);
+	Level = FMath::Clamp(InLevel, 1, MaxLevel);
 	Experience = FMath::Max(InExperience, 0.0f);
 }
 

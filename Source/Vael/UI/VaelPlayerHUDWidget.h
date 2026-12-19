@@ -171,6 +171,9 @@ private:
 	/** A button with an art of the fire limb on it shows the art; false if it keeps its own work */
 	static bool ShowFireArt(const class UVaelFloromantComponent* Floromant, EVaelArtKey Key, FSlotState& State, float& Total);
 
+	/** The knot of the Adernbaum on a free button (2026-12-17); returns the knot so a case can show its own look */
+	static FName ShowSlot(const class UVaelFloromantComponent* Floromant, EVaelArtKey Key, FSlotState& State, float& Total);
+
 	struct FStripEntry
 	{
 		FLinearColor Color = FLinearColor::White;

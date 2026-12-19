@@ -387,6 +387,9 @@ public:
 
 	/** Returns the seeds and plants of the Floromant **/
 	UVaelFloromantComponent* GetFloromant() const { return Floromant.Get(); }
+
+	/** Most life and Saft follow the class and the knots taken in the Adernbaum; what she has rises or falls with them */
+	void ApplyAderStats();
 	UVaelEngineerComponent* GetEngineer() const { return Engineer.Get(); }
 	class UVaelCravingComponent* GetCraving() const { return Craving.Get(); }
 
@@ -469,6 +472,9 @@ private:
 	int32 Level = 1;
 	float Experience = 0.0f;
 	EVaelPath Path = EVaelPath::None;
+
+	/** Highest level (Adernbaum Entwurf 5, Boris 2026-12-17): the story ends around 75; endless Adernstufen past 100 come later */
+	static constexpr int32 MaxLevel = 100;
 
 	/** Experience the next level needs */
 	float GetExperienceForNextLevel() const { return 100.0f + 60.0f * (Level - 1); }

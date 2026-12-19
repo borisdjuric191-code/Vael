@@ -61,14 +61,18 @@ public:
 
 	/** Fire plants that have bloomed, and which steps of the limb are open with them */
 	int32 GetBloomedPlants() const;
+	/** True if one of the two arts is taken in the Adernbaum (Flammenwerfer F_A3, Glutrinde F_S3) */
 	bool IsOpen() const;
-	bool AreBoonsOpen() const;
-	bool IsMasterOpen() const;
+	bool IsArtOpen(EVaelFireArt Art) const;
+
+	/** A knot of the fire limb is taken in her Adernbaum (F_A7 Weissglut, F_A9 Brandspur, F_A11 and F_S11 masters …) */
+	bool HasKnot(const TCHAR* Id) const;
 
 	/** Opens everything for a look (cheat VaelFeuerast) */
 	void SetForced(bool bInForced) { bForced = bInForced; }
 
-	EVaelArtKey GetArtKey(EVaelFireArt Art) const { return Keys[static_cast<int32>(Art)]; }
+	/** The button an art lies on; the buttons are kept by the Adernbaum (its knots F_A3, F_S3) */
+	EVaelArtKey GetArtKey(EVaelFireArt Art) const;
 
 	/** Lays an art on a button; the other art leaves it */
 	void SetArtKey(EVaelFireArt Art, EVaelArtKey Key);
@@ -148,7 +152,6 @@ private:
 	bool CanUse(float Cost) const;
 	void AddSaft(float Amount) const;
 
-	EVaelArtKey Keys[2] = { EVaelArtKey::None, EVaelArtKey::None };
 	bool bForced = false;
 	TMap<FName, uint8> Choices;
 

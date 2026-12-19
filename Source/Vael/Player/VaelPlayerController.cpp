@@ -40,6 +40,7 @@
 #include "Player/VaelHeroSubsystem.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelPlantArmData.h"
 #include "Save/VaelSaveSubsystem.h"
@@ -237,7 +238,12 @@ void AVaelPlayerController::SetupInputComponent()
 			EnhancedInputComponent->BindAction(EngWeaponAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnEngWeapon);
 			EnhancedInputComponent->BindAction(EngIgniteAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnEngIgnite);
 			EnhancedInputComponent->BindAction(EngFieldAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnEngField);
-			EnhancedInputComponent->BindAction(RiseAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnRise, true);
+			EnhancedInputComponent->BindAction(RiseAction, ETriggerEvent::Triggered, this, &AVaelPlayerController::OnRise, true);
+			EnhancedInputComponent->BindAction(SlotTriangleAction, ETriggerEvent::Started, this, &AVaelPlayerController::OnSlotTriangle, true);
+			EnhancedInputComponent->BindAction(SlotTriangleAction, ETriggerEvent::Completed, this, &AVaelPlayerController::OnSlotTriangle, false);
+			EnhancedInputComponent->BindAction(SlotTriangleAction, ETriggerEvent::Canceled, this, &AVaelPlayerController::OnSlotTriangle, false);
+			EnhancedInputComponent->BindAction(FloSpyglassAction, ETriggerEvent::Triggered, this, &AVaelPlayerController::OnSpyglassRaised);
+			EnhancedInputComponent->BindAction(FloSpyglassAction, ETriggerEvent::Completed, this, &AVaelPlayerController::OnSpyglassLowered);
 			EnhancedInputComponent->BindAction(RiseAction, ETriggerEvent::Completed, this, &AVaelPlayerController::OnRise, false);
 		}
 		else
@@ -536,9 +542,23 @@ void AVaelPlayerController::CreateFloromantInput()
 	SwapHold->bIsOneShot = true;
 	Context->MapKey(SwapAction, EKeys::Gamepad_DPad_Up).Triggers.Add(SwapHold);
 
-	// Turning the medallion of the picked plant to its other form (Boris 2026-11-04): Triangle tapped, 3 on the keyboard
+	// Turning the medallion of the picked plant to its other form: L3 tapped, 4 on the keyboard (Boris 2026-12-17: Triangle is a free
+	// button of the Adernbaum now); held, L3 raises the spyglass
 	FlipMedallionAction = CreateAction(TEXT("IA_Flo_Medaillon"));
-	Context->MapKey(FlipMedallionAction, EKeys::Three).Triggers.Add(NewObject<UInputTriggerPressed>(Context));
+	Context->MapKey(FlipMedallionAction, EKeys::Four).Triggers.Add(NewObject<UInputTriggerPressed>(Context));
+	UInputTriggerTap* MedallionTap = NewObject<UInputTriggerTap>(Context);
+	MedallionTap->TapReleaseTimeThreshold = 0.3f;
+	Context->MapKey(FlipMedallionAction, EKeys::Gamepad_LeftThumbstick).Triggers.Add(MedallionTap);
+	FloSpyglassAction = CreateAction(TEXT("IA_Flo_Fernrohr"));
+	UInputTriggerHold* SpyglassHold = NewObject<UInputTriggerHold>(Context);
+	SpyglassHold->HoldTimeThreshold = 0.3f;
+	SpyglassHold->bIsOneShot = false;
+	Context->MapKey(FloSpyglassAction, EKeys::Gamepad_LeftThumbstick).Triggers.Add(SpyglassHold);
+
+	// Triangle and 3: the third free button
+	SlotTriangleAction = CreateAction(TEXT("IA_Flo_Dreieck"));
+	Context->MapKey(SlotTriangleAction, EKeys::Gamepad_FaceButton_Top);
+	Context->MapKey(SlotTriangleAction, EKeys::Three);
 	Context->MapKey(BeltUpAction, EKeys::MouseScrollUp).Triggers.Add(NewObject<UInputTriggerPressed>(Context));
 
 	BeltDownAction = CreateAction(TEXT("IA_Flo_GuertelRunter"));
@@ -562,10 +582,11 @@ void AVaelPlayerController::CreateFloromantInput()
 	Context->MapKey(PutRightAction, EKeys::Gamepad_DPad_Right);
 	Context->MapKey(PutRightAction, EKeys::Two);
 
-	// Reloading with Keimpelz: Triangle or R held a little longer (Boris 2026-11-04); tapped, Triangle turns the medallion and R
-	// changes the plants of both hands
+	// Reloading with Keimpelz: R3 or R held a little longer (Boris 2026-12-17, the Keimpelz ring of the HUD sits at R3); tapped, R3
+	// rises and R changes the plants of both hands
 	ReloadAction = CreateAction(TEXT("IA_Flo_Nachladen"));
-	for (const FKey& ReloadKey : { EKeys::Gamepad_FaceButton_Top, EKeys::R })
+	RiseAction = CreateAction(TEXT("IA_Flo_Steigen"));
+	for (const FKey& ReloadKey : { EKeys::Gamepad_RightThumbstick, EKeys::R })
 	{
 		UInputTriggerHold* ReloadHold = NewObject<UInputTriggerHold>(Context);
 		ReloadHold->HoldTimeThreshold = 0.5f;
@@ -574,7 +595,7 @@ void AVaelPlayerController::CreateFloromantInput()
 
 		UInputTriggerTap* Tap = NewObject<UInputTriggerTap>(Context);
 		Tap->TapReleaseTimeThreshold = 0.3f;
-		Context->MapKey(ReloadKey == EKeys::R ? SwapAction : FlipMedallionAction, ReloadKey).Triggers.Add(Tap);
+		Context->MapKey(ReloadKey == EKeys::R ? SwapAction.Get() : RiseAction.Get(), ReloadKey).Triggers.Add(Tap);
 	}
 
 	// Dodge on Circle and Shift; holding Circle still leaves co-op (shared controls). Rooted, the dodge dives through the roots to
@@ -593,16 +614,13 @@ void AVaelPlayerController::CreateFloromantInput()
 	HerbariumAction->bTriggerWhenPaused = true;
 	Context->MapKey(HerbariumAction, EKeys::Tab);
 
-	// Rising high: pressing the right stick (R3), Left Ctrl on the keyboard
-	RiseAction = CreateAction(TEXT("IA_Flo_Steigen"));
-	Context->MapKey(RiseAction, EKeys::Gamepad_RightThumbstick);
-	Context->MapKey(RiseAction, EKeys::LeftControl);
+	// Rising high: tapping the right stick (R3, mapped above beside the reload), Left Ctrl on the keyboard
+	Context->MapKey(RiseAction, EKeys::LeftControl).Triggers.Add(NewObject<UInputTriggerPressed>(Context));
 
 	// The menu on Options / Menu and Escape (the Floromant has no grimoire; its plant book comes later), spyglass on L3 and V,
 	// use what is close by with G (on the gamepad Cross does it outside of fights)
 	Context->MapKey(GrimoireAction, EKeys::Gamepad_Special_Right);
 	Context->MapKey(GrimoireAction, EKeys::Escape);
-	Context->MapKey(SpyglassAction, EKeys::Gamepad_LeftThumbstick);
 	Context->MapKey(SpyglassAction, EKeys::V);
 	Context->MapKey(InteractAction, EKeys::G);
 }
@@ -1409,7 +1427,8 @@ void AVaelPlayerController::OnCrossStarted()
 		return;
 	}
 
-	// Outside of fights the button uses what is close by (on the gamepad, like the earth button of the mage), and held it sows
+	// Outside of fights the button uses what is close by (on the gamepad, like the earth button of the mage). Sowing is gone from it
+	// (Boris 2026-12-17): seeds go only into the beds of the Refugium, out there plants grow by themselves or from the Keimpelz
 	if (!IsInFight())
 	{
 		if (GetInputGlyphs() != EVaelInputGlyphs::Keyboard)
@@ -1421,22 +1440,11 @@ void AVaelPlayerController::OnCrossStarted()
 				return;
 			}
 		}
-		if (CanStartSowing())
-		{
-			bCrossUses = true;
-			SowHoldStart = GetWorld()->GetTimeSeconds();
-			bSowHoldDeferred = false;
-			return;
-		}
 	}
 
 	// The Kreuzschuss: the hands stop firing and grow together while it charges
 	UpdateFacing();
-	if (UseArtKey(EVaelArtKey::Cross, true))
-	{
-		return;
-	}
-	VaelCharacter->GetFloromant()->StartCross();
+	PressSlot(EVaelArtKey::Cross, true);
 }
 
 void AVaelPlayerController::OnCrossEnded()
@@ -1452,15 +1460,15 @@ void AVaelPlayerController::OnCrossEnded()
 		if (bWasSowTap && Crosser != nullptr && Crosser->IsFloromant() && !Crosser->GetFloromant()->GetFireLimb()->GetArtOn(EVaelArtKey::Cross).IsSet())
 		{
 			UpdateFacing();
-			Crosser->GetFloromant()->StartCross();
-			Crosser->GetFloromant()->ReleaseCross();
+			PressSlot(EVaelArtKey::Cross, true);
+			PressSlot(EVaelArtKey::Cross, false);
 		}
 		return;
 	}
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !UseArtKey(EVaelArtKey::Cross, false))
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant())
 	{
-		VaelCharacter->GetFloromant()->ReleaseCross();
+		PressSlot(EVaelArtKey::Cross, false);
 	}
 }
 
@@ -1476,15 +1484,74 @@ void AVaelPlayerController::OnSwapHands()
 void AVaelPlayerController::OnRoot()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !UseArtKey(EVaelArtKey::Square, true))
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant())
 	{
-		VaelCharacter->GetFloromant()->ToggleRoot();
+		PressSlot(EVaelArtKey::Square, true);
 	}
 }
 
 void AVaelPlayerController::OnRootReleased()
 {
-	UseArtKey(EVaelArtKey::Square, false);
+	PressSlot(EVaelArtKey::Square, false);
+}
+
+void AVaelPlayerController::OnSlotTriangle(bool bDown)
+{
+	PressSlot(EVaelArtKey::Triangle, bDown);
+}
+
+bool AVaelPlayerController::PressSlot(EVaelArtKey Key, bool bDown)
+{
+	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
+	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant() || (bDown && VaelCharacter->IsHelpless()))
+	{
+		return false;
+	}
+	UVaelFloromantComponent* Floromant = VaelCharacter->GetFloromant();
+	const FName Knot = Floromant->GetAdernbaum()->GetSlot(Key);
+	if (Knot.IsNone())
+	{
+		return false;
+	}
+	if (Knot == TEXT("F_A3") || Knot == TEXT("F_S3"))
+	{
+		return UseArtKey(Key, bDown);
+	}
+	// The Kreuzschuss charges while held
+	if (Knot == TEXT("kreuzschuss"))
+	{
+		if (bDown)
+		{
+			UpdateFacing();
+			Floromant->StartCross();
+		}
+		else
+		{
+			Floromant->ReleaseCross();
+		}
+		return true;
+	}
+	if (!bDown)
+	{
+		return true;
+	}
+	if (Knot == TEXT("F_st0"))
+	{
+		Floromant->ToggleRoot();
+	}
+	else if (Knot == TEXT("F_st1"))
+	{
+		Floromant->RootGrip(GetFloromantAim());
+	}
+	else if (Knot == TEXT("F_st2"))
+	{
+		Floromant->RootLeap(GetFloromantAim());
+	}
+	else if (Knot == TEXT("E_st0"))
+	{
+		Floromant->WingLeap(GetFloromantAim());
+	}
+	return true;
 }
 
 bool AVaelPlayerController::UseArtKey(EVaelArtKey Key, bool bDown) const
@@ -1660,7 +1727,7 @@ void AVaelPlayerController::OnPageBelt(int32 Step)
 void AVaelPlayerController::OnFlipMedallion()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant() && !UseArtKey(EVaelArtKey::Triangle, true))
+	if (VaelCharacter != nullptr && VaelCharacter->IsFloromant())
 	{
 		VaelCharacter->GetFloromant()->FlipWheel();
 	}
@@ -2645,7 +2712,7 @@ void AVaelPlayerController::OnMenuNavigateSide(const FInputActionValue& Value)
 	{
 		return;
 	}
-	if (MenuPage == EVaelMenuPage::Keimgeflecht)
+	if (MenuPage == EVaelMenuPage::Keimgeflecht || MenuPage == EVaelMenuPage::Adernbaum)
 	{
 		const double Now = FPlatformTime::Seconds();
 		if (NextNavigateTime > 0.0 && Now < NextNavigateTime)
@@ -2653,7 +2720,14 @@ void AVaelPlayerController::OnMenuNavigateSide(const FInputActionValue& Value)
 			return;
 		}
 		NextNavigateTime = Now + (NextNavigateTime > 0.0 ? MenuRepeatInterval : MenuRepeatDelay);
-		NavigateKeimgeflecht(Direction > 0.0f ? 1 : -1, 0);
+		if (MenuPage == EVaelMenuPage::Adernbaum)
+		{
+			NavigateAst(Direction > 0.0f ? 1 : -1, 0);
+		}
+		else
+		{
+			NavigateKeimgeflecht(Direction > 0.0f ? 1 : -1, 0);
+		}
 		return;
 	}
 
@@ -2682,6 +2756,11 @@ void AVaelPlayerController::OnMenuBag()
 	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Keimgeflecht)
 	{
 		KeimCursor.bShadowSide = !KeimCursor.bShadowSide;
+	}
+	// In the Adernbaum it gives the chosen knot back
+	if (bGrimoireOpen && MenuPage == EVaelMenuPage::Adernbaum)
+	{
+		ReleaseAst();
 	}
 }
 
@@ -3086,67 +3165,133 @@ TArray<EVaelMenuPage> AVaelPlayerController::GetPageRing() const
 
 void AVaelPlayerController::NavigateAst(int32 Right, int32 Down)
 {
+	// The nearest knot in that direction; straight ahead counts more than off to the side. The net's y points down on screen
+	const int32 Count = UVaelAdernbaumComponent::Num();
 	FVaelAstCursor& C = AstCursor;
-	const int32 NumPlants = UVaelFloromantSettings::Get()->FireLimbPlants.Num();
-	if (Down != 0)
+	C.Knot = FMath::Clamp(C.Knot, 0, Count - 1);
+	const FVector2D Way = FVector2D(Right, Down).GetSafeNormal();
+	if (Way.IsNearlyZero())
 	{
-		// The last bud has no arm and nothing to choose yet
-		const int32 Row = FMath::Clamp(C.Row + Down, 0, 2);
-		C.Row = Row == 1 && C.Bud >= NumPlants ? (Down > 0 ? 2 : 0) : Row;
 		return;
 	}
-	if (C.Row == 0)
+	const FVaelAderNodeDef& From = UVaelAdernbaumComponent::Node(C.Knot);
+	int32 Best = INDEX_NONE;
+	float BestScore = TNumericLimits<float>::Max();
+	for (int32 Index = 0; Index < Count; ++Index)
 	{
-		C.Bud = FMath::Clamp(C.Bud + Right, 0, NumPlants);
+		const FVaelAderNodeDef& To = UVaelAdernbaumComponent::Node(Index);
+		const FVector2D Delta(To.X - From.X, To.Y - From.Y);
+		const float Distance = Delta.Size();
+		if (Index == C.Knot || Distance < 1.0f)
+		{
+			continue;
+		}
+		const float Cos = FVector2D::DotProduct(Delta / Distance, Way);
+		if (Cos < 0.45f)
+		{
+			continue;
+		}
+		// Neighbours in the net are a little nearer than they look
+		const bool bLinked = UVaelAdernbaumComponent::Neighbours(C.Knot).Contains(Index);
+		const float Score = Distance * (1.0f + 2.5f * (1.0f - Cos)) * (bLinked ? 0.8f : 1.0f);
+		if (Score < BestScore)
+		{
+			BestScore = Score;
+			Best = Index;
+		}
 	}
-	else
+	if (Best != INDEX_NONE)
 	{
-		int32& Side = C.Row == 1 ? C.Option : C.Card;
-		Side = FMath::Clamp(Side + Right, 0, 1);
+		C.Knot = Best;
+	}
+}
+
+void AVaelPlayerController::SelectAst(FName Knot)
+{
+	const int32 Index = UVaelAdernbaumComponent::Find(Knot);
+	if (Index != INDEX_NONE)
+	{
+		AstCursor.Knot = Index;
 	}
 }
 
 bool AVaelPlayerController::ConfirmAst()
 {
 	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
-	UVaelFireLimbComponent* Limb = VaelCharacter != nullptr && VaelCharacter->IsFloromant() ? VaelCharacter->GetFloromant()->GetFireLimb() : nullptr;
-	if (Limb == nullptr)
+	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant())
 	{
 		return false;
 	}
-	FVaelAstCursor& C = AstCursor;
+	UVaelAdernbaumComponent* Tree = VaelCharacter->GetFloromant()->GetAdernbaum();
+	UVaelFireLimbComponent* Limb = VaelCharacter->GetFloromant()->GetFireLimb();
 	const FLinearColor Grey(FColor(158, 143, 125));
-	const TArray<FName>& Plants = UVaelFloromantSettings::Get()->FireLimbPlants;
-	if (C.Row < 2)
+	const FLinearColor Gold(FColor(232, 205, 140));
+	const int32 Knot = AstCursor.Knot;
+	const FVaelAderNodeDef& Def = UVaelAdernbaumComponent::Node(Knot);
+	if (Tree->IsTaken(Knot))
 	{
-		if (!Plants.IsValidIndex(C.Bud))
+		// A taken plant turns its choice; a taken art moves to the next button
+		if (Def.Type == EVaelAderType::Plant && Def.Plant != nullptr && Def.ChoiceA != nullptr)
 		{
-			return false;
-		}
-		if (!Limb->IsPlantOpen(Plants[C.Bud]))
-		{
-			UVaelNoticeSubsystem::Post(this, NSLOCTEXT("VaelAst", "BudShut", "Diese Knospe öffnet sich, wenn die Pflanze im Garten geblüht hat"), FText::GetEmpty(), Grey, 2.5f);
-			return false;
-		}
-		if (C.Row == 0)
-		{
-			C.Row = 1;
+			const FName Plant(Def.Plant);
+			if (UVaelFireLimbComponent::GetChoiceText(Plant, 0).IsEmpty())
+			{
+				UVaelNoticeSubsystem::Post(this, NSLOCTEXT("VaelAst", "ChoiceNotBuilt", "Die Wahl dieser Pflanze ist noch nicht gebaut"), FText::GetEmpty(), Grey, 2.0f);
+				return false;
+			}
+			Limb->SetChoice(Plant, Limb->GetChoice(Plant) == 1 ? 2 : 1);
+			UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelAst", "Chosen", "{0}: {1}"), FText::FromString(Def.Name),
+				UVaelFireLimbComponent::GetChoiceText(Plant, Limb->GetChoice(Plant) - 1)), FText::GetEmpty(), Gold, 2.0f);
+			UVaelSaveSubsystem::RequestSave(this);
 			return true;
 		}
-		Limb->SetChoice(Plants[C.Bud], C.Option + 1);
-		UVaelSaveSubsystem::RequestSave(this);
-		return true;
-	}
-	if (!Limb->IsOpen())
-	{
-		UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelAst", "ArtShut", "Dafür müssen {0} Feuerpflanzen geblüht haben"), UVaelFloromantSettings::Get()->LimbPlantsForArt), FText::GetEmpty(), Grey, 2.5f);
+		// A taken deed moves to the next button: Cross, Square, Triangle, none
+		if (UVaelAdernbaumComponent::IsActiveKnot(Knot))
+		{
+			Limb->StopFlames();
+			const EVaelArtKey Key = Tree->CycleSlot(Def.Id);
+			const FText Where = Key == EVaelArtKey::None ? NSLOCTEXT("VaelAst", "OffKey", "auf keiner Taste")
+				: FText::Format(NSLOCTEXT("VaelAst", "OnKeyNotice", "liegt auf {0}"), GetArtKeyLetter(Key, GetInputGlyphs()));
+			UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelAst", "Placed", "{0}: {1}"), FText::FromString(Def.Name), Where), FText::GetEmpty(), Gold, 2.0f);
+			UVaelSaveSubsystem::RequestSave(this);
+			return true;
+		}
 		return false;
 	}
-	// The flames are held, so they lie on Cross or Square; Triangle only knows a tap beside its reload, right for the bark
-	const EVaelFireArt Art = static_cast<EVaelFireArt>(C.Card);
-	const EVaelArtKey First = Art == EVaelFireArt::Flames ? EVaelArtKey::Cross : EVaelArtKey::Triangle;
-	const EVaelArtKey Now = Limb->GetArtKey(Art);
-	Limb->SetArtKey(Art, Now == EVaelArtKey::None ? First : Now == First ? EVaelArtKey::Square : EVaelArtKey::None);
+	FText Reason;
+	if (!Tree->Take(Knot, &Reason))
+	{
+		UVaelNoticeSubsystem::Post(this, Reason.IsEmpty() ? NSLOCTEXT("VaelAst", "CannotTake", "Dieser Knoten lässt sich nicht nehmen") : Reason, FText::GetEmpty(), Grey, 2.5f);
+		return false;
+	}
+	// A new deed lies on a free button at once (the tree does that); say which
+	const EVaelArtKey NewKey = Tree->GetKeyOf(Def.Id);
+	if (NewKey != EVaelArtKey::None)
+	{
+		UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelAst", "NewOnKey", "{0} liegt auf {1}"), FText::FromString(Def.Name), GetArtKeyLetter(NewKey, GetInputGlyphs())), FText::GetEmpty(), Gold, 2.0f);
+	}
+	UVaelSaveSubsystem::RequestSave(this);
+	return true;
+}
+
+bool AVaelPlayerController::ReleaseAst()
+{
+	const AVaelCharacter* VaelCharacter = GetPawn<AVaelCharacter>();
+	if (VaelCharacter == nullptr || !VaelCharacter->IsFloromant())
+	{
+		return false;
+	}
+	UVaelAdernbaumComponent* Tree = VaelCharacter->GetFloromant()->GetAdernbaum();
+	FText Reason;
+	if (!Tree->Release(AstCursor.Knot, &Reason))
+	{
+		if (!Reason.IsEmpty())
+		{
+			UVaelNoticeSubsystem::Post(this, Reason, FText::GetEmpty(), FLinearColor(FColor(158, 143, 125)), 2.0f);
+		}
+		return false;
+	}
+	VaelCharacter->GetFloromant()->GetFireLimb()->StopFlames();
 	UVaelSaveSubsystem::RequestSave(this);
 	return true;
 }
@@ -3206,30 +3351,16 @@ void AVaelPlayerController::NavigateKeimgeflecht(int32 Right, int32 Down)
 		}
 		if (Right > 0)
 		{
-			C.Zone = EVaelKeimZone::Genes;
-			C.Tier = 0;
-			C.Option = 0;
+			C.Zone = EVaelKeimZone::Crosses;
+			C.Cross = 0;
 			break;
 		}
 		C.Capsule = FMath::Clamp(C.Capsule + Down, 0, KeimCapsules - 1);
 		break;
 	case EVaelKeimZone::Genes:
-		// The tiers stand one under the other on the tree, the two Erbanlagen of a tier left and right of the stem
-		if (Right < 0 && C.Option == 0)
-		{
-			C.Zone = EVaelKeimZone::Wheel;
-			C.Capsule = FMath::Clamp(C.Tier * 3, 0, KeimCapsules - 1);
-			break;
-		}
-		// Down from the last tier onto the crosses at the foot of the plate
-		if (Down > 0 && C.Tier >= 2)
-		{
-			C.Zone = EVaelKeimZone::Crosses;
-			C.Cross = 0;
-			break;
-		}
-		C.Option = FMath::Clamp(C.Option + Right, 0, 1);
-		C.Tier = FMath::Clamp(C.Tier + Down, 0, 2);
+		// The Erbanlagen are gone (2026-12-17); the plate shows the plant's knot of the Adernbaum instead
+		C.Zone = EVaelKeimZone::Crosses;
+		C.Cross = 0;
 		break;
 	case EVaelKeimZone::Crosses:
 	{
@@ -3237,13 +3368,6 @@ void AVaelPlayerController::NavigateKeimgeflecht(int32 Right, int32 Down)
 		TArray<TPair<EVaelSymbiosis, const UVaelPlantArmData*>> Crosses;
 		Floromant->GetPlateCrosses(Floromant->GetCatalogPlant(C.PlatePlant), Crosses);
 		const int32 Shown = FMath::Min(Crosses.Num(), KeimShownCrosses);
-		if (Down < 0)
-		{
-			C.Zone = EVaelKeimZone::Genes;
-			C.Tier = 2;
-			C.Option = C.Cross < Shown / 2 ? 0 : 1;
-			break;
-		}
 		if (Right < 0 && C.Cross == 0)
 		{
 			C.Zone = EVaelKeimZone::Wheel;
@@ -3313,23 +3437,7 @@ bool AVaelPlayerController::ConfirmKeimgeflecht()
 		UVaelSaveSubsystem::RequestSave(this);
 		return true;
 	case EVaelKeimZone::Genes:
-	{
-		const UVaelPlantArmData* Plant = Floromant->GetCatalogPlant(C.PlatePlant);
-		if (Plant == nullptr)
-		{
-			return false;
-		}
-		if (!Floromant->IsGeneTierOpen(C.Tier))
-		{
-			UVaelNoticeSubsystem::Post(this, NSLOCTEXT("VaelKeim", "TierClosed", "Diese Stufe ist noch nicht gewachsen"), FText::GetEmpty(), Grey, 2.0f);
-			return false;
-		}
-		// Taking the same Erbanlage again lets it go
-		const int32 Choice = Floromant->GetGene(Plant, C.Tier) == C.Option ? -1 : C.Option;
-		Floromant->SetGene(Plant, C.Tier, Choice);
-		UVaelSaveSubsystem::RequestSave(this);
-		return true;
-	}
+		return false;
 	case EVaelKeimZone::Crosses:
 	{
 		// Let the dragon heritage of a grown pair bloom, or rest again
@@ -3362,8 +3470,7 @@ bool AVaelPlayerController::ConfirmKeimgeflecht()
 		}
 		else
 		{
-			UVaelNoticeSubsystem::Post(this, FText::Format(NSLOCTEXT("VaelKeim", "HeritageLevel", "Das Drachenerbe erblüht erst ab Stufe {0}"), UVaelFloromantSettings::Get()->HeritageLevel),
-				FText::GetEmpty(), Grey, 2.0f);
+			UVaelNoticeSubsystem::Post(this, NSLOCTEXT("VaelKeim", "HeritageKnot", "Das Drachenerbe erblüht erst mit seinem Knoten im Adernbaum"), FText::GetEmpty(), Grey, 2.0f);
 			return false;
 		}
 		UVaelSaveSubsystem::RequestSave(this);

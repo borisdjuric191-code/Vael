@@ -13,6 +13,7 @@
 #include "Fonts/FontMeasure.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "Floromant/VaelFloromantSettings.h"
 #include "Floromant/VaelPlantArmComponent.h"
 #include "Floromant/VaelPlantArmData.h"
@@ -193,6 +194,30 @@ bool UVaelPlayerHUDWidget::ShowFireArt(const UVaelFloromantComponent* Floromant,
 		Total = Limb->HasBark() ? 1.0f : UVaelFloromantSettings::Get()->BarkCooldown;
 	}
 	return true;
+}
+
+FName UVaelPlayerHUDWidget::ShowSlot(const UVaelFloromantComponent* Floromant, EVaelArtKey Key, FSlotState& State, float& Total)
+{
+	const FName Knot = Floromant != nullptr ? Floromant->GetAdernbaum()->GetSlot(Key) : NAME_None;
+	if (Knot.IsNone())
+	{
+		State.bDim = true;
+		State.bNoSeconds = true;
+		return Knot;
+	}
+	const int32 Index = UVaelAdernbaumComponent::Find(Knot);
+	State.Name = FText::FromString(UVaelAdernbaumComponent::Node(Index).Name);
+	if (Knot == TEXT("F_st0"))
+	{
+		State.bLit = Floromant->IsRooted();
+	}
+	else if (Knot == TEXT("F_st1") || Knot == TEXT("F_st2") || Knot == TEXT("E_st0"))
+	{
+		const EVaelHUDAbility Ability = Knot == TEXT("F_st1") ? EVaelHUDAbility::RootGrip : Knot == TEXT("F_st2") ? EVaelHUDAbility::RootLeap : EVaelHUDAbility::WingLeap;
+		State.CooldownLeft = Floromant->GetCooldownLeft(Ability);
+		Total = Floromant->GetCooldownDuration(Ability);
+	}
+	return Knot;
 }
 
 void UVaelPlayerHUDWidget::SetPlayer(AVaelPlayerController* InPlayer)
@@ -741,6 +766,12 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			{
 				break;
 			}
+			// Triangle is a free button now; while it is empty it still shows how the reload on R3 stands
+			if (Floromant != nullptr && !Floromant->GetAdernbaum()->GetSlot(EVaelArtKey::Triangle).IsNone())
+			{
+				ShowSlot(Floromant, EVaelArtKey::Triangle, State, Total);
+				break;
+			}
 			// Lights while a hand lacks shots and the pelt can fill it; the wipe runs while the stalks draw the moss in
 			const UVaelPlantArmComponent* Hands[] = { Floromant != nullptr ? Floromant->FindHand(true) : nullptr, Floromant != nullptr ? Floromant->FindHand(false) : nullptr };
 			for (const UVaelPlantArmComponent* Hand : Hands)
@@ -763,6 +794,11 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 			{
 				break;
 			}
+			if (ShowSlot(Floromant, EVaelArtKey::Cross, State, Total) != TEXT("kreuzschuss"))
+			{
+				break;
+			}
+			State.Name = FText::GetEmpty();
 			// The pair the two hands would grow: its name once she has grown it, else a question
 			const UVaelPlantArmComponent* Left = Floromant != nullptr ? Floromant->FindHand(true) : nullptr;
 			const UVaelPlantArmComponent* Right = Floromant != nullptr ? Floromant->FindHand(false) : nullptr;
@@ -780,7 +816,7 @@ void UVaelPlayerHUDWidget::NativeTick(const FGeometry& MyGeometry, float InDelta
 		case EVaelHUDAbility::Root:
 			if (!ShowFireArt(Floromant, EVaelArtKey::Square, State, Total))
 			{
-				State.bLit = Floromant != nullptr && Floromant->IsRooted();
+				ShowSlot(Floromant, EVaelArtKey::Square, State, Total);
 			}
 			break;
 		case EVaelHUDAbility::EngFire:

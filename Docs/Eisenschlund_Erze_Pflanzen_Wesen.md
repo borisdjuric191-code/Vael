@@ -416,3 +416,25 @@ Nach dem entschiedenen Design oben („Maden“, „Madenwirt“, „Maden-Rüst
   - Die leuchtenden Tropfen (`AVaelCaveDrips`) schwellen unter der Spitze an, reißen an einem Faden ab und landen als zitternder Klumpen.
   - Cheat: `VaelGallert <Farbe>`
 - Bericht mit Bildern: `Docs/Nachtbericht_2026-12-02b.md`
+
+## Pflanzen des Eisenschlunds (entschieden 16. Dezember 2026, Boris und Team)
+
+Keine neuen Arten: 13 Pflanzen aus den drei früheren Regionen wachsen im Erzboden zu Kristall-Mischformen. Das Erz bestimmt das Element (Ausnahme Kernerz: es behält das Element und verstärkt nur). Ergebnis: Feuer 4, Wasser 2, Erde 4, Luft 3. Aufbau: 8 Paare Licht/Schatten, 1 nur Licht, 1 nur Schatten, 3 Naturpflanzen.
+
+| Herkunft | Pflanze | Erz | Element |
+|---|---|---|---|
+| Aschenmark | Glimmklee (häufig, Paar) | Rosteisen | Erde |
+| Aschenmark | Funkenmohn (besonders, Paar) | Funkenerz | Feuer |
+| Aschenmark | Hainschössling (legendär, Paar) | Rippenspat | Erde |
+| Aschenmark | Laternenglocke (Natur) | Salzspat | Wasser |
+| Wurzelforst | Harzkolben / Pechkolben (häufig) | Schwefelkies | Feuer |
+| Wurzelforst | Honigkanne / Schlundkanne (besonders) | Siechglas | Wasser |
+| Wurzelforst | Dracheneiblüte / Narbenei (legendär) | Blutzinnober | Feuer |
+| Wurzelforst | Goldzwirn (Natur) | Drahtsilber | Luft |
+| Sturmzinnen | Glasurblüte / Scherbenblüte (häufig) | Rosteisen | Erde |
+| Sturmzinnen | Firnglut (selten, nur Licht) | Funkenerz | Feuer |
+| Sturmzinnen | Sturmauge / Nidauge (legendär) | Kobaltblüte | Luft |
+| Sturmzinnen | Pfauenfächer (Natur) | Drahtsilber | Luft |
+| Kernerz | Schlundweide (nur Schatten) | Kernerz | Erde |
+
+Grünspan bleibt frei als Reserve. Die Namen der Mischformen sind noch offen (Beispiel: Eisenklee).

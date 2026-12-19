@@ -47,7 +47,7 @@ struct FVaelSavedPlayer
 	UPROPERTY()
 	float Experience = 0.0f;
 
-	/** Floromant (2026-11-04): the plants on her wheel by asset path, the medallion sides, the pairs she has grown, her Erbanlagen */
+	/** Floromant (2026-11-04): the plants on her wheel by asset path, the medallion sides, the pairs she has grown, her Adernbaum */
 	UPROPERTY()
 	TArray<FSoftObjectPath> WheelPlants;
 
@@ -61,8 +61,16 @@ struct FVaelSavedPlayer
 	UPROPERTY()
 	TArray<uint8> AwakePairs;
 
+	/** Her Adernbaum (2026-12-17): the knots she has taken by id, and the points from deeds */
 	UPROPERTY()
-	TMap<FName, int32> Genes;
+	TArray<FName> AderTaken;
+
+	/** The knots on Cross, Square and Triangle (2026-12-17) */
+	UPROPERTY()
+	TArray<FName> AderSlots;
+
+	UPROPERTY()
+	int32 AderDeedPoints = 0;
 
 	/** The buttons the two arts of the fire limb lie on (2026-12-13): Flammenwerfer, Glutrinde, as EVaelArtKey */
 	UPROPERTY()

@@ -19,6 +19,8 @@
 #include "Floromant/VaelFireLimb.h"
 #include "Nature/VaelHarvestable.h"
 #include "UI/VaelCombatTextSubsystem.h"
+#include "Floromant/VaelAdernbaum.h"
+#include "Player/VaelCharacter.h"
 #include "Vael.h"
 #include "Creatures/VaelPoisonPuddle.h"
 #include "World/VaelAtmosphere.h"
@@ -265,12 +267,27 @@ bool UVaelCombatStatics::ApplyHit(AActor* Attacker, AActor* Target, const FVaelS
 	return true;
 }
 
-void UVaelCombatStatics::DealDamage(AActor* Attacker, AActor* Target, float Damage, EVaelElement Element, float ReactionMultiplier)
+void UVaelCombatStatics::DealDamage(AActor* Attacker, AActor* Target, float InDamage, EVaelElement Element, float ReactionMultiplier)
 {
 	UAbilitySystemComponent* TargetAbilitySystem = GetAbilitySystem(Target);
+	float Damage = InDamage;
 	if (TargetAbilitySystem == nullptr || Damage <= 0.0f)
 	{
 		return;
+	}
+
+	// The Adernbaum of a Floromant hit by an enemy: now and then the hit misses her (Luft), fire and earth hurt less
+	const AVaelCharacter* Floromant = Cast<AVaelCharacter>(Target);
+	const UVaelAdernbaumComponent* Tree = Floromant != nullptr && Floromant->IsFloromant() ? UVaelAdernbaumComponent::Of(Floromant) : nullptr;
+	const AVaelCharacterBase* Hitter = Cast<AVaelCharacterBase>(Attacker);
+	if (Tree != nullptr && Attacker != Target && (Hitter == nullptr || !Hitter->IsOnPlayerSide()))
+	{
+		if (FMath::FRand() < Tree->GetStat(EVaelAderStat::Dodge))
+		{
+			UVaelCombatTextSubsystem::PostReaction(Target, NSLOCTEXT("VaelCombat", "Dodged", "Ausgewichen"));
+			return;
+		}
+		Damage *= 1.0f - FMath::Clamp(Element == EVaelElement::Fire ? Tree->GetStat(EVaelAderStat::FireResist) : Element == EVaelElement::Earth ? Tree->GetStat(EVaelAderStat::EarthResist) : 0.0f, 0.0f, 0.75f);
 	}
 
 	UAbilitySystemComponent* SourceAbilitySystem = GetSourceAbilitySystem(Attacker, TargetAbilitySystem);

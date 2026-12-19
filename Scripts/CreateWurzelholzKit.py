@@ -7,6 +7,9 @@
 #   cracks and where vertex colour G asks for it
 # - Veins: vertex colour B glows in Leuchtfarbe, partly in Akzentfarbe (the partner plant), pulsing slowly
 # - Wuchs: grows from the base (UV 1 "Verlauf" X) like the stalks
+# - Element (Boris 2026-12-18), all off by default: Rindenwahl swaps the pine bark for an element bark (Elementrinde and
+#   Elementrelief, by default the Glutrinde), Glutrisse lets its cracks smoulder in Glutfarbe, Reif lays rime on the up side,
+#   Naesse makes the wood dark and wet
 #
 # Run with the editor closed:
 #   UnrealEditor-Cmd.exe Vael.uproject -run=pythonscript -script="C:/Projekte/Vael/Scripts/CreateWurzelholzKit.py"
@@ -20,7 +23,10 @@ BARK = "/Game/Megaplant_Library/Tree_Dead_Pine/Textures/T_Tree_Dead_Pine_tiling_
 BARK_NAH = "/Game/Megaplant_Library/Tree_Dead_Pine/Textures/T_Tree_Dead_Pine_tiling_NAH"
 MESHES = ["SM_Wurzelholz_Schaedel", "SM_Wurzelholz_Kiefer", "SM_Wurzelholz_Strang_1", "SM_Wurzelholz_Strang_2",
           "SM_Wurzelholz_Strang_3", "SM_Wurzelholz_Faser"]
-VERSION = 2.6
+VERSION = 3.2
+# The element bark (Boris 2026-12-18): each dragon's wood leans towards its element, the fire dragon's towards the Glutrinde
+ELEMENT_BARK = "/Game/Vael/Characters/Floromant/Glutrinde/T_Glutrinde_A_D"
+ELEMENT_RELIEF = "/Game/Vael/Characters/Floromant/Glutrinde/T_Glutrinde_A_N"
 # Size of the moss patches in the world (scale of the noise per cm)
 g_noise_scale = 0.03
 
@@ -171,6 +177,9 @@ def build_material():
     material.set_editor_property("two_sided", True)
     material.set_editor_property("opacity_mask_clip_value", 0.5)
     material.set_editor_property("used_with_spline_meshes", True)
+    # The dragons bend their spline meshes every frame, which writes no motion vectors: without this TSR drags the old frames
+    # behind them as smears (Boris 2026-12-18)
+    material.set_editor_property("has_pixel_animation", True)
 
     g = Graph(material)
     g.scalar("KitVersion", VERSION, 14)
@@ -182,8 +191,23 @@ def build_material():
     nah = g.node(unreal.MaterialExpressionTextureSample, 11, texture=unreal.load_asset(BARK_NAH),
                  sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_VIRTUAL_MASKS)
     g.link(uv, nah, "UVs")
-    bark_rgb = g.mask(bark, 10)
-    wood = g.mul(9, bark_rgb, g.vector("Rindenton", (1.05, 0.82, 0.58), 10))
+    pine_rgb = g.mask(bark, 10)
+    # The element bark in its place, as much as Rindenwahl says
+    choice = g.scalar("Rindenwahl", 0.0, 11)
+    element_uv = g.mul(12, g.node(unreal.MaterialExpressionTextureCoordinate, 13, coordinate_index=0), g.scalar("Elementkachelung", 1.0, 13))
+    element_bark = g.node(unreal.MaterialExpressionTextureSampleParameter2D, 11, parameter_name="Elementrinde", texture=unreal.load_asset(ELEMENT_BARK))
+    g.link(element_uv, element_bark, "UVs")
+    relief_texture = unreal.load_asset(ELEMENT_RELIEF)
+    relief_is_normal = relief_texture.get_editor_property("compression_settings") == unreal.TextureCompressionSettings.TC_NORMALMAP
+    element_relief = g.node(unreal.MaterialExpressionTextureSampleParameter2D, 11, parameter_name="Elementrelief", texture=relief_texture,
+                            sampler_type=unreal.MaterialSamplerType.SAMPLERTYPE_NORMAL if relief_is_normal else unreal.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    g.link(element_uv, element_relief, "UVs")
+    element_rgb = g.mask(element_bark, 10)
+    bark_rgb = g.lerp(pine_rgb, element_rgb, choice, 9)
+    wood = g.mul(8, bark_rgb, g.vector("Rindenton", (1.05, 0.82, 0.58), 9))
+    # Wet wood: darker, as water darkens bark
+    wet = g.scalar("Naesse", 0.0, 9)
+    wood = g.lerp(wood, g.mul(8, wood, g.const(0.55, 9)), wet, 7)
 
     # Moss: more on the up side, in the colour of the plant's moss, grainy with the bark
     # Moss (G) and veins (B) come as vertex colour (UV channel 2 is taken over as the lightmap channel)
@@ -203,7 +227,29 @@ def build_material():
     bark_grey = g.grey(bark_rgb, 9)
     moss_colour = g.mul(7, g.mul(8, bark_grey, g.const(2.2, 9)), g.vector("Moosfarbe", (0.2, 0.36, 0.05), 9))
     light = g.lerp(wood, moss_colour, moss_mask, 5)
+    # Rime on the faces that look up, grainy with the bark
+    rime = g.mul(5, g.saturate(g.mul(6, g.sub(7, up, g.const(0.2, 8)), g.const(2.0, 7)), 6), g.scalar("Reif", 0.0, 6))
+    rime = g.mul(4, rime, g.add(5, g.const(0.55, 6), g.mul(6, g.grey(bark_rgb, 7), g.const(0.8, 7))))
+    light = g.lerp(light, g.vector("Reiffarbe", (0.86, 0.93, 1.0), 5), g.saturate(rime, 4), 3)
 
+    # Hinted scales (Boris 2026-12-18, water dragon): rows of round fish scales over the bark, each shaded from its root to
+    # its rim with a pale edge, mixed in by Schuppen
+    scale_uv = g.mul(12, g.node(unreal.MaterialExpressionTextureCoordinate, 13, coordinate_index=0), g.node(unreal.MaterialExpressionConstant2Vector, 13, r=6.0, g=10.0))
+    scale_v = g.mask(scale_uv, 11, r=False, g=True, b=False)
+    scale_row = g.one(unreal.MaterialExpressionFloor, 10, scale_v)
+    scale_u = g.add(10, g.mask(scale_uv, 11, r=True, g=False, b=False), g.mul(11, scale_row, g.const(0.5, 12)))
+    cell_u = g.sub(9, g.one(unreal.MaterialExpressionFrac, 10, scale_u), g.const(0.5, 10))
+    cell_v = g.mul(9, g.one(unreal.MaterialExpressionFrac, 10, scale_v), g.const(1.3, 10))
+    cell_len = g.node(unreal.MaterialExpressionLength, 8)
+    g.link(g.append(cell_u, cell_v, 8), cell_len)
+    scale_rim = g.sub(7, g.const(1.0, 8), g.saturate(g.mul(8, g.one(unreal.MaterialExpressionAbs, 9, g.sub(10, cell_len, g.const(0.62, 11))), g.const(12.0, 9)), 8))
+    scale_shade = g.add(7, g.const(0.75, 8), g.mul(8, g.saturate(g.sub(9, g.const(1.0, 10), cell_len), 9), g.const(0.5, 9)))
+    scale_amount = g.scalar("Schuppen", 0.0, 7)
+    scaled = g.add(5, g.mul(6, light, scale_shade), g.mul(6, g.mul(7, scale_rim, g.const(0.35, 8)), g.vector("Schuppenrand", (0.45, 0.85, 0.9), 7)))
+    light = g.lerp(light, scaled, scale_amount, 4)
+    # Grey ash on the high ridges of the bark (charred wood)
+    ridge = g.saturate(g.mul(5, g.sub(6, g.mask(nah, 7, r=True, g=False, b=False, output="A"), g.const(0.55, 7)), g.const(4.0, 6)), 4)
+    light = g.lerp(light, g.mul(4, g.grey(bark_rgb, 5), g.vector("Aschefarbe", (0.55, 0.53, 0.5), 5)), g.mul(3, ridge, g.scalar("Asche", 0.0, 4)), 3)
     # The violet shadow form, as on the stalks
     shadow = g.scalar("Schatten", 0.0, 6)
     shadow_tone = g.mul(5, g.mul(6, g.grey(light, 7), g.vector("Schattenton", (0.48, 0.28, 0.70), 7)), g.const(1.6, 6))
@@ -227,6 +273,15 @@ def build_material():
     ramp2 = g.mul(10, ramp, ramp)
     flash = g.mul(4, g.mul(5, vein_colour, g.mul(6, ramp2, ramp2)), g.mul(5, g.scalar("Aufleuchten", 0.0, 6), g.const(8.0, 6)))
     emissive = g.add(3, glow, flash)
+    # Smouldering cracks: the dark grooves of the bark glow in Glutfarbe, in patches that breathe slowly
+    # Embers deep in the cracks of the bark (Boris 2026-12-18: no flecks on top, the glow shimmers out from between the wood):
+    # the height of the bark relief says where the grooves are, large slow patches say which grooves smoulder
+    groove = g.saturate(g.mul(9, g.sub(10, g.scalar("Glutschwelle", 0.3, 11), height), g.const(10.0, 10)), 8)
+    ember_patches = g.node(unreal.MaterialExpressionNoise, 10, scale=0.012, levels=2, output_min=0.0, output_max=1.0, quality=1)
+    patch_mask = g.saturate(g.mul(8, g.sub(9, ember_patches, g.const(0.35, 10)), g.const(2.5, 9)), 7)
+    ember_breath = g.add(7, g.const(0.65, 8), g.mul(8, g.one(unreal.MaterialExpressionSine, 9, g.add(10, g.mul(11, time, g.const(1.1, 12)), g.mul(11, ember_patches, g.const(8.0, 12)))), g.const(0.35, 9)))
+    embers = g.mul(5, g.mul(6, g.mul(7, g.mul(8, groove, groove), patch_mask), ember_breath), g.mul(6, g.vector("Glutfarbe", (1.0, 0.22, 0.03), 7), g.scalar("Glutrisse", 0.0, 7)))
+    emissive = g.add(2, emissive, embers)
 
     # Growing from the base to the tip
     grow = g.mul(5, g.scalar("Wuchs", 1.0, 6), g.const(1.06, 6))
@@ -255,13 +310,15 @@ def build_material():
     normal_xy = g.mul(8, g.sub(9, g.mask(nah, 10, r=True, g=True, b=False), g.const(0.5, 10)), g.mul(9, g.const(2.0, 10), g.scalar("Rindenrelief", 2.2, 10)))
     derive = g.node(unreal.MaterialExpressionDeriveNormalZ, 7)
     g.link(normal_xy, derive, "InXY")
-    occlusion = g.mask(nah, 6, r=False, g=False, b=True)
+    element_normal = g.mask(element_relief, 7) if relief_is_normal else g.node(unreal.MaterialExpressionConstant3Vector, 7, constant=unreal.LinearColor(0.0, 0.0, 1.0, 1.0))
+    derive = g.lerp(derive, element_normal, choice, 6)
+    occlusion = g.lerp(g.mask(nah, 6, r=False, g=False, b=True), g.const(1.0, 6), choice, 5)
 
     library.connect_material_property(albedo, "", unreal.MaterialProperty.MP_BASE_COLOR)
     library.connect_material_property(derive, "", unreal.MaterialProperty.MP_NORMAL)
     library.connect_material_property(occlusion, "", unreal.MaterialProperty.MP_AMBIENT_OCCLUSION)
     library.connect_material_property(g.const(0.0, 2), "", unreal.MaterialProperty.MP_METALLIC)
-    library.connect_material_property(g.scalar("Rauheit", 0.85, 2), "", unreal.MaterialProperty.MP_ROUGHNESS)
+    library.connect_material_property(g.lerp(g.scalar("Rauheit", 0.85, 3), g.const(0.25, 3), wet, 2), "", unreal.MaterialProperty.MP_ROUGHNESS)
     library.connect_material_property(emissive, "", unreal.MaterialProperty.MP_EMISSIVE_COLOR)
     library.connect_material_property(opacity, "", unreal.MaterialProperty.MP_OPACITY_MASK)
     library.connect_material_property(offset, "", unreal.MaterialProperty.MP_WORLD_POSITION_OFFSET)

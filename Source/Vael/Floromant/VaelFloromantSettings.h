@@ -441,14 +441,6 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Plant Arms", meta = (ClampMin = 1, ClampMax = 8))
 	int32 HandWheelSlots = 4;
 
-	/** Her level from which each tier of Erbanlagen opens in the Keimgeflecht (placeholders until Boris decides) */
-	UPROPERTY(config, EditAnywhere, Category="Keimgeflecht")
-	TArray<int32> GeneTierLevels = { 1, 6, 12 };
-
-	/** Her level from which she can let the Drachenerbe of a grown pair bloom (plant dragon) in the Keimgeflecht; placeholder */
-	UPROPERTY(config, EditAnywhere, Category="Keimgeflecht", meta = (ClampMin = 1))
-	int32 HeritageLevel = 15;
-
 	/** Walking speed while a hand fires: the Floromant lands and braces itself */
 	UPROPERTY(config, EditAnywhere, Category="Plant Arms", meta = (ClampMin = 0, ClampMax = 1))
 	float FiringMoveSpeedScale = 0.45f;
@@ -579,6 +571,113 @@ public:
 	UPROPERTY(config, EditAnywhere, Category="Towers", meta = (ClampMin = 0.2, ClampMax = 0.9))
 	float HookHeadHeight = 0.55f;
 
+	/** Turm-Baukasten (Boris 2026-12-18): towers of root wood whose head is a Dornenfaust, many plant heads of normal size pressed
+	 *  together into one fist that keeps the drumfire; wooden claws close round it at rest and spread open in a fight */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	TArray<FName> FistTowerPlants = { TEXT("Glutdistel") };
+
+	/** Heads in the fist of a young tower (the Vielköpfig path grows more later) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 3, ClampMax = 20))
+	int32 FistHeads = 16;
+
+	/** Root wood strands that twist up into the neck of a young tower */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1, ClampMax = 4))
+	int32 FistStrands = 3;
+
+	/** Radius of the ball the heads are pressed into, cm */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 5))
+	float FistRadius = 24.0f;
+
+	/** Size of the heads in the fist against a head on a stalk */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0.5))
+	float FistHeadScale = 1.5f;
+
+	/** The root wood neck of a fist tower is laid thinner than a dragon's, so the fist stays the biggest thing */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0.2))
+	float FistNeckSlim = 0.7f;
+
+	/** Wooden claws round the fist */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0, ClampMax = 10))
+	int32 FistClaws = 6;
+
+	/** Young tower (Boris 2026-12-18): before the fist grows the tower is a small thin arm of root wood carrying a single head */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1, ClampMax = 4))
+	int32 FistYoungStrands = 1;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1, ClampMax = 5))
+	int32 FistYoungHeads = 1;
+
+	/** Height of the young tower against a grown one */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0.2, ClampMax = 1))
+	float FistYoungSize = 0.6f;
+
+	/** How thin the young arm is laid against the grown neck */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0.1, ClampMax = 1))
+	float FistYoungSlim = 0.55f;
+
+	/** Adernbaum knots that grow the young arm into the Dornenfaust: the first of each tower path (Boris 2026-12-18: the fist is stage 1 of all three) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	TArray<FName> FistGrownNodes = { TEXT("t_F0"), TEXT("t_E0"), TEXT("t_W0") };
+
+	/** Test switch: every fist tower is grown at once */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	bool bFistAlwaysGrown = false;
+
+	/** Vielköpfig (Boris 2026-12-18): these knots let a tower carry as many necks as FistNeckCaps says ("Zweiter Kopf" 2, "Drei Köpfe" 3,
+	 *  "Nachwachsen" 5). Each further neck grows from the plant in her other hand, rooted at a tower that stands (option A) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	TArray<FName> FistNeckNodes = { TEXT("t_F2"), TEXT("t_F4"), TEXT("t_F4b") };
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	TArray<int32> FistNeckCaps = { 2, 3, 5 };
+
+	/** From the first of FistNeckNodes on only one tower stands, the two are united in it (Boris 2026-12-18); it stands this much longer */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1))
+	float FistOneTowerLifeScale = 2.0f;
+
+	/** How close to a standing tower she must root the plant of her hand for it to grow as a new neck there, cm */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 50))
+	float FistGraftRange = 600.0f;
+
+	/** Drachenweg stage 2 ("Schuppen und Kiefer"): the single head hits this much harder, against the two necks of Vielköpfig */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	FName FistDragonNode = TEXT("t_E2");
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1))
+	float FistDragonDamage = 2.0f;
+
+	/** Drachenweg stage 3 ("Holzschädel"): the dragon skull of root wood closes over the fist */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist")
+	FName FistSkullNode = TEXT("t_E4");
+
+	/** Size of the wooden jaw and skull round the fist (1 = as big as a dragon head on a 2 m tower) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0.1))
+	float FistJawScale = 1.1f;
+
+	/** The grown dragon stands this much bigger than the tower it broke out of (Boris 2026-12-18: the last stage must feel like a big upgrade) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1))
+	float DragonSizeScale = 1.8f;
+
+	/** Test switch: with bFistAlwaysGrown the tower grows this many necks of its own plant at once */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 1, ClampMax = 5))
+	int32 FistTestNecks = 1;
+
+	/** Degrees between the necks of a many-necked tower, fanned out round the look */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 5, ClampMax = 80))
+	float FistNeckSpread = 34.0f;
+
+	/** Heads in each fist once there are several necks */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 3, ClampMax = 20))
+	int32 FistHeadsPerNeck = 10;
+
+	/** Wooden claws round each fist once there are several necks */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0, ClampMax = 10))
+	int32 FistClawsPerNeck = 4;
+
+	/** Size of each fist once there are several necks */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Fist", meta = (ClampMin = 0.3, ClampMax = 1))
+	float FistMultiScale = 0.85f;
+
 	UPROPERTY(config, EditAnywhere, Category="Towers", meta = (ClampMin = 0, ClampMax = 1))
 	float HookHeadReach = 0.72f;
 
@@ -658,6 +757,92 @@ public:
 	 *  and the trail of burning ground it leaves: seconds between two fires, their radius, seconds they burn, damage per second */
 	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0.3))
 	float DragonSunSeconds = 1.6f;
+
+	/** Sturmgrasdrache (Boris 2026-12-18): each wing beat sends two whirlwinds out from both sides, which wander inwards and
+	 *  drag the enemies together; over fire they turn into fire whirls. Damage per second, radius and wandering speed (cm),
+	 *  seconds they last, pull speed (cm/s), and how far apart they start */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonWhirlDamagePerSecond = 10.0f;
+
+	/** Erddrache (Boris 2026-12-18): this much bigger than the other dragons, but sunk into the earth by this share of its height;
+	 *  roots, their reach (cm), how long a touch holds, the bite from below (damage, seconds held after it) and the pause between bites */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 1))
+	float DragonEarthSize = 1.7f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0, ClampMax = 0.9))
+	float DragonEarthSink = 0.55f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 3, ClampMax = 16))
+	int32 DragonEarthRoots = 12;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 200))
+	float DragonEarthRootReach = 1100.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0.1))
+	float DragonEarthHoldSeconds = 1.2f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonEarthBiteDamage = 45.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonEarthBiteStun = 1.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonEarthBitePause = 2.5f;
+
+	/** Frostdrache: seconds in its frost breath until an enemy freezes (a wet one at once) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonFrostFreezeAfter = 0.6f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonFrostFreezeSeconds = 2.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonFrostSlowSeconds = 2.5f;
+
+	/** Frostdrache: the decal of hoarfrost on the ground along where its breath touches it (parameter Deckung fades it) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon")
+	TSoftObjectPtr<UMaterialInterface> DragonFrostFilmMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Effects/Eis/M_Vael_Frostfilm.M_Vael_Frostfilm")));
+
+	/** Frostdrache: seconds a frost film lies on the ground */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 1))
+	float DragonFrostFilmSeconds = 6.0f;
+
+	/** Frostdrache: the dense, frosted ice the stones of its frost turn to where the breath comes down */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon")
+	TSoftObjectPtr<UMaterialInterface> DragonIceMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Effects/Eis/M_Vael_Eiskristall.M_Vael_Eiskristall")));
+
+	/** Erddrache: the stone grown into its neck and skull */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon")
+	TSoftObjectPtr<UStaticMesh> DragonStoneMesh = TSoftObjectPtr<UStaticMesh>(FSoftObjectPath(TEXT("/Game/Megascans/3D_Assets/HovsBeachRock/SM_HovsBeachRock.SM_HovsBeachRock")));
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 50))
+	float DragonWhirlRadius = 190.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonWhirlSpeed = 240.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0.5))
+	float DragonWhirlSeconds = 3.5f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonWhirlPull = 520.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonWhirlSpread = 260.0f;
+
+	/** The other beat: a blast of air ahead that throws enemies back, with the cutting blades in it. Reach (cm), half angle (degrees), damage, knockback (cm/s) */
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 100))
+	float DragonBlastReach = 750.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 5, ClampMax = 90))
+	float DragonBlastAngle = 35.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonBlastDamage = 8.0f;
+
+	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
+	float DragonBlastKnockback = 650.0f;
 
 	UPROPERTY(config, EditAnywhere, Category="Towers|Dragon", meta = (ClampMin = 0))
 	float DragonSunDamagePerSecond = 45.0f;

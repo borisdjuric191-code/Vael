@@ -1,13 +1,14 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-// A limb of the Adernbaum, the tree of the Floromant (Boris 2026-12-13): the plants hang as buds from the limb and open once they
-// have bloomed in the garden; enough of them open the two arts of the limb, then their boons, then the master of her way. Each
-// bloomed plant takes one of two improvements. So far there is the fire limb. The fixed picture T_Ast_Feuer is drawn by
-// Vael_Quellen/Skilltree/Werkzeug/spiel_ast.html in design pixels of 1920 x 1080; the places here and there belong together.
+// The Adernbaum of the Floromant as a net (Boris 2026-12-17: it replaces the Keimgeflecht). All 396 knots of the design page
+// Vael_Quellen/Skilltree/Entwurf5 in their circle: the start in the middle, fire up, water left, earth down, air right. The view
+// follows the selection; the panel on the right tells what the knot does and why it is shut. A painted HUD from Tripo will cover
+// this net later, so it stays plain: lines, discs, rings and the round plant pictures of the herbarium.
 
 #include "UI/VaelHUD.h"
 #include "Engine/Canvas.h"
 #include "Engine/Texture2D.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "Floromant/VaelFireLimb.h"
 #include "Floromant/VaelFloromantComponent.h"
 #include "Floromant/VaelFloromantSettings.h"
@@ -24,260 +25,338 @@ namespace
 		return FLinearColor(FColor(R, G, B, A));
 	}
 
-	struct FAstMaster
+	/** Size of a knot in the units of the net, as on the design page */
+	float KnotSize(EVaelAderType Type)
 	{
-		FText Name;
-		FText Text;
-	};
+		switch (Type)
+		{
+		case EVaelAderType::Start:			return 36.0f;
+		case EVaelAderType::Small:			return 9.0f;
+		case EVaelAderType::OreSmall:		return 10.0f;
+		case EVaelAderType::Mid:			return 13.0f;
+		case EVaelAderType::Gate:			return 20.0f;
+		case EVaelAderType::Stem:			return 17.0f;
+		case EVaelAderType::Cup:			return 21.0f;
+		case EVaelAderType::Cross:			return 22.0f;
+		case EVaelAderType::CrossMaster:	return 23.0f;
+		case EVaelAderType::Plant:			return 17.0f;
+		case EVaelAderType::TowerRoot:		return 23.0f;
+		case EVaelAderType::Key:			return 27.0f;
+		case EVaelAderType::Boon:			return 17.0f;
+		case EVaelAderType::Master:			return 30.0f;
+		case EVaelAderType::Crown:			return 28.0f;
+		case EVaelAderType::OreCrown:		return 27.0f;
+		case EVaelAderType::Ore:			return 19.0f;
+		case EVaelAderType::Tower:			return 18.0f;
+		case EVaelAderType::TowerMaster:	return 28.0f;
+		case EVaelAderType::Portal:			return 26.0f;
+		default:							return 10.0f;
+		}
+	}
 
-	struct FAstCard
+	FLinearColor ElementColor(TCHAR Element)
 	{
-		FText Kind;
-		FText Name;
-		FText Text;
-		FText Boons[2];
-		FText BoonTexts[2];
-		FAstMaster Masters[3];
-	};
+		switch (Element)
+		{
+		case TEXT('F'):	return AstRgb(232, 116, 59);
+		case TEXT('W'):	return AstRgb(90, 160, 225);
+		case TEXT('E'):	return AstRgb(128, 182, 92);
+		case TEXT('L'):	return AstRgb(176, 214, 226);
+		default:		return AstRgb(201, 164, 106);
+		}
+	}
+
+	FLinearColor TypeColor(const FVaelAderNodeDef& Def)
+	{
+		switch (Def.Type)
+		{
+		case EVaelAderType::Cup:			return AstRgb(127, 208, 192);
+		case EVaelAderType::Tower:
+		case EVaelAderType::TowerMaster:
+		case EVaelAderType::TowerRoot:		return AstRgb(215, 180, 106);
+		case EVaelAderType::Ore:
+		case EVaelAderType::OreSmall:
+		case EVaelAderType::OreCrown:		return AstRgb(185, 192, 204);
+		case EVaelAderType::Portal:			return AstRgb(233, 226, 245);
+		default:							return ElementColor(Def.Element);
+		}
+	}
 }
 
 void AVaelHUD::DrawAdernbaum(const AVaelPlayerController* PlayerController)
 {
 	const AVaelCharacter* Player = PlayerController->GetPawn<AVaelCharacter>();
 	UVaelFloromantComponent* Floromant = Player != nullptr ? Player->GetFloromant() : nullptr;
-	const UVaelFireLimbComponent* Limb = Floromant != nullptr ? Floromant->GetFireLimb() : nullptr;
-	if (Limb == nullptr)
+	if (Floromant == nullptr)
 	{
 		return;
 	}
-	const UVaelFloromantSettings* Settings = UVaelFloromantSettings::Get();
+	const UVaelAdernbaumComponent* Tree = Floromant->GetAdernbaum();
 	const FVaelAstCursor& Cursor = PlayerController->GetAstCursor();
 	const EVaelInputGlyphs Glyphs = PlayerController->GetInputGlyphs();
+	const int32 Count = UVaelAdernbaumComponent::Num();
+	const int32 Selected = FMath::Clamp(Cursor.Knot, 0, Count - 1);
+	const FVaelAderNodeDef& Chosen = UVaelAdernbaumComponent::Node(Selected);
 
 	const float K = Canvas->ClipY / 1080.0f;
 	const float OX = (Canvas->ClipX - 1920.0f * K) * 0.5f;
 	const auto At = [&](float X, float Y) { return FVector2D(OX + X * K, Y * K); };
-	const auto Picture = [&](const FString& Name, float X, float Y, float W, float H, const FLinearColor& Tint, EBlendMode Blend = BLEND_Translucent)
-	{
-		if (UTexture2D* Texture = GetKeimPicture(FName(*Name)))
-		{
-			Canvas->K2_DrawTexture(Texture, At(X, Y), FVector2D(W * K, H * K), FVector2D::ZeroVector, FVector2D::UnitVector, Tint, Blend);
-		}
-	};
-	const auto Light = [&](float X, float Y, float Radius, const FLinearColor& Color)
-	{
-		Picture(TEXT("T_Keim_Schein"), X - Radius, Y - Radius, Radius * 2.0f, Radius * 2.0f, Color, BLEND_Additive);
-	};
 	const auto Label = [&](const FText& Text, float X, float Y, float Size, const FLinearColor& Color, float Align = 0.0f, float MaxWidth = 0.0f)
 	{
 		DrawLabel(Text, OX + X * K, Y * K, Size * K, Color, Align, MaxWidth * K);
-	};
-	const auto Wrapped = [&](const FText& Text, float X, float Y, float Size, const FLinearColor& Color, float Width)
-	{
-		DrawWrappedLabel(Text, OX + X * K, Y * K, Size * K, Color, Width * K);
 	};
 	const auto Title = [&](const FText& Text, float X, float Y, float Size, const FLinearColor& Color, float Align = 0.0f)
 	{
 		DrawTitle(Text, OX + X * K, Y * K, Size * K, Color, Align);
 	};
-	const auto Frame = [&](float X, float Y, float W, float H, const FLinearColor& Color, float Thickness)
+	const auto Wrapped = [&](const FText& Text, float X, float Y, float Size, const FLinearColor& Color, float Width)
 	{
-		DrawFrame(OX + X * K, Y * K, W * K, H * K, Color, Thickness * K);
+		// The height the text took, in design pixels
+		return DrawWrappedLabel(Text, OX + X * K, Y * K, Size * K, Color, Width * K) / K - Y;
 	};
-	const auto Ring = [&](float X, float Y, float Radius, const FLinearColor& Color, float Thickness)
+	UTexture2D* Glow = GetKeimPicture(TEXT("T_Keim_Schein"));
+	const auto Light = [&](const FVector2D& Centre, float Radius, const FLinearColor& Color)
 	{
-		FVector2D Last = At(X + Radius, Y);
-		for (int32 Step = 1; Step <= 48; ++Step)
+		if (Glow != nullptr)
 		{
-			const float Angle = Step * UE_TWO_PI / 48.0f;
-			const FVector2D Next = At(X + Radius * FMath::Cos(Angle), Y + Radius * FMath::Sin(Angle));
-			DrawSegment(Last, Next, Color, Thickness * K);
-			Last = Next;
+			Canvas->K2_DrawTexture(Glow, Centre - FVector2D(Radius, Radius), FVector2D(Radius, Radius) * 2.0f, FVector2D::ZeroVector, FVector2D::UnitVector, Color, BLEND_Additive);
 		}
 	};
 
-	const FLinearColor Fire = AstRgb(232, 130, 74);
 	const FLinearColor Pale = AstRgb(233, 223, 204);
-	const FLinearColor Sand = AstRgb(227, 207, 163);
 	const FLinearColor Dim = AstRgb(158, 145, 124);
 	const FLinearColor Gold = AstRgb(240, 207, 138);
 	const FLinearColor WayColors[3] = { AstRgb(242, 208, 112), AstRgb(184, 122, 214), AstRgb(238, 138, 106) };
 	const float Time = GetWorld() != nullptr ? GetWorld()->GetRealTimeSeconds() : 0.0f;
 	const float Pulse = 0.5f + 0.5f * FMath::Sin(Time * 4.0f);
-	const int32 Bloomed = Limb->GetBloomedPlants();
-
-	DrawBox(0.0f, 0.0f, Canvas->ClipX, Canvas->ClipY, AstRgb(8, 6, 5));
-	Picture(TEXT("T_Ast_Feuer"), 0.0f, 0.0f, 1920.0f, 1080.0f, FLinearColor::White);
-	Title(LOCTEXT("Fire", "Feuer"), 960.0f, 34.0f, 58.0f, Fire, 0.5f);
-	Label(LOCTEXT("FireSub", "Was im Garten geblüht hat, öffnet sich hier"), 960.0f, 104.0f, 19.0f, Dim, 0.5f);
-	DrawMenuTabs(PlayerController, OX + 1860.0f * K, 22.0f * K);
-
-	// ---------------- The two cups of the rain, above the limb: they always work, whatever her way
-	const UVaelGardenSubsystem* Garden = UVaelGardenSubsystem::Get(Player);
-	for (int32 Index = 0; Index < 2 && Garden != nullptr; ++Index)
-	{
-		const FName Id = Index == 0 ? FName(TEXT("Heilkelch")) : FName(TEXT("Erntekelch"));
-		const float X = 78.0f + Index * 356.0f;
-		const float Y = 70.0f;
-		const bool bFound = Garden->HasFoundCup(Id);
-		const bool bOpen = Garden->IsCupOpen(Id, Player);
-		const FLinearColor Glow = Index == 0 ? AstRgb(255, 226, 168) : AstRgb(120, 190, 215);
-		if (bOpen)
-		{
-			Light(X, Y, 92.0f, Glow * (0.3f + 0.06f * Pulse));
-		}
-		DrawDisc(At(X, Y), 46.0f * K, AstRgb(17, 11, 8, 235));
-		if (UTexture2D* Texture = GetKeimPicture(FName(*FString::Printf(TEXT("T_Ast_%s"), *Id.ToString()))))
-		{
-			// Only the blossom
-			const FLinearColor Shade = bOpen ? FLinearColor::White : bFound ? FLinearColor(0.45f, 0.42f, 0.4f, 1.0f) : FLinearColor(0.12f, 0.1f, 0.09f, 0.9f);
-			Canvas->K2_DrawTexture(Texture, At(X - 36.0f, Y - 36.0f), FVector2D(72.0f * K, 72.0f * K), FVector2D(0.27f, 0.02f), FVector2D(0.47f, 0.47f), Shade, BLEND_Translucent);
-		}
-		Ring(X, Y, 46.0f, bOpen ? Glow * 0.85f : AstRgb(93, 71, 50), 2.5f);
-		Label(Index == 0 ? LOCTEXT("HealCup", "Heilkelch") : LOCTEXT("HarvestCup", "Erntekelch"), X + 62.0f, 36.0f, 24.0f, bOpen ? Gold : bFound ? Pale : Dim);
-		const int32 CupLevel = UVaelGardenSettings::Get()->CupLevel;
-		const FText Effect = !bFound ? LOCTEXT("CupSleeps", "Wächst im Regen der Falter")
-			: !bOpen ? FText::Format(LOCTEXT("CupLevel", "Öffnet sich auf Stufe {0}"), FText::AsNumber(CupLevel))
-			: Index == 0 ? FText::Format(LOCTEXT("HealCupText", "Pflanzen heilen {0} % mehr"), FText::AsNumber(FMath::RoundToInt((UVaelGardenSettings::Get()->HealCupBoost - 1.0f) * 100.0f)))
-			: LOCTEXT("HarvestCupText", "Gegner geben mehr Samen");
-		Label(Effect, X + 62.0f, 68.0f, 18.0f, bOpen ? Pale : Dim);
-	}
-
-	// ---------------- The buds
-	const TArray<FName>& Plants = Settings->FireLimbPlants;
-	for (int32 Index = 0; Index < 6; ++Index)
-	{
-		const float X = 230.0f + Index * 292.0f;
-		const float Y = 290.0f + (Index % 2 == 1 ? 16.0f : 0.0f);
-		// The last bud is the Laternenglocke, whose arm does not exist yet
-		const bool bExists = Plants.IsValidIndex(Index);
-		const FName Id = bExists ? Plants[Index] : FName(TEXT("Laternenglocke"));
-		const bool bOpen = bExists && Limb->IsPlantOpen(Id);
-		const bool bChosen = Cursor.Row == 0 ? Cursor.Bud == Index : Cursor.Row == 1 && Cursor.Bud == Index;
-		if (bOpen)
-		{
-			Light(X, Y, 150.0f, Fire * 0.34f);
-		}
-		const float Shade = bOpen ? 1.0f : 0.16f;
-		Picture(FString::Printf(TEXT("T_Ast_%s"), *Id.ToString()), X - 70.0f, Y - 70.0f, 140.0f, 140.0f, FLinearColor(Shade, Shade * (bOpen ? 1.0f : 0.92f), Shade * (bOpen ? 1.0f : 0.86f), bOpen ? 1.0f : 0.85f));
-		if (bChosen)
-		{
-			Ring(X, Y, 86.0f, Cursor.Row == 0 ? Gold * (0.75f + 0.25f * Pulse) : Gold * 0.45f, 3.0f);
-		}
-		const FVaelSeedPlant* Plant = UVaelGardenSubsystem::FindPlant(Id);
-		Label(Plant != nullptr ? Plant->DisplayName : FText::FromName(Id), X, Y + 92.0f, 22.0f, bChosen ? Gold : bOpen ? Pale : Dim, 0.5f);
-		const FText Below = !bExists ? LOCTEXT("NoArm", "Arm fehlt noch") : bOpen ? LOCTEXT("Bloomed", "hat geblüht") : LOCTEXT("Sleeps", "noch nicht geblüht");
-		Label(Below, X, Y + 119.0f, 16.0f, Dim, 0.5f);
-	}
-
-	// ---------------- The knot: how many have bloomed, and the two improvements of the chosen plant beside it
-	Title(FText::AsNumber(Bloomed), 960.0f, 474.0f, 46.0f, Limb->IsOpen() ? Gold : Pale, 0.5f);
-	const FName Chosen = Plants.IsValidIndex(Cursor.Bud) ? Plants[Cursor.Bud] : NAME_None;
-	if (!Chosen.IsNone())
-	{
-		const bool bOpen = Limb->IsPlantOpen(Chosen);
-		for (int32 Option = 0; Option < 2; ++Option)
-		{
-			const float X = Option == 0 ? 430.0f : 1050.0f;
-			const bool bTaken = Limb->GetChoice(Chosen) == Option + 1;
-			const bool bHere = Cursor.Row == 1 && Cursor.Option == Option;
-			DrawBox(OX + X * K, 466.0f * K, 440.0f * K, 62.0f * K, bTaken ? AstRgb(78, 46, 22, 235) : AstRgb(14, 9, 6, 225));
-			Frame(X, 466.0f, 440.0f, 62.0f, bHere ? Gold * (0.75f + 0.25f * Pulse) : bTaken ? Fire : AstRgb(93, 71, 50), bHere ? 3.0f : 1.5f);
-			Label(UVaelFireLimbComponent::GetChoiceText(Chosen, Option), X + 220.0f, 485.0f, 21.0f, !bOpen ? Dim : bTaken ? Gold : Pale, 0.5f, 420.0f);
-		}
-	}
-
-	// ---------------- The two arts
-	static const FAstCard Cards[2] =
-	{
-		{ LOCTEXT("Attack", "Angriff"), LOCTEXT("Flames", "Flammenwerfer"), LOCTEXT("FlamesText", "Gehalten: Aus beiden Armen wachsen Drachenköpfe und speien Feuer."),
-			{ LOCTEXT("WhiteHeat", "Weißglut"), LOCTEXT("Trail", "Brandspur") },
-			{ LOCTEXT("WhiteHeatText", "Je länger sie speit, desto heißer wird es."), LOCTEXT("TrailText", "Der Boden brennt nach.") },
-			{ { LOCTEXT("GoldenFire", "Drachenodem"), LOCTEXT("GoldenFireText", "Goldenes Feuer verbrennt Gegner und heilt Mitspieler.") },
-				{ LOCTEXT("BlackFire", "Schwarzbrand"), LOCTEXT("BlackFireText", "Brennt stärker und länger. Es frisst auch ihr Leben.") },
-				{ LOCTEXT("TwoFires", "Zwei Flammen"), LOCTEXT("TwoFiresText", "Golden und schwarz im Wechsel. Beide werden stärker.") } } },
-		{ LOCTEXT("Defence", "Schutz"), LOCTEXT("Bark", "Glutrinde"), LOCTEXT("BarkText", "Glühende Rinde schließt sie ganz ein. Treffer brechen Stücke heraus. Wer sie schlägt, brennt."),
-			{ LOCTEXT("DrinkHeat", "Hitze trinken"), LOCTEXT("BurstOpen", "Aufplatzen") },
-			{ LOCTEXT("DrinkHeatText", "Feindliches Feuer füllt ihren Saft."), LOCTEXT("BurstOpenText", "Bricht die Rinde, fliegen Funken.") },
-			{ { LOCTEXT("Ashes", "Aus der Asche"), LOCTEXT("AshesText", "Fällt sie, steht sie einmal wieder auf.") },
-				{ LOCTEXT("Sacrifice", "Brandopfer"), LOCTEXT("SacrificeText", "Treffer laden eine Explosion auf.") },
-				{ LOCTEXT("Exchange", "Glutwechsel"), LOCTEXT("ExchangeText", "Sie schluckt Feuer und gibt es schwarz zurück.") } } },
-	};
-	static const FText Ways[3] = { LOCTEXT("Light", "Licht"), LOCTEXT("Shadow", "Schatten"), LOCTEXT("Twilight", "Zwielicht") };
 	const EVaelPath Path = Player->GetPath();
-	const int32 Way = Path == EVaelPath::Light ? 0 : Path == EVaelPath::Shadow ? 1 : Path == EVaelPath::Twilight ? 2 : INDEX_NONE;
 
-	for (int32 Index = 0; Index < 2; ++Index)
+	// ---------------- Ground: the colour of her way under the net
+	DrawBox(0.0f, 0.0f, Canvas->ClipX, Canvas->ClipY, AstRgb(12, 9, 7));
+	const FLinearColor WayTint = Path == EVaelPath::Light ? AstRgb(60, 46, 20) : Path == EVaelPath::Shadow ? AstRgb(44, 26, 58) : Path == EVaelPath::Twilight ? AstRgb(62, 34, 28) : AstRgb(36, 28, 18);
+	Light(At(690.0f, 540.0f), 760.0f * K, WayTint);
+
+	// ---------------- The net. The view eases to the selection
+	constexpr float ViewLeft = 0.0f;
+	constexpr float ViewRight = 1380.0f;
+	const FVector2D ViewCentre((ViewLeft + ViewRight) * 0.5f, 560.0f);
+	const float Scale = Cursor.bOverview ? 0.29f : 0.6f;
+	const FVector2D Target = Cursor.bOverview ? FVector2D(0.0f, 0.0f) : FVector2D(Chosen.X, Chosen.Y);
+	const float Ease = FMath::Clamp((Time - AstViewTime) * 9.0f, 0.0f, 1.0f);
+	AstView = AstViewTime < 0.0f || Time - AstViewTime > 1.0f ? Target : FMath::Lerp(AstView, Target, Ease);
+	AstViewTime = Time;
+	const auto Place = [&](const FVaelAderNodeDef& Def)
 	{
-		const FAstCard& Card = Cards[Index];
-		const float X = Index == 0 ? 90.0f : 980.0f;
-		const bool bOpen = Limb->IsOpen();
-		const bool bHere = Cursor.Row == 2 && Cursor.Card == Index;
-		if (bHere)
-		{
-			Frame(X - 3.0f, 609.0f, 856.0f, 438.0f, Gold * (0.75f + 0.25f * Pulse), 3.0f);
-		}
-		Label(Card.Kind, X + 24.0f, 626.0f, 18.0f, bOpen ? Fire : Dim);
-		Title(Card.Name, X + 24.0f, 644.0f, 38.0f, bOpen ? Gold : Dim);
-		Wrapped(Card.Text, X + 24.0f, 692.0f, 20.0f, bOpen ? Pale : Dim, 560.0f);
+		return At(ViewCentre.X + (Def.X - AstView.X) * Scale, ViewCentre.Y + (Def.Y - AstView.Y) * Scale);
+	};
+	const float MinX = OX + ViewLeft * K - 40.0f;
+	const float MaxX = OX + ViewRight * K + 40.0f;
+	const auto Visible = [&](const FVector2D& P) { return P.X > MinX && P.X < MaxX && P.Y > -40.0f && P.Y < Canvas->ClipY + 40.0f; };
 
-		// The button it lies on
-		const float KeyX = X + 722.0f;
-		const EVaelArtKey Key = Limb->GetArtKey(static_cast<EVaelFireArt>(Index));
-		if (!bOpen)
+	TArray<EVaelAderState> States;
+	States.SetNum(Count);
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		States[Index] = Tree->GetState(Index);
+	}
+
+	// Links: taken on both ends in gold, a step away warm, the rest faint
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const FVector2D From = Place(UVaelAdernbaumComponent::Node(Index));
+		for (const int32 Other : UVaelAdernbaumComponent::Neighbours(Index))
 		{
-			Title(FText::Format(LOCTEXT("CountOf", "{0} / {1}"), Bloomed, Settings->LimbPlantsForArt), KeyX, 640.0f, 36.0f, Dim, 0.5f);
-			Label(LOCTEXT("PlantsMissing", "Pflanzen"), KeyX, 686.0f, 17.0f, Dim, 0.5f);
+			if (Other < Index)
+			{
+				continue;
+			}
+			const FVector2D To = Place(UVaelAdernbaumComponent::Node(Other));
+			if (!Visible(From) && !Visible(To))
+			{
+				continue;
+			}
+			const bool bA = States[Index] == EVaelAderState::Taken;
+			const bool bB = States[Other] == EVaelAderState::Taken;
+			const FLinearColor Color = bA && bB ? Gold * 0.9f : bA || bB ? AstRgb(120, 92, 60) : AstRgb(64, 50, 38);
+			DrawSegment(From, To, Color, (bA && bB ? 3.2f : 1.6f) * K * (Cursor.bOverview ? 0.7f : 1.0f));
 		}
-		else if (Key == EVaelArtKey::None)
+	}
+
+	// Knots
+	for (int32 Index = 0; Index < Count; ++Index)
+	{
+		const FVaelAderNodeDef& Def = UVaelAdernbaumComponent::Node(Index);
+		const FVector2D P = Place(Def);
+		if (!Visible(P))
 		{
-			Ring(KeyX, 662.0f, 25.0f, Dim, 2.0f);
-			Label(LOCTEXT("NoKey", "keine Taste"), KeyX, 698.0f, 17.0f, Dim, 0.5f);
+			continue;
+		}
+		const float Radius = FMath::Max(KnotSize(Def.Type) * Scale * 0.85f, 3.0f) * K;
+		const FLinearColor Color = TypeColor(Def);
+		const EVaelAderState State = States[Index];
+		if (State == EVaelAderState::Taken)
+		{
+			Light(P, Radius * 3.0f, Color * 0.35f);
+			DrawDisc(P, Radius, Color);
+			DrawRing(P, Radius, Gold, 1.8f * K);
 		}
 		else
 		{
-			DrawAstKey(Glyphs, Key, At(KeyX, 662.0f), 25.0f * K, Gold);
-			Label(Index == 0 ? LOCTEXT("Hold", "halten") : LOCTEXT("Tap", "tippen"), KeyX, 698.0f, 17.0f, Pale, 0.5f);
+			DrawDisc(P, Radius, AstRgb(22, 17, 13));
+			const FLinearColor Edge = State == EVaelAderState::Open ? Color * (0.6f + 0.4f * Pulse) : State == EVaelAderState::Locked ? Color * 0.45f : Color * 0.25f;
+			DrawRing(P, Radius, Edge, (State == EVaelAderState::Open ? 2.4f : 1.4f) * K, Def.Type == EVaelAderType::Cup);
 		}
-
-		// Two boons side by side
-		const bool bBoons = Limb->AreBoonsOpen();
-		for (int32 Boon = 0; Boon < 2; ++Boon)
+		if ((Def.Type == EVaelAderType::Plant || Def.Type == EVaelAderType::Ore) && Def.Plant != nullptr && !Cursor.bOverview)
 		{
-			const float BoonX = X + 24.0f + Boon * 410.0f;
-			Label(FText::Format(LOCTEXT("Plus", "+ {0}"), Card.Boons[Boon]), BoonX, 768.0f, 23.0f, bBoons ? Sand : Dim);
-			Wrapped(Card.BoonTexts[Boon], BoonX, 798.0f, 19.0f, bBoons ? Pale : Dim, 385.0f);
-		}
-		if (!bBoons)
-		{
-			Label(FText::Format(LOCTEXT("FromPlants", "ab {0} Pflanzen"), Settings->LimbPlantsForBoons), X + 826.0f, 828.0f, 16.0f, Dim, 1.0f);
-		}
-
-		// The masters of the three ways; hers is lit
-		const bool bMaster = Limb->IsMasterOpen();
-		for (int32 Master = 0; Master < 3; ++Master)
-		{
-			const float MasterX = X + 36.0f + Master * 268.0f;
-			const bool bHers = bMaster && Master == Way;
-			if (bHers)
+			if (UTexture2D* Picture = GetKeimPicture(FName(*FString::Printf(TEXT("T_Keim_Rund_%s"), Def.Plant))))
 			{
-				DrawBox(OX + (MasterX - 10.0f) * K, 862.0f * K, 256.0f * K, 158.0f * K, WayColors[Master] * FLinearColor(1.0f, 1.0f, 1.0f, 0.14f));
+				const float Shade = State == EVaelAderState::Taken ? 1.0f : State == EVaelAderState::Far ? 0.25f : 0.55f;
+				Canvas->K2_DrawTexture(Picture, P - FVector2D(Radius, Radius) * 0.9f, FVector2D(Radius, Radius) * 1.8f, FVector2D::ZeroVector, FVector2D::UnitVector,
+					FLinearColor(Shade, Shade, Shade, 1.0f), BLEND_Translucent);
 			}
-			const FLinearColor NameColor = bHers ? WayColors[Master] : WayColors[Master] * FLinearColor(0.62f, 0.62f, 0.62f, 1.0f);
-			Label(Ways[Master], MasterX, 868.0f, 16.0f, NameColor);
-			Label(Card.Masters[Master].Name, MasterX, 887.0f, 24.0f, NameColor);
-			Wrapped(Card.Masters[Master].Text, MasterX, 918.0f, 18.0f, bHers ? Pale : Dim, 244.0f);
 		}
-		if (!bMaster)
+		// Names of the bigger knots when close
+		const bool bBig = Def.Type != EVaelAderType::Small && Def.Type != EVaelAderType::OreSmall && Def.Type != EVaelAderType::Mid;
+		if (!Cursor.bOverview && bBig && Def.Name != nullptr && Index != Selected)
 		{
-			Label(FText::Format(LOCTEXT("MasterFrom", "Meister, ab {0} Pflanzen"), Settings->LimbPlantsForMaster), X + 820.0f, 1002.0f, 16.0f, Dim, 1.0f);
+			DrawLabel(FText::FromString(Def.Name), P.X, P.Y + Radius + 4.0f * K, 14.0f * K, State == EVaelAderState::Taken ? Pale : Dim, 0.5f, 150.0f * K);
 		}
 	}
 
-	// What the confirm button does here
-	const FText Confirm = Glyphs == EVaelInputGlyphs::Keyboard ? LOCTEXT("ConfirmKey", "Eingabe") : Glyphs == EVaelInputGlyphs::PlayStation ? LOCTEXT("ConfirmCross", "Kreuz") : LOCTEXT("ConfirmA", "A");
-	const FText What = Cursor.Row == 2 ? LOCTEXT("DoKey", "Taste wechseln") : Cursor.Row == 1 ? LOCTEXT("DoChoose", "wählen") : LOCTEXT("DoImprove", "verbessern");
-	Label(FText::Format(LOCTEXT("Help", "{0}: {1}"), Confirm, What), 960.0f, 1052.0f, 18.0f, Dim, 0.5f);
+	// The selection
+	{
+		const FVector2D P = Place(Chosen);
+		const float Radius = FMath::Max(KnotSize(Chosen.Type) * Scale * 0.85f, 3.0f) * K;
+		DrawRing(P, Radius + (7.0f + 3.0f * Pulse) * K, Gold, 2.6f * K);
+		if (Chosen.Name != nullptr)
+		{
+			DrawLabel(FText::FromString(Chosen.Name), P.X, P.Y + Radius + 10.0f * K, 17.0f * K, Gold, 0.5f, 200.0f * K);
+		}
+	}
+
+	// ---------------- The panel
+	constexpr float PX = 1410.0f;
+	constexpr float PW = 470.0f;
+	DrawBox(OX + (PX - 20.0f) * K, 0.0f, (PW + 60.0f) * K, Canvas->ClipY, AstRgb(16, 12, 9, 235));
+	DrawSegment(At(PX - 20.0f, 0.0f), At(PX - 20.0f, 1080.0f), AstRgb(93, 71, 50), 2.0f * K);
+	DrawMenuTabs(PlayerController, OX + 1860.0f * K, 22.0f * K);
+	float Y = 90.0f;
+	Title(LOCTEXT("Title", "Adernbaum"), PX, Y, 40.0f, Gold);
+	Y += 56.0f;
+	Label(FText::Format(LOCTEXT("Points", "Adernpunkte frei: {0}   ·   genommen {1} von {2}"), FMath::Max(Tree->GetPointsFree(), 0), Tree->GetPointsUsed(), Tree->GetPointsTotal()),
+		PX, Y, 19.0f, Pale, 0.0f, PW);
+	Y += 28.0f;
+	Label(FText::Format(LOCTEXT("Elements", "Pflanzen: Feuer {0} · Wasser {1} · Erde {2} · Luft {3}"), Tree->CountPlants(TEXT('F'), false), Tree->CountPlants(TEXT('W'), false),
+		Tree->CountPlants(TEXT('E'), false), Tree->CountPlants(TEXT('L'), false)), PX, Y, 17.0f, Dim, 0.0f, PW);
+	Y += 30.0f;
+
+	// Deine Werte (Boris 2026-12-17): what all taken knots add up to, so every small knot can be seen
+	{
+		struct FShownStat { EVaelAderStat Stat; const TCHAR* Name; bool bFlat; };
+		static const FShownStat Shown[] =
+		{
+			{ EVaelAderStat::FireDamage, TEXT("Feuerschaden"), false }, { EVaelAderStat::WaterDamage, TEXT("Wasserschaden"), false },
+			{ EVaelAderStat::EarthDamage, TEXT("Erdschaden"), false }, { EVaelAderStat::AirDamage, TEXT("Luftschaden"), false },
+			{ EVaelAderStat::ShotRate, TEXT("Schusstempo"), false }, { EVaelAderStat::ShotRange, TEXT("Schussweite"), false },
+			{ EVaelAderStat::BurnDuration, TEXT("Brenndauer"), false }, { EVaelAderStat::Healing, TEXT("Heilung"), false },
+			{ EVaelAderStat::FireResist, TEXT("Feuerabwehr"), false }, { EVaelAderStat::EarthResist, TEXT("Erdabwehr"), false },
+			{ EVaelAderStat::Dodge, TEXT("Ausweichen"), false }, { EVaelAderStat::HoldTime, TEXT("Festhalten"), false },
+			{ EVaelAderStat::PlantLife, TEXT("Leben der Pflanzen"), false }, { EVaelAderStat::ThistleSpeed, TEXT("Tempo der Distelsamen"), false },
+			{ EVaelAderStat::Growth, TEXT("Wachstum im Beet"), false },
+		};
+		FString Line = FString::Printf(TEXT("Leben %.0f  ·  Saft %.0f"), Player->GetMaxHealth(), Player->GetMaxMana());
+		for (const FShownStat& Entry : Shown)
+		{
+			const float Value = Tree->GetStat(Entry.Stat);
+			if (Value > 0.0f)
+			{
+				Line += FString::Printf(TEXT("  ·  %s +%.0f %%"), Entry.Name, Value * 100.0f);
+			}
+		}
+		Label(LOCTEXT("Values", "Deine Werte"), PX, Y, 17.0f, Gold);
+		Y += 24.0f;
+		Y += Wrapped(FText::FromString(Line), PX, Y, 16.0f, Pale, PW) + 18.0f;
+	}
+	DrawSegment(At(PX, Y), At(PX + PW, Y), AstRgb(93, 71, 50), 1.5f * K);
+	Y += 22.0f;
+
+	const FText Name = Chosen.Name != nullptr ? FText::FromString(Chosen.Name) : UVaelAdernbaumComponent::GetTypeName(Chosen.Type);
+	Title(Name, PX, Y, 32.0f, TypeColor(Chosen));
+	Y += 44.0f;
+	Label(Chosen.Group != nullptr ? FText::FromString(Chosen.Group) : UVaelAdernbaumComponent::GetTypeName(Chosen.Type), PX, Y, 17.0f, Dim, 0.0f, PW);
+	Y += 30.0f;
+	const EVaelAderState State = Tree->GetState(Selected);
+	const FText Reason = Tree->GetLockReason(Selected);
+	const FText StateText = State == EVaelAderState::Taken ? LOCTEXT("Taken", "genommen")
+		: !Reason.IsEmpty() ? Reason
+		: State == EVaelAderState::Far ? LOCTEXT("Far", "noch nicht erreicht")
+		: Tree->GetPointsFree() <= 0 ? LOCTEXT("NoPoint", "kein Punkt frei")
+		: LOCTEXT("Open", "kann genommen werden");
+	Label(StateText, PX, Y, 19.0f, State == EVaelAderState::Taken ? AstRgb(150, 214, 140) : State == EVaelAderState::Open ? Gold : AstRgb(214, 150, 120), 0.0f, PW);
+	Y += 40.0f;
+
+	if (Chosen.Text != nullptr)
+	{
+		if (Chosen.Type == EVaelAderType::Plant)
+		{
+			Label(LOCTEXT("Passive", "Passiv"), PX, Y, 17.0f, Dim);
+			Y += 24.0f;
+		}
+		Y += Wrapped(FText::FromString(Chosen.Text), PX, Y, 19.0f, Pale, PW) + 16.0f;
+	}
+	// Forms of a plant, or what each way makes of a master
+	const bool bPlant = Chosen.Type == EVaelAderType::Plant || Chosen.Type == EVaelAderType::Ore;
+	const TCHAR* Ways[3] = { Chosen.Light, Chosen.Shadow, Chosen.Twilight };
+	const FText WayNames[3] = { LOCTEXT("Light", "Licht"), LOCTEXT("Shadow", "Schatten"), LOCTEXT("Twilight", "Zwielicht") };
+	const EVaelPath WayPaths[3] = { EVaelPath::Light, EVaelPath::Shadow, EVaelPath::Twilight };
+	for (int32 Way = 0; Way < 3; ++Way)
+	{
+		if (Ways[Way] == nullptr)
+		{
+			continue;
+		}
+		const bool bMine = Path == WayPaths[Way] || (bPlant && Path == EVaelPath::Twilight && Way < 2);
+		Label(WayNames[Way], PX, Y, 17.0f, WayColors[Way == 0 ? 0 : Way == 1 ? 1 : 2] * (bMine || Path == EVaelPath::None ? 1.0f : 0.55f));
+		Y += 24.0f;
+		Y += Wrapped(FText::FromString(Ways[Way]), PX, Y, 17.0f, bMine || Path == EVaelPath::None ? Pale : Dim, PW) + 10.0f;
+	}
+	if (bPlant && Path == EVaelPath::Twilight)
+	{
+		Y += Wrapped(LOCTEXT("TwilightArms", "Im Zwielicht: linker Arm Licht, rechter Arm Schatten. Gekreuzt entsteht das Zwielicht."), PX, Y, 16.0f, Dim, PW) + 10.0f;
+	}
+	// The choice of a plant
+	if (Chosen.ChoiceA != nullptr && Chosen.ChoiceB != nullptr)
+	{
+		const int32 Choice = Chosen.Plant != nullptr ? UVaelFireLimbComponent::ChoiceOf(Player, FName(Chosen.Plant)) : 0;
+		Label(LOCTEXT("Choice", "Wahl"), PX, Y, 17.0f, Dim);
+		Y += 24.0f;
+		Label(FText::FromString(Chosen.ChoiceA), PX + 20.0f, Y, 18.0f, Choice == 1 ? Gold : Pale, 0.0f, PW - 20.0f);
+		Y += 26.0f;
+		Label(FText::FromString(Chosen.ChoiceB), PX + 20.0f, Y, 18.0f, Choice == 2 ? Gold : Pale, 0.0f, PW - 20.0f);
+		Y += 36.0f;
+	}
+	// The button a deed lies on (Cross, Square, Triangle are free; Circle stays the dodge)
+	const bool bActive = UVaelAdernbaumComponent::IsActiveKnot(Selected);
+	if (bActive && Tree->IsTaken(Selected))
+	{
+		const EVaelArtKey Key = Tree->GetKeyOf(Chosen.Id);
+		Label(Key == EVaelArtKey::None ? LOCTEXT("NoKey", "auf keiner Taste") : LOCTEXT("OnKey", "liegt auf"), PX, Y + 8.0f, 18.0f, Pale);
+		if (Key != EVaelArtKey::None)
+		{
+			DrawAstKey(Glyphs, Key, At(PX + 130.0f, Y + 18.0f), 16.0f * K, Gold);
+		}
+		Y += 50.0f;
+	}
+	if (Chosen.Condition != nullptr && State != EVaelAderState::Taken)
+	{
+		Wrapped(FText::Format(LOCTEXT("Needs", "Bedingung: {0}"), FText::FromString(Chosen.Condition)), PX, Y, 16.0f, Dim, PW);
+	}
+
+	// What the buttons do
+	const bool bTakenPlant = State == EVaelAderState::Taken && Chosen.ChoiceA != nullptr;
+	const bool bTakenArt = State == EVaelAderState::Taken && bActive;
+	const FText Confirm = bTakenPlant ? LOCTEXT("TurnChoice", "Wahl wechseln") : bTakenArt ? LOCTEXT("TurnKey", "Taste wechseln") : LOCTEXT("TakeKnot", "nehmen");
+	Label(FText::Format(LOCTEXT("Buttons", "Bestätigen: {0}   ·   Tasche: zurückgeben"), Confirm), PX, 1030.0f, 16.0f, Dim, 0.0f, PW);
 }
 
 void AVaelHUD::DrawAstKey(EVaelInputGlyphs Glyphs, EVaelArtKey Key, const FVector2D& Center, float Radius, const FLinearColor& Color)

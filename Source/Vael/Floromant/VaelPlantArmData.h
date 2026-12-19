@@ -15,7 +15,7 @@ class UTexture2D;
 class UVaelElementSource;
 class UVaelPlantData;
 
-/** What an Erbanlage (gene) of a plant changes on the arm of the Floromant */
+/** What the tree changes on the arm of a plant (the Erbanlagen of the Keimgeflecht are gone since 2026-12-17) */
 UENUM(BlueprintType)
 enum class EVaelGeneEffect : uint8
 {
@@ -70,35 +70,6 @@ enum class EVaelArmSpecial : uint8
 	Smoke,
 	/** Wetterkerze: shows enemies to all, lightning strikes whoever hurts a friend near it (shadow Irrkerze: it calls them) */
 	WeatherCandle
-};
-
-/** One Erbanlage: its name on the plate, what it does in words, and its effect */
-USTRUCT(BlueprintType)
-struct FVaelGene
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Gene")
-	FText Name;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Gene")
-	FText Description;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Gene")
-	EVaelGeneEffect Effect = EVaelGeneEffect::Damage;
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Gene", meta = (ClampMin = 0, ClampMax = 1))
-	float Amount = 0.15f;
-};
-
-/** A tier of Erbanlagen: the Floromant takes one of its options into her (Keimgeflecht) */
-USTRUCT(BlueprintType)
-struct FVaelGeneTier
-{
-	GENERATED_BODY()
-
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Gene")
-	TArray<FVaelGene> Options;
 };
 
 /** A labelled figure on the plate of a plant, like on an old naturalist's plate ("Fig. 1 Herzblüte") */
@@ -1059,13 +1030,4 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Keimgeflecht")
 	TArray<FVaelPlateFigure> Figures;
 
-	/** Three tiers of Erbanlagen with two options each; empty takes the shared placeholder tiers (UVaelPlantArmData::GetDefaultGeneTiers) */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Keimgeflecht")
-	TArray<FVaelGeneTier> GeneTiers;
-
-	/** The tiers of this plant: its own, or the placeholders while it has none */
-	const TArray<FVaelGeneTier>& GetGeneTiers() const;
-
-	/** Placeholder Erbanlagen for every plant until each gets its own (names and numbers are Claude's proposal) */
-	static const TArray<FVaelGeneTier>& GetDefaultGeneTiers();
 };

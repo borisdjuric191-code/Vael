@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Magic/VaelElementTypes.h"
 
 class APawn;
 class UVaelPlantArmData;
@@ -145,10 +146,20 @@ namespace VaelSymbiosis
 	 *  does in a few words */
 	bool HasHeritage(EVaelSymbiosis Kind);
 
+	/** Element a plant counts for on the Drachenweg */
+	EVaelElement GetPlantElement(const UVaelPlantArmData* Plant);
+
+	/** The dragon two plants grow on the Drachenweg (Boris 2026-12-18: only the elements count, not the plants): a pair with a
+	 *  dragon of its own keeps it, otherwise the kind whose dragon has the same elements; None when no dragon of the elements
+	 *  is built yet. bOutEarth for the Erddrache (two earth plants), which grows on the body of the fire dragon */
+	EVaelSymbiosis FindDragon(const UVaelPlantArmData* A, const UVaelPlantArmData* B, bool& bOutEarth, bool* bOutFrost = nullptr, bool* bOutSwamp = nullptr, bool* bOutPitch = nullptr, bool* bOutPollen = nullptr);
+
 	/** Plants that shoot (Boris 2026-11-19): Windhalm, Glutdistel, Taublatt, Funkenmohn, Harzkolben, Wachbeere; not the shield,
 	 *  the rose vines, the lasso, the fairies, the veil and the maw. Two shooters crossed grow the Wurzelrohr */
 	bool IsShooter(const UVaelPlantArmData* Plant);
 	bool IsShotPair(const UVaelPlantArmData* A, const UVaelPlantArmData* B);
+	/** Turm-Baukasten (Boris 2026-12-17): pairs whose tower already stands on a trunk of root wood (one after the other, Glutdistel first) */
+	bool IsWoodPair(EVaelSymbiosis Kind);
 	FText GetHeritageName(EVaelSymbiosis Kind);
 	FText GetHeritageDescription(EVaelSymbiosis Kind);
 

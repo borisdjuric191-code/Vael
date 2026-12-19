@@ -31,6 +31,10 @@
 #include "TimerManager.h"
 #include "World/VaelGround.h"
 #include "World/VaelRegion.h"
+#include "Floromant/VaelAdernbaum.h"
+#include "Floromant/VaelFloromantComponent.h"
+#include "Floromant/VaelPlantArmComponent.h"
+#include "Floromant/VaelPlantArmData.h"
 
 #define LOCTEXT_NAMESPACE "VaelGarden"
 
@@ -195,7 +199,7 @@ UVaelGardenSettings::UVaelGardenSettings()
 	}
 	Plants.FindByPredicate([](const FVaelSeedPlant& Plant) { return Plant.Id == TEXT("Schweigedorn"); })->bShadowOnly = true;
 
-	// Limb of the Adernbaum and level of every plant (Vael_Quellen/Skilltree)
+	// Limb of the Adernbaum and level of every plant (Vael_Quellen/Skilltree/Entwurf5: levels x1.5, max level 100, Boris 2026-12-17)
 	const auto Limb = [this](EVaelElement Element, std::initializer_list<TPair<const TCHAR*, int32>> Entries)
 	{
 		for (const TPair<const TCHAR*, int32>& Entry : Entries)
@@ -206,10 +210,10 @@ UVaelGardenSettings::UVaelGardenSettings()
 			Plant->Level = Entry.Value;
 		}
 	};
-	Limb(EVaelElement::Fire, { { TEXT("Glutdistel"), 1 }, { TEXT("Glimmklee"), 1 }, { TEXT("Harzkolben"), 12 }, { TEXT("Funkenmohn"), 13 }, { TEXT("Wetterkerze"), 35 }, { TEXT("Firnglut"), 44 } });
-	Limb(EVaelElement::Water, { { TEXT("Taublatt"), 1 }, { TEXT("Russrose"), 7 }, { TEXT("Milchstern"), 10 }, { TEXT("Wachbeere"), 12 }, { TEXT("Honigkanne"), 18 }, { TEXT("Raureifdorn"), 24 }, { TEXT("Mondtraufe"), 31 }, { TEXT("Firnlilie"), 38 } });
-	Limb(EVaelElement::Earth, { { TEXT("Schlotwinde"), 4 }, { TEXT("Schnappwurz"), 15 }, { TEXT("Glasurbluete"), 28 }, { TEXT("Hainschoessling"), 30 }, { TEXT("Schweigedorn"), 44 } });
-	Limb(EVaelElement::Air, { { TEXT("Windhalm"), 3 }, { TEXT("Aschblase"), 10 }, { TEXT("Blasenfarn"), 14 }, { TEXT("Feenragwurz"), 24 }, { TEXT("Blitzbart"), 25 }, { TEXT("Kliffsegel"), 26 }, { TEXT("Orgelrohr"), 32 }, { TEXT("Sturmauge"), 50 } });
+	Limb(EVaelElement::Fire, { { TEXT("Glutdistel"), 1 }, { TEXT("Glimmklee"), 1 }, { TEXT("Harzkolben"), 18 }, { TEXT("Funkenmohn"), 20 }, { TEXT("Wetterkerze"), 35 }, { TEXT("Firnglut"), 66 } });
+	Limb(EVaelElement::Water, { { TEXT("Taublatt"), 1 }, { TEXT("Russrose"), 11 }, { TEXT("Milchstern"), 15 }, { TEXT("Wachbeere"), 18 }, { TEXT("Honigkanne"), 18 }, { TEXT("Raureifdorn"), 36 }, { TEXT("Mondtraufe"), 47 }, { TEXT("Firnlilie"), 57 } });
+	Limb(EVaelElement::Earth, { { TEXT("Schlotwinde"), 6 }, { TEXT("Schnappwurz"), 23 }, { TEXT("Glasurbluete"), 42 }, { TEXT("Hainschoessling"), 45 }, { TEXT("Schweigedorn"), 66 } });
+	Limb(EVaelElement::Air, { { TEXT("Windhalm"), 5 }, { TEXT("Aschblase"), 10 }, { TEXT("Blasenfarn"), 15 }, { TEXT("Feenragwurz"), 36 }, { TEXT("Blitzbart"), 38 }, { TEXT("Kliffsegel"), 39 }, { TEXT("Orgelrohr"), 48 }, { TEXT("Sturmauge"), 70 } });
 
 	ShadowOverlay = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(TEXT("/Game/Vael/Effects/M_Vael_Schattenform.M_Vael_Schattenform")));
 
@@ -368,6 +372,24 @@ int32 UVaelGardenSubsystem::GiveEnemySeeds(AVaelCharacter* Player, const AActor*
 		UVaelCombatTextSubsystem::PostPickup(Enemy, Number > 1 ? FText::Format(LOCTEXT("SeedTwice", "2 × {0}"), Seed->DisplayName) : Seed->DisplayName, Plant->GlowColor);
 		UE_LOG(LogVael, Log, TEXT("Garden: '%s' drops a seed of %s"), *GetNameSafe(Enemy), *Plant->Id.ToString());
 		NumGiven += Number;
+	}
+
+	// Samenernte of her Adernbaum (2026-12-17): now and then the enemy leaves a seed of a plant on her hands
+	const UVaelAdernbaumComponent* Tree = UVaelAdernbaumComponent::Of(Player);
+	const UVaelFloromantComponent* Floromant = Player->IsFloromant() ? Player->GetFloromant() : nullptr;
+	if (Tree != nullptr && Floromant != nullptr && Tree->IsTaken(FName(TEXT("L_st0"))) && FMath::FRand() < UVaelGardenSettings::Get()->HarvestKnotChance)
+	{
+		const UVaelPlantArmComponent* Hand = Floromant->FindHand(FMath::RandBool());
+		FString Id = Hand != nullptr && Hand->GetPlant() != nullptr ? Hand->GetPlant()->GetName() : FString();
+		Id.RemoveFromStart(TEXT("DA_Pflanzenarm_"));
+		const FVaelSeedPlant* Plant = Id.IsEmpty() ? nullptr : FindPlant(FName(*Id));
+		if (const UVaelMaterial* Seed = Plant != nullptr ? VaelAssets::LoadOptional(Plant->Seed) : nullptr)
+		{
+			Player->GetMaterialBag()->AddMaterial(Seed, 1);
+			UVaelCombatTextSubsystem::PostPickup(Enemy, Seed->DisplayName, Plant->GlowColor);
+			UE_LOG(LogVael, Log, TEXT("Garden: Samenernte, '%s' drops a seed of her %s"), *GetNameSafe(Enemy), *Plant->Id.ToString());
+			++NumGiven;
+		}
 	}
 	return NumGiven;
 }
@@ -1493,7 +1515,8 @@ void AVaelSownPlant::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
 
-	Age += DeltaSeconds;
+	// The ring of the Adernbaum lets the garden grow faster (+10 % per knot)
+	Age += DeltaSeconds * (IsGrown() ? 1.0f : 1.0f + UVaelAdernbaumComponent::GetWorldGrowth(this));
 
 	// Pushes out of the ground, overshoots a little and settles; then it sways and its light breathes
 	const float Grown = FMath::Clamp(Age / FMath::Max(UVaelGardenSettings::Get()->GrowSeconds, 0.1f), 0.0f, 1.0f);

@@ -369,3 +369,5 @@
 /Game/Vael/UI/Karten/T_Karte_Eisenschlund.T_Karte_Eisenschlund
 /Game/Vael/VFX/Tod/M_Tod_Eis.M_Tod_Eis
 /Game/Vael/VFX/Tod/M_Tod_Nid.M_Tod_Nid
+/Game/Vael/Effects/Eis/M_Vael_Eiskristall.M_Vael_Eiskristall
+/Game/Vael/Effects/Eis/M_Vael_Frostfilm.M_Vael_Frostfilm

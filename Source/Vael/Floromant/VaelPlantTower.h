@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
 #include "Floromant/VaelSymbiosis.h"
+#include "Nature/VaelWaterable.h"
 #include "VaelPlantTower.generated.h"
 
 class AVaelCharacter;
@@ -22,7 +23,7 @@ class UVaelSymbiosisKnotComponent;
  *  blossom of both crowns on top, and from then on the pair acts as one (VaelSymbiosis), standing a while longer.
  */
 UCLASS()
-class AVaelPlantTower : public AActor
+class AVaelPlantTower : public AActor, public IVaelWaterable
 {
 	GENERATED_BODY()
 
@@ -34,9 +35,17 @@ public:
 	static AVaelPlantTower* PlantTower(AVaelCharacter* Gardener, UVaelPlantArmData* InPlant, const FVector& GroundLocation, bool bInShadow);
 
 	virtual void Tick(float DeltaSeconds) override;
+	virtual void BeginPlay() override;
+
+	/** Watered by her Taublatt with the choice "gegossene Türme feuern schneller": fires faster for a few seconds */
+	virtual void ReceiveWater(float Amount, AActor* Giver) override;
 
 	/** True until it starts to wither */
 	bool IsStanding() const { return !bWithering; }
+
+	/** Vielköpfig: whether the plant can grow as one more neck on this tower, and grow it (option A, Boris 2026-12-18) */
+	bool CanGraftNeck(const UVaelPlantArmData* NeckPlant) const;
+	void GraftNeck(UVaelPlantArmData* NeckPlant, bool bNeckShadow);
 
 	/** Lets it wither and vanish */
 	void Wither();
@@ -110,6 +119,9 @@ private:
 	float Grow = 0.0f;
 	float LifeLeft = 0.0f;
 	float FireCountdown = 0.5f;
+
+	/** Game time until which it fires faster because it was watered */
+	double WateredUntil = -1.0;
 	float RoseBeatCountdown = 1.0f;
 
 	/** Glass dome of a Glimmklee tower, or of a pair with a Glimmklee */
@@ -239,6 +251,101 @@ private:
 	/** The neck tufts are thin roots of the root wood (laid thicker than plant stalks) */
 	bool bWoodTufts = false;
 
+	/** Turm-Baukasten (Boris 2026-12-17): in a wood pair the carrying tower turns into root wood; the partner's vines only wind
+	 *  round it as a thin net of veins in its own colour */
+	bool bVeinStrands = false;
+
+	/** Dornenfaust (FistTowerPlants): the crown heads are pressed into one fist with wooden claws and a glowing core */
+	bool bFist = false;
+
+	/** A fist tower that has grown its fist; a young one is a thin arm with a single head */
+	bool bFistGrown = false;
+
+	/** Height scale of the tower: a young fist tower stands smaller */
+	float SizeScale() const;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> FistClawPieces;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> FistCores;
+
+	/** Vielköpfig: how many necks, each with its own fist, and how many the Adernbaum lets it carry */
+	int32 FistNecks = 1;
+	int32 FistNeckCapacity = 1;
+
+	/** The plant of each neck (the first is the tower's own), its form, and where its heads and claws start in the arrays */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UVaelPlantArmData>> NeckPlants;
+	TArray<bool> NeckShadows;
+	TArray<int32> NeckFirstHead;
+	TArray<int32> NeckFirstClaw;
+
+	/** Drachenweg "Schuppen und Kiefer": its shots hit harder, a wooden jaw grows under the fist; "Holzschädel": the skull over it */
+	bool bDragonScales = false;
+	bool bDragonSkull = false;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> KieferFrame;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> KieferJawFrame;
+
+	/** The upper jaw of the Kiefer-Knospe, closing over the fist from above */
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> KieferUpperFrame;
+
+	/** Plates of scale wood along the dragon's back, a crest from the shoulders to the skull */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> DragonCrest;
+	// The water dragon's side fins, in pairs along the flanks of its neck (Boris 2026-12-18)
+	UPROPERTY()
+	TArray<TObjectPtr<USplineMeshComponent>> SideFins;
+
+	/** Feuerdrache: glowing Glutdistel balls between the spines, left and right along the neck */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> DragonEmbers;
+
+	/** Erddrache: stones grown into the neck between the spines (placed each frame) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> DragonStones;
+
+	/** Wasserdrache: the frill as a fan of flat lamellae of root wood (Boris 2026-12-18: the element in the dragon's own wood) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> WoodFrill;
+
+	/** A strand of the dragon's root wood hung on a part of its head, laid once or each frame in that part's space */
+	USplineMeshComponent* AddWoodStrand(USceneComponent* Parent);
+	static void LayStrand(USplineMeshComponent* Strand, const FVector& A, const FVector& TangentA, const FVector& B, const FVector& TangentB, const FVector2D& ScaleA, const FVector2D& ScaleB, const FVector& UpDir = FVector::ZeroVector);
+
+	/** Builds the wood, heads, claws and core of one more neck of the given plant */
+	void AddNeck(UVaelPlantArmData* NeckPlant, bool bNeckShadow);
+
+	/** The plant whose head this is */
+	const UVaelPlantArmData* PlantOfHead(int32 Head, bool& bOutShadow) const;
+
+	/** Vielköpfig: every neck keeps its own rhythm, so the tower fires that much faster */
+	float FistIntervalScale() const;
+
+	bool IsMultiNeck() const;
+	FVector NeckForward(int32 Neck) const;
+	FVector NeckFootOffset(int32 Neck) const;
+	float NeckScale(int32 Neck) const;
+	FVector GetNeckApex(int32 Neck) const;
+	FVector GetNeckCrown(int32 Neck) const;
+	FVector GetNeckAxis(int32 Neck) const;
+
+	/** Dornenfaust body (Boris 2026-12-18): a standing question mark like the dragon's body, first swinging forward, then back, the
+	 *  head on top looking where it fires; further necks fork off the trunk to the sides. Four points from foot (or fork) to head */
+	bool HasFistBody() const;
+	void GetFistNeckPose(int32 Neck, FVector OutPoints[4], FVector& OutAxis) const;
+
+	/** Lays the fist: heads on a ball round the crown, claws round it (open in a fight), core glowing with the charge */
+	void UpdateFist(const FVector& Crown, const FVector& Axis, const FVector& U, const FVector& V, float Bloom, float Time);
+
+	/** Turns this tower's column into root wood (the material and strands of the dragons) */
+	void MakeWoodBody(const UVaelPlantArmData* PartnerPlant);
+
 	/** The vines, thorn teeth and root fibres of skull and jaw (laid once) */
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USplineMeshComponent>> DragonVines;
@@ -281,6 +388,134 @@ private:
 	 *  out of its cheeks like gills and sweep back from its skull like horns, crackling with arcs while it charges, and a ring
 	 *  of blades round the glowing core in its throat */
 	bool bThunderDragon = false;
+
+	/** Erddrache (Boris 2026-12-18): a thicker neck with stones grown into the wood */
+	bool bEarthDragon = false;
+	/** Frostdrache: the flood dragon of water and air, ice crystals instead of the frill, its jet freezes */
+	bool bFrostDragon = false;
+	/** Sumpfdrache (Boris 2026-12-19): the earth dragon of water and earth, dripping mud, lying in a wide swamp that slows */
+	bool bSwampDragon = false;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> SwampCurtains;
+	float SwampBubbleTick = 0.0f;
+	float SwampDragTick = 0.0f;
+
+	/** Pechdrache (fire and earth, Boris 2026-12-19): the fire dragon of tarred wood with glowing resin boils on it. It spits
+	 *  lumps of pitch that leave pools where enemies stick and smoulder, rains burning pitch that sets the pools alight, and
+	 *  its boils burst over whoever comes close */
+	bool bPitchDragon = false;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PitchBoils;
+	/** Per boil: where it sits (0..3 along the neck, or below 0 for the skull, then its place there), how it regrows */
+	TArray<FVector> PitchBoilPlaces;
+	TArray<float> PitchBoilRegrow;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PitchLumps;
+	TArray<FVector> PitchLumpVelocity;
+	TArray<float> PitchLumpAge;
+	TArray<bool> PitchLumpBurning;
+	/** Per lump: the stub of a Harzkolben cob it is (the lump above is then only the glow of a burning one) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PitchLumpCobs;
+	/** The tips of the cobs this frame, where the resin drips */
+	TArray<FVector> PitchBoilTips;
+	/** Where the crest's spines would stand this frame: the pitch dragon has cobs of the Harzkolben there instead */
+	TArray<FVector> PitchCrestRoot;
+	TArray<FVector> PitchCrestWay;
+	TArray<float> PitchCrestLength;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PitchCrestCobs;
+	/** The cobs stuck in the scarf of neck wood the pitch dragon wears instead of horns */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PitchScarfCobs;
+	/** Runnels of resin running down the neck, two pieces each, in the flowing pitch */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> PitchRunnels;
+	UPROPERTY(Transient)
+	TObjectPtr<UMaterialInstanceDynamic> PitchRunnelMaterial;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UVaelSurfacePoolComponent>> PitchPools;
+	TArray<FVector> PitchPoolAt;
+	TArray<float> PitchPoolAge;
+	TArray<float> PitchPoolRadius;
+	TArray<bool> PitchPoolLit;
+	float PitchPoolTick = 0.0f;
+	float PitchBoilTick = 0.0f;
+	float PitchDripTick = 0.0f;
+	float PitchRainCooldown = 5.0f;
+	void UpdatePitch(float DeltaSeconds, float Height);
+
+	/** Bluetenstaubdrache (air and earth, Boris 2026-12-19): the storm dragon of bleached wood with gold dust in its grooves and
+	 *  the open lilies of the Glasurbluete on its neck and behind its head, breathing open and shut and dusting pollen. It
+	 *  breathes pollen clouds that confuse; a cloud it breathes into again and again turns to fever pollen, and the enemies in it
+	 *  go for each other. Now and then it drops chalices among the enemies, which root and dust a field of pollen */
+	bool bPollenDragon = false;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PollenCups;
+	/** Per chalice: when it next dusts, how far it has grown back after being thrown */
+	TArray<float> PollenCupPuff;
+	TArray<float> PollenCupRegrow;
+	TArray<FVector> PollenCupMouth;
+	TArray<FVector> PollenCloudAt;
+	TArray<float> PollenCloudAge;
+	TArray<float> PollenCloudRadius;
+	TArray<int32> PollenCloudDensity;
+	TArray<float> PollenCloudPuff;
+	/** The chalices thrown into the field: flying (not landed), then rooted; age below 0 is free */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PollenFieldCups;
+	TArray<FVector> PollenFieldVelocity;
+	TArray<float> PollenFieldAge;
+	TArray<bool> PollenFieldLanded;
+	TArray<float> PollenFieldPuff;
+	float PollenFieldCooldown = 6.0f;
+	/** Its rose look (Boris 2026-12-19, after a rose dragon): a big collar of petals round the neck behind the head, petals
+	 *  instead of the Windhalm blades on its wings, and long braids of petals hanging back from its skull */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PollenCollar;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PollenWingPetals;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PollenBraids;
+	float PollenStatusTick = 0.0f;
+	void UpdatePollen(float DeltaSeconds, float Height);
+	/** Breathes a stream of pollen from the jaws at Goal: a new cloud there, or the one there grows denser */
+	void BreathePollen(const FVector& Goal);
+	/** Throws a lump of pitch in an arc to land at To after the given seconds */
+	void SpitPitch(const FVector& From, const FVector& To, float FlightSeconds, bool bBurning);
+	/** A lump came down: a pool of pitch there, or the one already there grows; a burning lump sets it alight */
+	void LayPitch(const FVector& At, bool bBurning);
+	/** How much longer the swamp dragon holds its prey under than the earth dragon bites */
+	float GetDiveHold() const { return bSwampDragon ? 2.4f : 0.0f; }
+	/** Strings of mud drawn out of the head down into the swamp, two pieces each */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> SwampStrings;
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelSurfacePoolComponent> SwampPool;
+	float SwampSlowTick = 0.0f;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> FrostCrystals;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> FrostSpikes;
+	FVector FrostBloomAt = FVector::ZeroVector;
+	float FrostBloomAge = -1.0f;
+	TMap<TWeakObjectPtr<AActor>, float> FrostExposure;
+	/** Frostdrache: patches of hoarfrost along where its breath touched the ground, each with a few ice stones in it */
+	struct FFrostPatch
+	{
+		FVector At = FVector::ZeroVector;
+		float Age = -1.0f;
+		float Radius = 100.0f;
+		int32 Seed = 0;
+	};
+	TArray<FFrostPatch> FrostPatches;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UDecalComponent>> FrostFilms;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<class UMaterialInstanceDynamic>> FrostFilmLooks;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> FrostPatchStones;
+	void PlaceIceStone(UStaticMeshComponent* Stone, const FVector& Foot, const FVector& Way, float Length, int32 Index, float Slim = 1.0f) const;
 
 	/** Seconds of the breath left, to the next strike, strikes left, its power, seconds to the next crackle between the blades */
 	float ThunderLeft = 0.0f;
@@ -342,12 +577,24 @@ private:
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<USplineMeshComponent>> WingBlades;
 
+	/** The inner wing like a bird's (Boris 2026-12-18): long blades hanging back from the arm down to the body, and a shorter
+	 *  row over them, so the wing stands in two tiers; they stay on the wing (only the outer blades fly off) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> WingCoverts;
+
+	/** Wooden ribs of the inner wing, hanging from the arm back to the body like the fingers of the outer wing */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> WingInnerRibs;
+
 	TArray<float> FeatherGrow;
 	TArray<FVector> FeatherTips;
 
 	/** Seconds into the wing strike (negative: none), whether it has fired, its power; the pose: spread, lift, forward sweep */
 	float WingStrike = -1.0f;
 	bool bWingFired = false;
+
+	/** The storm dragon's beats take turns (Boris 2026-12-18): one raises the two whirlwinds, the next a blast of air with the blades */
+	bool bWhirlBeat = false;
 	float WingPower = 1.0f;
 	float WingSpread = 0.0f;
 	float WingLift = 0.0f;
@@ -355,6 +602,34 @@ private:
 
 	/** Moves the wings and fires their darts */
 	void UpdateWings(float DeltaSeconds, float Height);
+
+	/** Erddrache (Boris 2026-12-18): its root field, the enemies it holds, its dive and the jaws that snap from below */
+	void UpdateEarth(float DeltaSeconds, float Height);
+	void UpdateSwamp(float DeltaSeconds, float Height);
+	void UpdateFrost(float DeltaSeconds, float Height);
+	// Dampfdrache (Boris 2026-12-18): holes all over its back, spines and horns out of which steam wells up softly
+	void UpdateSteamVents(float DeltaSeconds, float Height);
+	// Dampfdrache: little surges of water running up its turquoise partner roots before the steam boils out (Boris 2026-12-19)
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> PartnerPulses;
+	TArray<float> PulseAlong;
+	TArray<int32> PulseRoot;
+	TArray<float> PulseRootTimers;
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> VentMouths;
+	UPROPERTY(Transient)
+	TObjectPtr<class UVaelCloudCardsComponent> VentCards;
+	TArray<FVector> VentPlaces;
+	TArray<FVector> VentNormals;
+	TArray<float> VentTimers;
+	// Seconds a vent still hisses its narrow jet for
+	TArray<float> VentBursts;
+	// Steam owed to each jet since its last card, so the thread stays closed at any frame rate
+	TArray<float> VentEmits;
+	TArray<FVector> VentCardPlaces;
+	TArray<FVector> VentCardVelocities;
+	TArray<float> VentCardAges;
+	TArray<float> VentCardGrowth;
 
 	/** Flutdrache (Taublatt + Taublatt, 2026-11-19): a Taublatt dragon with a frill of Taublatt petals behind its head that
 	 *  folds flat at rest and fans wide open when it charges; it breathes a water jet out of its jaws that soaks and pushes back */
@@ -394,6 +669,9 @@ private:
 	 *  the jet, swelling and fading; per card where it is, how fast it flies, its age in seconds (negative: free) */
 	UPROPERTY(Transient)
 	TObjectPtr<class UVaelCloudCardsComponent> JetCards;
+	/** Frostdrache: small light-blue glints of cold flying in its breath */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> FrostGlints;
 
 	TArray<FVector> JetCardPlaces;
 	TArray<FVector> JetCardVelocities;
@@ -467,6 +745,35 @@ private:
 	/** The bite: seconds into it (negative: none), seconds until the next one, whom it bites, where it strikes, whether it hit */
 	float BiteTime = -1.0f;
 	float BiteCooldown = 0.0f;
+
+	/** Erddrache: roots over the ground round its foot, in waves (laid each frame) */
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<USplineMeshComponent>> EarthRoots;
+
+	/** Erddrache: jaws of root wood that break out of the ground under the held enemy */
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> EarthJawFrame;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> EarthJawLower;
+
+	UPROPERTY(Transient)
+	TObjectPtr<USceneComponent> EarthJawUpper;
+
+	/** Enemies its roots hold, until when, and which root holds them */
+	TMap<TWeakObjectPtr<AActor>, float> EarthHeld;
+	TMap<TWeakObjectPtr<AActor>, int32> EarthHeldBy;
+
+	/** The dive: seconds in (-1 for none), where it snaps, at whom, whether it has bitten, and the pause after it */
+	float DiveTime = -1.0f;
+	FVector DivePoint = FVector::ZeroVector;
+	TWeakObjectPtr<AActor> DiveTarget;
+	bool bDiveSnapped = false;
+	float DiveCooldown = 0.0f;
+	float EarthTear = 0.0f;
+	float EarthHoldTick = 0.0f;
+	float EarthRootTear = 0.0f;
+	TArray<float> EarthRootSurface;
 	TWeakObjectPtr<AActor> BiteTarget;
 	FVector BitePoint = FVector::ZeroVector;
 	bool bBitten = false;

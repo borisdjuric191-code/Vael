@@ -464,14 +464,14 @@ private:
 	void DrawAdernbaum(const AVaelPlayerController* PlayerController);
 	void DrawAstKey(EVaelInputGlyphs Glyphs, EVaelArtKey Key, const FVector2D& Center, float Radius, const FLinearColor& Color);
 
-	/** Motion of the Keimgeflecht: when the chosen glass started to swing, when the carried plant was taken, when an Erbanlage
-	 *  bloomed (by plant and tier) and which one each tier had last time */
+	/** Motion of the Keimgeflecht: when the chosen glass started to swing, when the carried plant was taken */
 	int32 KeimSwingCard = INDEX_NONE;
+	/** Where the view of the Adernbaum stands in the net, eased towards the selection */
+	FVector2D AstView = FVector2D::ZeroVector;
+	float AstViewTime = -10.0f;
 	float KeimSwingTime = -10.0f;
 	int32 KeimCarried = INDEX_NONE;
 	float KeimCarryTime = -10.0f;
-	TMap<FString, int32> KeimSeenGenes;
-	TMap<FString, float> KeimBloomTimes;
 	/** Labels get a dark drop shadow (off for ink written on the parchment of the Keimgeflecht) */
 	bool bLabelShadow = true;
 

@@ -50,6 +50,13 @@ struct FVaelDebris
 	/** Real pieces to throw instead of spheres, like the crystals of an ore; each keeps its own material and is sized by
 	 *  its whole length (MinSize..MaxSize). The meshes must stay loaded while the burst lasts (assets do). */
 	TArray<UStaticMesh*> Meshes;
+
+	/** True for earth torn open: most pieces are small rocks of the earth orb, the rest irregular clods, none a round ball
+	 *  (Boris 2026-12-19) */
+	bool bStones = false;
+
+	/** True for mud: irregular lumps that splat flat where they land */
+	bool bMud = false;
 };
 
 /**
@@ -90,6 +97,8 @@ private:
 	TArray<FVector> Velocities;
 	TArray<FRotator> Tumbles;
 	TArray<float> Sizes;
+	/** Each piece's own uneven shape: its scale per axis */
+	TArray<FVector> Squashes;
 	TArray<float> Delays;
 
 	/** Height of the ground the pieces land on */

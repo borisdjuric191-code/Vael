@@ -285,7 +285,11 @@ public:
 	/** Two of the Tropfkelche are skills that always work for the Floromant, no plants of her arms (Boris 2026-12-13). Each opens once
 	 *  it was found under the rain of a Nosferalter or a Taufalter and she has the level */
 	UPROPERTY(config, EditAnywhere, Category="Kelche", meta = (ClampMin = 1))
-	int32 CupLevel = 12;
+	int32 CupLevel = 18;
+
+	/** Chance that a beaten enemy leaves a seed of a plant on her hands, with the knot Samenernte of her Adernbaum */
+	UPROPERTY(config, EditAnywhere, Category="Cups", meta = (ClampMin = 0, ClampMax = 1))
+	float HarvestKnotChance = 0.25f;
 
 	/** Heilkelch: everything her plants heal or drink, in light and in shadow, is this much more */
 	UPROPERTY(config, EditAnywhere, Category="Kelche", meta = (ClampMin = 1))

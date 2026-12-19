@@ -19,6 +19,8 @@
 #include "UObject/ConstructorHelpers.h"
 #include "Vael.h"
 #include "VaelAssets.h"
+#include "Floromant/VaelAdernbaum.h"
+#include "Floromant/VaelFloromantComponent.h"
 
 namespace
 {
@@ -60,9 +62,11 @@ namespace VaelRoseCare
 		return Found != nullptr && Found->IsFloromant() ? Found : nullptr;
 	}
 
-	void HealFromPlant(const AActor* Source, AActor* Target, float Amount)
+	void HealFromPlant(const AActor* Source, AActor* Target, float InAmount)
 	{
 		const AVaelCharacter* Gardener = FindGardener(Source);
+		// The gate Quelle of the Adernbaum: her plants heal more
+		const float Amount = InAmount * (Gardener != nullptr && Gardener->GetFloromant() != nullptr ? 1.0f + Gardener->GetFloromant()->GetAdernbaum()->GetStat(EVaelAderStat::Healing) : 1.0f);
 		const UVaelGardenSubsystem* Garden = Gardener != nullptr ? UVaelGardenSubsystem::Get(Gardener) : nullptr;
 		if (Garden == nullptr || Target == nullptr || !Garden->IsCupOpen(TEXT("Heilkelch"), Gardener))
 		{

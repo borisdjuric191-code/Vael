@@ -9,6 +9,7 @@
 #include "Magic/VaelLightningBolt.h"
 #include "Floromant/VaelBindweedLasso.h"
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "Floromant/VaelGlimmDome.h"
 #include "Floromant/VaelPlant.h"
 #include "World/VaelGround.h"
@@ -91,7 +92,10 @@ namespace
 			Shot->SetLookMesh(Look->FingerMeshes.IsEmpty() ? nullptr : VaelAssets::LoadOptional(Look->FingerMeshes[0]));
 			PlantHit.Knockback = FMath::Max(PlantHit.Knockback, 160.0f);
 		}
-		Shot->InitSpell(PlantHit, Plant->ShotSpeed, Radius, Plant->ShotRange / Plant->ShotSpeed, Pierce, Color);
+		// Her Adernbaum: the Glutdistel throws its seeds faster, the Windhalm makes every shot reach farther
+		const float Speed = Plant->ShotSpeed * (Id == TEXT("Glutdistel") ? 1.0f + UVaelAdernbaumComponent::StatOf(Instigator, EVaelAderStat::ThistleSpeed) : 1.0f);
+		const float Range = Plant->ShotRange * (1.0f + UVaelAdernbaumComponent::StatOf(Instigator, EVaelAderStat::ShotRange));
+		Shot->InitSpell(PlantHit, Speed, Radius, Range / FMath::Max(Speed, 1.0f), Pierce, Color);
 		if (bWater)
 		{
 			if (UVaelElementSource* Source = VaelAssets::LoadOptional(Plant->GetLook(bShadow)->WaterSource))
@@ -520,6 +524,11 @@ namespace VaelSymbiosis
 		return Plant != nullptr && !Plant->bShield && !Plant->bVineArm && !Plant->bLasso && !Plant->bFairies && !Plant->bVeil && !Plant->bJaw;
 	}
 
+	bool IsWoodPair(EVaelSymbiosis Kind)
+	{
+		return Kind == EVaelSymbiosis::Glutbusch;
+	}
+
 	bool IsShotPair(const UVaelPlantArmData* A, const UVaelPlantArmData* B)
 	{
 		return IsShooter(A) && IsShooter(B) && Find(A, B) != EVaelSymbiosis::None;
@@ -530,6 +539,102 @@ namespace VaelSymbiosis
 		// Only pairs that fire in a straight line become dragons (Boris 2026-11-19)
 		return Kind == EVaelSymbiosis::Glutbusch || Kind == EVaelSymbiosis::Dampfstoss || Kind == EVaelSymbiosis::Funkenflug || Kind == EVaelSymbiosis::Glutglas
 			|| Kind == EVaelSymbiosis::Sturmgras || Kind == EVaelSymbiosis::Quellrose;
+	}
+
+	EVaelElement GetPlantElement(const UVaelPlantArmData* Plant)
+	{
+		if (Plant == nullptr)
+		{
+			return EVaelElement::Mark;
+		}
+		FString Id = Plant->GetName();
+		Id.RemoveFromStart(TEXT("DA_Pflanzenarm_"));
+		if (Id == TEXT("Glutdistel") || Id == TEXT("Funkenmohn") || Id == TEXT("Firnglut"))
+		{
+			return EVaelElement::Fire;
+		}
+		if (Id == TEXT("Taublatt") || Id == TEXT("Mondtraufe"))
+		{
+			return EVaelElement::Water;
+		}
+		if (Id == TEXT("Windhalm"))
+		{
+			return EVaelElement::Air;
+		}
+		if (Id == TEXT("Schnappwurz") || Id == TEXT("Schlotwinde") || Id == TEXT("Harzkolben"))
+		{
+			return EVaelElement::Earth;
+		}
+		return Plant->ShotElement;
+	}
+
+	EVaelSymbiosis FindDragon(const UVaelPlantArmData* A, const UVaelPlantArmData* B, bool& bOutEarth, bool* bOutFrost, bool* bOutSwamp, bool* bOutPitch, bool* bOutPollen)
+	{
+		bOutEarth = false;
+		if (bOutSwamp != nullptr)
+		{
+			*bOutSwamp = false;
+		}
+		if (bOutFrost != nullptr)
+		{
+			*bOutFrost = false;
+		}
+		const EVaelSymbiosis Own = Find(A, B);
+		if (HasHeritage(Own))
+		{
+			return Own;
+		}
+		const EVaelElement First = GetPlantElement(A);
+		const EVaelElement Second = GetPlantElement(B);
+		auto Is = [First, Second](EVaelElement X, EVaelElement Y) { return (First == X && Second == Y) || (First == Y && Second == X); };
+		if (Is(EVaelElement::Fire, EVaelElement::Fire))	{ return EVaelSymbiosis::Glutbusch; }
+		if (Is(EVaelElement::Water, EVaelElement::Water))	{ return EVaelSymbiosis::Quellrose; }
+		if (Is(EVaelElement::Air, EVaelElement::Air))		{ return EVaelSymbiosis::Sturmgras; }
+		if (Is(EVaelElement::Fire, EVaelElement::Water))	{ return EVaelSymbiosis::Dampfstoss; }
+		if (Is(EVaelElement::Fire, EVaelElement::Air))		{ return EVaelSymbiosis::Funkenflug; }
+		// Frostdrache (Boris 2026-12-18): water and air, built on the flood dragon
+		if (Is(EVaelElement::Water, EVaelElement::Air))
+		{
+			if (bOutFrost != nullptr)
+			{
+				*bOutFrost = true;
+			}
+			return EVaelSymbiosis::Quellrose;
+		}
+		if (Is(EVaelElement::Earth, EVaelElement::Earth))
+		{
+			bOutEarth = true;
+			return EVaelSymbiosis::Glutbusch;
+		}
+		// Sumpfdrache (Boris 2026-12-19): water and earth, built on the earth dragon
+		if (Is(EVaelElement::Water, EVaelElement::Earth))
+		{
+			bOutEarth = true;
+			if (bOutSwamp != nullptr)
+			{
+				*bOutSwamp = true;
+			}
+			return EVaelSymbiosis::Glutbusch;
+		}
+		// Pechdrache (Boris 2026-12-19): fire and earth, built on the fire dragon
+		if (Is(EVaelElement::Fire, EVaelElement::Earth))
+		{
+			if (bOutPitch != nullptr)
+			{
+				*bOutPitch = true;
+			}
+			return EVaelSymbiosis::Glutbusch;
+		}
+		// Bluetenstaubdrache (Boris 2026-12-19): air and earth, built on the storm dragon
+		if (Is(EVaelElement::Air, EVaelElement::Earth))
+		{
+			if (bOutPollen != nullptr)
+			{
+				*bOutPollen = true;
+			}
+			return EVaelSymbiosis::Sturmgras;
+		}
+		return EVaelSymbiosis::None;
 	}
 
 	FText GetHeritageName(EVaelSymbiosis Kind)
@@ -1859,18 +1964,29 @@ namespace VaelSymbiosis
 		// The Schlotwinde catches the nearest enemy ahead with a lasso and holds it a while
 		if (Plant->bLasso)
 		{
-			const TArray<AActor*> Targets = AVaelBindweedLasso::FindTargets(Instigator, Muzzle, Direction, Reach > 0.0f ? Reach + 100.0f : Plant->LassoRange, Plant->LassoHalfAngle, 1);
+			// Her choice in the Adernbaum: three enemies at once, or thorns that tear open wounds while it holds
+			const int32 Choice = UVaelFireLimbComponent::ChoiceOf(Instigator, Plant);
+			const TArray<AActor*> Targets = AVaelBindweedLasso::FindTargets(Instigator, Muzzle, Direction, Reach > 0.0f ? Reach + 100.0f : Plant->LassoRange, Plant->LassoHalfAngle, Choice == 1 ? 3 : 1);
 			if (Targets.IsEmpty())
 			{
 				return false;
 			}
 			FVaelLassoSpec Spec;
-			Spec.HoldSeconds = Plant->SnareHold;
+			Spec.HoldSeconds = Plant->SnareHold * (1.0f + UVaelAdernbaumComponent::StatOf(Instigator, EVaelAderStat::HoldTime));
 			Spec.DamagePerSecond = bShadow ? Plant->StrangleDamagePerSecond : 0.0f;
 			Spec.DamageGrowth = bShadow ? Plant->StrangleGrowth : 0.0f;
+			if (Choice == 2)
+			{
+				Spec.DamagePerSecond += FMath::Max(Plant->StrangleDamagePerSecond, 4.0f) * 0.6f;
+			}
 			Spec.Power = Power * DamageScale;
 			Spec.Color = bShadow ? Plant->StrangleColor : Plant->PollenColor;
-			return AVaelBindweedLasso::Throw(Instigator, Plant, Muzzle, Targets[0], Spec, bShadow) != nullptr;
+			bool bThrown = false;
+			for (AActor* Target : Targets)
+			{
+				bThrown |= AVaelBindweedLasso::Throw(Instigator, Plant, Muzzle, Target, Spec, bShadow) != nullptr;
+			}
+			return bThrown;
 		}
 
 		// The Funkenmohn throws its capsule in an arc to the target instead of shooting straight
@@ -1885,7 +2001,7 @@ namespace VaelSymbiosis
 		Hit.Damage = Plant->ShotDamage * Power * DamageScale;
 		Hit.Element = Plant->ShotElement;
 		Hit.Status = Plant->ShotStatus;
-		Hit.StatusDuration = Plant->ShotStatusDuration;
+		Hit.StatusDuration = Plant->ShotStatusDuration * (Hit.Status == EVaelStatus::Burning ? 1.0f + UVaelAdernbaumComponent::StatOf(Instigator, EVaelAderStat::BurnDuration) : 1.0f);
 		if (bShadow)
 		{
 			// The Faulblatt throws foul water, which slows instead of wetting; the arrows of the Fluesterhalm whisper
@@ -1909,10 +2025,32 @@ namespace VaelSymbiosis
 			Hit.Damage *= 0.5f;
 			Hit.Knockback = 0.0f;
 		}
-		AVaelSpellProjectile* Shot = SymbiosisProjectile(Instigator, Plant, Muzzle, Direction, Hit, Plant->ShotRadius * SizeScale, 0, Plant->GetColor(bShadow), true, bShadow);
+		// Her choices of the Adernbaum (2026-12-17): the jet of the Taublatt goes through everyone; the Windhalm lets three
+		// blades fly at once, or hits harder the farther its blade flew
+		const FName PlantId = SymbiosisPlantId(Plant);
+		const int32 Choice = UVaelFireLimbComponent::ChoiceOf(Instigator, Plant);
+		const int32 Pierce = PlantId == TEXT("Taublatt") && Choice == 1 ? 6 : 0;
+		if (PlantId == TEXT("Windhalm") && Choice == 1)
+		{
+			FVaelSpellHit Side = Hit;
+			Side.Damage *= 0.6f;
+			for (const float Turn : { -9.0f, 9.0f })
+			{
+				const FVector SideWay = FRotator(0.0f, Turn, 0.0f).RotateVector(Direction);
+				if (AVaelSpellProjectile* SideShot = SymbiosisProjectile(Instigator, Plant, Muzzle, SideWay, Side, Plant->ShotRadius * SizeScale, 0, Plant->GetColor(bShadow), true, bShadow))
+				{
+					SideShot->FinishSpawning(FTransform(SideWay.Rotation(), Muzzle));
+				}
+			}
+		}
+		AVaelSpellProjectile* Shot = SymbiosisProjectile(Instigator, Plant, Muzzle, Direction, Hit, Plant->ShotRadius * SizeScale, Pierce, Plant->GetColor(bShadow), true, bShadow);
 		if (Shot == nullptr)
 		{
 			return false;
+		}
+		if (PlantId == TEXT("Windhalm") && Choice == 2)
+		{
+			Shot->SetDistanceBonus(0.08f);
 		}
 		if (Plant->BurstRadius > 0.0f && !bSticks)
 		{

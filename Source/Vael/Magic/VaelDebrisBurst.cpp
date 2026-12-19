@@ -70,7 +70,7 @@ void AVaelDebrisBurst::Build(const FVaelDebris& InDebris)
 	UMaterialInterface* GlowMaterial = nullptr;
 	VaelEffects::LoadLookMaterials(CoreMaterial, GlowMaterial);
 
-	UStaticMesh* RockMesh = Debris.RockShare > 0.0f ? VaelAssets::LoadOptional(UVaelMagicSettings::Get()->ElementOrbRockMesh) : nullptr;
+	UStaticMesh* RockMesh = Debris.RockShare > 0.0f || Debris.bStones ? VaelAssets::LoadOptional(UVaelMagicSettings::Get()->ElementOrbRockMesh) : nullptr;
 
 	const FVector Center = GetActorLocation();
 
@@ -83,8 +83,9 @@ void AVaelDebrisBurst::Build(const FVaelDebris& InDebris)
 	for (int32 PieceIndex = 0; PieceIndex < Debris.Count; ++PieceIndex)
 	{
 		// Rocks are spread evenly among the other pieces
-		const bool bRock = Debris.RockShare > 0.0f && FMath::Fmod(PieceIndex * Debris.RockShare, 1.0f) + Debris.RockShare >= 1.0f;
-		const float Size = FMath::FRandRange(Debris.MinSize, Debris.MaxSize) * (bRock ? 3.0f : 1.0f);
+		const bool bStone = Debris.bStones && FMath::FRand() < 0.65f;
+		const bool bRock = bStone || (Debris.RockShare > 0.0f && FMath::Fmod(PieceIndex * Debris.RockShare, 1.0f) + Debris.RockShare >= 1.0f);
+		const float Size = FMath::FRandRange(Debris.MinSize, Debris.MaxSize) * (bRock && !bStone ? 3.0f : (bStone ? 1.6f : 1.0f));
 
 		UStaticMeshComponent* Piece = VaelEffects::AddLookShape(this, Debris.bSoft ? GlowMaterial : CoreMaterial, Debris.Color, Debris.Glow, Debris.bSoft ? 0.3f : 0.0f);
 		Piece->SetUsingAbsoluteLocation(true);
@@ -117,6 +118,9 @@ void AVaelDebrisBurst::Build(const FVaelDebris& InDebris)
 		Tumbles.Add(FRotator(FMath::FRandRange(-720.0f, 720.0f), FMath::FRandRange(-540.0f, 540.0f), 0.0f));
 		Sizes.Add(RealMesh != nullptr ? Size / FMath::Max(1.0f, 2.0f * RealMesh->GetBounds().SphereRadius)
 			: Size / (bRock && RockMesh != nullptr ? DebrisRockMeshSize : DebrisSphereSize));
+		// Clods and mud are uneven lumps, never round balls
+		const bool bUneven = Debris.bStones || Debris.bMud;
+		Squashes.Add(bUneven ? FVector(FMath::FRandRange(0.7f, 1.3f), FMath::FRandRange(0.55f, 1.1f), FMath::FRandRange(0.4f, 0.85f)) : FVector::OneVector);
 		Delays.Add(FMath::FRandRange(0.0f, DebrisLatestStart));
 	}
 
@@ -163,6 +167,14 @@ void AVaelDebrisBurst::Tick(float DeltaSeconds)
 		// place, turn and size in one move: three separate sets cost three transform updates per piece (Boris 2026-12-03, stutter)
 		const float Scale = Debris.bSoft ? 0.5f + Life : FMath::Min(1.0f, (1.0f - Life) * 4.0f);
 		const FQuat Turn = bLanded ? Piece->GetComponentQuat() : (Tumbles[PieceIndex] * Age).Quaternion();
-		Piece->SetWorldTransform(FTransform(Turn, Location, FVector(Sizes[PieceIndex] * Scale)));
+		FVector Shape = Squashes.IsValidIndex(PieceIndex) ? Squashes[PieceIndex] : FVector::OneVector;
+		FQuat Lie = Turn;
+		// Mud splats flat where it lands
+		if (Debris.bMud && bLanded)
+		{
+			Lie = FQuat(FVector::UpVector, Tumbles[PieceIndex].Yaw * 0.01f);
+			Shape = FVector(Shape.X * 1.7f, Shape.Y * 1.7f, 0.25f);
+		}
+		Piece->SetWorldTransform(FTransform(Lie, Location, Shape * Sizes[PieceIndex] * Scale));
 	}
 }

@@ -85,6 +85,9 @@ public:
 	/** Lets the ball of water water the plants within the radius where it bursts (Taublatt), with the amount of water. Before FinishSpawning. */
 	void SetWatersPlants(float Radius, float Amount) { WaterPlantsRadius = Radius; WaterPlantsAmount = Amount; }
 
+	/** The farther it has flown, the harder it hits: + share of the damage per metre, at most double (Windhalm, 2026-12-17) */
+	void SetDistanceBonus(float PerMetre) { DistanceBonus = PerMetre; }
+
 	/** Makes the projectile burst where its flight ends, hitting everyone around. Has to be called before FinishSpawning. */
 	void SetExplosion(const FVaelSpellHit& InExplosionHit, float Radius);
 
@@ -123,6 +126,9 @@ protected:
 
 	/** What the projectile does to its target */
 	FVaelSpellHit Hit;
+
+	float DistanceBonus = 0.0f;
+	FVector StartLocation = FVector::ZeroVector;
 
 	/** Enemies the projectile has already hit */
 	TSet<TWeakObjectPtr<AActor>> HitActors;

@@ -1,6 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 #include "Floromant/VaelFireLimb.h"
+#include "Floromant/VaelAdernbaum.h"
 #include "AbilitySystemComponent.h"
 #include "Combat/VaelAttributeSet.h"
 #include "Combat/VaelCombatStatics.h"
@@ -124,37 +125,67 @@ int32 UVaelFireLimbComponent::GetBloomedPlants() const
 	return Count;
 }
 
+bool UVaelFireLimbComponent::HasKnot(const TCHAR* Id) const
+{
+	if (bForced)
+	{
+		return true;
+	}
+	const AVaelCharacter* Character = GetCharacter();
+	return Character != nullptr && Character->IsFloromant() && Character->GetFloromant()->GetAdernbaum()->IsTaken(FName(Id));
+}
+
+bool UVaelFireLimbComponent::IsArtOpen(EVaelFireArt Art) const
+{
+	return HasKnot(Art == EVaelFireArt::Flames ? TEXT("F_A3") : TEXT("F_S3"));
+}
+
 bool UVaelFireLimbComponent::IsOpen() const
 {
-	return bForced || GetBloomedPlants() >= UVaelFloromantSettings::Get()->LimbPlantsForArt;
+	return IsArtOpen(EVaelFireArt::Flames) || IsArtOpen(EVaelFireArt::Bark);
 }
 
-bool UVaelFireLimbComponent::AreBoonsOpen() const
+namespace
 {
-	return bForced || GetBloomedPlants() >= UVaelFloromantSettings::Get()->LimbPlantsForBoons;
+	const TCHAR* ArtKnot(EVaelFireArt Art)
+	{
+		return Art == EVaelFireArt::Flames ? TEXT("F_A3") : TEXT("F_S3");
+	}
 }
 
-bool UVaelFireLimbComponent::IsMasterOpen() const
+EVaelArtKey UVaelFireLimbComponent::GetArtKey(EVaelFireArt Art) const
 {
-	return bForced || GetBloomedPlants() >= UVaelFloromantSettings::Get()->LimbPlantsForMaster;
+	const AVaelCharacter* Character = GetCharacter();
+	return Character != nullptr && Character->IsFloromant() ? Character->GetFloromant()->GetAdernbaum()->GetKeyOf(ArtKnot(Art)) : EVaelArtKey::None;
 }
 
 void UVaelFireLimbComponent::SetArtKey(EVaelFireArt Art, EVaelArtKey Key)
 {
-	EVaelArtKey& Other = Keys[1 - static_cast<int32>(Art)];
-	if (Key != EVaelArtKey::None && Other == Key)
+	const AVaelCharacter* Character = GetCharacter();
+	if (Character == nullptr || !Character->IsFloromant())
 	{
-		Other = EVaelArtKey::None;
+		return;
 	}
-	Keys[static_cast<int32>(Art)] = Key;
+	UVaelAdernbaumComponent* Tree = Character->GetFloromant()->GetAdernbaum();
+	if (Key == EVaelArtKey::None)
+	{
+		Tree->SetSlot(Tree->GetKeyOf(ArtKnot(Art)), NAME_None);
+	}
+	else
+	{
+		Tree->SetSlot(Key, ArtKnot(Art));
+	}
 	StopFlames();
 }
 
 TOptional<EVaelFireArt> UVaelFireLimbComponent::GetArtOn(EVaelArtKey Key) const
 {
-	if (Key != EVaelArtKey::None && (Keys[0] == Key || Keys[1] == Key) && IsOpen())
+	for (const EVaelFireArt Art : { EVaelFireArt::Flames, EVaelFireArt::Bark })
 	{
-		return Keys[0] == Key ? EVaelFireArt::Flames : EVaelFireArt::Bark;
+		if (Key != EVaelArtKey::None && GetArtKey(Art) == Key && IsArtOpen(Art))
+		{
+			return Art;
+		}
 	}
 	return TOptional<EVaelFireArt>();
 }
@@ -241,6 +272,12 @@ int32 UVaelFireLimbComponent::GetChoice(FName Plant) const
 
 void UVaelFireLimbComponent::SetChoice(FName Plant, int32 Choice)
 {
+	// The choice belongs to the plant's knot in the Adernbaum
+	const AVaelCharacter* Character = GetCharacter();
+	if (!bForced && (Character == nullptr || !Character->IsFloromant() || !Character->GetFloromant()->GetAdernbaum()->IsPlantTaken(Plant)))
+	{
+		return;
+	}
 	if (GetChoice(Plant) == Choice)
 	{
 		Choices.Remove(Plant);
@@ -260,6 +297,10 @@ FText UVaelFireLimbComponent::GetChoiceText(FName Plant, int32 Option)
 		{ TEXT("Harzkolben"), { NSLOCTEXT("VaelFireLimb", "Resin1", "Gegner kleben aneinander"), NSLOCTEXT("VaelFireLimb", "Resin2", "Feuer läuft am Pech entlang") } },
 		{ TEXT("Funkenmohn"), { NSLOCTEXT("VaelFireLimb", "Poppy1", "Kapsel platzt zweimal"), NSLOCTEXT("VaelFireLimb", "Poppy2", "eine einzige riesige Kapsel") } },
 		{ TEXT("Firnglut"), { NSLOCTEXT("VaelFireLimb", "Ember1", "Mitspieler bekommen Saft"), NSLOCTEXT("VaelFireLimb", "Ember2", "die Glut folgt ihr") } },
+		// Block 2 of the Aschenmark (2026-12-17): the first plants of water, earth and air
+		{ TEXT("Taublatt"), { NSLOCTEXT("VaelFireLimb", "Dew1", "Strahl geht durch alle"), NSLOCTEXT("VaelFireLimb", "Dew2", "gegossene Türme feuern schneller") } },
+		{ TEXT("Schlotwinde"), { NSLOCTEXT("VaelFireLimb", "Bind1", "fängt drei Gegner"), NSLOCTEXT("VaelFireLimb", "Bind2", "Dornen reißen offene Wunden") } },
+		{ TEXT("Windhalm"), { NSLOCTEXT("VaelFireLimb", "Grass1", "drei Pfeile auf einmal"), NSLOCTEXT("VaelFireLimb", "Grass2", "stärker, je weiter der Schuss") } },
 	};
 	const TPair<FText, FText>* Pair = Texts.Find(Plant);
 	return Pair == nullptr ? FText::GetEmpty() : Option == 0 ? Pair->Key : Pair->Value;
@@ -269,7 +310,7 @@ int32 UVaelFireLimbComponent::ChoiceOf(const AActor* Gardener, FName Plant)
 {
 	const AVaelCharacter* Character = Cast<AVaelCharacter>(Gardener);
 	const UVaelFireLimbComponent* Limb = Character != nullptr && Character->IsFloromant() ? Character->GetFloromant()->FindFireLimb() : nullptr;
-	return Limb != nullptr ? Limb->GetChoice(Plant) : 0;
+	return Limb != nullptr && (Limb->bForced || Character->GetFloromant()->GetAdernbaum()->IsPlantTaken(Plant)) ? Limb->GetChoice(Plant) : 0;
 }
 
 int32 UVaelFireLimbComponent::ChoiceOf(const AActor* Gardener, const UVaelPlantArmData* Plant)
@@ -538,7 +579,7 @@ bool UVaelFireLimbComponent::StartFlames()
 	TrailTimer = 0.0f;
 
 	// The colour of her way, once she is a master
-	const EVaelPath Path = IsMasterOpen() ? GetCharacter()->GetPath() : EVaelPath::None;
+	const EVaelPath Path = HasKnot(TEXT("F_A11")) ? GetCharacter()->GetPath() : EVaelPath::None;
 	for (int32 Arm = 0; Arm < 2; ++Arm)
 	{
 		const bool bBlack = Path == EVaelPath::Shadow || (Path == EVaelPath::Twilight && Arm == 1);
@@ -591,7 +632,7 @@ bool UVaelFireLimbComponent::IsArmLit(int32 Arm) const
 		return false;
 	}
 	const AVaelCharacter* Character = GetCharacter();
-	if (Character != nullptr && Character->GetPath() == EVaelPath::Twilight && IsMasterOpen())
+	if (Character != nullptr && Character->GetPath() == EVaelPath::Twilight && HasKnot(TEXT("F_A11")))
 	{
 		return FMath::FloorToInt(BreathTime / UVaelFloromantSettings::Get()->FlameTurnSeconds) % 2 == Arm;
 	}
@@ -953,7 +994,7 @@ void UVaelFireLimbComponent::UpdateFire(float DeltaTime)
 		BreathTime += DeltaTime;
 		AddSaft(-Settings->FlameSaftPerSecond * DeltaTime);
 	}
-	const float WhiteHeat = AreBoonsOpen() ? FMath::Clamp(BreathTime / Settings->FlameWhiteHeatSeconds, 0.0f, 1.0f) : 0.0f;
+	const float WhiteHeat = HasKnot(TEXT("F_A7")) ? FMath::Clamp(BreathTime / Settings->FlameWhiteHeatSeconds, 0.0f, 1.0f) : 0.0f;
 
 	for (int32 Arm = 0; Arm < 2; ++Arm)
 	{
@@ -1068,9 +1109,9 @@ void UVaelFireLimbComponent::Burn(float DeltaTime)
 
 	AVaelCharacter* Character = GetCharacter();
 	const UVaelFloromantSettings* Settings = UVaelFloromantSettings::Get();
-	const EVaelPath Path = IsMasterOpen() ? Character->GetPath() : EVaelPath::None;
+	const EVaelPath Path = HasKnot(TEXT("F_A11")) ? Character->GetPath() : EVaelPath::None;
 	float Power = Character->GetFloromant()->GetHandPower();
-	if (AreBoonsOpen())
+	if (HasKnot(TEXT("F_A7")))
 	{
 		// Weissglut: the longer it burns, the hotter
 		Power *= FMath::Lerp(1.0f, Settings->FlameWhiteHeatPower, FMath::Clamp(BreathTime / Settings->FlameWhiteHeatSeconds, 0.0f, 1.0f));
@@ -1125,7 +1166,7 @@ void UVaelFireLimbComponent::Burn(float DeltaTime)
 
 	// Brandspur: where the flames go the ground burns on
 	TrailTimer -= Step;
-	if (AreBoonsOpen() && TrailTimer <= 0.0f)
+	if (HasKnot(TEXT("F_A9")) && TrailTimer <= 0.0f)
 	{
 		TrailTimer = 0.45f;
 		const int32 Arm = IsArmLit(0) ? 0 : 1;
@@ -1237,11 +1278,11 @@ float UVaelFireLimbComponent::Absorb(float Damage, AActor* From, bool bFire)
 	}
 	AVaelCharacter* Character = GetCharacter();
 	const UVaelFloromantSettings* Settings = UVaelFloromantSettings::Get();
-	const EVaelPath Path = IsMasterOpen() ? Character->GetPath() : EVaelPath::None;
+	const EVaelPath Path = HasKnot(TEXT("F_S11")) ? Character->GetPath() : EVaelPath::None;
 
 	// Hitze trinken: fire hardly wears the bark, it becomes Saft
 	float Worn = Damage;
-	if (bFire && AreBoonsOpen())
+	if (bFire && HasKnot(TEXT("F_S7")))
 	{
 		AddSaft(Damage * Settings->BarkFireToSaft);
 		Worn *= 0.4f;
@@ -1308,7 +1349,7 @@ void UVaelFireLimbComponent::BreakPatch(int32 Index)
 	}
 	AVaelDebrisBurst::Spawn(this, Place, Pieces);
 
-	const bool bSparks = AreBoonsOpen();
+	const bool bSparks = HasKnot(TEXT("F_S9"));
 	FVaelDebris Sparks;
 	Sparks.Count = bSparks ? 22 : 10;
 	Sparks.Spread = 8.0f;
@@ -1381,7 +1422,7 @@ void UVaelFireLimbComponent::EndBark(bool bBroken)
 	BarkReadyTime = GetWorld()->GetTimeSeconds() + Settings->BarkCooldown;
 	UE_LOG(LogVael, Log, TEXT("Glutrinde: broken after %.0f damage"), SwallowedBlows);
 	// Brandopfer: all the blows it has swallowed go off at once
-	if (Character->GetPath() == EVaelPath::Shadow && IsMasterOpen())
+	if (Character->GetPath() == EVaelPath::Shadow && HasKnot(TEXT("F_S11")))
 	{
 		Nova(SwallowedBlows * Settings->BarkSacrificeShare, 450.0f, LimbBlackFire);
 	}
@@ -1393,7 +1434,7 @@ bool UVaelFireLimbComponent::RiseFromAshes()
 	AVaelCharacter* Character = GetCharacter();
 	const float Now = GetWorld()->GetTimeSeconds();
 	if (Character == nullptr || !Character->IsFloromant() || Character->GetPath() != EVaelPath::Light || GetArtKey(EVaelFireArt::Bark) == EVaelArtKey::None
-		|| Now < AshReadyTime || !IsMasterOpen())
+		|| Now < AshReadyTime || !HasKnot(TEXT("F_S11")))
 	{
 		return false;
 	}

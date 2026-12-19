@@ -1740,7 +1740,12 @@ void AVaelSpellProjectile::OnOverlap(UPrimitiveComponent* OverlappedComponent, A
 	}
 
 	// Allies are passed through
-	if (UVaelCombatStatics::ApplySpellHit(GetInstigator(), OtherActor, Hit, GetVelocity()))
+	FVaelSpellHit FarHit = Hit;
+	if (DistanceBonus > 0.0f)
+	{
+		FarHit.Damage *= FMath::Min(1.0f + DistanceBonus * FVector::Dist2D(StartLocation, GetActorLocation()) / 100.0f, 2.0f);
+	}
+	if (UVaelCombatStatics::ApplySpellHit(GetInstigator(), OtherActor, FarHit, GetVelocity()))
 	{
 		HitActors.Add(OtherActor);
 
@@ -1834,6 +1839,7 @@ void AVaelSpellProjectile::SetEffects(const FVaelLoadedEffects& InEffects, UNiag
 void AVaelSpellProjectile::BeginPlay()
 {
 	Super::BeginPlay();
+	StartLocation = GetActorLocation();
 
 	if (PlantFeelStrength > 0.0f)
 	{
